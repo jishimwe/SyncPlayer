@@ -34,19 +34,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.effect.frostedGlass
+import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.effect.frostedGlass
-import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 // Referenced by other files for bottom padding calculations
 val MiniPlayerHeight = 80.dp
 val MiniPlayerBottomMargin = 8.dp
-val MiniPlayerPeek = MiniPlayerHeight + MiniPlayerBottomMargin
+val MiniPlayerPeek = MiniPlayerHeight + MiniPlayerBottomMargin * 2
 
 private val PillShape = RoundedCornerShape(16.dp)
 private val InfoBackgroundShape = RoundedCornerShape(8.dp)
@@ -181,7 +181,8 @@ fun MiniPlayer(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (isActive) {
-                                        LocalExtendedColorScheme.current.accentColor.color.copy(alpha = 0.15f)
+                                        LocalExtendedColorScheme.current.accentColor.color
+                                            .copy(alpha = 0.15f)
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                                     },
@@ -192,7 +193,12 @@ fun MiniPlayer(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             modifier = Modifier.size(32.dp),
-                            tint = if (isActive) LocalExtendedColorScheme.current.accentColor.color else MaterialTheme.colorScheme.onSurface,
+                            tint =
+                                if (isActive) {
+                                    LocalExtendedColorScheme.current.accentColor.color
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                         )
                     }
                 }

@@ -6,9 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.togetherWith
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,10 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -51,9 +45,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import coil3.request.ImageRequest
@@ -64,6 +62,7 @@ import com.jpishimwe.syncplayer.ui.components.PlayerControls
 import com.jpishimwe.syncplayer.ui.components.QueueSheet
 import com.jpishimwe.syncplayer.ui.components.SeekBar
 import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -182,28 +181,32 @@ fun NowPlayingScreenContent(
         val scope = rememberCoroutineScope()
 
         val scrollState = rememberScrollState()
-        val sheetScrollConnection = remember(onSheetDrag, onSheetDragEnd) {
-            object : NestedScrollConnection {
-                // Intercept downward drags only when content is already at the top.
-                // Passes the delta to the sheet so it collapses in sync with the finger.
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (available.y > 0f && scrollState.value == 0) {
-                        onSheetDrag(available.y)
-                        return available.copy(x = 0f)
+        val sheetScrollConnection =
+            remember(onSheetDrag, onSheetDragEnd) {
+                object : NestedScrollConnection {
+                    // Intercept downward drags only when content is already at the top.
+                    // Passes the delta to the sheet so it collapses in sync with the finger.
+                    override fun onPreScroll(
+                        available: Offset,
+                        source: NestedScrollSource,
+                    ): Offset {
+                        if (available.y > 0f && scrollState.value == 0) {
+                            onSheetDrag(available.y)
+                            return available.copy(x = 0f)
+                        }
+                        return Offset.Zero
                     }
-                    return Offset.Zero
-                }
 
-                // Intercept downward flings when at the top so the sheet picks up the velocity.
-                override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (available.y > 0f && scrollState.value == 0) {
-                        onSheetDragEnd(available.y)
-                        return available
+                    // Intercept downward flings when at the top so the sheet picks up the velocity.
+                    override suspend fun onPreFling(available: Velocity): Velocity {
+                        if (available.y > 0f && scrollState.value == 0) {
+                            onSheetDragEnd(available.y)
+                            return available
+                        }
+                        return Velocity.Zero
                     }
-                    return Velocity.Zero
                 }
             }
-        }
         Column(
             modifier =
                 Modifier
@@ -228,13 +231,17 @@ fun NowPlayingScreenContent(
                             onDragEnd = {
                                 val dx = artOffset.value.x
                                 if (abs(dx) > swipeThresholdPx) {
-                                    if (dx < 0) onEvent(PlayerEvent.SkipToNext)
-                                    else onEvent(PlayerEvent.SkipToPrevious)
+                                    if (dx < 0) {
+                                        onEvent(PlayerEvent.SkipToNext)
+                                    } else {
+                                        onEvent(PlayerEvent.SkipToPrevious)
+                                    }
                                     scope.launch {
-                                        val exitOffset = Offset(
-                                            x = (dx / abs(dx)) * swipeThresholdPx * 3f,
-                                            y = 0f,
-                                        )
+                                        val exitOffset =
+                                            Offset(
+                                                x = (dx / abs(dx)) * swipeThresholdPx * 3f,
+                                                y = 0f,
+                                            )
                                         artOffset.animateTo(exitOffset, MotionTokens.SwipeExitFling)
                                         artOffset.snapTo(Offset.Zero)
                                     }
@@ -334,7 +341,18 @@ fun NowPlayingScreenContent(
                                     },
                         )
                     }
+                    Spacer(Modifier.height(2.dp))
 
+                    // --- Seek bar (updates instantly on song change) ---
+                    SeekBar(
+                        currentPosition = uiState.currentPosition,
+                        playbackState = uiState.playbackState,
+                        color = dominantColor,
+                        animateColor = animatedBgColor,
+                        duration = uiState.duration,
+                        onSeek = { onEvent(PlayerEvent.SeekTo(it)) },
+                        formatTime = formatTime,
+                    )
                     Spacer(Modifier.height(24.dp))
 
                     // --- Track info: title / album / artist ---
@@ -368,19 +386,6 @@ fun NowPlayingScreenContent(
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
-
-            // --- Seek bar (updates instantly on song change) ---
-            SeekBar(
-                currentPosition = uiState.currentPosition,
-                playbackState = uiState.playbackState,
-                color = dominantColor,
-                animateColor = animatedBgColor,
-                duration = uiState.duration,
-                onSeek = { onEvent(PlayerEvent.SeekTo(it)) },
-                formatTime = formatTime,
-            )
 
             Spacer(Modifier.height(12.dp))
 

@@ -22,7 +22,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,7 +39,7 @@ import java.util.concurrent.TimeUnit
  * The detail screen consumes it as a blurred background, then it can be cleared.
  */
 object ScreenshotHolder {
-    var bitmap: Bitmap? = null
+    var bitmap: Bitmap? by mutableStateOf(null)
 
     fun capture(view: View) {
         bitmap =

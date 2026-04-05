@@ -3,12 +3,9 @@ package com.jpishimwe.syncplayer.ui.player
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * Drives the Now Playing bottom sheet.
@@ -18,23 +15,26 @@ import kotlinx.coroutines.launch
  *
  * All drag, fling, and anchor-snap logic lives here.
  * Derived visual values (translateY, cornerRadius, alphas) are computed from [progress].
+ *
+ * [onDragDelta] and [onDragEnd] are suspend functions — call them directly from a gesture
+ * coroutine (awaitEachGesture) to avoid launching concurrent coroutines that could race with
+ * animateTo and leave the sheet frozen mid-travel.
  */
 class PlayerSheetState(
     private val screenHeightPx: Float,
     private val miniPeekPx: Float,
-    private val scope: CoroutineScope,
 ) {
     val progress = Animatable(0f)
 
     // ── Derived layout values ────────────────────────────────────────────
 
-    /** TranslateY to apply to the sheet panel via graphicsLayer. */
+    /** TranslateY to apply to the sheet panel via Modifier.offset. */
     val translateY: Float
         get() = (screenHeightPx - miniPeekPx) * (1f - progress.value)
 
     /** Corner radius — morphs from pill (16dp) to full-screen (0dp). */
     val cornerRadius: Dp
-        get() = (16f * (1f - progress.value)).dp
+        get() = (16f * (1f - progress.value)).coerceAtLeast(0f).dp
 
     /** Alpha for the mini-player content layer (fades out as sheet opens). */
     val miniAlpha: Float
@@ -54,14 +54,13 @@ class PlayerSheetState(
     // ── Drag handling ────────────────────────────────────────────────────
 
     /**
-     * Called on every drag delta from the sheet's pointerInput or the nested scroll connection.
+     * Called on every drag delta from the gesture coroutine or the nested scroll connection.
      * [deltaY] is positive when dragging downward (collapsing direction).
      */
-    fun onDragDelta(deltaY: Float) {
-        // Convert pixel delta to progress delta (dragging down = decreasing progress)
+    suspend fun onDragDelta(deltaY: Float) {
         val progressDelta = -deltaY / (screenHeightPx - miniPeekPx)
         val newProgress = (progress.value + progressDelta).coerceIn(0f, 1f)
-        scope.launch { progress.snapTo(newProgress) }
+        progress.snapTo(newProgress)
     }
 
     /**
@@ -71,18 +70,16 @@ class PlayerSheetState(
      *
      * [velocityY] is in px/s, positive = downward (collapsing direction).
      */
-    fun onDragEnd(velocityY: Float, velocityThresholdPxPerSec: Float = 800f) {
-        scope.launch {
-            val targetAnchor = when {
-                velocityY < -velocityThresholdPxPerSec -> 1f  // strong upward fling → expand
-                velocityY > velocityThresholdPxPerSec -> 0f   // strong downward fling → collapse
-                progress.value >= 0.5f -> 1f                  // position-based
-                else -> 0f
-            }
-            val spec = if (targetAnchor == 1f) MotionTokens.SheetExpandSpring
-                       else MotionTokens.SheetCollapseSpring
-            progress.animateTo(targetAnchor, spec)
+    suspend fun onDragEnd(velocityY: Float, velocityThresholdPxPerSec: Float = 800f) {
+        val targetAnchor = when {
+            velocityY < -velocityThresholdPxPerSec -> 1f  // strong upward fling → expand
+            velocityY > velocityThresholdPxPerSec -> 0f   // strong downward fling → collapse
+            progress.value >= 0.5f -> 1f                  // position-based
+            else -> 0f
         }
+        val spec = if (targetAnchor == 1f) MotionTokens.SheetExpandSpring
+                   else MotionTokens.SheetCollapseSpring
+        progress.animateTo(targetAnchor, spec)
     }
 
     // ── Programmatic expand / collapse ───────────────────────────────────
@@ -101,12 +98,10 @@ fun rememberPlayerSheetState(
     screenHeightPx: Float,
     miniPeekPx: Float,
 ): PlayerSheetState {
-    val scope = rememberCoroutineScope()
     return remember(screenHeightPx, miniPeekPx) {
         PlayerSheetState(
             screenHeightPx = screenHeightPx,
             miniPeekPx = miniPeekPx,
-            scope = scope,
         )
     }
 }

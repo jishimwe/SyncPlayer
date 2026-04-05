@@ -41,7 +41,13 @@ class SettingsViewModel
         fun onEvent(event: SettingsEvent) {
             when (event) {
                 is SettingsEvent.SignInWithToken -> {
-                    viewModelScope.launch { authRepository.signInWithToken(event.idToken) }
+                    viewModelScope.launch {
+                        try {
+                            authRepository.signInWithToken(event.idToken)
+                        } catch (e: Exception) {
+                            _snackbarMessage.value = "Sign-in failed: ${e.message}"
+                        }
+                    }
                 }
 
                 is SettingsEvent.SignInError -> {

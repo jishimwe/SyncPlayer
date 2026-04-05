@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/now-playing-sheet/plan.md",
+                "file": "docs/features/testing/testing-design.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "plan"
+              "title": "testing-design"
             }
           }
         ]
@@ -184,22 +184,24 @@
       "bases:Create new base": false
     }
   },
-  "active": "3d7538164ebc1db2",
+  "active": "dc185421d80a428e",
   "lastOpenFiles": [
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.syncplayer.ui.player.PlayerSheetStateTest.html",
-    "app/build/test-results/testDebugUnitTest/TEST-com.jpishimwe.syncplayer.ui.player.PlayerSheetStateTest.xml",
-    "app/build/test-results/testDebugUnitTest/binary/results.bin",
-    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/syncplayer/ui/player/PlayerSheetStateTest$translateY equals screenHeight minus peek when fully collapsed$1.class",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/syncplayer/ui/player/PlayerSheetStateTest$playerAlpha is 1 when expanded$1.class",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/syncplayer/ui/player/PlayerSheetStateTest$isExpanded is true when progress exceeds 0_5$1.class",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/syncplayer/ui/player/PlayerSheetStateTest$isExpanded is false when progress is below 0_5$1.class",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/syncplayer/ui/player/PlayerSheetStateTest$isExpanded is false at exactly 0_5$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/player/NowPlayingScreenKt$NowPlayingScreen$4$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/player/NowPlayingScreenKt$NowPlayingScreen$3$1.class",
+    "app/build/intermediates/apk/debug/output-metadata.json",
+    "app/build/intermediates/apk/debug/app-debug.apk",
+    "app/build/intermediates/apk/debug",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$FragmentCBuilder.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$Builder.dex",
+    "app/build/tmp/hiltJavaCompileDebug/previous-compilation-data.bin",
+    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$Builder.class",
+    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/dagger/hilt/internal/processedrootsentinel/codegen/_com_jpishimwe_syncplayer_SyncPlayerApplication.class",
+    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/dagger/hilt/internal/processedrootsentinel/codegen",
+    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/dagger/hilt/internal/processedrootsentinel",
+    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/dagger/hilt/internal",
+    "docs/features/animation-improvements/animation-improvements-plan.md",
+    "Motion.md",
+    "docs/features/now-playing-sheet/now-playing-sheet-plan.md",
     "docs/features/android-auto/android-auto-design.md",
     "docs/features/m3u-import-export/m3u-import-export-plan.md",
-    "docs/features/animation-improvements/animation-improvements-plan.md",
     "docs/figma-design/Album details.png",
     "docs/features/now-playing-sheet/plan.md",
     "docs/features/ci-cd/ci-cd-plan.md",
@@ -229,8 +231,6 @@
     "docs/features/tabs/tabs-design.md",
     "docs/features/tabs/tabs-plan.md",
     "docs/features/testing/testing-design.md",
-    "docs/features/testing/testing-plan.md",
-    "docs/features/open-bugs/open-bugs-design.md",
-    "docs/features/open-bugs/open-bugs-plan.md"
+    "docs/features/testing/testing-plan.md"
   ]
 }

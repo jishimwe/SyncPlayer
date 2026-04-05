@@ -2,31 +2,33 @@ package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +42,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,9 +52,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import kotlin.math.abs
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.components.MiniPlayer
+import com.jpishimwe.syncplayer.ui.components.MiniPlayerBottomMargin
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.effect.ScreenshotHolder
@@ -65,7 +70,7 @@ import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
 import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import androidx.core.view.WindowInsetsControllerCompat
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -102,7 +107,9 @@ fun NavGraph(
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface)) {
         val density = LocalDensity.current
         val screenHeightPx = with(density) { maxHeight.toPx() }
-        val miniPeekPx = with(density) { MiniPlayerPeek.toPx() }
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val navBarBottomPx = with(density) { navBarBottom.toPx() }
+        val miniPeekPx = with(density) { MiniPlayerPeek.toPx() } + navBarBottomPx
         val sheetState = rememberPlayerSheetState(screenHeightPx, miniPeekPx)
         val scope = rememberCoroutineScope()
 
@@ -132,10 +139,9 @@ fun NavGraph(
                 exitTransition = { fadeOut(tween(MotionTokens.DurationShort4)) },
                 popEnterTransition = { fadeIn(tween(MotionTokens.DurationMedium2)) },
                 popExitTransition = { fadeOut(tween(MotionTokens.DurationShort4)) },
-                modifier = modifier
-                    .padding(top = if (isOnTopLevelScreen) overlayHeightDp else 0.dp)
-                    // Always reserve space for mini peek when a song is loaded
-                    .padding(bottom = if (playerState.currentSong != null) MiniPlayerPeek else 0.dp),
+                // Fix 1: no bottom padding here — each screen applies its own contentPadding
+                // to its lazy list so content can scroll behind the mini player.
+                modifier = modifier.padding(top = if (isOnTopLevelScreen) overlayHeightDp else 0.dp),
             ) {
                 composable(Screen.Home.route) {
                     HomeScreen(
@@ -260,85 +266,87 @@ fun NavGraph(
             scope.launch { sheetState.collapse() }
         }
 
-        // --- Player sheet panel ---
-        // Always composed when a song is loaded. Translates between mini (progress=0)
-        // and full-screen (progress=1). Contains both MiniPlayer and NowPlayingScreen
-        // as siblings, crossfading via their respective alphas.
+        // --- Player sheet panel (NowPlayingScreen only) ---
+        // graphicsLayer translationY is render-only — layout bounds stay at (0,0,w,h),
+        // which is fine because the MiniPlayer lives outside this panel as a sibling.
         if (playerState.currentSong != null) {
-            val velocityTracker = remember { VelocityTracker() }
-
-            // Read derived values in composition scope so recomposition tracks progress changes
-            val sheetTranslateY = sheetState.translateY
-            val sheetCornerRadius = sheetState.cornerRadius
-            val sheetPlayerAlpha = sheetState.playerAlpha
-            val sheetMiniAlpha = sheetState.miniAlpha
-
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        translationY = sheetTranslateY
-                        shape = RoundedCornerShape(sheetCornerRadius)
-                        clip = true
-                    }
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { _ ->
-                                velocityTracker.resetTracking()
-                                // Drag-path screenshot: only on first expand (progress == 0)
-                                if (sheetState.progress.value == 0f) {
-                                    ScreenshotHolder.capture(view)
-                                }
-                            },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                sheetState.onDragDelta(dragAmount.y)
-                            },
-                            onDragEnd = {
-                                val velocity = velocityTracker.calculateVelocity()
-                                sheetState.onDragEnd(velocity.y)
-                            },
-                            onDragCancel = {
-                                sheetState.onDragEnd(0f)
-                            },
-                        )
-                    },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationY = sheetState.translateY
+                            shape = RoundedCornerShape(sheetState.cornerRadius)
+                            clip = true
+                        },
             ) {
-                // Layer 0: full player (NowPlayingScreen handles its own BlurredBackground)
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = sheetPlayerAlpha },
+                        .graphicsLayer { alpha = sheetState.playerAlpha },
                 ) {
                     NowPlayingScreen(
                         onNavigateBack = { scope.launch { sheetState.collapse() } },
-                        onSheetDrag = { deltaY -> sheetState.onDragDelta(deltaY) },
-                        onSheetDragEnd = { velocityY -> sheetState.onDragEnd(velocityY) },
+                        onSheetDrag = { deltaY -> scope.launch { sheetState.onDragDelta(deltaY) } },
+                        onSheetDragEnd = { velocityY -> scope.launch { sheetState.onDragEnd(velocityY) } },
                         isFullyExpanded = sheetState.isExpanded,
                     )
                 }
+            }
 
-                // Layer 1: mini-player strip at the top of the panel.
-                // When progress=0 the panel is translated down by (screenH - miniPeekPx),
-                // so only the top miniPeekPx of the panel is on-screen. The MiniPlayer
-                // must live here (TopCenter) to be visible in that strip.
-                Box(
+            // --- MiniPlayer overlay ---
+            // Lives at its actual screen position (BottomCenter), not inside the translated
+            // panel. This means its touch target is always where it appears visually, with
+            // no coordinate-system feedback from the panel's graphicsLayer translation.
+            val velocityTracker = remember { VelocityTracker() }
+            Box(
+                modifier =
                     Modifier
-                        .align(Alignment.TopCenter)
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .graphicsLayer { alpha = sheetMiniAlpha },
-                ) {
-                    MiniPlayer(
-                        uiState = playerState,
-                        onEvent = playerViewModel::onEvent,
-                        onClick = {
-                            ScreenshotHolder.capture(view)
-                            scope.launch { sheetState.expand() }
+                        .padding(start = 8.dp, end = 8.dp, bottom = MiniPlayerBottomMargin + navBarBottom)
+                        .graphicsLayer { alpha = sheetState.miniAlpha }
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                velocityTracker.resetTracking()
+                                velocityTracker.addPosition(down.uptimeMillis, down.position)
+                                if (sheetState.progress.value == 0f) {
+                                    ScreenshotHolder.capture(view)
+                                }
+                                var dragStarted = false
+                                var prevY = down.position.y
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) break
+                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                    val dy = change.position.y - prevY
+                                    prevY = change.position.y
+                                    if (!dragStarted && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
+                                        dragStarted = true
+                                    }
+                                    if (dragStarted) {
+                                        change.consume()
+                                        scope.launch { sheetState.onDragDelta(dy) }
+                                    }
+                                } while (true)
+                                val vel = velocityTracker.calculateVelocity()
+                                // Always settle on drag; also settle on fling (fast swipe without slop)
+                                if (dragStarted || abs(vel.y) > 300f) {
+                                    scope.launch { sheetState.onDragEnd(vel.y) }
+                                }
+                            }
                         },
-                    )
-                }
+            ) {
+                MiniPlayer(
+                    uiState = playerState,
+                    onEvent = playerViewModel::onEvent,
+                    onClick = {
+                        ScreenshotHolder.capture(view)
+                        scope.launch { sheetState.expand() }
+                    },
+                )
             }
         }
 
