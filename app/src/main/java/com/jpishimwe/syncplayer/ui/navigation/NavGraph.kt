@@ -51,7 +51,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
-import kotlin.math.abs
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.components.MiniPlayer
@@ -71,6 +70,7 @@ import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -125,12 +125,13 @@ fun NavGraph(
 
         // Expand helper used by all screens that have a "go to now playing" action.
         // Tap path: capture screenshot synchronously before animating.
-        val expandNowPlaying: () -> Unit = remember(scope, sheetState, view) {
-            {
-                ScreenshotHolder.capture(view)
-                scope.launch { sheetState.expand() }
+        val expandNowPlaying: () -> Unit =
+            remember(scope, sheetState, view) {
+                {
+                    ScreenshotHolder.capture(view)
+                    scope.launch { sheetState.expand() }
+                }
             }
-        }
 
         SharedTransitionLayout {
             NavHost(
@@ -301,7 +302,6 @@ fun NavGraph(
             // Lives at its actual screen position (BottomCenter), not inside the translated
             // panel. This means its touch target is always where it appears visually, with
             // no coordinate-system feedback from the panel's graphicsLayer translation.
-            val velocityTracker = remember { VelocityTracker() }
             Box(
                 modifier =
                     Modifier
@@ -310,10 +310,15 @@ fun NavGraph(
                         .padding(start = 8.dp, end = 8.dp, bottom = MiniPlayerBottomMargin + navBarBottom)
                         .graphicsLayer { alpha = sheetState.miniAlpha }
                         .pointerInput(Unit) {
+                            val velocityTracker = VelocityTracker()
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 velocityTracker.resetTracking()
                                 velocityTracker.addPosition(down.uptimeMillis, down.position)
+                                // Capture clean collapsed frame on DOWN, before any animation starts
+                                if (sheetState.progress.value == 0f) {
+                                    ScreenshotHolder.capture(view)
+                                }
                                 var dragStarted = false
                                 var prevY = down.position.y
                                 do {
@@ -325,9 +330,6 @@ fun NavGraph(
                                     prevY = change.position.y
                                     if (!dragStarted && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
                                         dragStarted = true
-                                        if (sheetState.progress.value == 0f) {
-                                            ScreenshotHolder.capture(view)
-                                        }
                                     }
                                     if (dragStarted) {
                                         change.consume()

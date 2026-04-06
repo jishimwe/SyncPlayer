@@ -45,7 +45,7 @@ class SettingsViewModel
                         try {
                             authRepository.signInWithToken(event.idToken)
                         } catch (e: Exception) {
-                            _snackbarMessage.value = "Sign-in failed: ${e.message}"
+                            onEvent(SettingsEvent.SignInError(e.message ?: "Unknown error"))
                         }
                     }
                 }

@@ -1,8 +1,6 @@
 package com.jpishimwe.syncplayer.ui.player
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -28,7 +26,6 @@ class PlayerSheetStateTest {
         state = PlayerSheetState(
             screenHeightPx = screenHeightPx,
             miniPeekPx = miniPeekPx,
-            scope = CoroutineScope(UnconfinedTestDispatcher()),
         )
     }
 
