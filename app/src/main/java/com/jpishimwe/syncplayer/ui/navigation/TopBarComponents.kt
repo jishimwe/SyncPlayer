@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.navigation
 
-import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -104,7 +103,7 @@ fun TopAppBarContent(
                                 1f to Color.Transparent,
                             ),
                     ),
-                ).padding(bottom = 0.dp),
+                ),
     ) {
         Row(
             modifier = Modifier.padding(8.dp),
@@ -217,19 +216,12 @@ fun CustomTabRow(
 
     // Sync scroll when tab changes from pager swipe (not tap)
     LaunchedEffect(selectedTab, viewPortWidth) {
-        Log.e("CustomTabRow", "LaunchedEffect: $selectedTab")
         val bounds = tabBounds[selectedTab] ?: return@LaunchedEffect
         if (viewPortWidth == 0) return@LaunchedEffect
 
         val (tabX, tabWidth) = bounds
         val targetScroll = tabX + (tabWidth / 2) - viewPortWidth / 2
-        tabBounds[selectedTab]?.let { bounds ->
-            Log.e(
-                "LaunchedEffect",
-                "onSelectedTabChanged: $selectedTab  | bounds -> ${tabBounds[selectedTab]} | $bounds.x scrollState ${scrollState.maxValue} | viewPortWidth $viewPortWidth",
-            )
-            scrollState.animateScrollTo(targetScroll.coerceIn(0, scrollState.maxValue))
-        }
+        scrollState.animateScrollTo(targetScroll.coerceIn(0, scrollState.maxValue))
     }
 }
 

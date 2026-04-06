@@ -13,11 +13,11 @@ sealed class Screen(
         fun createRoute(
             albumId: Long,
             albumName: String,
-        ) = "album_detail/$albumId/$albumName"
+        ) = "album_detail/$albumId/${Uri.encode(albumName)}"
     }
 
     data object ArtistDetail : Screen("artist_detail/{artistName}") {
-        fun createRoute(artistName: String) = "artist_detail/$artistName"
+        fun createRoute(artistName: String) = "artist_detail/${Uri.encode(artistName)}"
     }
 
     data object PlaylistDetail : Screen("playlist_detail/{playlistId}/{playlistName}") {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -32,6 +33,8 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.model.Song
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
@@ -84,6 +87,7 @@ fun HomeScreen(
 
         // Playlist picker state — song IDs waiting to be added
         var pendingSongIds by remember { mutableStateOf<List<Long>?>(null) }
+        val scope = rememberCoroutineScope()
 
         LaunchedEffect(Unit) {
             libraryViewModel.refreshLibrary()
@@ -132,6 +136,14 @@ fun HomeScreen(
                 },
                 onPlaylistClick = { playlistId, playlistName ->
                     onNavigateToPlaylistDetail(playlistId, playlistName)
+                },
+                onPlayPlaylist = { playlistId, _ ->
+                    scope.launch {
+                        val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
+                        if (songs.isNotEmpty()) {
+                            playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                        }
+                    }
                 },
                 onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
                 onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
@@ -184,6 +196,7 @@ fun HomeScreenContent(
     onAlbumClick: (Long, String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (Long, String) -> Unit,
+    onPlayPlaylist: (Long, String) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlayNow: (Song) -> Unit,
@@ -336,7 +349,7 @@ fun HomeScreenContent(
                         LibraryTab.PLAYLISTS -> {
                             PlaylistsTabScreen(
                                 onPlaylistClick = onPlaylistClick,
-                                onPlayPlaylist = onPlaylistClick,
+                                onPlayPlaylist = onPlayPlaylist,
                                 isPlaying = isCurrentlyPlaying,
                             )
                         }

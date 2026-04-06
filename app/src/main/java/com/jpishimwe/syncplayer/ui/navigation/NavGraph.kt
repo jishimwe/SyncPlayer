@@ -25,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +87,7 @@ fun NavGraph(
             .value
             ?.destination
             ?.route
-    val isOnTopLevelScreen = currentRoute == Screen.Home.route
+    val isOnHomeScreen = currentRoute == Screen.Home.route
 
     val view = LocalView.current
 
@@ -98,7 +97,7 @@ fun NavGraph(
     // --- Playlist picker state (shared across detail screens) ---
     val playlistViewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    var pendingSongIds by remember { mutableStateOf<List<Long>?>(null) }
+    var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
 
     // Measured at runtime — no hardcoding
     var overlayHeightPx by remember { mutableIntStateOf(0) }
@@ -126,9 +125,11 @@ fun NavGraph(
 
         // Expand helper used by all screens that have a "go to now playing" action.
         // Tap path: capture screenshot synchronously before animating.
-        val expandNowPlaying: () -> Unit = {
-            ScreenshotHolder.capture(view)
-            scope.launch { sheetState.expand() }
+        val expandNowPlaying: () -> Unit = remember(scope, sheetState, view) {
+            {
+                ScreenshotHolder.capture(view)
+                scope.launch { sheetState.expand() }
+            }
         }
 
         SharedTransitionLayout {
@@ -141,7 +142,7 @@ fun NavGraph(
                 popExitTransition = { fadeOut(tween(MotionTokens.DurationShort4)) },
                 // Fix 1: no bottom padding here — each screen applies its own contentPadding
                 // to its lazy list so content can scroll behind the mini player.
-                modifier = modifier.padding(top = if (isOnTopLevelScreen) overlayHeightDp else 0.dp),
+                modifier = modifier.padding(top = if (isOnHomeScreen) overlayHeightDp else 0.dp),
             ) {
                 composable(Screen.Home.route) {
                     HomeScreen(
@@ -176,9 +177,10 @@ fun NavGraph(
                             navArgument("albumName") { type = NavType.StringType },
                         ),
                 ) { backStackEntry ->
+                    val args = backStackEntry.arguments!!
                     AlbumDetailScreen(
-                        albumId = backStackEntry.arguments?.getLong("albumId") ?: 0L,
-                        albumName = backStackEntry.arguments?.getString("albumName") ?: "",
+                        albumId = args.getLong("albumId"),
+                        albumName = args.getString("albumName")!!,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onNavigateToArtistDetail = { name ->
@@ -199,7 +201,7 @@ fun NavGraph(
                         ),
                 ) { backStackEntry ->
                     ArtistDetailScreen(
-                        artistName = backStackEntry.arguments?.getString("artistName") ?: "",
+                        artistName = backStackEntry.arguments!!.getString("artistName")!!,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onAddToPlaylist = { songIds -> pendingSongIds = songIds },
@@ -216,9 +218,10 @@ fun NavGraph(
                             navArgument("playlistName") { type = NavType.StringType },
                         ),
                 ) { backStackEntry ->
+                    val args = backStackEntry.arguments!!
                     PlaylistDetailScreen(
-                        playlistId = backStackEntry.arguments?.getLong("playlistId") ?: 0L,
-                        playlistName = backStackEntry.arguments?.getString("playlistName") ?: "",
+                        playlistId = args.getLong("playlistId"),
+                        playlistName = args.getString("playlistName")!!,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
                     )
@@ -232,7 +235,7 @@ fun NavGraph(
 
         // Overlay: title bar + tab row, measures itself and reports height.
         // Hidden while the sheet is expanded.
-        if (isOnTopLevelScreen && !sheetState.isExpanded) {
+        if (isOnHomeScreen && !sheetState.isExpanded) {
             Column(
                 modifier =
                     Modifier
@@ -241,7 +244,7 @@ fun NavGraph(
             ) {
                 if (searchActive) {
                     DockedSearchBarContent(
-                        query = libraryViewModel.searchQuery.collectAsState().value,
+                        query = libraryViewModel.searchQuery.collectAsStateWithLifecycle().value,
                         active = searchActive,
                         onQueryChanged = libraryViewModel::onSearchQueryChanged,
                         onActiveChanged = { searchActive = it },
@@ -311,9 +314,6 @@ fun NavGraph(
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 velocityTracker.resetTracking()
                                 velocityTracker.addPosition(down.uptimeMillis, down.position)
-                                if (sheetState.progress.value == 0f) {
-                                    ScreenshotHolder.capture(view)
-                                }
                                 var dragStarted = false
                                 var prevY = down.position.y
                                 do {
@@ -325,6 +325,9 @@ fun NavGraph(
                                     prevY = change.position.y
                                     if (!dragStarted && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
                                         dragStarted = true
+                                        if (sheetState.progress.value == 0f) {
+                                            ScreenshotHolder.capture(view)
+                                        }
                                     }
                                     if (dragStarted) {
                                         change.consume()

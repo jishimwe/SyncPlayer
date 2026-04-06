@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -17,8 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 @Composable
 fun SongMenuOverflow(
@@ -36,10 +36,11 @@ fun SongMenuOverflow(
 
     Box {
         Icon(
-            imageVector = Icons.Outlined.MoreVert,
+//            imageVector = Icons.Outlined.MoreVert,
+            imageVector = Icons.Sharp.MoreVert,
             contentDescription = "More options",
             tint = iconTint,
-            modifier = Modifier.size(48.dp).noRippleClickable { expanded = true }.padding(8.dp),
+            modifier = Modifier.size(48.dp).noRippleClickable { expanded = true }.padding(12.dp),
         )
 
         DropdownMenu(
