@@ -46,14 +46,14 @@ internal fun ArtistSubTabHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)),
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)).clip(TabBarShape),
     ) {
         // Outer container: accent border + frosted glass
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(vertical = 4.dp)
                     .gradientBorderStroke()
                     .clip(TabBarShape),
         ) {

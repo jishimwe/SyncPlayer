@@ -31,10 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
@@ -63,8 +67,102 @@ private val PortraitHeight = 360.dp
 /** How much the glass panel overlaps the portrait bottom (the rounded lip). */
 private val PanelOverlap = 24.dp
 
-private val PanelTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val PanelCornerRadius = 16.dp
+private val PanelTopShape = RoundedCornerShape(topStart = PanelCornerRadius, topEnd = PanelCornerRadius)
 private val TopBarHeight = 64.dp
+private val PanelBorderWidth = 1.dp
+
+// ── Border drawing helpers ────────────────────────────────────────────────────
+
+/**
+ * Left + right edges only — used by every content item and the sub-tab row.
+ */
+private fun DrawScope.drawPanelSides(
+    color: Color,
+    strokeWidth: Float,
+) {
+    val path =
+        Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0f, size.height)
+            moveTo(size.width, 0f)
+            lineTo(size.width, size.height)
+        }
+    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round))
+}
+
+/**
+ * Top arc + left/right edges down to the bottom of this item.
+ * Path: bottom-left → up left side → rounded top → down right side → bottom-right.
+ * Connects seamlessly with drawPanelSides on the item below.
+ */
+private fun DrawScope.drawPanelTop(
+    color: Color,
+    strokeWidth: Float,
+    cornerRadius: Float,
+) {
+    val path =
+        Path().apply {
+            moveTo(0f, size.height)
+            lineTo(0f, cornerRadius)
+            arcTo(Rect(0f, 0f, cornerRadius * 2, cornerRadius * 2), 180f, 90f, false)
+            lineTo(size.width - cornerRadius, 0f)
+            arcTo(Rect(size.width - cornerRadius * 2, 0f, size.width, cornerRadius * 2), 270f, 90f, false)
+            lineTo(size.width, size.height)
+        }
+    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round))
+}
+
+/**
+ * Bottom arc + left/right edges up to the top of this item.
+ * Path: top-left → down left side → rounded bottom → up right side → top-right.
+ * Connects seamlessly with drawPanelSides on the item above.
+ */
+private fun DrawScope.drawPanelBottom(
+    color: Color,
+    strokeWidth: Float,
+    cornerRadius: Float,
+) {
+    val path =
+        Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0f, size.height - cornerRadius)
+            arcTo(Rect(0f, size.height - cornerRadius * 2, cornerRadius * 2, size.height), 180f, -90f, false)
+            lineTo(size.width - cornerRadius, size.height)
+            arcTo(Rect(size.width - cornerRadius * 2, size.height - cornerRadius * 2, size.width, size.height), -270f, -90f, false)
+            lineTo(size.width, 0f)
+        }
+    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Square))
+}
+
+/**
+ * Applies the panel border segment appropriate for this item's position.
+ * - Top lip:     rounded top corners + left/right edges
+ * - Bottom lip:  rounded bottom corners + left/right edges
+ * - Everything else: left/right edges only
+ *
+ * Together all items form one continuous border rectangle that perfectly
+ * hugs the scrolling content — no coordinate tracking needed.
+ */
+private fun Modifier.panelBorder(
+    color: Color,
+    strokeWidth: Dp = PanelBorderWidth,
+    cornerRadius: Dp = PanelCornerRadius,
+    isTop: Boolean = false,
+    isBottom: Boolean = false,
+): Modifier = when {
+    isTop || isBottom -> drawWithContent {
+        drawContent()
+        val sw = strokeWidth.toPx()
+        val cr = cornerRadius.toPx()
+        if (isTop) drawPanelTop(color, sw, cr) else drawPanelBottom(color, sw, cr)
+    }
+    else -> drawBehind {
+        drawPanelSides(color, strokeWidth.toPx())
+    }
+}
+
+// ── Screen ────────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -116,7 +214,6 @@ fun ArtistDetailScreenContent(
     albums: List<Album>,
     currentSongId: Long?,
     currentAlbumId: Long?,
-    // Accepts a list so callers can pass songs.shuffled() for the shuffle action
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onAlbumClick: (Long, String) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -129,29 +226,22 @@ fun ArtistDetailScreenContent(
     var selectedSubTab by remember { mutableStateOf(ArtistSubTab.Songs) }
     val lazyListState = rememberLazyListState()
 
-    // Parallax: compute how far the LazyColumn has scrolled from its rest position.
     val parallaxOffset by remember {
         derivedStateOf {
             val firstItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull()
-            if (firstItem == null) {
-                0f
-            } else {
-                (-firstItem.offset.toFloat()).coerceAtLeast(0f)
-            }
+            if (firstItem != null) (-firstItem.offset.toFloat()).coerceAtLeast(0f) else 0f
         }
     }
 
-    // Content fade: layers 0/2/3 fade in independently, hero (layer 1) handled by shared element
     val contentAlpha = rememberContentFadeIn()
+    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-
-// ── Root ─────────────────────────────────────────────────────────────
+    // ── Root ──────────────────────────────────────────────────────────────────
     Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // Layer 0 — blurred screenshot of previous screen
+        // Layer 0 — blurred background
         Box(modifier = Modifier.alpha(contentAlpha.value)) { BlurredBackground() }
 
-        // Layer 1 — fixed portrait pinned to top (parallax: scrolls slower than content)
+        // Layer 1 — hero image with parallax
         DetailHeroImage(
             imageModel = artist?.artUri,
             contentDescription = artistName,
@@ -173,8 +263,7 @@ fun ArtistDetailScreenContent(
                 },
         )
 
-        // Layer 2 — scrollable content: glass panel slides over portrait
-        @Suppress("ktlint:standard:no-consecutive-comments")
+        // Layer 2 — scrollable panel
         Box(
             modifier =
                 Modifier
@@ -182,54 +271,50 @@ fun ArtistDetailScreenContent(
                     .padding(top = TopBarHeight)
                     .alpha(contentAlpha.value),
         ) {
-            // 2b — the list
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
                     PaddingValues(
-                        top = PortraitHeight + PanelOverlap - TopBarHeight + 8.dp,
+                        top = PortraitHeight - PanelOverlap - TopBarHeight,
                         start = 8.dp,
                         end = 8.dp,
-                        bottom = MiniPlayerPeek,
+                        bottom = MiniPlayerPeek + 16.dp,
                     ),
             ) {
-                // ── Glass panel lip: rounded top edge (sticky) ──────────────
+                // Top lip — draws rounded top + left/right edges down to its bottom
                 stickyHeader(key = "panel_lip") {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .height(PanelOverlap)
-                                .drawBehind {
-                                    val r = 16.dp.toPx()
-                                    val stroke = Stroke(1.dp.toPx(), cap = StrokeCap.Round)
-                                    val path =
-                                        Path().apply {
-                                            moveTo(0f, size.height)
-                                            lineTo(0f, r)
-                                            arcTo(Rect(0f, 0f, r * 2, r * 2), 180f, 90f, false)
-                                            lineTo(size.width - r, 0f)
-                                            arcTo(Rect(size.width - r * 2, 0f, size.width, r * 2), 270f, 90f, false)
-                                            lineTo(size.width, size.height)
-                                        }
-                                    drawPath(path, primaryColor.copy(alpha = 0.4f), style = stroke)
-                                }.clip(PanelTopShape)
+                                .panelBorder(borderColor, isTop = true)
+                                .clip(PanelTopShape)
                                 .frostedGlassRendered(),
                     )
                 }
 
-                // ── Sticky sub-tab row: Songs | Albums + shuffle/play ────────
+                // Sub-tab row — left/right edges only
                 stickyHeader(key = "subtabs") {
-                    ArtistSubTabHeader(
-                        selectedSubTab = selectedSubTab,
-                        onSubTabChanged = { selectedSubTab = it },
-                        songs = songs,
-                        onSongClick = onSongClick,
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
+                                .panelBorder(borderColor)
+                                .padding(8.dp),
+                    ) {
+                        ArtistSubTabHeader(
+                            selectedSubTab = selectedSubTab,
+                            onSubTabChanged = { selectedSubTab = it },
+                            songs = songs,
+                            onSongClick = onSongClick,
+                        )
+                    }
                 }
 
-                // ── Tab content (on the glass panel background) ──────────────
+                // Song items — left/right edges only
                 when (selectedSubTab) {
                     ArtistSubTab.Songs -> {
                         itemsIndexed(songs, key = { _, s -> "song_${s.id}" }) { index, song ->
@@ -237,7 +322,8 @@ fun ArtistDetailScreenContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.background.copy(alpha = .75f)),
+                                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
+                                        .panelBorder(borderColor),
                             ) {
                                 SongItem(
                                     song = song,
@@ -278,7 +364,6 @@ fun ArtistDetailScreenContent(
                     }
 
                     ArtistSubTab.Albums -> {
-                        // chunked(2) — LazyVerticalGrid cannot be nested inside LazyColumn
                         val albumRows = albums.chunked(2)
                         items(albumRows.size, key = { "album_row_$it" }) { rowIndex ->
                             Row(
@@ -286,6 +371,7 @@ fun ArtistDetailScreenContent(
                                     Modifier
                                         .fillMaxWidth()
                                         .background(MaterialTheme.colorScheme.background)
+                                        .panelBorder(borderColor)
                                         .padding(horizontal = 16.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -304,28 +390,28 @@ fun ArtistDetailScreenContent(
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
-                                // Pad to 2 columns when last row has only 1 item
                                 if (albumRows[rowIndex].size < 2) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 }
 
-                // ── Glass panel lip: rounded bottom edge ─────────────────────
+                // Bottom lip — draws rounded bottom + left/right edges up to its top
                 item(key = "panel_lip_bottom") {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .height(PanelOverlap)
-                                .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                                .panelBorder(borderColor, isBottom = true)
+                                .clip(RoundedCornerShape(bottomStart = PanelCornerRadius, bottomEnd = PanelCornerRadius))
                                 .frostedGlassRendered(),
                     )
                 }
             }
         }
 
-        // Layer 3 — pinned top buttons: back + overflow (always visible)
+        // Layer 3 — top bar
         Box(modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(16.dp))) {
             ArtistDetailTopBar(
                 artistName = artistName,

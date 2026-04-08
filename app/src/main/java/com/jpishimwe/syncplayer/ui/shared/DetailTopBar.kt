@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.components.FrostedGlassPill
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
  * Shared top bar for album and artist detail screens.
@@ -52,7 +56,7 @@ fun DetailTopBar(
     Row(
         modifier =
             Modifier
-                .fillMaxWidth()
+                .height(64.dp)
                 .padding(8.dp)
                 .let { mod ->
                     if (sharedTransitionScope != null) {
@@ -92,7 +96,7 @@ fun DetailTopBar(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
             ) {
                 Text(
                     text = title,
@@ -146,5 +150,18 @@ fun DetailTopBar(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Visible")
+@Composable
+private fun DetailTopBarVisiblePreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        DetailTopBar(
+            title = "The Weeknd",
+            subtitle = "6 albums · 84 songs",
+            onNavigateBack = {},
+            contentAlpha = 1f,
+        )
     }
 }
