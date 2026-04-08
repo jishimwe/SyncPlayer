@@ -45,3 +45,14 @@
 -keep class io.grpc.** { *; }
 -keepattributes Signature
 -keepattributes *Annotation*
+
+# Google Sign-In / Credential Manager: keep classes loaded via reflection
+-keep class com.google.android.gms.auth.** { *; }
+-keep class com.google.android.gms.common.api.** { *; }
+
+# Firebase Auth: keep GoogleAuthProvider and credential classes
+-keep class com.google.firebase.auth.** { *; }
+-keep class com.google.android.libraries.identity.googleid.GoogleIdTokenCredential { *; }
+-keepclassmembers class com.google.android.libraries.identity.googleid.GoogleIdTokenCredential {
+    public static ** createFrom(android.os.Bundle);
+}

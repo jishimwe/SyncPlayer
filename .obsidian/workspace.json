@@ -185,17 +185,18 @@
   },
   "active": "3d7538164ebc1db2",
   "lastOpenFiles": [
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/MediaStoreScanner_Factory.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/SyncPlayerDatabase_Impl$createOpenDelegate$_openDelegate$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/PlaylistDao_Impl$3.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pullAllSongMetadata$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/SongDao_Impl.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/SongRepositoryImpl$getRating$$inlined$map$1$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/QueueEntity.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$ViewModelCImpl$SwitchingProvider.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$FragmentCBuilder.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/ArtistImageRepositoryImpl.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/FirestorePlaylistSong.dex",
+    "app/build/intermediates/apk/debug/output-metadata.json",
+    "app/build/intermediates/apk/debug/app-debug.apk",
+    "app/build/intermediates/apk/debug",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/PlayerRepositoryImpl$startPositionUpdates$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncStatus$Syncing.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl_Factory.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pushSongMetadata$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pushPlaylist$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pullHistoryEvents$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pullAllPlaylists$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncOrchestrator_Factory.dex",
+    "docs/features/logger/logger-design.md",
     "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
     "README.md",
     "CLAUDE.md",
@@ -229,7 +230,6 @@
     "docs/features/android-auto/android-auto-plan.md",
     "docs/features/improvements/improvements-plan.md",
     "docs/features/ui-redesign/ui-redesign-plan.md",
-    "docs/features/tabs/tabs-design.md",
-    "docs/features/tabs/tabs-plan.md"
+    "docs/features/tabs/tabs-design.md"
   ]
 }

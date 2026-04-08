@@ -50,7 +50,6 @@ import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
 import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
-import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
 import com.jpishimwe.syncplayer.ui.effect.rememberContentFadeIn
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
@@ -238,8 +237,7 @@ fun ArtistDetailScreenContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.background.copy(alpha = .75f))
-                                        .gradientBorderStroke(),
+                                        .background(MaterialTheme.colorScheme.background.copy(alpha = .75f)),
                             ) {
                                 SongItem(
                                     song = song,
@@ -288,7 +286,6 @@ fun ArtistDetailScreenContent(
                                     Modifier
                                         .fillMaxWidth()
                                         .background(MaterialTheme.colorScheme.background)
-                                        .gradientBorderStroke()
                                         .padding(horizontal = 16.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -321,7 +318,6 @@ fun ArtistDetailScreenContent(
                             Modifier
                                 .fillMaxWidth()
                                 .height(PanelOverlap)
-                                .gradientBorderStroke()
                                 .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
                                 .frostedGlassRendered(),
                     )
