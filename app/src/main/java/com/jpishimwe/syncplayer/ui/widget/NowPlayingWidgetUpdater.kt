@@ -1,13 +1,11 @@
 package com.jpishimwe.syncplayer.ui.widget
 
 import android.content.Context
-import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import com.jpishimwe.syncplayer.util.logE
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.state.PreferencesGlanceStateDefinition
-
-private const val TAG = "WidgetUpdater"
 
 object NowPlayingWidgetUpdater {
 
@@ -38,7 +36,7 @@ object NowPlayingWidgetUpdater {
 
             NowPlayingWidget().updateAll(context)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to update widget", e)
+            logE("Failed to update widget", e)
         }
     }
 

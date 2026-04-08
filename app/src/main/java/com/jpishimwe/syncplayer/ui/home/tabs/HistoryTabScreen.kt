@@ -28,6 +28,7 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
 import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
 import com.jpishimwe.syncplayer.ui.components.ArtistItem
+import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
 import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.CollapsibleSectionHeader
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
@@ -44,10 +45,12 @@ private const val GRID_PREVIEW = 4 // 2 rows × 2 columns
 fun HistoryTabScreen(
     metadataUiState: MetadataUiState.Loaded,
     currentSongId: Long?,
+    currentArtistName: String?,
     isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onAlbumClick: (albumId: Long, albumName: String) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
+    onArtistPlayPause: (artistName: String) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
@@ -196,14 +199,27 @@ fun HistoryTabScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     rowArtists.forEach { artist ->
+                        val artistSongs = artistSongs.filter { it.artist == artist.name }
+                        val artistPlaybackState = when {
+                            artist.name == currentArtistName && isPlaying -> ArtistPlaybackState.Playing
+                            artist.name == currentArtistName -> ArtistPlaybackState.Paused
+                            else -> ArtistPlaybackState.Default
+                        }
                         ArtistItem(
                             artistName = artist.name,
-                            playbackState = ArtistPlaybackState.Default,
-                            onClick = { onArtistClick(artist.name) },
-                            modifier = Modifier.weight(1f),
                             imageUri = artist.artUri,
-                            onPlayPause = { onArtistClick(artist.name) },
-                            onMenuClick = { onArtistClick(artist.name) },
+                            playbackState = artistPlaybackState,
+                            onClick = { onArtistClick(artist.name) },
+                            onPlayPause = { onArtistPlayPause(artist.name) },
+                            onMenuAction = { action ->
+                                when (action) {
+                                    ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
+                                    ArtistMenuAction.Shuffle -> onSongClick(artistSongs.shuffled(), 0)
+                                    ArtistMenuAction.AddToPlaylist -> onAddToPlaylist(artistSongs.map { it.id })
+                                    ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     if (rowArtists.size < 2) Spacer(Modifier.weight(1f))
@@ -265,10 +281,12 @@ private fun HistoryTabScreenPreview() {
                 recentlyPlayedArtists = emptyList(),
             ),
             currentSongId = 2L,
+            currentArtistName = null,
             isPlaying = true,
             onSongClick = { _, _ -> },
             onAlbumClick = { _, _ -> },
             onArtistClick = {},
+            onArtistPlayPause = {},
             onPlayNext = {},
             onAddToQueue = {},
             onAddToPlaylist = {},

@@ -2,8 +2,9 @@ package com.jpishimwe.syncplayer.service
 
 import android.content.Intent
 import android.telephony.TelephonyCallback
+import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logW
 import android.telephony.TelephonyManager
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
 import androidx.media3.common.AudioAttributes
@@ -91,7 +92,7 @@ class PlaybackService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): ConnectionResult {
-            Log.d("PlaybackService", "onConnect: ${controller.packageName}")
+            logD("onConnect: ${controller.packageName}")
             return ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(
                     ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
@@ -121,7 +122,7 @@ class PlaybackService : MediaLibraryService() {
                 val orderedMediaItems = queue
                     .sortedBy { it.position }
                     .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem() }
-                Log.d("PlaybackService", "onPlaybackResumption: restoring ${orderedMediaItems.size} items")
+                logD("onPlaybackResumption: restoring ${orderedMediaItems.size} items")
                 MediaSession.MediaItemsWithStartPosition(orderedMediaItems, 0, 0L)
             }
         }
@@ -154,7 +155,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             return serviceScope.future {
                 val children = browseTree.getChildren(parentId, player)
-                Log.d("PlaybackService", "onGetChildren($parentId): ${children.size} items")
+                logD("onGetChildren($parentId): ${children.size} items")
                 LibraryResult.ofItemList(ImmutableList.copyOf(children), params)
             }
         }
@@ -218,14 +219,14 @@ class PlaybackService : MediaLibraryService() {
                     if (player.isPlaying) {
                         pausedForCall = true
                         player.pause()
-                        Log.d("PlaybackService", "Call started — pausing playback")
+                        logD("Call started — pausing playback")
                     }
                 }
                 TelephonyManager.CALL_STATE_IDLE -> {
                     if (pausedForCall) {
                         pausedForCall = false
                         player.play()
-                        Log.d("PlaybackService", "Call ended — resuming playback")
+                        logD("Call ended — resuming playback")
                     }
                 }
             }
@@ -236,7 +237,7 @@ class PlaybackService : MediaLibraryService() {
         if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
             != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
-            Log.w("PlaybackService", "READ_PHONE_STATE not granted — skipping call listener")
+            logW("READ_PHONE_STATE not granted — skipping call listener")
             return
         }
         val telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
@@ -293,15 +294,15 @@ class PlaybackService : MediaLibraryService() {
         when (intent?.action) {
             ACTION_PLAY_PAUSE -> {
                 if (player.isPlaying) player.pause() else player.play()
-                Log.d("PlaybackService", "Widget: play/pause toggled")
+                logD("Widget: play/pause toggled")
             }
             ACTION_SKIP_NEXT -> {
                 player.seekToNext()
-                Log.d("PlaybackService", "Widget: skip next")
+                logD("Widget: skip next")
             }
             ACTION_SKIP_PREVIOUS -> {
                 player.seekToPrevious()
-                Log.d("PlaybackService", "Widget: skip previous")
+                logD("Widget: skip previous")
             }
         }
         return super.onStartCommand(intent, flags, startId)

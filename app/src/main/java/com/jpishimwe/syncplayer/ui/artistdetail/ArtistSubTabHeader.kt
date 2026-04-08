@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
 import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /** Sub-tab options shown in the artist detail sticky header. */
 internal enum class ArtistSubTab { Songs, Albums }

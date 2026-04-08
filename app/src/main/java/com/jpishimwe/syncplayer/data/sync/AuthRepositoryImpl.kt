@@ -1,7 +1,7 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
+import com.jpishimwe.syncplayer.util.logD
 import com.google.firebase.auth.GoogleAuthProvider
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -28,10 +28,10 @@ class AuthRepositoryImpl
                         val user = auth.currentUser
                         val state =
                             if (user == null) {
-                                Log.d(TAG, "AuthState: SignedOut")
+                                logD("AuthState: SignedOut")
                                 AuthState.SignedOut
                             } else {
-                                Log.d(TAG, "AuthState: SignedIn uid=${user.uid} email=${user.email}")
+                                logD("AuthState: SignedIn uid=${user.uid} email=${user.email}")
                                 AuthState.SignedIn(
                                     userId = user.uid,
                                     displayName = user.displayName,
@@ -49,10 +49,10 @@ class AuthRepositoryImpl
             get() = firebaseAuth.currentUser?.uid
 
         override suspend fun signInWithToken(idToken: String) {
-            Log.d(TAG, "signInWithToken: attempting sign-in")
+            logD("signInWithToken: attempting sign-in")
             val credential = GoogleAuthProvider.getCredential(idToken, null)
             firebaseAuth.signInWithCredential(credential).await()
-            Log.d(TAG, "signInWithToken: success, uid=${firebaseAuth.currentUser?.uid}")
+            logD("signInWithToken: success, uid=${firebaseAuth.currentUser?.uid}")
         }
 
         override suspend fun signOut() {
@@ -64,7 +64,4 @@ class AuthRepositoryImpl
             return AuthState.SignedIn(user.uid, user.displayName, user.email, user.photoUrl?.toString())
         }
 
-        companion object {
-            private const val TAG = "AuthRepository"
-        }
     }

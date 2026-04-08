@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Log
 import androidx.compose.runtime.Composable
+import com.jpishimwe.syncplayer.util.logE
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -404,6 +404,6 @@ private fun loadAlbumArt(
         val inputStream: InputStream? = context.contentResolver.openInputStream(uri)
         inputStream?.use { BitmapFactory.decodeStream(it) }
     } catch (e: Exception) {
-        Log.e("NowPlayingWidget", "Failed to load album art", e)
+        logE("Failed to load album art", e)
         null
     }

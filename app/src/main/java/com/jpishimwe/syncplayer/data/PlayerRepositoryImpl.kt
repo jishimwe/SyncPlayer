@@ -2,8 +2,8 @@ package com.jpishimwe.syncplayer.data
 
 import android.content.ComponentName
 import android.content.Context
-import android.util.Log
 import androidx.media3.common.MediaItem
+import com.jpishimwe.syncplayer.util.logD
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -282,7 +282,7 @@ class PlayerRepositoryImpl
         override suspend fun removeFromQueue(queueItemId: String) {
             val mediaIndex =
                 (0 until (mediaController?.mediaItemCount ?: 0)).find {
-                    Log.d("PlayerRepositoryImpl", "removeFromQueue: $it")
+                    logD("removeFromQueue: $it")
                     mediaController?.getMediaItemAt(it)?.mediaId == queueItemId
                 } ?: -1
 

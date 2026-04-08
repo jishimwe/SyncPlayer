@@ -1,8 +1,6 @@
 package com.jpishimwe.syncplayer.ui.shared
 
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -68,19 +65,23 @@ fun DetailHeroImage(
             },
         )
 
-        // Bottom gradient fade — image fades into the dark panel
+        // Bottom gradient fade — image fades into the surface below
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(72.dp)
+                    .height(160.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                            colorStops =
+                                arrayOf(
+                                    0.00f to MaterialTheme.colorScheme.surface.copy(alpha = 0.00f),
+                                    0.20f to MaterialTheme.colorScheme.surface.copy(alpha = 0.03f),
+                                    0.40f to MaterialTheme.colorScheme.surface.copy(alpha = 0.12f),
+                                    0.60f to MaterialTheme.colorScheme.surface.copy(alpha = 0.32f),
+                                    0.80f to MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+                                    1.00f to MaterialTheme.colorScheme.surface.copy(alpha = 1.00f),
                                 ),
                         ),
                     ),

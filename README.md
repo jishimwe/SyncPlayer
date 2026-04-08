@@ -1,4 +1,4 @@
-# SyncPlayer
+	# SyncPlayer
 
 A local audio player for Android that syncs listening metadata — play counts, ratings, playlists, and history — across devices via the cloud.
 
@@ -11,7 +11,12 @@ A local audio player for Android that syncs listening metadata — play counts, 
 | 3 | Album and artist detail screens | ✅ Done |
 | 4 | Playlist management | ✅ Done |
 | 5 | Play counts, star ratings, listening history | ✅ Done |
-| 6 | Cross-device sync via Firebase | 🔜 Planned |
+| 6 | Cross-device sync via Firebase | ✅ Done |
+| 7 | Material 3 UI redesign, Now Playing sheet | ✅ Done |
+| 8 | Home screen widget, Android Auto support | ✅ Done |
+| — | CI/CD (GitHub Actions) | ✅ Done |
+| — | M3U playlist import/export | 🔜 Planned |
+| — | Queue sheet, songs tab refactor | 🔜 Planned |
 
 ## Tech Stack
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
@@ -31,11 +32,12 @@ fun Modifier.gradientBorderStroke(
             myAccentColor.copy(alpha = 0.24f),
         ),
     shape: Shape = RoundedCornerShape(8.dp),
+    width: Dp = 1.dp,
 ): Modifier {
     val accentBorderBrush =
         Brush.linearGradient(
             colors = colors,
         )
 
-    return border(BorderStroke(1.dp, accentBorderBrush), shape)
+    return border(BorderStroke(width, accentBorderBrush), shape)
 }

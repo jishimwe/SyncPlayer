@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
@@ -26,6 +27,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -33,8 +35,6 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.model.Song
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
@@ -42,12 +42,6 @@ import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.PlaylistsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreen
-import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
-import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
-import com.jpishimwe.syncplayer.ui.shared.MetadataViewModel
-import com.jpishimwe.syncplayer.util.PermissionHandler
-import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
@@ -56,6 +50,14 @@ import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
+import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
+import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
+import com.jpishimwe.syncplayer.ui.shared.MetadataViewModel
+import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.util.PermissionHandler
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -149,6 +151,18 @@ fun HomeScreen(
                 onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
                 onPlayNow = { playerViewModel.onEvent(PlayerEvent.PlaySongs(listOf(it), 0)) },
                 onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                onArtistPlayPause = { artistName ->
+                    if (playerViewModel.uiState.value.currentSong?.artist == artistName) {
+                        playerViewModel.onEvent(PlayerEvent.PlayPause)
+                    } else {
+                        val songs =
+                            (libraryUiState as? LibraryUiState.Loaded)
+                                ?.songs
+                                ?.filter { it.artist == artistName }
+                                .orEmpty()
+                        if (songs.isNotEmpty()) playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                    }
+                },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 modifier = modifier,
@@ -201,6 +215,7 @@ fun HomeScreenContent(
     onAddToQueue: (Song) -> Unit,
     onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onArtistPlayPause: (artistName: String) -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
@@ -286,7 +301,10 @@ fun HomeScreenContent(
                     onRefresh = onRefresh,
                     modifier = Modifier.fillMaxSize(),
                 ) {*/
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp),
+                ) { page ->
                     when (tab[page]) {
                         LibraryTab.SONGS -> {
                             SongsTabScreen(
@@ -321,10 +339,13 @@ fun HomeScreenContent(
                             ArtistsTabScreen(
                                 libraryUiState = libraryUiState,
                                 currentArtistName = currentArtistName,
+                                isCurrentlyPlaying = isCurrentlyPlaying,
                                 sortOrder = artistSortOrder,
                                 onSortOrderChanged = onArtistSortOrderChanged,
                                 onArtistClick = onArtistClick,
+                                onArtistPlayPause = onArtistPlayPause,
                                 onSongClick = onSongClick,
+                                onAddToPlaylist = onAddToPlaylist,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
                             )
@@ -358,10 +379,12 @@ fun HomeScreenContent(
                             HistoryTabScreen(
                                 metadataUiState = metadataUiState,
                                 currentSongId = currentSongId,
+                                currentArtistName = currentArtistName,
                                 isPlaying = isCurrentlyPlaying,
                                 onSongClick = onSongClick,
                                 onAlbumClick = onAlbumClick,
                                 onArtistClick = onArtistClick,
+                                onArtistPlayPause = onArtistPlayPause,
                                 onPlayNext = onPlayNext,
                                 onAddToQueue = onAddToQueue,
                                 onAddToPlaylist = onAddToPlaylist,

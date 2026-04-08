@@ -8,14 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import com.jpishimwe.syncplayer.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -25,18 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlphabeticalIndexSidebar
 import com.jpishimwe.syncplayer.ui.components.ArtistItem
+import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
 import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -44,10 +46,13 @@ import kotlinx.coroutines.launch
 fun ArtistsTabScreen(
     libraryUiState: LibraryUiState.Loaded,
     currentArtistName: String?,
+    isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
     onArtistClick: (String) -> Unit,
+    onArtistPlayPause: (artistName: String) -> Unit,
     onSongClick: (List<Song>, Int) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -66,9 +71,13 @@ fun ArtistsTabScreen(
     var barHeightPx by remember { mutableIntStateOf(0) }
     val barHeightDp = with(LocalDensity.current) { barHeightPx.toDp() }
 
+    var scrollBarWidthPx by remember { mutableIntStateOf(0) }
+    val scrollBarWidthDp = with(LocalDensity.current) { scrollBarWidthPx.toDp() }
+
     val letters =
         remember(artists) {
-            artists.map { it.name.first().uppercaseChar() }.distinct().sorted()
+//            artists.map { it.name.first().uppercaseChar() }.distinct().sorted()
+            ('a'..'z').map { it.uppercaseChar() }
         }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -79,7 +88,7 @@ fun ArtistsTabScreen(
             contentPadding =
                 PaddingValues(
                     start = 8.dp,
-                    end = 8.dp,
+                    end = scrollBarWidthDp + 8.dp,
                     top = barHeightDp + 8.dp,
                     bottom = MiniPlayerPeek,
                 ),
@@ -88,17 +97,29 @@ fun ArtistsTabScreen(
         ) {
             items(artists, key = { it.name }) { artist ->
                 val playbackState =
-                    when (artist.name) {
-                        currentArtistName -> ArtistPlaybackState.Playing
-                        else -> ArtistPlaybackState.Default
+                    when {
+                        artist.name == currentArtistName && isCurrentlyPlaying -> ArtistPlaybackState.Playing
+                        artist.name == currentArtistName -> ArtistPlaybackState.Paused
+                        else -> ArtistPlaybackState.Playable
+                    }
+                val artistSongs =
+                    remember(libraryUiState.songs) {
+                        libraryUiState.songs.filter { it.artist == artist.name }
                     }
                 ArtistItem(
                     artistName = artist.name,
                     imageUri = artist.artUri,
                     playbackState = playbackState,
                     onClick = { onArtistClick(artist.name) },
-                    onPlayPause = { onArtistClick(artist.name) },
-                    onMenuClick = { onArtistClick(artist.name) },
+                    onPlayPause = { onArtistPlayPause(artist.name) },
+                    onMenuAction = { action ->
+                        when (action) {
+                            ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
+                            ArtistMenuAction.Shuffle -> onSongClick(artistSongs.shuffled(), 0)
+                            ArtistMenuAction.AddToPlaylist -> onAddToPlaylist(artistSongs.map { it.id })
+                            ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
+                        }
+                    },
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
@@ -116,7 +137,11 @@ fun ArtistsTabScreen(
                     scope.launch { gridState.scrollToItem(targetIndex) }
                 }
             },
-            modifier = Modifier.align(Alignment.CenterEnd),
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = barHeightDp + 8.dp, bottom = MiniPlayerPeek + 16.dp)
+                    .onSizeChanged { scrollBarWidthPx = it.width },
         )
 
         // Sticky sort bar spanning full width
@@ -139,19 +164,28 @@ fun ArtistsTabScreen(
 private fun ArtistsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
         ArtistsTabScreen(
-            libraryUiState = LibraryUiState.Loaded(
-                songs = emptyList(),
-                albums = emptyList(),
-                artists = listOf(
-                    Artist(name = "The Beatles", songCount = 30, albumCount = 5, artUri = null),
-                    Artist(name = "Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
+            libraryUiState =
+                LibraryUiState.Loaded(
+                    songs = emptyList(),
+                    albums = emptyList(),
+                    artists =
+                        listOf(
+                            Artist(name = "The Beatles", songCount = 30, albumCount = 5, artUri = null),
+                            Artist(name = "Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
+                            Artist(name = "a The Beatles", songCount = 30, albumCount = 5, artUri = null),
+                            Artist(name = "b Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
+                            Artist(name = "c The Beatles", songCount = 30, albumCount = 5, artUri = null),
+                            Artist(name = "d Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
+                        ),
                 ),
-            ),
             currentArtistName = null,
+            isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ARTIST,
             onSortOrderChanged = {},
             onArtistClick = {},
+            onArtistPlayPause = {},
             onSongClick = { _, _ -> },
+            onAddToPlaylist = {},
         )
     }
 }

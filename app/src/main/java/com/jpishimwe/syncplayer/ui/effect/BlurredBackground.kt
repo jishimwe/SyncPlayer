@@ -13,21 +13,22 @@ import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Log
 import android.view.PixelCopy
+import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logE
 import android.view.View
 import android.view.Window
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import java.util.concurrent.CountDownLatch
@@ -46,7 +47,7 @@ object ScreenshotHolder {
             try {
                 val window =
                     view.context.getActivityWindow() ?: run {
-                        Log.e("ScreenshotHolder", "capture FAILED: no window")
+                        logE("capture FAILED: no window")
                         return
                     }
                 val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -74,15 +75,15 @@ object ScreenshotHolder {
                 handlerThread.quitSafely()
 
                 if (copyResult == PixelCopy.SUCCESS) {
-                    Log.e("ScreenshotHolder", "capture SUCCESS: ${bmp.width}x${bmp.height} | view ${view.width}x${view.height}")
+                    logD("capture SUCCESS: ${bmp.width}x${bmp.height} | view ${view.width}x${view.height}")
                     bmp
                 } else {
-                    Log.e("ScreenshotHolder", "capture FAILED: PixelCopy result=$copyResult | view ${view.width}x${view.height}")
+                    logE("capture FAILED: PixelCopy result=$copyResult | view ${view.width}x${view.height}")
                     bmp.recycle()
                     null
                 }
             } catch (e: Exception) {
-                Log.e("ScreenshotHolder", "capture FAILED: ${e.message}")
+                logE("capture FAILED: ${e.message}", e)
                 // If capture fails (e.g., hardware-accelerated layer issues), silently skip.
                 // The detail screen will show a dark fallback instead.
                 null
@@ -191,7 +192,7 @@ fun BlurredBackground(
     scrimAlpha: Float = 0.55f,
 ) {
     val screenshot = ScreenshotHolder.bitmap
-    Log.e("BlurredBackground", "screenshot=${screenshot?.let { "${it.width}x${it.height}, recycled=${it.isRecycled}" } ?: "NULL"}")
+    logD("screenshot=${screenshot?.let { "${it.width}x${it.height}, recycled=${it.isRecycled}" } ?: "NULL"}")
 
     // Blur once and cache — recomputes only when the screenshot identity changes
     val blurredBitmap =
@@ -218,7 +219,7 @@ fun BlurredBackground(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = scrimAlpha)),
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = scrimAlpha)),
         )
     }
 }

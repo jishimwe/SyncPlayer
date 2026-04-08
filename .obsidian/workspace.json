@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "CLAUDE.md",
+                "file": "docs/features/logger/logger-plan.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "CLAUDE"
+              "title": "logger-plan"
             }
           }
         ]
@@ -74,8 +74,7 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -186,17 +185,20 @@
   },
   "active": "3d7538164ebc1db2",
   "lastOpenFiles": [
-    "app/build/test-results/testDebugUnitTest/binary/results.bin",
-    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/navigation/NavGraphKt$NavGraph$1$7$2$3$1$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/navigation/NavGraphKt$NavGraph$1$7$2$2$1$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/navigation/NavGraphKt$NavGraph$1$7$2$1$1$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/navigation/NavGraphKt$NavGraph$1$10$2$1$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/navigation/NavGraphKt$NavGraph$1$10$1$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/home/HomeScreenKt$HomeScreen$lambda$49$lambda$16$lambda$15$$inlined$onDispose$1.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/syncplayer/ui/home/HomeScreenKt$HomeScreen$1$3$11$1$1.class",
-    "app/build/kotlin/compileDebugUnitTestKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.s",
-    "app/build/kotlin/compileDebugUnitTestKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/MediaStoreScanner_Factory.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/SyncPlayerDatabase_Impl$createOpenDelegate$_openDelegate$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/PlaylistDao_Impl$3.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/SyncRepositoryImpl$pullAllSongMetadata$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/SongDao_Impl.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/SongRepositoryImpl$getRating$$inlined$map$1$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/local/QueueEntity.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$ViewModelCImpl$SwitchingProvider.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/DaggerSyncPlayerApplication_HiltComponents_SingletonC$FragmentCBuilder.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/ArtistImageRepositoryImpl.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/data/sync/FirestorePlaylistSong.dex",
+    "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
+    "README.md",
+    "CLAUDE.md",
     "docs/features/testing/testing-design.md",
     "docs/features/animation-improvements/animation-improvements-plan.md",
     "Motion.md",
@@ -207,7 +209,6 @@
     "docs/features/now-playing-sheet/plan.md",
     "docs/features/ci-cd/ci-cd-plan.md",
     "docs/features/history-tab-refactor/plan.md",
-    "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xhdpi-v4/launcher_v1.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xxhdpi-v4/launcher_v1.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xhdpi-v4/launcher_v1_round.webp",
@@ -220,7 +221,6 @@
     "docs/Home.md",
     "docs/PLAN.md",
     "docs/architecture.md",
-    "CLAUDE.md",
     "docs/features/sync/plan.md",
     "docs/features/widget/widget-design.md",
     "docs/features/widget/widget-plan.md",
@@ -230,7 +230,6 @@
     "docs/features/improvements/improvements-plan.md",
     "docs/features/ui-redesign/ui-redesign-plan.md",
     "docs/features/tabs/tabs-design.md",
-    "docs/features/tabs/tabs-plan.md",
-    "docs/features/testing/testing-plan.md"
+    "docs/features/tabs/tabs-plan.md"
   ]
 }
