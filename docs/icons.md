@@ -83,13 +83,13 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 
 ### Non-icon drawables (backgrounds, shapes, placeholder images)
 
-| Resource | File | Used in |
-|----------|------|---------|
-| `R.drawable.widget_background` | `widget_background.xml` | `NowPlayingWidget` (widget root background) |
-| `R.drawable.widget_control_bg` | `widget_control_bg.xml` | `NowPlayingWidget` (skip button backgrounds) |
-| `R.drawable.widget_play_btn_bg` | `widget_play_btn_bg.xml` | `NowPlayingWidget` (play/pause button background) |
-| `R.drawable.widget_album_art_clip` | `widget_album_art_clip.xml` | `NowPlayingWidget` (album art clip shape) |
-| `R.drawable.ic_launcher_background` | `ic_launcher_background.xml` | Launcher icon background |
-| `R.drawable.launcher_v1_foreground` | `launcher_v1_foreground.xml` | Launcher icon foreground (v1) |
-| `R.drawable.album_art` | `album_art.png` | `NowPlayingPreviews` (preview placeholder only) |
-| `R.drawable.artist_art` | `artist_art.png` | `ArtistItem`, `CircularArtistImage` (preview placeholder only) |
+| Resource                            | File                         | Used in                                                        |
+|-------------------------------------|------------------------------|----------------------------------------------------------------|
+| `R.drawable.widget_background`      | `widget_background.xml`      | `NowPlayingWidget` (widget root background)                    |
+| `R.drawable.widget_control_bg`      | `widget_control_bg.xml`      | `NowPlayingWidget` (skip button backgrounds)                   |
+| `R.drawable.widget_play_btn_bg`     | `widget_play_btn_bg.xml`     | `NowPlayingWidget` (play/pause button background)              |
+| `R.drawable.widget_album_art_clip`  | `widget_album_art_clip.xml`  | `NowPlayingWidget` (album art clip shape)                      |
+| `R.drawable.ic_launcher_background` | `ic_launcher_background.xml` | Launcher icon background                                       |
+| `R.drawable.launcher_v1_foreground` | `launcher_v1_foreground.xml` | Launcher icon foreground (v1)                                  |
+| `R.drawable.album_art`              | `album_art.png`              | `NowPlayingPreviews` (preview placeholder only)                |
+| `R.drawable.artist_art`             | `artist_art.png`             | `ArtistItem`, `CircularArtistImage` (preview placeholder only) |

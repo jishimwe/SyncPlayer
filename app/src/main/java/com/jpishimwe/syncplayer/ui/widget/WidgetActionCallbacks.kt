@@ -9,7 +9,7 @@ import com.jpishimwe.syncplayer.service.PlaybackService
 
 class PlayPauseCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        context.startService(
+        context.startForegroundService(
             Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_PLAY_PAUSE),
         )
     }
@@ -17,7 +17,7 @@ class PlayPauseCallback : ActionCallback {
 
 class SkipNextCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        context.startService(
+        context.startForegroundService(
             Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_SKIP_NEXT),
         )
     }
@@ -25,7 +25,7 @@ class SkipNextCallback : ActionCallback {
 
 class SkipPreviousCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        context.startService(
+        context.startForegroundService(
             Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_SKIP_PREVIOUS),
         )
     }

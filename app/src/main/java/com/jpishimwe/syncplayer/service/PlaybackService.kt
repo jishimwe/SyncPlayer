@@ -293,19 +293,63 @@ class PlaybackService : MediaLibraryService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PLAY_PAUSE -> {
-                if (player.isPlaying) player.pause() else player.play()
-                logD("Widget: play/pause toggled")
+                when {
+                    player.isPlaying -> {
+                        player.pause()
+                        logD("Widget: paused")
+                    }
+                    player.mediaItemCount > 0 -> {
+                        player.play()
+                        logD("Widget: resumed")
+                    }
+                    else -> {
+                        // Cold start from widget — restore saved queue then play
+                        serviceScope.launch { restoreQueueAndPlay() }
+                    }
+                }
             }
             ACTION_SKIP_NEXT -> {
-                player.seekToNext()
-                logD("Widget: skip next")
+                if (player.mediaItemCount > 0) {
+                    player.seekToNext()
+                    player.play()
+                    logD("Widget: skip next")
+                } else {
+                    serviceScope.launch { restoreQueueAndPlay() }
+                }
             }
             ACTION_SKIP_PREVIOUS -> {
-                player.seekToPrevious()
-                logD("Widget: skip previous")
+                if (player.mediaItemCount > 0) {
+                    player.seekToPrevious()
+                    player.play()
+                    logD("Widget: skip previous")
+                } else {
+                    serviceScope.launch { restoreQueueAndPlay() }
+                }
             }
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    private suspend fun restoreQueueAndPlay() {
+        val queue = queueDao.getQueue()
+        if (queue.isEmpty()) {
+            logD("Widget: cold start — no saved queue, nothing to play")
+            return
+        }
+        val songIds = queue.map { it.songId }
+        val songs = songRepository.getSongsByIds(songIds).first()
+        val songMap = songs.associateBy { it.id }
+        val items = queue
+            .sortedBy { it.position }
+            .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem() }
+        if (items.isEmpty()) {
+            logD("Widget: cold start — queue songs not found in library")
+            return
+        }
+        player.setMediaItems(items)
+        player.prepare()
+        player.play()
+        logD("Widget: cold start — restored ${items.size} items and started playback")
     }
 
     override fun onDestroy() {
