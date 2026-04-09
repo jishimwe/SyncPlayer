@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,9 +21,16 @@ class ArtistDetailScreenContentTest {
     fun displaysArtistNameInToolbar() {
         composeTestRule.setContent {
             ArtistDetailScreenContent(
+                artist = null,
                 artistName = "Queen",
                 songs = emptyList(),
-                onSongClick = {},
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
                 onNavigateBack = {},
             )
         }
@@ -34,12 +42,19 @@ class ArtistDetailScreenContentTest {
     fun displaysSongTitles() {
         composeTestRule.setContent {
             ArtistDetailScreenContent(
+                artist = null,
                 artistName = "Queen",
                 songs = listOf(
                     testSong(1, "Bohemian Rhapsody"),
                     testSong(2, "We Will Rock You"),
                 ),
-                onSongClick = {},
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
                 onNavigateBack = {},
             )
         }
@@ -53,12 +68,19 @@ class ArtistDetailScreenContentTest {
         var clickedIndex: Int? = null
         composeTestRule.setContent {
             ArtistDetailScreenContent(
+                artist = null,
                 artistName = "Queen",
                 songs = listOf(
                     testSong(1, "Bohemian Rhapsody"),
                     testSong(2, "Radio Ga Ga"),
                 ),
-                onSongClick = { index -> clickedIndex = index },
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, index -> clickedIndex = index },
+                onAlbumClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
                 onNavigateBack = {},
             )
         }
@@ -72,9 +94,16 @@ class ArtistDetailScreenContentTest {
         var navigatedBack = false
         composeTestRule.setContent {
             ArtistDetailScreenContent(
+                artist = null,
                 artistName = "Queen",
                 songs = emptyList(),
-                onSongClick = {},
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
                 onNavigateBack = { navigatedBack = true },
             )
         }
@@ -87,6 +116,7 @@ class ArtistDetailScreenContentTest {
         id = id,
         title = title,
         artist = "Queen",
+        albumArtist = "Queen",
         album = "Greatest Hits",
         albumId = 1,
         duration = 200_000,

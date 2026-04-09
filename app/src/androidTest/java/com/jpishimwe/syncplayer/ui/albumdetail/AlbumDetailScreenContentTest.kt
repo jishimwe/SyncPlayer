@@ -22,7 +22,11 @@ class AlbumDetailScreenContentTest {
             AlbumDetailScreenContent(
                 albumName = "Abbey Road",
                 songs = emptyList(),
-                onSongClick = {},
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
                 onNavigateBack = {},
             )
         }
@@ -39,7 +43,11 @@ class AlbumDetailScreenContentTest {
                     testSong(1, "Beat It"),
                     testSong(2, "Billie Jean"),
                 ),
-                onSongClick = {},
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
                 onNavigateBack = {},
             )
         }
@@ -58,7 +66,11 @@ class AlbumDetailScreenContentTest {
                     testSong(1, "Come Together"),
                     testSong(2, "Something"),
                 ),
-                onSongClick = { index -> clickedIndex = index },
+                currentSongId = null,
+                onSongClick = { _, index -> clickedIndex = index },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
                 onNavigateBack = {},
             )
         }
@@ -74,7 +86,11 @@ class AlbumDetailScreenContentTest {
             AlbumDetailScreenContent(
                 albumName = "Abbey Road",
                 songs = emptyList(),
-                onSongClick = {},
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
                 onNavigateBack = { navigatedBack = true },
             )
         }
@@ -87,6 +103,7 @@ class AlbumDetailScreenContentTest {
         id = id,
         title = title,
         artist = "Artist",
+        albumArtist = "Artist",
         album = "Album",
         albumId = 1,
         duration = 200_000,

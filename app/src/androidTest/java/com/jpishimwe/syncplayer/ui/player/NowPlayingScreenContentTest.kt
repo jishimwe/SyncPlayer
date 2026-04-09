@@ -48,7 +48,8 @@ class NowPlayingScreenContentTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Now Playing").assertIsDisplayed()
+        // No song title is shown when there is no current song
+        composeTestRule.onNodeWithText("Now Playing").assertDoesNotExist()
     }
 
     // ── play / pause ──────────────────────────────────────────────────────────
@@ -174,6 +175,7 @@ class NowPlayingScreenContentTest {
         id = 1L,
         title = title,
         artist = artist,
+        albumArtist = artist,
         album = "Album",
         albumId = 1,
         duration = 200_000,

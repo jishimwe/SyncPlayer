@@ -377,6 +377,7 @@ class SongDaoTest {
         id = id,
         title = title,
         artist = artist,
+        albumArtist = artist,
         album = album,
         albumId = albumId,
         duration = 200_000,
