@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
@@ -29,11 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /**
  * Mirrors AlbumPlaybackState — three visual states for a playlist row.
@@ -72,16 +72,38 @@ fun PlaylistItem(
     val isActive = playbackState != PlaylistPlaybackState.Default
 
     // Accent colour drives text + icon tint when this playlist is active
-    val primaryTextColor = if (isActive) myAccentColor else MaterialTheme.colorScheme.onPrimary
-    val secondaryTextColor = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant
-    val iconTint = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryTextColor =
+        if (isActive) {
+            LocalExtendedColorScheme.current.accentColor.color
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
+    val secondaryTextColor =
+        if (isActive) {
+            LocalExtendedColorScheme.current.accentColor.color
+        } else {
+            MaterialTheme.colorScheme.secondary
+        }
+    val iconTint =
+        if (isActive) {
+            LocalExtendedColorScheme.current.accentColor.color
+        } else {
+            MaterialTheme.colorScheme.secondary
+        }
 
     var menuExpanded by remember { mutableStateOf(false) }
 
     // The border wraps the entire row; absent in Default state so no layout shift
     val borderModifier =
         if (isActive) {
-            Modifier.border(width = 1.5.dp, color = myAccentColor, shape = RoundedCornerShape(8.dp))
+            Modifier.gradientBorderStroke(
+                colors =
+                    listOf(
+                        iconTint.copy(alpha = 0.24f),
+                        iconTint.copy(alpha = 0.75f),
+                        iconTint.copy(alpha = .24f),
+                    ),
+            )
         } else {
             Modifier
         }
@@ -108,7 +130,7 @@ fun PlaylistItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = playlist.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = primaryTextColor,
                 maxLines = 1,
             )

@@ -9,8 +9,10 @@ import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.model.Rating
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -27,13 +29,16 @@ class PlayerViewModel
         private val playerRepository: PlayerRepository,
         private val songRepository: SongRepository,
     ) : ViewModel() {
+        private val _currentPlaylistId = MutableStateFlow<Long?>(null)
+
         val uiState: StateFlow<PlayerUiState> =
-            playerRepository.playbackState
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = PlayerUiState(),
-                )
+            combine(playerRepository.playbackState, _currentPlaylistId) { state, playlistId ->
+                state.copy(currentPlaylistId = playlistId)
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = PlayerUiState(),
+            )
 
         init {
             viewModelScope.launch {
@@ -72,6 +77,14 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.PlaySongs -> {
+                    _currentPlaylistId.value = null
+                    viewModelScope.launch {
+                        playerRepository.playSongs(event.songs, event.startIndex)
+                    }
+                }
+
+                is PlayerEvent.PlayPlaylist -> {
+                    _currentPlaylistId.value = event.playlistId
                     viewModelScope.launch {
                         playerRepository.playSongs(event.songs, event.startIndex)
                     }

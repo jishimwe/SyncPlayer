@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -181,6 +182,7 @@ fun NowPlayingScreenContent(
         val scope = rememberCoroutineScope()
 
         val scrollState = rememberScrollState()
+        val onSwipeUpToQueue = rememberUpdatedState<() -> Unit> { showQueue = true }
         val sheetScrollConnection =
             remember(onSheetDrag, onSheetDragEnd) {
                 object : NestedScrollConnection {
@@ -198,9 +200,14 @@ fun NowPlayingScreenContent(
                     }
 
                     // Intercept downward flings when at the top so the sheet picks up the velocity.
+                    // Intercept upward flings when at the bottom to open the queue sheet.
                     override suspend fun onPreFling(available: Velocity): Velocity {
                         if (available.y > 0f && scrollState.value == 0) {
                             onSheetDragEnd(available.y)
+                            return available
+                        }
+                        if (available.y < 0f && scrollState.value == scrollState.maxValue) {
+                            onSwipeUpToQueue.value()
                             return available
                         }
                         return Velocity.Zero

@@ -40,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.FrostedGlassPill
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
+import com.jpishimwe.syncplayer.ui.components.SongItem
+import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
@@ -164,12 +166,13 @@ fun PlaylistDetailScreenContent(
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.background),
                         ) {
-                            PlaylistSongItem(
+                            SongItem(
                                 song = item,
-                                onSongClick = { onSongClick(index) },
-                                onRemove = { onRemoveSong(item.id) },
+                                onClick = { onSongClick(index) },
+                                onDelete = { onRemoveSong(item.id) },
                                 isDragging = isDragging,
-                                modifier = Modifier.draggableHandle(),
+                                variant = SongItemVariant.Reorderable,
+                                reorderableScope = this@ReorderableItem,
                             )
                         }
                     }

@@ -29,6 +29,12 @@ sealed interface PlayerEvent {
         val startIndex: Int = 0,
     ) : PlayerEvent
 
+    data class PlayPlaylist(
+        val songs: List<Song>,
+        val playlistId: Long,
+        val startIndex: Int = 0,
+    ) : PlayerEvent
+
     data class AddToQueue(
         val song: Song,
     ) : PlayerEvent

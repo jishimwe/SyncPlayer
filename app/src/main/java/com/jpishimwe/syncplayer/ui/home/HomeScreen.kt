@@ -140,10 +140,14 @@ fun HomeScreen(
                     onNavigateToPlaylistDetail(playlistId, playlistName)
                 },
                 onPlayPlaylist = { playlistId, _ ->
-                    scope.launch {
-                        val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
-                        if (songs.isNotEmpty()) {
-                            playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                    if (playlistId == playerUiState.currentPlaylistId) {
+                        playerViewModel.onEvent(PlayerEvent.PlayPause)
+                    } else {
+                        scope.launch {
+                            val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
+                            if (songs.isNotEmpty()) {
+                                playerViewModel.onEvent(PlayerEvent.PlayPlaylist(songs, playlistId))
+                            }
                         }
                     }
                 },
@@ -162,6 +166,33 @@ fun HomeScreen(
                                 .orEmpty()
                         if (songs.isNotEmpty()) playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
                     }
+                },
+                onAlbumPlayPause = { albumId ->
+                    if (playerViewModel.uiState.value.currentSong?.albumId == albumId) {
+                        playerViewModel.onEvent(PlayerEvent.PlayPause)
+                    } else {
+                        val songs =
+                            (libraryUiState as? LibraryUiState.Loaded)
+                                ?.songs
+                                ?.filter { it.albumId == albumId }
+                                ?.sortedBy { it.trackNumber }
+                                .orEmpty()
+                        if (songs.isNotEmpty()) playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                    }
+                },
+                onAlbumAddToQueue = { albumId ->
+                    val songs = (libraryUiState as? LibraryUiState.Loaded)
+                        ?.songs?.filter { it.albumId == albumId }
+                        ?.sortedBy { it.trackNumber }
+                        .orEmpty()
+                    songs.forEach { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) }
+                },
+                onAlbumAddToPlaylist = { albumId ->
+                    val songIds = (libraryUiState as? LibraryUiState.Loaded)
+                        ?.songs?.filter { it.albumId == albumId }
+                        ?.map { it.id }
+                        .orEmpty()
+                    if (songIds.isNotEmpty()) pendingSongIds = songIds
                 },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -216,6 +247,9 @@ fun HomeScreenContent(
     onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onArtistPlayPause: (artistName: String) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
@@ -326,10 +360,14 @@ fun HomeScreenContent(
                             AlbumsTabScreen(
                                 libraryUiState = libraryUiState,
                                 currentAlbumId = currentAlbumId,
+                                isCurrentlyPlaying = isCurrentlyPlaying,
                                 sortOrder = albumSortOrder,
                                 onSortOrderChanged = onAlbumSortOrderChanged,
                                 onAlbumClick = onAlbumClick,
-                                onSongClick = onSongClick,
+                                onPlaySongs = onSongClick,
+                                onAlbumPlayPause = onAlbumPlayPause,
+                                onAlbumAddToQueue = onAlbumAddToQueue,
+                                onAlbumAddToPlaylist = onAlbumAddToPlaylist,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
                             )
@@ -371,6 +409,7 @@ fun HomeScreenContent(
                             PlaylistsTabScreen(
                                 onPlaylistClick = onPlaylistClick,
                                 onPlayPlaylist = onPlayPlaylist,
+                                currentPlaylistId = playerUiState.currentPlaylistId,
                                 isPlaying = isCurrentlyPlaying,
                             )
                         }
@@ -379,10 +418,14 @@ fun HomeScreenContent(
                             HistoryTabScreen(
                                 metadataUiState = metadataUiState,
                                 currentSongId = currentSongId,
+                                currentAlbumId = currentAlbumId,
                                 currentArtistName = currentArtistName,
                                 isPlaying = isCurrentlyPlaying,
                                 onSongClick = onSongClick,
                                 onAlbumClick = onAlbumClick,
+                                onAlbumPlayPause = onAlbumPlayPause,
+                                onAlbumAddToQueue = onAlbumAddToQueue,
+                                onAlbumAddToPlaylist = onAlbumAddToPlaylist,
                                 onArtistClick = onArtistClick,
                                 onArtistPlayPause = onArtistPlayPause,
                                 onPlayNext = onPlayNext,

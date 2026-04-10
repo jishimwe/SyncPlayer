@@ -22,9 +22,15 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,13 +64,16 @@ sealed interface AlbumPlaybackState {
 fun AlbumGridItem(
     album: Album,
     onClick: () -> Unit,
-    onMenuClick: () -> Unit,
     onPlayClick: () -> Unit,
+    onPlayAll: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
     playbackState: AlbumPlaybackState = AlbumPlaybackState.Default,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val isActive = playbackState != AlbumPlaybackState.Default
     val textColor = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurface
 
@@ -160,26 +169,47 @@ fun AlbumGridItem(
                 // Menu — top-right, always visible
                 val menuDesc = stringResource(R.string.cd_album_options, album.name)
                 Box(
-                    modifier =
-                        Modifier
-                            .padding(4.dp)
-                            .size(48.dp)
-                            .align(Alignment.TopEnd)
-                            .noRippleClickable { onMenuClick() }
-                            .semantics { contentDescription = menuDesc },
-                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .noRippleClickable { menuExpanded = true }
+                                .semantics { contentDescription = menuDesc },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = null,
-                            tint = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = null,
+                                tint = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Play all") },
+                            onClick = { menuExpanded = false; onPlayAll() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Add all to queue") },
+                            onClick = { menuExpanded = false; onAddToQueue() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Add all to playlist") },
+                            onClick = { menuExpanded = false; onAddToPlaylist() },
                         )
                     }
                 }
@@ -228,24 +258,30 @@ private fun AlbumGridItemPreview() {
             AlbumGridItem(
                 album = album,
                 onClick = {},
-                onMenuClick = {},
                 onPlayClick = {},
+                onPlayAll = {},
+                onAddToQueue = {},
+                onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Default,
                 modifier = Modifier.weight(1f).padding(4.dp),
             )
             AlbumGridItem(
                 album = album,
                 onClick = {},
-                onMenuClick = {},
                 onPlayClick = {},
+                onPlayAll = {},
+                onAddToQueue = {},
+                onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Playing,
                 modifier = Modifier.weight(1f).padding(4.dp),
             )
             AlbumGridItem(
                 album = album,
                 onClick = {},
-                onMenuClick = {},
                 onPlayClick = {},
+                onPlayAll = {},
+                onAddToQueue = {},
+                onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Paused,
                 modifier = Modifier.weight(1f).padding(4.dp),
             )

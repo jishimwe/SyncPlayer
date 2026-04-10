@@ -53,6 +53,9 @@ class LibraryScreenTest {
                 onPlayNow = {},
                 onAddToPlaylist = {},
                 onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
                 modifier = Modifier,
             )
         }
@@ -94,6 +97,9 @@ class LibraryScreenTest {
                 onPlayNow = {},
                 onAddToPlaylist = {},
                 onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
                 modifier = Modifier,
             )
         }
@@ -134,6 +140,9 @@ class LibraryScreenTest {
                 onPlayNow = {},
                 onAddToPlaylist = {},
                 onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
                 modifier = Modifier,
             )
         }
@@ -174,6 +183,9 @@ class LibraryScreenTest {
                 onPlayNow = {},
                 onAddToPlaylist = {},
                 onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
                 modifier = Modifier,
             )
         }
@@ -209,6 +221,9 @@ class LibraryScreenTest {
                 onPlayNow = {},
                 onAddToPlaylist = {},
                 onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
                 modifier = Modifier,
             )
         }

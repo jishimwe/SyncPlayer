@@ -45,10 +45,14 @@ private const val GRID_PREVIEW = 4 // 2 rows × 2 columns
 fun HistoryTabScreen(
     metadataUiState: MetadataUiState.Loaded,
     currentSongId: Long?,
+    currentAlbumId: Long?,
     currentArtistName: String?,
     isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onAlbumClick: (albumId: Long, albumName: String) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
     onArtistPlayPause: (artistName: String) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -153,12 +157,19 @@ fun HistoryTabScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     rowAlbums.forEach { album ->
+                        val albumPlaybackState = when {
+                            album.id == currentAlbumId && isPlaying -> AlbumPlaybackState.Playing
+                            album.id == currentAlbumId -> AlbumPlaybackState.Paused
+                            else -> AlbumPlaybackState.Default
+                        }
                         AlbumGridItem(
                             album = album,
-                            playbackState = AlbumPlaybackState.Default,
+                            playbackState = albumPlaybackState,
                             onClick = { onAlbumClick(album.id, album.name) },
-                            onPlayClick = { onAlbumClick(album.id, album.name) },
-                            onMenuClick = { onAlbumClick(album.id, album.name) },
+                            onPlayClick = { onAlbumPlayPause(album.id) },
+                            onPlayAll = { onAlbumPlayPause(album.id) },
+                            onAddToQueue = { onAlbumAddToQueue(album.id) },
+                            onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -283,10 +294,14 @@ private fun HistoryTabScreenPreview() {
                 recentlyPlayedArtists = emptyList(),
             ),
             currentSongId = 2L,
+            currentAlbumId = null,
             currentArtistName = null,
             isPlaying = true,
             onSongClick = { _, _ -> },
             onAlbumClick = { _, _ -> },
+            onAlbumPlayPause = {},
+            onAlbumAddToQueue = {},
+            onAlbumAddToPlaylist = {},
             onArtistClick = {},
             onArtistPlayPause = {},
             onPlayNext = {},

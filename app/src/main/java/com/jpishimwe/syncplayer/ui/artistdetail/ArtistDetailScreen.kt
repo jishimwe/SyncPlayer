@@ -293,10 +293,7 @@ fun ArtistDetailScreenContent(
                                 .clip(PanelTopShape)
                                 .frostedGlassRendered(),
                     )
-                }
 
-                // Sub-tab row — left/right edges only
-                stickyHeader(key = "subtabs") {
                     Box(
                         modifier =
                             Modifier
@@ -313,6 +310,25 @@ fun ArtistDetailScreenContent(
                         )
                     }
                 }
+
+                // Sub-tab row — left/right edges only
+//                stickyHeader(key = "subtabs") {
+//                    Box(
+//                        modifier =
+//                            Modifier
+//                                .fillMaxWidth()
+//                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
+//                                .panelBorder(borderColor)
+//                                .padding(8.dp),
+//                    ) {
+//                        ArtistSubTabHeader(
+//                            selectedSubTab = selectedSubTab,
+//                            onSubTabChanged = { selectedSubTab = it },
+//                            songs = songs,
+//                            onSongClick = onSongClick,
+//                        )
+//                    }
+//                }
 
                 // Song items — left/right edges only
                 when (selectedSubTab) {
@@ -386,7 +402,17 @@ fun ArtistDetailScreenContent(
                                             },
                                         onClick = { onAlbumClick(album.id, album.name) },
                                         onPlayClick = { onAlbumClick(album.id, album.name) },
-                                        onMenuClick = {},
+                                        onPlayAll = { onAlbumClick(album.id, album.name) },
+                                        onAddToQueue = {
+                                            songs.filter { it.albumId == album.id }
+                                                .sortedBy { it.trackNumber }
+                                                .forEach { onAddToQueue(it) }
+                                        },
+                                        onAddToPlaylist = {
+                                            onAddToPlaylist(
+                                                songs.filter { it.albumId == album.id }.map { it.id }
+                                            )
+                                        },
                                         modifier = Modifier.weight(1f),
                                     )
                                 }

@@ -63,10 +63,14 @@ private fun Char.toSidebarKey(): Char {
 fun AlbumsTabScreen(
     libraryUiState: LibraryUiState.Loaded,
     currentAlbumId: Long?,
+    isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
     onAlbumClick: (Long, String) -> Unit,
-    onSongClick: (List<Song>, Int) -> Unit,
+    onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -129,15 +133,17 @@ fun AlbumsTabScreen(
                 val playbackState =
                     when {
                         album.id != currentAlbumId -> AlbumPlaybackState.Default
-                        album.id == currentAlbumId -> AlbumPlaybackState.Playing
+                        isCurrentlyPlaying -> AlbumPlaybackState.Playing
                         else -> AlbumPlaybackState.Paused
                     }
                 AlbumGridItem(
                     album = album,
                     onClick = { onAlbumClick(album.id, album.name) },
                     playbackState = playbackState,
-                    onMenuClick = { onAlbumClick(album.id, album.name) },
-                    onPlayClick = { onAlbumClick(album.id, album.name) },
+                    onPlayClick = { onAlbumPlayPause(album.id) },
+                    onPlayAll = { onAlbumPlayPause(album.id) },
+                    onAddToQueue = { onAlbumAddToQueue(album.id) },
+                    onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
@@ -194,13 +200,14 @@ fun AlbumsTabScreen(
             selectedSort = sortOrder,
             sortOptions = listOf(SortOrder.BY_ALBUM, SortOrder.BY_ARTIST),
             onSortClick = onSortOrderChanged,
-            onShuffle = { onSongClick(libraryUiState.songs.shuffled(), 0) },
-            onPlayAll = { onSongClick(libraryUiState.songs, 0) },
+            onShuffle = { onPlaySongs(libraryUiState.songs.shuffled(), 0) },
+            onPlayAll = { onPlaySongs(libraryUiState.songs, 0) },
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .onSizeChanged { barHeightPx = it.height },
         )
+
     }
 }
 
@@ -218,10 +225,14 @@ private fun AlbumsTabScreenPreview() {
                 artists = emptyList(),
             ),
             currentAlbumId = null,
+            isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ALBUM,
             onSortOrderChanged = {},
             onAlbumClick = { _, _ -> },
-            onSongClick = { _, _ -> },
+            onPlaySongs = { _, _ -> },
+            onAlbumPlayPause = {},
+            onAlbumAddToQueue = {},
+            onAlbumAddToPlaylist = {},
         )
     }
 }
