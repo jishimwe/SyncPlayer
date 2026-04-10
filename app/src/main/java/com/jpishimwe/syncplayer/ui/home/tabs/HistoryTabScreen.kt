@@ -62,7 +62,9 @@ fun HistoryTabScreen(
 
     if (recentSongs.isEmpty() && recentAlbums.isEmpty() && recentArtists.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.empty_history), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.empty_history),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.titleLarge,)
         }
         return
     }

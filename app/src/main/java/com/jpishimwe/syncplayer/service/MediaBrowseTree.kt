@@ -69,6 +69,25 @@ class MediaBrowseTree @Inject constructor(
             else -> emptyList()
         }
 
+    /** Returns the most recently played song as a playable item, or null if nothing has been played. */
+    suspend fun getRecentItem(): MediaItem? =
+        songRepository.getRecentlyPlayed().first().firstOrNull()?.toAutoMediaItem()
+
+    /**
+     * Returns all songs in the same album as [songId], sorted by track number, plus the
+     * index of [songId] within that list. Used by onSetMediaItems to expand a single
+     * tapped song into its full album context so next/prev work in Android Auto.
+     * Returns null if the song can't be found.
+     */
+    suspend fun getAlbumContext(songId: Long): Pair<List<MediaItem>, Int>? {
+        val song = songRepository.getSongById(songId).first() ?: return null
+        val items = songRepository.getSongsByAlbum(song.albumId).first()
+            .sortedBy { it.trackNumber }
+            .map { it.toAutoMediaItem() }
+        val startIndex = items.indexOfFirst { it.mediaId == songId.toString() }.coerceAtLeast(0)
+        return Pair(items, startIndex)
+    }
+
     suspend fun search(query: String): List<MediaItem> {
         val songs = songRepository.searchSongs(query).first().take(MAX_ITEMS)
         return songs.map { it.toAutoMediaItem() }

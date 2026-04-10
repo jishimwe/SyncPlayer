@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,15 +33,24 @@ import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
- * Vertical A–Z sidebar anchored to the right edge of its parent.
+ * Vertical A–Z (+ #) sidebar anchored to the right edge of its parent.
  * Touch/drag anywhere on the column fires [onLetterSelected] with the
  * letter under the finger, enabling fast-scroll behaviour.
+ *
+ * [onScrollStateChanged] fires with the active letter while the finger is
+ * pressed/moving, and with `null` on release, letting callers show/hide a
+ * letter hint overlay.
+ *
+ * The component fills its available height so that letters are evenly
+ * spaced across the content area. Callers control the extent via padding
+ * on the modifier they pass in.
  */
 @Composable
 fun AlphabeticalIndexSidebar(
     letters: List<Char>,
     onLetterSelected: (Char) -> Unit,
     modifier: Modifier = Modifier,
+    onScrollStateChanged: (Char?) -> Unit = {},
 ) {
     if (letters.isEmpty()) return
 
@@ -54,7 +62,7 @@ fun AlphabeticalIndexSidebar(
         modifier =
             modifier
                 .width(20.dp)
-                .wrapContentHeight()
+                .fillMaxHeight()
                 .onSizeChanged { columnHeightPx = it.height }
                 .clip(pillShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -62,22 +70,25 @@ fun AlphabeticalIndexSidebar(
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
-                            if (
-                                event.type == PointerEventType.Press ||
-                                event.type == PointerEventType.Move
-                            ) {
-                                val y =
-                                    event.changes
-                                        .firstOrNull()
-                                        ?.position
-                                        ?.y ?: continue
-                                val fraction = (y / columnHeightPx).coerceIn(0f, 1f)
-                                val index =
-                                    (fraction * letters.size)
-                                        .toInt()
-                                        .coerceIn(0, letters.size - 1)
-                                onLetterSelected(letters[index])
-                                event.changes.forEach { it.consume() }
+                            when (event.type) {
+                                PointerEventType.Press, PointerEventType.Move -> {
+                                    val y =
+                                        event.changes
+                                            .firstOrNull()
+                                            ?.position
+                                            ?.y ?: continue
+                                    val fraction = (y / columnHeightPx).coerceIn(0f, 1f)
+                                    val index =
+                                        (fraction * letters.size)
+                                            .toInt()
+                                            .coerceIn(0, letters.size - 1)
+                                    onLetterSelected(letters[index])
+                                    onScrollStateChanged(letters[index])
+                                    event.changes.forEach { it.consume() }
+                                }
+                                PointerEventType.Release -> {
+                                    onScrollStateChanged(null)
+                                }
                             }
                         }
                     }
@@ -113,7 +124,7 @@ fun AlphabeticalIndexSidebar(
 private fun AlphabeticalIndexSidebarPreview() {
     SyncPlayerTheme(darkTheme = true) {
         AlphabeticalIndexSidebar(
-            letters = ('A'..'Z').toList(),
+            letters = listOf('#') + ('A'..'Z').toList(),
             onLetterSelected = {},
         )
     }

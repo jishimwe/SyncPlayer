@@ -132,6 +132,18 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> {
+            // Android Auto home screen asks for isRecent=true to show a "Recently Played" card.
+            // Return the last-played song; if nothing has been played, tell Auto to hide the card.
+            if (params?.isRecent == true) {
+                return serviceScope.future {
+                    val item = browseTree.getRecentItem()
+                    if (item == null) {
+                        LibraryResult.ofError(LibraryResult.RESULT_ERROR_NOT_SUPPORTED)
+                    } else {
+                        LibraryResult.ofItem(item, params)
+                    }
+                }
+            }
             val rootItem = MediaItem.Builder()
                 .setMediaId(MediaBrowseTree.ROOT_ID)
                 .setMediaMetadata(
@@ -143,6 +155,34 @@ class PlaybackService : MediaLibraryService() {
                 )
                 .build()
             return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
+        }
+
+        // When Android Auto taps a single song from the browse tree, load the full album so
+        // next/prev have something to skip through.
+        @OptIn(UnstableApi::class)
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val songId = mediaItems.singleOrNull()?.mediaId?.toLongOrNull()
+            if (songId == null) {
+                return Futures.immediateFuture(
+                    MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs),
+                )
+            }
+            return serviceScope.future {
+                val context = browseTree.getAlbumContext(songId)
+                if (context == null) {
+                    MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+                } else {
+                    val (items, index) = context
+                    logD("onSetMediaItems: expanding song $songId → ${items.size} album tracks, start=$index")
+                    MediaSession.MediaItemsWithStartPosition(items, index, 0L)
+                }
+            }
         }
 
         override fun onGetChildren(

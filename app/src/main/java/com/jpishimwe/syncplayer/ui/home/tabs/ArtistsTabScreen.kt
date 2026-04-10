@@ -1,27 +1,37 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -40,6 +50,14 @@ import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import kotlinx.coroutines.launch
+import java.text.Normalizer
+
+private fun Char.toSidebarKey(): Char {
+    val base = Normalizer.normalize(toString(), Normalizer.Form.NFD)
+        .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
+        ?.uppercaseChar() ?: '#'
+    return if (base in 'A'..'Z') base else '#'
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -61,7 +79,11 @@ fun ArtistsTabScreen(
 
     if (artists.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.empty_artists))
+            Text(
+                stringResource(R.string.empty_artists),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
         return
     }
@@ -74,10 +96,17 @@ fun ArtistsTabScreen(
     var scrollBarWidthPx by remember { mutableIntStateOf(0) }
     val scrollBarWidthDp = with(LocalDensity.current) { scrollBarWidthPx.toDp() }
 
+    var hintVisible by remember { mutableStateOf(false) }
+    var hintLetter by remember { mutableStateOf('A') }
+
+    // Data-driven: only show letters that actually appear in the list.
+    // Non-letter first chars (digits, symbols) group under '#'.
     val letters =
         remember(artists) {
-//            artists.map { it.name.first().uppercaseChar() }.distinct().sorted()
-            ('a'..'z').map { it.uppercaseChar() }
+            artists
+                .map { it.name.first().toSidebarKey() }
+                .distinct()
+                .sorted()
         }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -131,10 +160,18 @@ fun ArtistsTabScreen(
             onLetterSelected = { letter ->
                 val targetIndex =
                     artists.indexOfFirst {
-                        it.name.first().uppercaseChar() == letter
+                        it.name.first().toSidebarKey() == letter
                     }
                 if (targetIndex >= 0) {
                     scope.launch { gridState.scrollToItem(targetIndex) }
+                }
+            },
+            onScrollStateChanged = { letter ->
+                if (letter != null) {
+                    hintLetter = letter
+                    hintVisible = true
+                } else {
+                    hintVisible = false
                 }
             },
             modifier =
@@ -143,6 +180,28 @@ fun ArtistsTabScreen(
                     .padding(top = barHeightDp + 8.dp, bottom = MiniPlayerPeek + 16.dp)
                     .onSizeChanged { scrollBarWidthPx = it.width },
         )
+
+        // Large letter hint shown while finger is dragging the sidebar
+        AnimatedVisibility(
+            visible = hintVisible,
+            modifier = Modifier.align(Alignment.Center),
+            enter = EnterTransition.None,
+            exit = fadeOut(tween(200)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = hintLetter.toString(),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
 
         // Sticky sort bar spanning full width
         SortFilterBar(
