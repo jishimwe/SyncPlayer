@@ -1,0 +1,59 @@
+name: Bump Version & Tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: 'Release type'
+        required: true
+        type: choice
+        options: [major, feature, bugfix, hotfix]
+
+jobs:
+  bump-and-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump version
+        id: bump
+        run: |
+          CURRENT=$(grep 'versionName' app/build.gradle.kts | grep -oP '"\K[^"]+')
+          MAJOR=$(echo "$CURRENT" | cut -d. -f1)
+          MINOR=$(echo "$CURRENT" | cut -d. -f2)
+          PATCH=$(echo "$CURRENT" | cut -d. -f3 | cut -d- -f1)
+          HOTFIX=$(echo "$CURRENT" | cut -d- -f2)
+
+          case "${{ inputs.release_type }}" in
+            major)   MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0; HOTFIX=1 ;;
+            feature) MINOR=$((MINOR+1)); PATCH=0; HOTFIX=1 ;;
+            bugfix)  PATCH=$((PATCH+1)); HOTFIX=1 ;;
+            hotfix)  HOTFIX=$((HOTFIX+1)) ;;
+          esac
+
+          NEW="$MAJOR.$MINOR.$PATCH-$HOTFIX"
+
+          OLD_CODE=$(grep 'versionCode' app/build.gradle.kts | grep -oP '\d+')
+          NEW_CODE=$((OLD_CODE+1))
+
+          sed -i "s/versionName = \"$CURRENT\"/versionName = \"$NEW\"/" app/build.gradle.kts
+          sed -i "s/versionCode = $OLD_CODE/versionCode = $NEW_CODE/" app/build.gradle.kts
+
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEW" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, tag, and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "build: bump version to ${{ steps.bump.outputs.version }}"
+          git tag -a "${{ steps.bump.outputs.tag }}" -m "Release ${{ steps.bump.outputs.tag }}"
+          git push origin main
+          git push origin "${{ steps.bump.outputs.tag }}"
