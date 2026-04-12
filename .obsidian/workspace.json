@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/logger/logger-plan.md",
+                "file": "docs/features/release-automation/release-automation-plan.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "logger-plan"
+              "title": "release-automation-plan"
             }
           }
         ]
@@ -185,6 +185,13 @@
   },
   "active": "3d7538164ebc1db2",
   "lastOpenFiles": [
+    "app/build.gradle.kts.tmp.31816.1776019206278",
+    "docs/features/release-automation/release-automation-plan.md.tmp.31816.1776019173482",
+    "docs/features/release-automation/release-automation-plan.md",
+    "docs/features/logger/logger-plan.md",
+    "docs/features/release-automation/plan.md",
+    "docs/features/release-automation/plan.md.tmp.31816.1776018598373",
+    "docs/features/release-automation",
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/6fdd7291ed6d12d542d45a77e809b3b7f8215117a676cd6ebb1ffd1bc904f7e7_3.jar",
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt.dex",
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$WhenMappings.dex",
@@ -192,10 +199,6 @@
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$lambda$47$lambda$32$lambda$31$$inlined$itemsIndexed$default$2.dex",
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$lambda$47$lambda$32$lambda$31$$inlined$itemsIndexed$default$1.dex",
     "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$3$1$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$1$1$2$2$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$1$1$2$1$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/PlaylistsTabScreenKt.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/PlaylistsTabScreenKt$PlaylistsTabScreenContent$lambda$25$lambda$24$$inlined$items$default$4.dex",
     "docs/icons.md",
     "docs/features/logger/logger-design.md",
     "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
@@ -227,9 +230,6 @@
     "docs/features/widget/widget-design.md",
     "docs/features/widget/widget-plan.md",
     "docs/features/queue-sheet/queue-sheet-plan.md",
-    "docs/features/songs-tab-refactor/songs-tab-refactor-plan.md",
-    "docs/features/android-auto/android-auto-plan.md",
-    "docs/features/improvements/improvements-plan.md",
-    "docs/features/ui-redesign/ui-redesign-plan.md"
+    "docs/features/songs-tab-refactor/songs-tab-refactor-plan.md"
   ]
 }
