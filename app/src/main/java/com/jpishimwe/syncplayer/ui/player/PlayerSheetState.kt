@@ -2,7 +2,8 @@ package com.jpishimwe.syncplayer.ui.player
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -23,8 +24,9 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 class PlayerSheetState(
     private val screenHeightPx: Float,
     private val miniPeekPx: Float,
+    initialProgress: Float = 0f,
 ) {
-    val progress = Animatable(0f)
+    val progress = Animatable(initialProgress)
 
     // ── Derived layout values ────────────────────────────────────────────
 
@@ -93,15 +95,30 @@ class PlayerSheetState(
     }
 }
 
+private fun playerSheetStateSaver(
+    screenHeightPx: Float,
+    miniPeekPx: Float,
+): Saver<PlayerSheetState, Boolean> = Saver(
+    save = { it.isExpanded },
+    restore = { wasExpanded ->
+        PlayerSheetState(
+            screenHeightPx = screenHeightPx,
+            miniPeekPx = miniPeekPx,
+            initialProgress = if (wasExpanded) 1f else 0f,
+        )
+    },
+)
+
 @Composable
 fun rememberPlayerSheetState(
     screenHeightPx: Float,
     miniPeekPx: Float,
 ): PlayerSheetState {
-    return remember(screenHeightPx, miniPeekPx) {
-        PlayerSheetState(
-            screenHeightPx = screenHeightPx,
-            miniPeekPx = miniPeekPx,
-        )
+    return rememberSaveable(
+        screenHeightPx,
+        miniPeekPx,
+        saver = playerSheetStateSaver(screenHeightPx, miniPeekPx),
+    ) {
+        PlayerSheetState(screenHeightPx = screenHeightPx, miniPeekPx = miniPeekPx)
     }
 }

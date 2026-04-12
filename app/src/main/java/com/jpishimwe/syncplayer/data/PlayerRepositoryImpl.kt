@@ -2,6 +2,13 @@ package com.jpishimwe.syncplayer.data
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.media3.common.MediaItem
 import com.jpishimwe.syncplayer.util.logD
 import androidx.media3.common.PlaybackException
@@ -40,7 +47,15 @@ class PlayerRepositoryImpl
         @param:ApplicationContext private val context: Context,
         private val queueDao: QueueDao,
         private val songRepository: SongRepository,
+        private val dataStore: DataStore<Preferences>,
     ) : PlayerRepository {
+        private companion object {
+            val PREF_QUEUE_INDEX = intPreferencesKey("player_queue_index")
+            val PREF_QUEUE_IDS = stringPreferencesKey("player_queue_ids")
+            val PREF_POSITION = longPreferencesKey("player_position")
+            val PREF_REPEAT_MODE = intPreferencesKey("player_repeat_mode")
+            val PREF_SHUFFLE = booleanPreferencesKey("player_shuffle")
+        }
         private val _playbackState = MutableStateFlow(PlayerUiState())
         override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
 
@@ -59,6 +74,7 @@ class PlayerRepositoryImpl
                                 if (isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED,
                         )
                     }
+                    persistCurrentState()
                     if (isPlaying) {
                         startPositionUpdates()
                     } else {
@@ -79,6 +95,7 @@ class PlayerRepositoryImpl
                             currentQueueIndex = mediaController?.currentMediaItemIndex ?: -1,
                         )
                     }
+                    persistCurrentState()
                     // Replace the placeholder with the live Room row so that
                     // playCount and rating are always up to date.
                     currentSongJob?.cancel()
@@ -133,6 +150,7 @@ class PlayerRepositoryImpl
                             isShuffleEnabled = shuffleModeEnabled,
                         )
                     }
+                    persistCurrentState()
                 }
 
                 override fun onRepeatModeChanged(repeatMode: Int) {
@@ -147,10 +165,36 @@ class PlayerRepositoryImpl
                                 },
                         )
                     }
+                    persistCurrentState()
                 }
             }
 
         private val repositoryScope = CoroutineScope((SupervisorJob() + Dispatchers.Main))
+
+        private fun persistCurrentState() {
+            val controller = mediaController ?: return
+            val queueIds =
+                (0 until controller.mediaItemCount)
+                    .joinToString(",") { controller.getMediaItemAt(it).mediaId }
+            val queueIndex = controller.currentMediaItemIndex
+            val position = controller.currentPosition
+            val repeatModeOrdinal =
+                when (controller.repeatMode) {
+                    Player.REPEAT_MODE_ALL -> RepeatMode.ALL.ordinal
+                    Player.REPEAT_MODE_ONE -> RepeatMode.ONE.ordinal
+                    else -> RepeatMode.OFF.ordinal
+                }
+            val shuffle = controller.shuffleModeEnabled
+            repositoryScope.launch {
+                dataStore.edit { prefs ->
+                    prefs[PREF_QUEUE_IDS] = queueIds
+                    prefs[PREF_QUEUE_INDEX] = queueIndex
+                    prefs[PREF_POSITION] = position
+                    prefs[PREF_REPEAT_MODE] = repeatModeOrdinal
+                    prefs[PREF_SHUFFLE] = shuffle
+                }
+            }
+        }
 
         private var positionUpdateJob: Job? = null
 
@@ -169,6 +213,7 @@ class PlayerRepositoryImpl
                                 )
                             }
                         }
+                        persistCurrentState()
                         val position = mediaController?.currentPosition ?: 0L
                         val duration = mediaController?.duration ?: 0L
                         val threshold = minOf(150_000L, duration * 70 / 100)
@@ -213,6 +258,7 @@ class PlayerRepositoryImpl
             mediaController?.addListener(playerListener)
 
             restoreQueue()
+            restorePlayerState()
         }
 
         override fun play() {
@@ -376,7 +422,24 @@ class PlayerRepositoryImpl
             )
         }
 
+        private suspend fun restorePlayerState() {
+            val prefs = dataStore.data.first()
+            val savedIndex = prefs[PREF_QUEUE_INDEX] ?: return
+            if (savedIndex < 0) return
+            val savedIdsStr = prefs[PREF_QUEUE_IDS] ?: return
+            if (savedIdsStr.isEmpty()) return
+            val savedIds = savedIdsStr.split(",").mapNotNull { it.toLongOrNull() }
+            val roomIds = queueDao.getQueue().sortedBy { it.position }.map { it.songId }
+            if (savedIds != roomIds) return
+            val positionMs = prefs[PREF_POSITION] ?: 0L
+            val repeatModeOrdinal = prefs[PREF_REPEAT_MODE] ?: RepeatMode.OFF.ordinal
+            val shuffleEnabled = prefs[PREF_SHUFFLE] ?: false
+            val repeatMode = RepeatMode.entries.getOrElse(repeatModeOrdinal) { RepeatMode.OFF }
+            restoreSavedState(savedIndex, positionMs, repeatMode, shuffleEnabled)
+        }
+
         private suspend fun restoreQueue() {
+            if ((mediaController?.mediaItemCount ?: 0) > 0) return   // service alive — don't clobber
             val queue = queueDao.getQueue()
             val songIdList = queue.map { it.songId }
 
@@ -390,6 +453,25 @@ class PlayerRepositoryImpl
             mediaController?.addMediaItems(sortedSongs.map { it.toMediaItem() })
             mediaController?.prepare()
             mediaController?.seekToDefaultPosition(0)
+        }
+
+        override suspend fun restoreSavedState(
+            queueIndex: Int,
+            positionMs: Long,
+            repeatMode: RepeatMode,
+            shuffleEnabled: Boolean,
+        ) {
+            val controller = mediaController ?: return
+            controller.repeatMode =
+                when (repeatMode) {
+                    RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+                    RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+                    RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+                }
+            controller.shuffleModeEnabled = shuffleEnabled
+            if (queueIndex in 0 until controller.mediaItemCount) {
+                controller.seekTo(queueIndex, positionMs)
+            }
         }
 
         override suspend fun clearQueue() {

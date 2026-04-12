@@ -29,11 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,11 +43,21 @@ import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.util.formatDuration
-import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
+import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+
+@Composable
+fun accentColor(
+    accented: Boolean,
+    accentColor: Color = LocalExtendedColorScheme.current.accentColor.color,
+    normalColor: Color = MaterialTheme.colorScheme.primary,
+): Color {
+    return if (accented) accentColor else normalColor
+}
 
 @Composable
 fun SongListItem(
@@ -130,14 +140,14 @@ fun SongItem(
     onDelete: () -> Unit = {},
     reorderableScope: ReorderableCollectionItemScope? = null,
 ) {
-    val textColor = if (isPlaying) myAccentColor else MaterialTheme.colorScheme.onSurface
 
     val artShape = RoundedCornerShape(4.dp)
 
-    val bgColor = when {
-        isDragging -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        else -> Color.Unspecified
-    }
+    val bgColor =
+        when {
+            isDragging -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            else -> Color.Unspecified
+        }
 
     val itemModifier =
         modifier
@@ -145,26 +155,30 @@ fun SongItem(
             .height(72.dp)
             .then(
                 if (isSelected) {
-                    Modifier.border(
-                        1.dp,
-                        myAccentColor,
-                        RoundedCornerShape(4.dp),
+                    Modifier.gradientBorderStroke(
+                        listOf(
+                            LocalExtendedColorScheme.current.accentColor.onColor.copy(alpha = 0.56f),
+                            LocalExtendedColorScheme.current.accentColor.color.copy(alpha = 0.75f),
+                            LocalExtendedColorScheme.current.accentColor.onColor.copy(alpha = 0.56f),
+                        ),
+                            width = 2.dp
                     )
                 } else {
                     Modifier
                 },
             ).background(bgColor)
             .noRippleClickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
 
     Row(modifier = itemModifier, verticalAlignment = Alignment.CenterVertically) {
         // Album art
         Box(
-            modifier = if (isPlaying) {
-                Modifier.semantics { contentDescription = "" }
-            } else {
-                Modifier
-            },
+            modifier =
+                if (isPlaying) {
+                    Modifier.semantics { contentDescription = "" }
+                } else {
+                    Modifier
+                },
         ) {
             val nowPlayingDesc = stringResource(R.string.cd_now_playing)
             AsyncImage(
@@ -178,7 +192,7 @@ fun SongItem(
                         .clip(artShape)
                         .then(
                             if (isPlaying) {
-                                Modifier.border(1.5.dp, myAccentColor, artShape)
+                                Modifier.border(1.5.dp, LocalExtendedColorScheme.current.accentColor.color, artShape)
                             } else {
                                 Modifier
                             },
@@ -195,7 +209,7 @@ fun SongItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = textColor,
+                color = accentColor(isPlaying),
             )
 
             Text(
@@ -203,32 +217,9 @@ fun SongItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
-                color = textColor,
+                color = accentColor(isPlaying),
             )
         }
-
-/*        // Optional star rating display (non-interactive)
-        if (showRating && song.rating > 0) {
-            Spacer(Modifier.padding(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = "Rating ${song.rating}",
-                        tint = if (isPlaying) myAccentColor else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(48.dp),
-                    )
-                    Text(
-                        text = song.rating.toString(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-            }
-        }*/
 
         // Optional star rating display (non-interactive)
         if (showRating && song.rating > 0) {
@@ -242,7 +233,7 @@ fun SongItem(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = if (isPlaying) myAccentColor else MaterialTheme.colorScheme.onSurface,
+                        tint = accentColor(isPlaying),
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -276,7 +267,7 @@ fun SongItem(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = stringResource(R.string.cd_remove_song, song.title),
-                        tint = if (isPlaying) myAccentColor else MaterialTheme.colorScheme.onSurface,
+                        tint = accentColor(isPlaying),
                         modifier =
                             Modifier
                                 .size(48.dp)
@@ -299,15 +290,18 @@ fun SongItem(
                 Icon(
                     imageVector = Icons.Default.DragIndicator,
                     contentDescription = stringResource(R.string.cd_reorder_song, song.title),
-                    tint = if (isPlaying) myAccentColor else MaterialTheme.colorScheme.onSurface,
+                    tint = accentColor(isPlaying),
                     modifier =
-                        Modifier.size(48.dp).padding(12.dp).then(
-                            if (reorderableScope != null) {
-                                with(reorderableScope) { Modifier.draggableHandle() }
-                            } else {
-                                Modifier
-                            },
-                        ),
+                        Modifier
+                            .size(48.dp)
+                            .padding(12.dp)
+                            .then(
+                                if (reorderableScope != null) {
+                                    with(reorderableScope) { Modifier.draggableHandle() }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 )
             }
 

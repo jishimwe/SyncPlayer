@@ -91,7 +91,7 @@ fun NavGraph(
 
     val view = LocalView.current
 
-    var selectedTab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
+    val selectedTab by libraryViewModel.selectedTab.collectAsStateWithLifecycle()
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
     // --- Playlist picker state (shared across detail screens) ---
@@ -148,7 +148,7 @@ fun NavGraph(
                 composable(Screen.Home.route) {
                     HomeScreen(
                         selectedTab = selectedTab,
-                        onSelectedTabChanged = { selectedTab = it },
+                        onSelectedTabChanged = { libraryViewModel.selectTab(it) },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onNavigateToAlbumDetail = { id, name ->
                             ScreenshotHolder.capture(view)
@@ -259,7 +259,7 @@ fun NavGraph(
                     )
                     CustomTabRow(
                         selectedTab = selectedTab,
-                        onSelectedTabChanged = { selectedTab = it },
+                        onSelectedTabChanged = { libraryViewModel.selectTab(it) },
                     )
                 }
             }

@@ -1,5 +1,9 @@
 package com.jpishimwe.syncplayer.ui.shared
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
@@ -7,6 +11,7 @@ import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -24,17 +29,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import javax.inject.Inject
-
-enum class LibraryTab(
-    val label: String,
-) {
-    SONGS("Songs"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    FAVORITES("Faves"),
-    PLAYLISTS("Playlists"),
-    HISTORY("History"),
-}
 
 enum class SortOrder(
     val label: String,
@@ -67,12 +61,23 @@ class LibraryViewModel
     constructor(
         private val songRepository: SongRepository,
         private val artistImageRepository: ArtistImageRepository,
+        private val dataStore: DataStore<Preferences>,
     ) : ViewModel() {
-        init {
-            fetchMissingArtistImages()
+        private companion object {
+            val PREF_SELECTED_TAB = intPreferencesKey("library_selected_tab")
         }
 
         private val _selectedTab = MutableStateFlow(LibraryTab.SONGS)
+
+        init {
+            fetchMissingArtistImages()
+            viewModelScope.launch {
+                val savedOrdinal = dataStore.data.first()[PREF_SELECTED_TAB]
+                if (savedOrdinal != null) {
+                    _selectedTab.value = LibraryTab.entries.getOrElse(savedOrdinal) { LibraryTab.SONGS }
+                }
+            }
+        }
         private val _isRefreshing = MutableStateFlow(false)
         private val _searchQuery = MutableStateFlow("")
         private val _sortOrder = MutableStateFlow(SortOrder.BY_TITLE)
@@ -165,6 +170,9 @@ class LibraryViewModel
 
         fun selectTab(tab: LibraryTab) {
             _selectedTab.value = tab
+            viewModelScope.launch {
+                dataStore.edit { it[PREF_SELECTED_TAB] = tab.ordinal }
+            }
         }
 
         fun refreshLibrary() {

@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 
 @Composable
 fun SongMenuOverflow(
@@ -29,14 +29,14 @@ fun SongMenuOverflow(
     var expanded by remember { mutableStateOf(false) }
     val iconTint =
         if (isPlaying) {
-            myAccentColor.copy(alpha = 0.9f)
+            LocalExtendedColorScheme.current.accentColor.color
+                .copy(alpha = 0.9f)
         } else {
             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         }
 
     Box {
         Icon(
-//            imageVector = Icons.Outlined.MoreVert,
             imageVector = Icons.Sharp.MoreVert,
             contentDescription = "More options",
             tint = iconTint,

@@ -71,7 +71,7 @@ fun DetailTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Back button
-        FrostedGlassPill(shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(0.dp)) {
+        FrostedGlassPill(shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(0.dp), active = true) {
             IconButton(
                 onClick = onNavigateBack,
                 modifier = Modifier.size(48.dp),
@@ -80,7 +80,7 @@ fun DetailTopBar(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Back",
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(48.dp),
                 )
             }
         }
@@ -92,6 +92,7 @@ fun DetailTopBar(
             shape = RoundedCornerShape(8.dp),
             contentPadding = PaddingValues(4.dp),
             modifier = Modifier.weight(1f),
+            active = true,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -125,6 +126,7 @@ fun DetailTopBar(
         FrostedGlassPill(
             shape = RoundedCornerShape(8.dp),
             contentPadding = PaddingValues(0.dp),
+            active = true,
         ) {
             IconButton(
                 onClick = { menuExpanded = true },
@@ -134,7 +136,7 @@ fun DetailTopBar(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "More options",
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
             DropdownMenu(

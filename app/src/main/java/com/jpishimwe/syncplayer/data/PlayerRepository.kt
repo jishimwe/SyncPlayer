@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
+import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -43,4 +44,11 @@ interface PlayerRepository {
     fun seekToQueueItem(index: Int)
 
     suspend fun clearQueue()
+
+    suspend fun restoreSavedState(
+        queueIndex: Int,
+        positionMs: Long,
+        repeatMode: RepeatMode,
+        shuffleEnabled: Boolean,
+    )
 }

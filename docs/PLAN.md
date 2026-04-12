@@ -25,7 +25,7 @@ SyncPlayer plays audio from on-device storage and syncs listening data — not t
 | Navigation   | Navigation Compose 2.9.0                                     |
 | Auth         | Firebase Auth (Google sign-in)                               |
 | Sync         | Cloud Firestore                                              |
-| Build        | AGP 9.0.0, Gradle 9.1.0, Kotlin DSL, version catalog         |
+| Build        | AGP 9.0.1, Gradle 9.1.0, Kotlin DSL, version catalog         |
 | Tests        | JUnit 5 5.11.4, Turbine 1.2.1, MockK 1.14.9, Compose UI Test |
 
 ## Architecture
@@ -326,6 +326,56 @@ Split the monolithic `ui/library/` package (15 files) into focused, single-respo
 
 ---
 
+### Home Screen Widget ✅ ⚠️
+
+Glance-based home screen widget showing the currently playing song with playback controls.
+
+- ✅ `NowPlayingWidget`: responsive 4×1 (compact) and 4×2 (expanded) layouts via `SizeMode.Responsive`
+- ✅ `NowPlayingWidgetUpdater`: writes playback state to Glance `Preferences` and calls `updateAll()` — driven by `PlaybackService.Player.Listener`
+- ✅ `WidgetActionCallbacks`: play/pause, skip next, skip previous via direct intents to `PlaybackService.onStartCommand`
+- ✅ Dark theme matching app's MiniPlayer; album art, accent-colored title, rounded backgrounds
+- ✅ Widget tap → `FLAG_ACTIVITY_SINGLE_TOP` to bring existing activity to front
+
+⚠️ **Testing gap**: No automated tests for the widget — Glance does not support Compose `@Preview` or instrumented tests in the standard way. Correctness verified manually only.
+
+**Plan doc**: [[widget-plan]]
+**Design doc**: [[widget-design]]
+
+---
+
+### Android Auto ✅ ⚠️
+
+Android Auto media browser integration via Media3's `MediaLibraryService`.
+
+- ✅ `MediaBrowseTree`: 6 root categories (Songs, Albums, Artists, Playlists, Favorites, Queue), 100-item cap, coroutine→ListenableFuture bridge via `kotlinx-coroutines-guava`
+- ✅ `PlaybackService` converted from `MediaSessionService` to `MediaLibraryService` with full browse and search callbacks
+- ✅ `automotive_app_desc.xml` + manifest `<meta-data>` for car discovery
+- ✅ 12 unit tests in `MediaBrowseTreeTest`
+
+⚠️ **Testing gap**: Manual testing on a real Android Auto head unit or DHU not yet performed. Album art `content://` URI resolution on all head units unverified.
+
+**Plan doc**: [[android-auto-plan]]
+**Design doc**: [[android-auto-design]]
+
+---
+
+### State Restoration ✅ ⚠️
+
+Player and library tab state survives process death and restores automatically on relaunch.
+
+- ✅ `PlayerViewModel`: persists queue IDs, index, position, repeat mode, shuffle via `SavedStateHandle`; restores on cold start after validating queue IDs against Room
+- ✅ `LibraryViewModel`: persists selected tab ordinal via `SavedStateHandle`; removed local duplicate `LibraryTab` enum, now imports canonical `navigation.LibraryTab`
+- ✅ `PlayerRepositoryImpl`: `restoreSavedState()` seeks without playing; `restoreQueue()` guarded to skip when service is alive (`mediaItemCount > 0`)
+- ✅ `NavGraph`: tab selection wired through `LibraryViewModel.selectTab()` instead of `rememberSaveable`
+- ✅ Unit tests: `PlayerViewModelSavedStateTest` (5 tests), `LibraryViewModelSavedStateTest` (4 tests)
+
+⚠️ **Testing gap**: Manual process-death and live-service testing not yet performed. See verification steps in the plan doc.
+
+**Plan doc**: [[state-restoration-plan]]
+**Design doc**: [[state-restoration-design]]
+
+---
+
 ### Phase 8: External Integrations (Planned)
 
 **Prerequisite:** Phase 7 complete and stable. ✅ Requires designing a `SyncProvider` plugin interface before any implementation starts.
@@ -537,10 +587,8 @@ Encode a file: `base64 -w 0 < file > file.b64` (Linux) or `certutil -encode file
 
 Features to consider after the core phases and external integrations are complete, ordered by priority.
 
-1. **Android Auto support** — Expose the media library and playback controls to Android Auto. `MediaSession` and `MediaBrowserService` (already used for notification controls) get most of the way there; the remaining work is declaring Auto support in the manifest and ensuring the browse tree is well-structured.
-2. **Gapless playback / crossfade** — Seamless transitions between tracks. Media3 supports gapless natively; crossfade requires mixing two player instances or using audio effects.
-3. **Sleep timer** — Stop playback after a user-defined duration or at end of current track/album. Simple countdown timer that pauses the player.
-4. **Equalizer** — Built-in audio equalizer and presets. Media3 supports Android's `AudioEffect` APIs (EQ, bass boost, virtualizer).
-5. **Home screen widget** — Glance (Jetpack) widget showing current track with play/pause, next, previous controls.
-6. **Lyrics display** — Show lyrics on the now-playing screen. Read embedded lyrics from audio file tags first, with optional fetch from an external lyrics API.
-7. **Last.fm scrobbling** — Track listening history on Last.fm. Fits naturally into the plugin architecture as another `SyncProvider` implementation.
+1. **Gapless playback / crossfade** — Seamless transitions between tracks. Media3 supports gapless natively; crossfade requires mixing two player instances or using audio effects.
+2. **Sleep timer** — Stop playback after a user-defined duration or at end of current track/album. Simple countdown timer that pauses the player.
+3. **Equalizer** — Built-in audio equalizer and presets. Media3 supports Android's `AudioEffect` APIs (EQ, bass boost, virtualizer).
+4. **Lyrics display** — Show lyrics on the now-playing screen. Read embedded lyrics from audio file tags first, with optional fetch from an external lyrics API.
+5. **Last.fm scrobbling** — Track listening history on Last.fm. Fits naturally into the plugin architecture as another `SyncProvider` implementation.

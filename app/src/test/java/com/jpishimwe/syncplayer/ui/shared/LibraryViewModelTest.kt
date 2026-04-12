@@ -3,10 +3,12 @@ package com.jpishimwe.syncplayer.ui.shared
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
+import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.FakeSongRepository
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -36,7 +38,7 @@ class LibraryViewModelTest {
             object : ArtistImageRepository {
                 override suspend fun getArtistImageUrl(artistName: String): String? = null
             }
-        viewModel = LibraryViewModel(repository, artistImageRepository)
+        viewModel = LibraryViewModel(repository, artistImageRepository, FakeDataStore())
     }
 
     @Test

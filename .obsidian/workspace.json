@@ -185,17 +185,18 @@
   },
   "active": "3d7538164ebc1db2",
   "lastOpenFiles": [
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/6fdd7291ed6d12d542d45a77e809b3b7f8215117a676cd6ebb1ffd1bc904f7e7_3.jar",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$WhenMappings.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$lambda$47$lambda$32$lambda$31$$inlined$itemsIndexed$default$3.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$lambda$47$lambda$32$lambda$31$$inlined$itemsIndexed$default$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$lambda$47$lambda$32$lambda$31$$inlined$itemsIndexed$default$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$3$1$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$1$1$2$2$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/SongsTabScreenKt$SongsTabScreenContent$4$1$1$2$1$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/PlaylistsTabScreenKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/syncplayer/ui/home/tabs/PlaylistsTabScreenKt$PlaylistsTabScreenContent$lambda$25$lambda$24$$inlined$items$default$4.dex",
     "docs/icons.md",
-    "docs/icons.md.tmp.39836.1775671551006",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sq/values-sq.xml",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sq",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sl/values-sl.xml",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sl",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sk/values-sk.xml",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sk",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-si/values-si.xml",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-si",
-    "app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ru/values-ru.xml",
     "docs/features/logger/logger-design.md",
     "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
     "README.md",
@@ -229,7 +230,6 @@
     "docs/features/songs-tab-refactor/songs-tab-refactor-plan.md",
     "docs/features/android-auto/android-auto-plan.md",
     "docs/features/improvements/improvements-plan.md",
-    "docs/features/ui-redesign/ui-redesign-plan.md",
-    "docs/features/tabs/tabs-design.md"
+    "docs/features/ui-redesign/ui-redesign-plan.md"
   ]
 }

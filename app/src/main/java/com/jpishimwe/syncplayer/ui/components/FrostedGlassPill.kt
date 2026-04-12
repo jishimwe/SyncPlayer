@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -19,9 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.effect.frostedGlass
 import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /**
@@ -71,6 +72,7 @@ fun FrostedGlassPill(
 @Composable
 private fun FrostedGlassPillPreview() {
     SyncPlayerTheme(darkTheme = true) {
+        Column() {
         FrostedGlassPill(modifier = Modifier.padding(24.dp)) {
             Icon(
                 imageVector = Icons.Default.Shuffle,
@@ -80,5 +82,16 @@ private fun FrostedGlassPillPreview() {
             Spacer(Modifier.width(6.dp))
             Text(text = "Shuffle", color = myAccentColor)
         }
+
+        FrostedGlassPill(modifier = Modifier.padding(24.dp), active = true) {
+            Icon(
+                imageVector = Icons.Default.Shuffle,
+                contentDescription = null,
+                tint = myAccentColor,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(text = "Shuffle", color = myAccentColor)
+        }
+    }
     }
 }

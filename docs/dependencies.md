@@ -483,7 +483,7 @@ gradlew.bat test
 Before adding/updating a dependency:
 
 - ✅ Latest stable version confirmed via web search
-- ✅ Compatible with AGP 9.0.0
+- ✅ Compatible with AGP 9.0.1
 - ✅ Compatible with Kotlin 2.2.10
 - ✅ Supports Min SDK 34
 - ✅ Added to `libs.versions.toml` (not hardcoded)

@@ -17,7 +17,7 @@ Local audio player for Android that syncs metadata (play counts, playlists, favo
 - **Language**: Kotlin 2.2.10 (bundled by AGP 9)
 - **UI**: Jetpack Compose + Material 3
 - **Architecture**: MVVM, single Activity
-- **Build**: AGP 9.0.0, Gradle 9.1.0, Kotlin DSL
+- **Build**: AGP 9.0.1, Gradle 9.1.0, Kotlin DSL
 
 ## Core Tech Stack
 
@@ -28,7 +28,10 @@ Local audio player for Android that syncs metadata (play counts, playlists, favo
 | KSP | KSP | 2.3.5 |
 | Images | Coil | 3.1.0 |
 | Navigation | Navigation Compose | 2.9.0 |
-| Tests | JUnit 5 + Turbine | 5.11.4 / 1.2.1 |
+| Playback | Media3 (ExoPlayer + Session) | 1.9.2 |
+| Sync | Firebase Auth + Firestore | BOM 34.10.0 |
+| Widgets | Glance | 1.1.1 |
+| Tests | JUnit 5 + Turbine + MockK | 5.11.4 / 1.2.1 / 1.14.9 |
 
 **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
 
@@ -54,11 +57,14 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── shared/     # Shared ViewModels (Library, Metadata) and detail components
 │   ├── albumdetail/  # Album detail screen
 │   ├── artistdetail/ # Artist detail screen
+│   ├── widget/     # Glance home screen widget
 │   └── <feature>/  # Feature packages (home, player, playlists, settings, navigation)
+├── service/        # PlaybackService, AudioFocusHandler, MediaBrowseTree
 ├── util/           # Non-UI utilities (DurationFormatter, PermissionHandler)
-├── data/           # Repositories, local DB
-│   └── local/      # Room database, DAOs
-├── model/          # Data classes (Song, Album, Artist)
+├── data/           # Repositories, local DB, sync
+│   ├── local/      # Room database, DAOs, entities
+│   └── sync/       # Firebase Auth, Firestore, conflict resolution, orchestrator
+├── model/          # Data classes (Song, Album, Artist, PlaybackState)
 └── di/             # Hilt modules
 ```
 
@@ -181,9 +187,9 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Early development
-- **Focus**: Core music playback and library features
-- **Next up**: Media scanning, playback service
+- **Phase**: Post-Phase 7 (phases 1–7, UI redesign, Android Auto, widget, CI/CD all complete)
+- **Focus**: Bug fixes, test coverage, and backlog items before Phase 8 (external integrations)
+- **Recent**: State restoration via `SavedStateHandle` (player position, repeat/shuffle, selected tab)
 
 ---
 
