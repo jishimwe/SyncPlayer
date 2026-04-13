@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.frostedGlass
-import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
+import com.jpishimwe.syncplayer.ui.effect.frostedGlass2
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
@@ -55,7 +55,18 @@ fun FrostedGlassPill(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .then(if (active) Modifier.frostedGlassRendered() else Modifier.frostedGlass()),
+                    .then(
+                        if (active) {
+                            Modifier.frostedGlass2(
+                                tintAlpha = .7f,
+                                cornerRadius = 8.dp,
+                                blurRadius = 1.dp,
+                                borderAlpha = .7f,
+                            )
+                        } else {
+                            Modifier.frostedGlass()
+                        },
+                    ),
         )
 
         // Content layer — unblurred
@@ -72,26 +83,26 @@ fun FrostedGlassPill(
 @Composable
 private fun FrostedGlassPillPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        Column() {
-        FrostedGlassPill(modifier = Modifier.padding(24.dp)) {
-            Icon(
-                imageVector = Icons.Default.Shuffle,
-                contentDescription = null,
-                tint = myAccentColor,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(text = "Shuffle", color = myAccentColor)
-        }
+        Column {
+            FrostedGlassPill(modifier = Modifier.padding(24.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Shuffle,
+                    contentDescription = null,
+                    tint = myAccentColor,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(text = "Shuffle", color = myAccentColor)
+            }
 
-        FrostedGlassPill(modifier = Modifier.padding(24.dp), active = true) {
-            Icon(
-                imageVector = Icons.Default.Shuffle,
-                contentDescription = null,
-                tint = myAccentColor,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(text = "Shuffle", color = myAccentColor)
+            FrostedGlassPill(modifier = Modifier.padding(24.dp), active = true) {
+                Icon(
+                    imageVector = Icons.Default.Shuffle,
+                    contentDescription = null,
+                    tint = myAccentColor,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(text = "Shuffle", color = myAccentColor)
+            }
         }
-    }
     }
 }

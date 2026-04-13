@@ -9,6 +9,9 @@ on:
         type: choice
         options: [major, feature, bugfix, hotfix]
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   bump-and-tag:
     runs-on: ubuntu-latest

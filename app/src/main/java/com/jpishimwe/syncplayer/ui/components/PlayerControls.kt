@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 import com.jpishimwe.syncplayer.ui.theme.myFrostedGlassSurface
 import com.jpishimwe.syncplayer.ui.theme.tertiaryContainerDark
 
@@ -102,7 +102,7 @@ fun PlayerControls(
                         Icon(
                             Icons.Default.RepeatOn,
                             contentDescription = "Repeat all",
-                            tint = myAccentColor,
+                            tint = LocalExtendedColorScheme.current.accentColor.color,
                         )
                     }
 
@@ -110,7 +110,7 @@ fun PlayerControls(
                         Icon(
                             Icons.Default.RepeatOne,
                             contentDescription = "Repeat one",
-                            tint = myAccentColor,
+                            tint = LocalExtendedColorScheme.current.accentColor.color,
                         )
                     }
 
@@ -168,7 +168,7 @@ fun PlayerControls(
                     Icon(
                         Icons.Default.ShuffleOn,
                         contentDescription = "Shuffle on",
-                        tint = myAccentColor,
+                        tint = LocalExtendedColorScheme.current.accentColor.color,
                     )
                 } else {
                     Icon(

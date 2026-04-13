@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui.text.google.fonts)
     implementation(libs.androidx.ui.graphics)
+    implementation(libs.ui.graphics)
     ksp(libs.androidx.room.compiler)
 
     // Hilt

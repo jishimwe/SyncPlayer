@@ -123,12 +123,9 @@ fun HomeScreen(
                 onArtistSortOrderChanged = libraryViewModel::onArtistSortOrder,
                 favoriteSortOrder = favoriteSortOrder,
                 onFavoriteSortOrderChanged = metadataViewModel::onFavoriteSortOrder,
-                isRefreshing = isRefreshing,
-                onRefresh = libraryViewModel::refreshLibrary,
                 onRetry = libraryViewModel::refreshLibrary,
                 onSongClick = { songs, index ->
                     playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index))
-//                    onNavigateToNowPlaying()
                 },
                 onAlbumClick = { albumId, albumName ->
                     onNavigateToAlbumDetail(albumId, albumName)
@@ -156,7 +153,9 @@ fun HomeScreen(
                 onPlayNow = { playerViewModel.onEvent(PlayerEvent.PlaySongs(listOf(it), 0)) },
                 onAddToPlaylist = { songIds -> pendingSongIds = songIds },
                 onArtistPlayPause = { artistName ->
-                    if (playerViewModel.uiState.value.currentSong?.artist == artistName) {
+                    if (playerViewModel.uiState.value.currentSong
+                            ?.artist == artistName
+                    ) {
                         playerViewModel.onEvent(PlayerEvent.PlayPause)
                     } else {
                         val songs =
@@ -168,7 +167,9 @@ fun HomeScreen(
                     }
                 },
                 onAlbumPlayPause = { albumId ->
-                    if (playerViewModel.uiState.value.currentSong?.albumId == albumId) {
+                    if (playerViewModel.uiState.value.currentSong
+                            ?.albumId == albumId
+                    ) {
                         playerViewModel.onEvent(PlayerEvent.PlayPause)
                     } else {
                         val songs =
@@ -181,17 +182,21 @@ fun HomeScreen(
                     }
                 },
                 onAlbumAddToQueue = { albumId ->
-                    val songs = (libraryUiState as? LibraryUiState.Loaded)
-                        ?.songs?.filter { it.albumId == albumId }
-                        ?.sortedBy { it.trackNumber }
-                        .orEmpty()
+                    val songs =
+                        (libraryUiState as? LibraryUiState.Loaded)
+                            ?.songs
+                            ?.filter { it.albumId == albumId }
+                            ?.sortedBy { it.trackNumber }
+                            .orEmpty()
                     songs.forEach { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) }
                 },
                 onAlbumAddToPlaylist = { albumId ->
-                    val songIds = (libraryUiState as? LibraryUiState.Loaded)
-                        ?.songs?.filter { it.albumId == albumId }
-                        ?.map { it.id }
-                        .orEmpty()
+                    val songIds =
+                        (libraryUiState as? LibraryUiState.Loaded)
+                            ?.songs
+                            ?.filter { it.albumId == albumId }
+                            ?.map { it.id }
+                            .orEmpty()
                     if (songIds.isNotEmpty()) pendingSongIds = songIds
                 },
                 sharedTransitionScope = sharedTransitionScope,
@@ -234,8 +239,6 @@ fun HomeScreenContent(
     onArtistSortOrderChanged: (SortOrder) -> Unit,
     favoriteSortOrder: SortOrder,
     onFavoriteSortOrderChanged: (SortOrder) -> Unit,
-    isRefreshing: Boolean = false,
-    onRefresh: () -> Unit = {},
     onRetry: () -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onAlbumClick: (Long, String) -> Unit,
@@ -330,11 +333,6 @@ fun HomeScreenContent(
                 val currentArtistName = playerUiState.currentSong?.artist
                 val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
 
-/*                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {*/
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp),
@@ -435,7 +433,6 @@ fun HomeScreenContent(
                         }
                     }
                 }
-//                }
             }
         }
     }
