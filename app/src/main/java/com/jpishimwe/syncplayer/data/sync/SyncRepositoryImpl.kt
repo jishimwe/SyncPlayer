@@ -1,11 +1,11 @@
 package com.jpishimwe.syncplayer.data.sync
 
 import com.google.firebase.firestore.FirebaseFirestore
-import com.jpishimwe.syncplayer.util.logD
 import com.google.firebase.firestore.SetOptions
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,7 +40,9 @@ class SyncRepositoryImpl
             logD("pushSongMetadata: $path written successfully")
         }
 
-        override suspend fun pullAllSongMetadata(userId: String): Map<String, FirestoreSongMetadata> {
+        override suspend fun pullAllSongMetadata(
+            userId: String,
+        ): Map<String, FirestoreSongMetadata> {
             val snapshot =
                 db
                     .collection("users")
@@ -62,7 +64,13 @@ class SyncRepositoryImpl
             val firestoreSongs =
                 songs.map { song ->
                     FirestorePlaylistSong(
-                        fingerprint = SongFingerprint.compute(song.title, song.artist, song.album, song.duration),
+                        fingerprint =
+                            SongFingerprint.compute(
+                                song.title,
+                                song.artist,
+                                song.album,
+                                song.duration,
+                            ),
                         position = songs.indexOf(song),
                     )
                 }

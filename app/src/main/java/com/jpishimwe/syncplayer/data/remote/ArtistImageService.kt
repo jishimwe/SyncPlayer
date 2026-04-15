@@ -50,7 +50,10 @@ open class ArtistImageService
                         connection.disconnect()
                     }
                 } catch (e: Exception) {
-                    logE("Failed to fetch image for '$artistName': ${e::class.simpleName}: ${e.message}", e)
+                    logE(
+                        "Failed to fetch image for '$artistName': ${e::class.simpleName}: ${e.message}",
+                        e,
+                    )
                     null
                 }
             }

@@ -7,7 +7,7 @@ Local audio player for Android that syncs metadata (play counts, playlists, favo
 **Before starting work, read the relevant docs:**
 - 🏗️ **New feature?** → Read [[process]] first
 - 📦 **Adding dependencies?** → Read [[dependencies]] first
-- 💻 **Writing code?** → Reference [[style-guide]]
+- 💻 **Writing code?** → Reference [[style-guide]] and [[coding-guidelines]]
 - 🏛️ **Architecture questions?** → Read [[architecture]]
 
 ## Project Essentials
@@ -115,7 +115,8 @@ docs/
 ├── process.md         # Implementation workflow
 ├── architecture.md    # MVVM pattern details
 ├── dependencies.md    # Tech stack & compatibility
-├── style-guide.md     # Coding conventions
+├── style-guide.md     # Coding conventions (project-specific)
+├── coding-guidelines.md # Official Android/Compose/Kotlin guidelines
 └── features/
     └── <feature-name>/
         ├── <feature-name>-plan.md    # Before implementation

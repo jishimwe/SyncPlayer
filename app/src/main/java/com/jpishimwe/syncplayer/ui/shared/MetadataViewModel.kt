@@ -36,33 +36,39 @@ class MetadataViewModel
             ) { values ->
                 @Suppress("UNCHECKED_CAST")
                 val favorites = values[0] as List<Song>
+
                 @Suppress("UNCHECKED_CAST")
                 val mostPlayed = values[1] as List<Song>
+
                 @Suppress("UNCHECKED_CAST")
                 val recentlyPlayed = values[2] as List<Song>
+
                 @Suppress("UNCHECKED_CAST")
                 val recentlyPlayedAlbums = values[3] as List<Album>
+
                 @Suppress("UNCHECKED_CAST")
                 val recentlyPlayedArtists = values[4] as List<Artist>
                 val sortOrder = values[5] as SortOrder
 
-                val sortedFavorites = when (sortOrder) {
-                    SortOrder.BY_TITLE -> favorites.sortedBy { it.title.lowercase() }
-                    SortOrder.BY_ARTIST -> favorites.sortedBy { it.artist }
-                    SortOrder.BY_ALBUM -> favorites.sortedBy { it.album }
-                    SortOrder.BY_DURATION -> favorites.sortedBy { it.duration }
-                    SortOrder.BY_DATE_ADDED -> favorites.sortedByDescending { it.dateAdded }
-                    SortOrder.BY_PLAY_COUNT -> favorites.sortedByDescending { it.playCount }
-                }
+                val sortedFavorites =
+                    when (sortOrder) {
+                        SortOrder.BY_TITLE -> favorites.sortedBy { it.title.lowercase() }
+                        SortOrder.BY_ARTIST -> favorites.sortedBy { it.artist }
+                        SortOrder.BY_ALBUM -> favorites.sortedBy { it.album }
+                        SortOrder.BY_DURATION -> favorites.sortedBy { it.duration }
+                        SortOrder.BY_DATE_ADDED -> favorites.sortedByDescending { it.dateAdded }
+                        SortOrder.BY_PLAY_COUNT -> favorites.sortedByDescending { it.playCount }
+                    }
 
                 @Suppress("RedundantExplicitType")
-                val result: MetadataUiState = MetadataUiState.Loaded(
-                    sortedFavorites,
-                    mostPlayed,
-                    recentlyPlayed,
-                    recentlyPlayedAlbums,
-                    recentlyPlayedArtists,
-                )
+                val result: MetadataUiState =
+                    MetadataUiState.Loaded(
+                        sortedFavorites,
+                        mostPlayed,
+                        recentlyPlayed,
+                        recentlyPlayedAlbums,
+                        recentlyPlayedArtists,
+                    )
                 result
             }.catch { e ->
                 emit(MetadataUiState.Error(e.message ?: "Unknown error"))

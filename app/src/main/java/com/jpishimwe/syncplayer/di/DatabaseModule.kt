@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.di
 
 import android.content.Context
 import androidx.room.Room
+import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
@@ -9,7 +10,6 @@ import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_4_5
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_5_6
-import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_6_7
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_7_8
 import dagger.Module
@@ -48,8 +48,10 @@ object DatabaseModule {
     fun providePlaylistDao(database: SyncPlayerDatabase): PlaylistDao = database.playlistDao()
 
     @Provides
-    fun provideListeningHistoryDao(database: SyncPlayerDatabase): ListeningHistoryDao = database.listeningHistoryDao()
+    fun provideListeningHistoryDao(database: SyncPlayerDatabase): ListeningHistoryDao =
+        database.listeningHistoryDao()
 
     @Provides
-    fun provideArtistImageDao(database: SyncPlayerDatabase): ArtistImageDao = database.artistImageDao()
+    fun provideArtistImageDao(database: SyncPlayerDatabase): ArtistImageDao =
+        database.artistImageDao()
 }

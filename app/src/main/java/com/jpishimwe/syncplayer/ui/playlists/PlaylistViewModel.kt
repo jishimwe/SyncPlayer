@@ -33,10 +33,12 @@ class PlaylistViewModel
                     if (playlists.isEmpty()) {
                         flowOf(PlaylistUiState.Loaded(playlists))
                     } else {
-                        val artFlows = playlists.map { playlist ->
-                            playlistRepository.getArtUrisForPlaylist(playlist.id)
-                                .map { uris -> playlist.id to uris }
-                        }
+                        val artFlows =
+                            playlists.map { playlist ->
+                                playlistRepository
+                                    .getArtUrisForPlaylist(playlist.id)
+                                    .map { uris -> playlist.id to uris }
+                            }
                         combine(artFlows) { artPairs ->
                             PlaylistUiState.Loaded(
                                 playlists = playlists,
@@ -44,10 +46,14 @@ class PlaylistViewModel
                             )
                         }
                     }
-                }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistUiState.Loading)
+                }.stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(5000),
+                    PlaylistUiState.Loading,
+                )
 
-        fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> = playlistRepository.getSongsForPlaylist(playlistId)
+        fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> =
+            playlistRepository.getSongsForPlaylist(playlistId)
 
         fun getAllSongs(): Flow<List<Song>> = songRepository.getAllSongs()
 

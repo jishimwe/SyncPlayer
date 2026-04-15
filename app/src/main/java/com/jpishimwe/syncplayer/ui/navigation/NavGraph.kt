@@ -78,7 +78,8 @@ fun NavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    libraryViewModel: LibraryViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    libraryViewModel: LibraryViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentRoute =
@@ -95,7 +96,8 @@ fun NavGraph(
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
     // --- Playlist picker state (shared across detail screens) ---
-    val playlistViewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+    val playlistViewModel: PlaylistViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
 
@@ -103,7 +105,9 @@ fun NavGraph(
     var overlayHeightPx by remember { mutableIntStateOf(0) }
     val overlayHeightDp = with(LocalDensity.current) { overlayHeightPx.toDp() }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface)) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
+    ) {
         val density = LocalDensity.current
         val screenHeightPx = with(density) { maxHeight.toPx() }
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -292,7 +296,9 @@ fun NavGraph(
                     NowPlayingScreen(
                         onNavigateBack = { scope.launch { sheetState.collapse() } },
                         onSheetDrag = { deltaY -> scope.launch { sheetState.onDragDelta(deltaY) } },
-                        onSheetDragEnd = { velocityY -> scope.launch { sheetState.onDragEnd(velocityY) } },
+                        onSheetDragEnd = { velocityY ->
+                            scope.launch { sheetState.onDragEnd(velocityY) }
+                        },
                         isFullyExpanded = sheetState.isExpanded,
                     )
                 }
@@ -307,8 +313,12 @@ fun NavGraph(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, bottom = MiniPlayerBottomMargin + navBarBottom)
-                        .graphicsLayer { alpha = sheetState.miniAlpha }
+                        .padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            bottom =
+                                MiniPlayerBottomMargin + navBarBottom,
+                        ).graphicsLayer { alpha = sheetState.miniAlpha }
                         .pointerInput(Unit) {
                             val velocityTracker = VelocityTracker()
                             awaitEachGesture {
@@ -323,12 +333,19 @@ fun NavGraph(
                                 var prevY = down.position.y
                                 do {
                                     val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    val change =
+                                        event.changes.firstOrNull { it.id == down.id } ?: break
                                     if (!change.pressed) break
-                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                    velocityTracker.addPosition(
+                                        change.uptimeMillis,
+                                        change.position,
+                                    )
                                     val dy = change.position.y - prevY
                                     prevY = change.position.y
-                                    if (!dragStarted && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
+                                    if (!dragStarted &&
+                                        abs(change.position.y - down.position.y) >
+                                        viewConfiguration.touchSlop
+                                    ) {
                                         dragStarted = true
                                     }
                                     if (dragStarted) {

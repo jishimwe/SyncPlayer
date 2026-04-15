@@ -8,22 +8,23 @@ import androidx.compose.ui.test.onNodeWithText
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.home.HomeScreenContent
-import com.jpishimwe.syncplayer.ui.navigation.LibraryTab as NavLibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import org.junit.Rule
 import org.junit.Test
+import com.jpishimwe.syncplayer.ui.navigation.LibraryTab as NavLibraryTab
 
 class LibraryScreenTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val emptyMetadataState = MetadataUiState.Loaded(
-        favorites = emptyList(),
-        mostPlayed = emptyList(),
-        recentlyPlayed = emptyList(),
-        recentlyPlayedAlbums = emptyList(),
-        recentlyPlayedArtists = emptyList(),
-    )
+    private val emptyMetadataState =
+        MetadataUiState.Loaded(
+            favorites = emptyList(),
+            mostPlayed = emptyList(),
+            recentlyPlayed = emptyList(),
+            recentlyPlayedAlbums = emptyList(),
+            recentlyPlayedArtists = emptyList(),
+        )
 
     @Test
     fun loadingState_showsProgressIndicator() {
@@ -71,11 +72,12 @@ class LibraryScreenTest {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
                 onSelectedTabChanged = {},
-                libraryUiState = LibraryUiState.Loaded(
-                    songs = listOf(testSong(1, "My Song")),
-                    albums = emptyList(),
-                    artists = emptyList(),
-                ),
+                libraryUiState =
+                    LibraryUiState.Loaded(
+                        songs = listOf(testSong(1, "My Song")),
+                        albums = emptyList(),
+                        artists = emptyList(),
+                    ),
                 metadataUiState = emptyMetadataState,
                 playerUiState = PlayerUiState(),
                 sortOrder = SortOrder.BY_TITLE,
@@ -114,11 +116,12 @@ class LibraryScreenTest {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.ALBUMS,
                 onSelectedTabChanged = {},
-                libraryUiState = LibraryUiState.Loaded(
-                    songs = emptyList(),
-                    albums = listOf(Album(1, "Test Album", "Test Artist", 5, null)),
-                    artists = emptyList(),
-                ),
+                libraryUiState =
+                    LibraryUiState.Loaded(
+                        songs = emptyList(),
+                        albums = listOf(Album(1, "Test Album", "Test Artist", 5, null)),
+                        artists = emptyList(),
+                    ),
                 metadataUiState = emptyMetadataState,
                 playerUiState = PlayerUiState(),
                 sortOrder = SortOrder.BY_TITLE,
@@ -157,11 +160,12 @@ class LibraryScreenTest {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
                 onSelectedTabChanged = {},
-                libraryUiState = LibraryUiState.Loaded(
-                    songs = emptyList(),
-                    albums = emptyList(),
-                    artists = emptyList(),
-                ),
+                libraryUiState =
+                    LibraryUiState.Loaded(
+                        songs = emptyList(),
+                        albums = emptyList(),
+                        artists = emptyList(),
+                    ),
                 metadataUiState = emptyMetadataState,
                 playerUiState = PlayerUiState(),
                 sortOrder = SortOrder.BY_TITLE,

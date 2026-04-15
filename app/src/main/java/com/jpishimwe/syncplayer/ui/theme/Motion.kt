@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.IntOffset
  * Use these instead of inline animation specs to keep animations consistent and tunable.
  */
 object MotionTokens {
-
     // ── Duration (milliseconds) ─────────────────────────────────────────
     const val DurationShort3 = 150
     const val DurationShort4 = 200

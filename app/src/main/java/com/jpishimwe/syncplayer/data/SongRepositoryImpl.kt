@@ -20,7 +20,8 @@ class SongRepositoryImpl
     ) : SongRepository {
         override fun getSongById(id: Long): Flow<Song?> = songDao.getSongById(id)
 
-        override fun getSongsByIds(idList: List<Long>): Flow<List<Song>> = songDao.getSongsByIds(idList)
+        override fun getSongsByIds(idList: List<Long>): Flow<List<Song>> =
+            songDao.getSongsByIds(idList)
 
         override fun getAllSongs(): Flow<List<Song>> = songDao.getAllSongs()
 
@@ -30,11 +31,14 @@ class SongRepositoryImpl
 
         override fun getArtistByName(name: String): Flow<Artist?> = songDao.getArtistByName(name)
 
-        override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> = songDao.getSongsByAlbum(albumId)
+        override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
+            songDao.getSongsByAlbum(albumId)
 
-        override fun getSongsByArtist(artist: String): Flow<List<Song>> = songDao.getSongsByArtist(artist)
+        override fun getSongsByArtist(artist: String): Flow<List<Song>> =
+            songDao.getSongsByArtist(artist)
 
-        override fun getAlbumsByArtist(artist: String): Flow<List<Album>> = songDao.getAlbumsByArtist(artist)
+        override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
+            songDao.getAlbumsByArtist(artist)
 
         override suspend fun incrementPlayCount(songId: Long) {
             songDao.incrementPlayCount(songId, System.currentTimeMillis())
@@ -54,14 +58,21 @@ class SongRepositoryImpl
 
         override fun getRecentlyPlayed(): Flow<List<Song>> = listeningHistoryDao.getRecentlyPlayed()
 
-        override fun getRating(songId: Long): Flow<Rating> = songDao.getRating(songId).map { Rating.fromInt(it ?: 0) }
+        override fun getRating(songId: Long): Flow<Rating> =
+            songDao.getRating(songId).map {
+                Rating.fromInt(
+                    it ?: 0,
+                )
+            }
 
         override fun getSongsByMinRating(minRating: Rating): Flow<List<Song>> =
             songDao
                 .getSongsByMinRating(minRating.value)
 
         override suspend fun recordListeningEvent(songId: Long) {
-            listeningHistoryDao.insertListeningHistory(ListeningHistoryEntity(songId = songId, playedAt = System.currentTimeMillis()))
+            listeningHistoryDao.insertListeningHistory(
+                ListeningHistoryEntity(songId = songId, playedAt = System.currentTimeMillis()),
+            )
         }
 
         override suspend fun refreshLibrary() {
@@ -75,7 +86,9 @@ class SongRepositoryImpl
 
         override fun searchArtists(query: String): Flow<List<Artist>> = songDao.searchArtists(query)
 
-        override fun getRecentlyPlayedAlbums(): Flow<List<Album>> = listeningHistoryDao.getRecentlyPlayedAlbums()
+        override fun getRecentlyPlayedAlbums(): Flow<List<Album>> =
+            listeningHistoryDao.getRecentlyPlayedAlbums()
 
-        override fun getRecentlyPlayedArtists(): Flow<List<Artist>> = listeningHistoryDao.getRecentlyPlayedArtists()
+        override fun getRecentlyPlayedArtists(): Flow<List<Artist>> =
+            listeningHistoryDao.getRecentlyPlayedArtists()
     }

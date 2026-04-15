@@ -3,7 +3,6 @@ package com.jpishimwe.syncplayer.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,19 +26,19 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,9 +46,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 
 sealed interface AlbumPlaybackState {
     data object Default : AlbumPlaybackState
@@ -77,8 +77,10 @@ fun AlbumGridItem(
     val isActive = playbackState != AlbumPlaybackState.Default
     val textColor = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurface
 
-    val albumArtShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    val albumInfoShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val albumArtShape =
+        RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+    val albumInfoShape =
+        RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
 
     Box(
         modifier =
@@ -104,13 +106,25 @@ fun AlbumGridItem(
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .let { mod ->
-                                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                                if (sharedTransitionScope != null &&
+                                    animatedVisibilityScope != null
+                                ) {
                                     with(sharedTransitionScope) {
                                         mod.sharedElement(
-                                            rememberSharedContentState(key = "album_art_${album.id}"),
-                                            clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(8.dp)),
+                                            rememberSharedContentState(
+                                                key = "album_art_${album.id}",
+                                            ),
+                                            clipInOverlayDuringTransition =
+                                                OverlayClip(
+                                                    RoundedCornerShape(8.dp),
+                                                ),
                                             animatedVisibilityScope = animatedVisibilityScope,
-                                            boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
+                                            boundsTransform = {
+                                                _,
+                                                _,
+                                                ->
+                                                MotionTokens.SharedElementBoundsSpec
+                                            },
                                         )
                                     }
                                 } else {
@@ -136,11 +150,12 @@ fun AlbumGridItem(
                         AlbumPlaybackState.Paused -> Icons.Default.Pause
                         AlbumPlaybackState.Default -> Icons.Default.PlayArrow // unreachable
                     }
-                val playDesc = if (playbackState is AlbumPlaybackState.Playing) {
-                    stringResource(R.string.cd_pause_album, album.name)
-                } else {
-                    stringResource(R.string.cd_play_album, album.name)
-                }
+                val playDesc =
+                    if (playbackState is AlbumPlaybackState.Playing) {
+                        stringResource(R.string.cd_pause_album, album.name)
+                    } else {
+                        stringResource(R.string.cd_play_album, album.name)
+                    }
                 Box(
                     modifier =
                         Modifier
@@ -152,9 +167,10 @@ fun AlbumGridItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                        modifier =
+                            Modifier
+                                .size(32.dp)
+                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -169,9 +185,10 @@ fun AlbumGridItem(
                 // Menu — top-right, always visible
                 val menuDesc = stringResource(R.string.cd_album_options, album.name)
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp),
                 ) {
                     Box(
                         modifier =
@@ -182,9 +199,10 @@ fun AlbumGridItem(
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                            modifier =
+                                Modifier
+                                    .size(32.dp)
+                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -201,15 +219,24 @@ fun AlbumGridItem(
                     ) {
                         DropdownMenuItem(
                             text = { Text("Play all") },
-                            onClick = { menuExpanded = false; onPlayAll() },
+                            onClick = {
+                                menuExpanded = false
+                                onPlayAll()
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text("Add all to queue") },
-                            onClick = { menuExpanded = false; onAddToQueue() },
+                            onClick = {
+                                menuExpanded = false
+                                onAddToQueue()
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text("Add all to playlist") },
-                            onClick = { menuExpanded = false; onAddToPlaylist() },
+                            onClick = {
+                                menuExpanded = false
+                                onAddToPlaylist()
+                            },
                         )
                     }
                 }
@@ -219,14 +246,20 @@ fun AlbumGridItem(
                 Column {
                     Text(
                         text = album.name,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style =
+                            MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = textColor,
                     )
                     Text(
                         text = album.artist,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Light,
+                            ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color =
@@ -253,7 +286,14 @@ fun AlbumGridItem(
 @Composable
 private fun AlbumGridItemPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        val album = Album(id = 1L, name = "Fe3O4: FORWARD", artist = "NMIXX", songCount = 6, albumArtUri = null)
+        val album =
+            Album(
+                id = 1L,
+                name = "Fe3O4: FORWARD",
+                artist = "NMIXX",
+                songCount = 6,
+                albumArtUri = null,
+            )
         Row(modifier = Modifier.padding(8.dp)) {
             AlbumGridItem(
                 album = album,

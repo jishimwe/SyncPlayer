@@ -45,7 +45,11 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                             ).build()
 
                     val result = credentialManager.getCredential(context, request)
-                    val googleIdToken = GoogleIdTokenCredential.createFrom(result.credential.data).idToken
+                    val googleIdToken =
+                        GoogleIdTokenCredential
+                            .createFrom(
+                                result.credential.data,
+                            ).idToken
 
                     viewModel.onEvent(SettingsEvent.SignInWithToken(googleIdToken))
                 } catch (e: Exception) {

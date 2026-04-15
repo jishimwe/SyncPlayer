@@ -136,7 +136,9 @@ fun PlaylistItem(
             )
             Text(
                 // Bullet separator matches the Figma spec: "#Songs • 00:00:00"
-                text = "${playlist.songCount} Songs \u2022 ${formatPlaylistDuration(playlist.totalDuration)}",
+                text = "${playlist.songCount} Songs \u2022 ${formatPlaylistDuration(
+                    playlist.totalDuration,
+                )}",
                 style = MaterialTheme.typography.labelSmall,
                 color = secondaryTextColor,
                 maxLines = 1,

@@ -59,11 +59,13 @@ private fun NowPlayingScreenContentPreview() {
 private fun NowPlayingScreenContentEmptyPreview() {
     SyncPlayerTheme(darkTheme = true) {
         NowPlayingScreenContent(
-            uiState = PlayerUiState(
-                currentSong = previewSong,
+            uiState =
+                PlayerUiState(
+                    currentSong = previewSong,
                     playbackState = PlaybackState.PAUSED,
                     currentPosition = 65000L,
-                    duration = 213000L,),
+                    duration = 213000L,
+                ),
             onEvent = {},
             onNavigateBack = {},
             formatTime = { ms -> "%d:%02d".format(ms / 60000, (ms / 1000) % 60) },
@@ -87,7 +89,10 @@ private fun FavoriteButtonPreview() {
 @Composable
 private fun StarRatingPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(8.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(8.dp),
+        ) {
             StarRating(rating = Rating.NONE, onSetRating = {})
             StarRating(rating = Rating.FAIR, onSetRating = {})
             StarRating(rating = Rating.FAVORITE, onSetRating = {})
@@ -99,7 +104,10 @@ private fun StarRatingPreview() {
 @Composable
 private fun TrackInfoPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(8.dp),
+        ) {
             TrackInfo(song = previewSong)
             Spacer(Modifier.height(8.dp))
             TrackInfo(song = null)

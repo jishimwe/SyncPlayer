@@ -71,7 +71,11 @@ fun DetailTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Back button
-        FrostedGlassPill(shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(0.dp), active = true) {
+        FrostedGlassPill(
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(0.dp),
+            active = true,
+        ) {
             IconButton(
                 onClick = onNavigateBack,
                 modifier = Modifier.size(48.dp),

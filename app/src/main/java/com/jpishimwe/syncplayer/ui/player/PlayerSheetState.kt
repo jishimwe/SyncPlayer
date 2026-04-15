@@ -72,15 +72,23 @@ class PlayerSheetState(
      *
      * [velocityY] is in px/s, positive = downward (collapsing direction).
      */
-    suspend fun onDragEnd(velocityY: Float, velocityThresholdPxPerSec: Float = 800f) {
-        val targetAnchor = when {
-            velocityY < -velocityThresholdPxPerSec -> 1f  // strong upward fling → expand
-            velocityY > velocityThresholdPxPerSec -> 0f   // strong downward fling → collapse
-            progress.value >= 0.5f -> 1f                  // position-based
-            else -> 0f
-        }
-        val spec = if (targetAnchor == 1f) MotionTokens.SheetExpandSpring
-                   else MotionTokens.SheetCollapseSpring
+    suspend fun onDragEnd(
+        velocityY: Float,
+        velocityThresholdPxPerSec: Float = 800f,
+    ) {
+        val targetAnchor =
+            when {
+                velocityY < -velocityThresholdPxPerSec -> 1f // strong upward fling → expand
+                velocityY > velocityThresholdPxPerSec -> 0f // strong downward fling → collapse
+                progress.value >= 0.5f -> 1f // position-based
+                else -> 0f
+            }
+        val spec =
+            if (targetAnchor == 1f) {
+                MotionTokens.SheetExpandSpring
+            } else {
+                MotionTokens.SheetCollapseSpring
+            }
         progress.animateTo(targetAnchor, spec)
     }
 
@@ -98,27 +106,27 @@ class PlayerSheetState(
 private fun playerSheetStateSaver(
     screenHeightPx: Float,
     miniPeekPx: Float,
-): Saver<PlayerSheetState, Boolean> = Saver(
-    save = { it.isExpanded },
-    restore = { wasExpanded ->
-        PlayerSheetState(
-            screenHeightPx = screenHeightPx,
-            miniPeekPx = miniPeekPx,
-            initialProgress = if (wasExpanded) 1f else 0f,
-        )
-    },
-)
+): Saver<PlayerSheetState, Boolean> =
+    Saver(
+        save = { it.isExpanded },
+        restore = { wasExpanded ->
+            PlayerSheetState(
+                screenHeightPx = screenHeightPx,
+                miniPeekPx = miniPeekPx,
+                initialProgress = if (wasExpanded) 1f else 0f,
+            )
+        },
+    )
 
 @Composable
 fun rememberPlayerSheetState(
     screenHeightPx: Float,
     miniPeekPx: Float,
-): PlayerSheetState {
-    return rememberSaveable(
+): PlayerSheetState =
+    rememberSaveable(
         screenHeightPx,
         miniPeekPx,
         saver = playerSheetStateSaver(screenHeightPx, miniPeekPx),
     ) {
         PlayerSheetState(screenHeightPx = screenHeightPx, miniPeekPx = miniPeekPx)
     }
-}

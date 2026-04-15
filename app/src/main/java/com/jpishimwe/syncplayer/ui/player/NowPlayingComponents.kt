@@ -64,7 +64,13 @@ fun StarRating(
             .forEach { star ->
                 IconButton(onClick = { onSetRating(if (rating == star) Rating.NONE else star) }) {
                     Icon(
-                        if (star.value <= rating.value) Icons.Default.Star else Icons.Default.StarBorder,
+                        if (star.value <=
+                            rating.value
+                        ) {
+                            Icons.Default.Star
+                        } else {
+                            Icons.Default.StarBorder
+                        },
                         contentDescription = "${star.value} stars",
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -79,9 +85,21 @@ fun TrackInfo(song: Song?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        val titleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+        val titleShape =
+            RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = 4.dp,
+                bottomEnd = 4.dp,
+            )
         val albumShape = RoundedCornerShape(4.dp)
-        val artistShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+        val artistShape =
+            RoundedCornerShape(
+                topStart = 4.dp,
+                topEnd = 4.dp,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp,
+            )
 
         Box(
             modifier =
@@ -93,7 +111,10 @@ fun TrackInfo(song: Song?) {
         ) {
             Text(
                 text = song?.title ?: "",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

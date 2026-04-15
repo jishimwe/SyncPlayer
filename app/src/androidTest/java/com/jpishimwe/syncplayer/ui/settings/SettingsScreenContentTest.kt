@@ -57,14 +57,16 @@ class SettingsScreenContentTest {
     fun signedIn_showsUserEmailAndSignOutButton() {
         composeTestRule.setContent {
             SettingsScreenContent(
-                uiState = SettingsUiState.Loaded(
-                    authState = AuthState.SignedIn(
-                        userId = "uid-1",
-                        displayName = "Alice",
-                        email = "alice@example.com",
-                        photoUrl = null,
-                    )
-                ),
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState =
+                            AuthState.SignedIn(
+                                userId = "uid-1",
+                                displayName = "Alice",
+                                email = "alice@example.com",
+                                photoUrl = null,
+                            ),
+                    ),
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -82,9 +84,10 @@ class SettingsScreenContentTest {
         var signOutCalled = false
         composeTestRule.setContent {
             SettingsScreenContent(
-                uiState = SettingsUiState.Loaded(
-                    authState = AuthState.SignedIn("uid-1", "Alice", "alice@example.com", null)
-                ),
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", "Alice", "alice@example.com", null),
+                    ),
                 onSignIn = {},
                 onSignOut = { signOutCalled = true },
                 onSyncNow = {},
@@ -103,10 +106,11 @@ class SettingsScreenContentTest {
     fun syncError_showsRetryButton() {
         composeTestRule.setContent {
             SettingsScreenContent(
-                uiState = SettingsUiState.Loaded(
-                    authState = AuthState.SignedIn("uid-1", null, null, null),
-                    syncStatus = SyncStatus.Error("Network unavailable"),
-                ),
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", null, null, null),
+                        syncStatus = SyncStatus.Error("Network unavailable"),
+                    ),
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -123,10 +127,11 @@ class SettingsScreenContentTest {
         var syncNowCalled = false
         composeTestRule.setContent {
             SettingsScreenContent(
-                uiState = SettingsUiState.Loaded(
-                    authState = AuthState.SignedIn("uid-1", null, null, null),
-                    syncStatus = SyncStatus.Error("Timeout"),
-                ),
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", null, null, null),
+                        syncStatus = SyncStatus.Error("Timeout"),
+                    ),
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = { syncNowCalled = true },
@@ -143,10 +148,11 @@ class SettingsScreenContentTest {
     fun syncing_showsSyncIcon() {
         composeTestRule.setContent {
             SettingsScreenContent(
-                uiState = SettingsUiState.Loaded(
-                    authState = AuthState.SignedIn("uid-1", null, null, null),
-                    syncStatus = SyncStatus.Syncing,
-                ),
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", null, null, null),
+                        syncStatus = SyncStatus.Syncing,
+                    ),
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},

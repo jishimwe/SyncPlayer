@@ -68,7 +68,8 @@ private val PortraitHeight = 360.dp
 private val PanelOverlap = 24.dp
 
 private val PanelCornerRadius = 16.dp
-private val PanelTopShape = RoundedCornerShape(topStart = PanelCornerRadius, topEnd = PanelCornerRadius)
+private val PanelTopShape =
+    RoundedCornerShape(topStart = PanelCornerRadius, topEnd = PanelCornerRadius)
 private val TopBarHeight = 64.dp
 private val PanelBorderWidth = 1.dp
 
@@ -107,7 +108,12 @@ private fun DrawScope.drawPanelTop(
             lineTo(0f, cornerRadius)
             arcTo(Rect(0f, 0f, cornerRadius * 2, cornerRadius * 2), 180f, 90f, false)
             lineTo(size.width - cornerRadius, 0f)
-            arcTo(Rect(size.width - cornerRadius * 2, 0f, size.width, cornerRadius * 2), 270f, 90f, false)
+            arcTo(
+                Rect(size.width - cornerRadius * 2, 0f, size.width, cornerRadius * 2),
+                270f,
+                90f,
+                false,
+            )
             lineTo(size.width, size.height)
         }
     drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round))
@@ -127,9 +133,24 @@ private fun DrawScope.drawPanelBottom(
         Path().apply {
             moveTo(0f, 0f)
             lineTo(0f, size.height - cornerRadius)
-            arcTo(Rect(0f, size.height - cornerRadius * 2, cornerRadius * 2, size.height), 180f, -90f, false)
+            arcTo(
+                Rect(0f, size.height - cornerRadius * 2, cornerRadius * 2, size.height),
+                180f,
+                -90f,
+                false,
+            )
             lineTo(size.width - cornerRadius, size.height)
-            arcTo(Rect(size.width - cornerRadius * 2, size.height - cornerRadius * 2, size.width, size.height), -270f, -90f, false)
+            arcTo(
+                Rect(
+                    size.width - cornerRadius * 2,
+                    size.height - cornerRadius * 2,
+                    size.width,
+                    size.height,
+                ),
+                -270f,
+                -90f,
+                false,
+            )
             lineTo(size.width, 0f)
         }
     drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Square))
@@ -150,17 +171,20 @@ private fun Modifier.panelBorder(
     cornerRadius: Dp = PanelCornerRadius,
     isTop: Boolean = false,
     isBottom: Boolean = false,
-): Modifier = when {
-    isTop || isBottom -> drawWithContent {
-        drawContent()
-        val sw = strokeWidth.toPx()
-        val cr = cornerRadius.toPx()
-        if (isTop) drawPanelTop(color, sw, cr) else drawPanelBottom(color, sw, cr)
+): Modifier =
+    when {
+        isTop || isBottom ->
+            drawWithContent {
+                drawContent()
+                val sw = strokeWidth.toPx()
+                val cr = cornerRadius.toPx()
+                if (isTop) drawPanelTop(color, sw, cr) else drawPanelBottom(color, sw, cr)
+            }
+        else ->
+            drawBehind {
+                drawPanelSides(color, strokeWidth.toPx())
+            }
     }
-    else -> drawBehind {
-        drawPanelSides(color, strokeWidth.toPx())
-    }
-}
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -298,8 +322,9 @@ fun ArtistDetailScreenContent(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
-                                .panelBorder(borderColor)
+                                .background(
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
+                                ).panelBorder(borderColor)
                                 .padding(8.dp),
                     ) {
                         ArtistSubTabHeader(
@@ -338,8 +363,11 @@ fun ArtistDetailScreenContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
-                                        .panelBorder(borderColor),
+                                        .background(
+                                            MaterialTheme.colorScheme.background.copy(
+                                                alpha = 0.75f,
+                                            ),
+                                        ).panelBorder(borderColor),
                             ) {
                                 SongItem(
                                     song = song,
@@ -404,13 +432,17 @@ fun ArtistDetailScreenContent(
                                         onPlayClick = { onAlbumClick(album.id, album.name) },
                                         onPlayAll = { onAlbumClick(album.id, album.name) },
                                         onAddToQueue = {
-                                            songs.filter { it.albumId == album.id }
+                                            songs
+                                                .filter { it.albumId == album.id }
                                                 .sortedBy { it.trackNumber }
                                                 .forEach { onAddToQueue(it) }
                                         },
                                         onAddToPlaylist = {
                                             onAddToPlaylist(
-                                                songs.filter { it.albumId == album.id }.map { it.id }
+                                                songs
+                                                    .filter {
+                                                        it.albumId == album.id
+                                                    }.map { it.id },
                                             )
                                         },
                                         modifier = Modifier.weight(1f),
@@ -430,8 +462,12 @@ fun ArtistDetailScreenContent(
                                 .fillMaxWidth()
                                 .height(PanelOverlap)
                                 .panelBorder(borderColor, isBottom = true)
-                                .clip(RoundedCornerShape(bottomStart = PanelCornerRadius, bottomEnd = PanelCornerRadius))
-                                .frostedGlassRendered(),
+                                .clip(
+                                    RoundedCornerShape(
+                                        bottomStart = PanelCornerRadius,
+                                        bottomEnd = PanelCornerRadius,
+                                    ),
+                                ).frostedGlassRendered(),
                     )
                 }
             }

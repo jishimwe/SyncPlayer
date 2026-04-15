@@ -42,7 +42,11 @@ class SyncOrchestrator
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
     ) {
-        private val prefs: SharedPreferences = context.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
+        private val prefs: SharedPreferences =
+            context.getSharedPreferences(
+                "sync_prefs",
+                Context.MODE_PRIVATE,
+            )
 
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
         val syncStatus = _syncStatus.asStateFlow()
@@ -86,14 +90,18 @@ class SyncOrchestrator
             // Build fingerprint lookup (songId → fingerprint) for history push
             val fingerprintMap: Map<Long, String> =
                 allSongs.associate { song ->
-                    song.id to SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
+                    song.id to
+                        SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
                 }
 
             // Push song metadata modified since last sync
             // On first sync (lastSync == 0), also push songs with lastModified == 0
             // (pre-migration songs that were never touched)
             val songsToSync =
-                allSongs.filter { it.lastModified > lastSync || (lastSync == 0L && it.lastModified == 0L) }
+                allSongs.filter {
+                    it.lastModified > lastSync ||
+                        (lastSync == 0L && it.lastModified == 0L)
+                }
             logD("push(): ${songsToSync.size} songs to push")
             for (song in songsToSync) {
                 val fingerprint = fingerprintMap[song.id] ?: continue
@@ -103,7 +111,10 @@ class SyncOrchestrator
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
             val playlistsToSync =
-                allPlaylists.filter { it.lastModified > lastSync || (lastSync == 0L && it.lastModified == 0L) }
+                allPlaylists.filter {
+                    it.lastModified > lastSync ||
+                        (lastSync == 0L && it.lastModified == 0L)
+                }
             logD("push(): ${playlistsToSync.size} playlists to push")
             for (playlist in playlistsToSync) {
                 val songs = playlistDao.getSongsForPlaylistList(playlist.id)
@@ -126,14 +137,22 @@ class SyncOrchestrator
             logD("pull(): starting for userId=$userId")
             val allSongs = songDao.getAllSongsList()
             val fingerprintToSong: Map<String, Song> =
-                allSongs.associateBy { song -> SongFingerprint.compute(song.title, song.artist, song.album, song.duration) }
+                allSongs.associateBy { song ->
+                    SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
+                }
 
             // Pull song metadata and apply conflict resolution
             val remoteSongs = syncRepository.pullAllSongMetadata(userId)
             for ((fingerprint, remote) in remoteSongs) {
                 val local = fingerprintToSong[fingerprint] ?: continue // not on this device
                 val delta = ConflictResolver.resolveSongMetadata(local, remote) ?: continue
-                songDao.applySyncDelta(local.id, delta.playCount, delta.rating, delta.lastPlayed, delta.lastModified)
+                songDao.applySyncDelta(
+                    local.id,
+                    delta.playCount,
+                    delta.rating,
+                    delta.lastPlayed,
+                    delta.lastModified,
+                )
             }
 
             // Pull playlists
@@ -167,11 +186,17 @@ class SyncOrchestrator
                         }
 
                     playlistDao.replacePlaylistSongs(crossRefs)
-                } else if (local != null && ConflictResolver.remotePlaylistWins(local.lastModified, remote.lastModified)) {
+                } else if (local != null &&
+                    ConflictResolver.remotePlaylistWins(local.lastModified, remote.lastModified)
+                ) {
                     // Remote wins — overwrite local name and song list
                     val deletedAt = remote.deletedAt ?: 0
                     playlistDao.updatePlaylist(
-                        local.copy(name = remote.name, lastModified = remote.lastModified, deletedAt = deletedAt),
+                        local.copy(
+                            name = remote.name,
+                            lastModified = remote.lastModified,
+                            deletedAt = deletedAt,
+                        ),
                     )
 
                     val crossRefs =

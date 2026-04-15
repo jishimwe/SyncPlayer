@@ -66,9 +66,11 @@ fun HistoryTabScreen(
 
     if (recentSongs.isEmpty() && recentAlbums.isEmpty() && recentArtists.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.empty_history),
+            Text(
+                stringResource(R.string.empty_history),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.titleLarge,)
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
         return
     }
@@ -81,7 +83,10 @@ fun HistoryTabScreen(
     var albumsExpanded by rememberSaveable { mutableStateOf(false) }
     var artistsExpanded by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MiniPlayerPeek)) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    ) {
         // ── Songs ──────────────────────────────────────────────────────────
         if (recentSongs.isNotEmpty()) {
             stickyHeader(key = "header_songs") {
@@ -101,13 +106,14 @@ fun HistoryTabScreen(
                     song = song,
                     onClick = { onSongClick(recentSongs, index) },
                     isPlaying = song.id == currentSongId && isPlaying,
-                    menuActions = listOf(
-                        SongMenuAction.PlayNext,
-                        SongMenuAction.AddToQueue,
-                        SongMenuAction.AddToPlaylist,
-                        SongMenuAction.GoToArtist,
-                        SongMenuAction.GoToAlbum,
-                    ),
+                    menuActions =
+                        listOf(
+                            SongMenuAction.PlayNext,
+                            SongMenuAction.AddToQueue,
+                            SongMenuAction.AddToPlaylist,
+                            SongMenuAction.GoToArtist,
+                            SongMenuAction.GoToAlbum,
+                        ),
                     onMenuAction = { action ->
                         when (action) {
                             SongMenuAction.PlayNext -> onPlayNext(song)
@@ -140,28 +146,44 @@ fun HistoryTabScreen(
                     count = recentAlbums.size,
                     isExpanded = albumsExpanded,
                     onToggle = { albumsExpanded = !albumsExpanded },
-                    onShuffle = { if (albumSongs.isNotEmpty()) onSongClick(albumSongs.shuffled(), 0) },
+                    onShuffle = {
+                        if (albumSongs.isNotEmpty()) {
+                            onSongClick(
+                                albumSongs.shuffled(),
+                                0,
+                            )
+                        }
+                    },
                     onPlayAll = { if (albumSongs.isNotEmpty()) onSongClick(albumSongs, 0) },
                 )
             }
 
             val albumRows = recentAlbums.chunked(2)
-            val visibleAlbumRows = if (albumsExpanded) albumRows else albumRows.take(GRID_PREVIEW / 2)
+            val visibleAlbumRows =
+                if (albumsExpanded) {
+                    albumRows
+                } else {
+                    albumRows.take(
+                        GRID_PREVIEW / 2,
+                    )
+                }
             items(visibleAlbumRows.size, key = { "album_row_$it" }) { rowIndex ->
                 val rowAlbums = visibleAlbumRows[rowIndex]
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .animateItem(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .animateItem(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     rowAlbums.forEach { album ->
-                        val albumPlaybackState = when {
-                            album.id == currentAlbumId && isPlaying -> AlbumPlaybackState.Playing
-                            album.id == currentAlbumId -> AlbumPlaybackState.Paused
-                            else -> AlbumPlaybackState.Default
-                        }
+                        val albumPlaybackState =
+                            when {
+                                album.id == currentAlbumId && isPlaying -> AlbumPlaybackState.Playing
+                                album.id == currentAlbumId -> AlbumPlaybackState.Paused
+                                else -> AlbumPlaybackState.Default
+                            }
                         AlbumGridItem(
                             album = album,
                             playbackState = albumPlaybackState,
@@ -195,29 +217,45 @@ fun HistoryTabScreen(
                     count = recentArtists.size,
                     isExpanded = artistsExpanded,
                     onToggle = { artistsExpanded = !artistsExpanded },
-                    onShuffle = { if (artistSongs.isNotEmpty()) onSongClick(artistSongs.shuffled(), 0) },
+                    onShuffle = {
+                        if (artistSongs.isNotEmpty()) {
+                            onSongClick(
+                                artistSongs.shuffled(),
+                                0,
+                            )
+                        }
+                    },
                     onPlayAll = { if (artistSongs.isNotEmpty()) onSongClick(artistSongs, 0) },
                 )
             }
 
             val artistRows = recentArtists.chunked(2)
-            val visibleArtistRows = if (artistsExpanded) artistRows else artistRows.take(GRID_PREVIEW / 2)
+            val visibleArtistRows =
+                if (artistsExpanded) {
+                    artistRows
+                } else {
+                    artistRows.take(
+                        GRID_PREVIEW / 2,
+                    )
+                }
             items(visibleArtistRows.size, key = { "artist_row_$it" }) { rowIndex ->
                 val rowArtists = visibleArtistRows[rowIndex]
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .animateItem(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .animateItem(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     rowArtists.forEach { artist ->
                         val artistSongs = artistSongs.filter { it.artist == artist.name }
-                        val artistPlaybackState = when {
-                            artist.name == currentArtistName && isPlaying -> ArtistPlaybackState.Playing
-                            artist.name == currentArtistName -> ArtistPlaybackState.Paused
-                            else -> ArtistPlaybackState.Default
-                        }
+                        val artistPlaybackState =
+                            when {
+                                artist.name == currentArtistName && isPlaying -> ArtistPlaybackState.Playing
+                                artist.name == currentArtistName -> ArtistPlaybackState.Paused
+                                else -> ArtistPlaybackState.Default
+                            }
                         ArtistItem(
                             artistName = artist.name,
                             imageUri = artist.artUri,
@@ -227,8 +265,15 @@ fun HistoryTabScreen(
                             onMenuAction = { action ->
                                 when (action) {
                                     ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
-                                    ArtistMenuAction.Shuffle -> onSongClick(artistSongs.shuffled(), 0)
-                                    ArtistMenuAction.AddToPlaylist -> onAddToPlaylist(artistSongs.map { it.id })
+                                    ArtistMenuAction.Shuffle ->
+                                        onSongClick(
+                                            artistSongs.shuffled(),
+                                            0,
+                                        )
+                                    ArtistMenuAction.AddToPlaylist ->
+                                        onAddToPlaylist(
+                                            artistSongs.map { it.id },
+                                        )
                                     ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
                                 }
                             },
@@ -258,10 +303,11 @@ private fun ShowMoreItem(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -275,24 +321,117 @@ private fun ShowMoreItem(
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
 @Composable
 private fun HistoryTabScreenPreview() {
-    val songs = listOf(
-        Song(id = 1, title = "Bohemian Rhapsody", artist = "Queen", albumArtist = "Queen", album = "A Night at the Opera", albumId = 1, duration = 355000, trackNumber = 1, year = 1975, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 2, title = "Enter Sandman", artist = "Metallica", albumArtist = "Metallica", album = "Metallica", albumId = 2, duration = 331000, trackNumber = 1, year = 1991, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 3, title = "Back in Black", artist = "AC/DC", albumArtist = "AC/DC", album = "Back in Black", albumId = 3, duration = 255000, trackNumber = 1, year = 1980, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 4, title = "Smells Like Teen Spirit", artist = "Nirvana", albumArtist = "Nirvana", album = "Nevermind", albumId = 4, duration = 301000, trackNumber = 1, year = 1991, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 5, title = "Hotel California", artist = "Eagles", albumArtist = "Eagles", album = "Hotel California", albumId = 5, duration = 391000, trackNumber = 1, year = 1977, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 6, title = "Sweet Child O' Mine", artist = "Guns N' Roses", albumArtist = "Guns N' Roses", album = "Appetite for Destruction", albumId = 6, duration = 356000, trackNumber = 1, year = 1987, dateAdded = 0, contentUri = null, albumArtUri = null),
-        Song(id = 7, title = "Stairway to Heaven", artist = "Led Zeppelin", albumArtist = "Led Zeppelin", album = "Led Zeppelin IV", albumId = 7, duration = 482000, trackNumber = 1, year = 1971, dateAdded = 0, contentUri = null, albumArtUri = null),
-    )
+    val songs =
+        listOf(
+            Song(
+                id = 1,
+                title = "Bohemian Rhapsody",
+                artist = "Queen",
+                albumArtist = "Queen",
+                album = "A Night at the Opera",
+                albumId = 1,
+                duration = 355000,
+                trackNumber = 1,
+                year = 1975,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 2,
+                title = "Enter Sandman",
+                artist = "Metallica",
+                albumArtist = "Metallica",
+                album = "Metallica",
+                albumId = 2,
+                duration = 331000,
+                trackNumber = 1,
+                year = 1991,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 3,
+                title = "Back in Black",
+                artist = "AC/DC",
+                albumArtist = "AC/DC",
+                album = "Back in Black",
+                albumId = 3,
+                duration = 255000,
+                trackNumber = 1,
+                year = 1980,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 4,
+                title = "Smells Like Teen Spirit",
+                artist = "Nirvana",
+                albumArtist = "Nirvana",
+                album = "Nevermind",
+                albumId = 4,
+                duration = 301000,
+                trackNumber = 1,
+                year = 1991,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 5,
+                title = "Hotel California",
+                artist = "Eagles",
+                albumArtist = "Eagles",
+                album = "Hotel California",
+                albumId = 5,
+                duration = 391000,
+                trackNumber = 1,
+                year = 1977,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 6,
+                title = "Sweet Child O' Mine",
+                artist = "Guns N' Roses",
+                albumArtist = "Guns N' Roses",
+                album = "Appetite for Destruction",
+                albumId = 6,
+                duration = 356000,
+                trackNumber = 1,
+                year = 1987,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+            Song(
+                id = 7,
+                title = "Stairway to Heaven",
+                artist = "Led Zeppelin",
+                albumArtist = "Led Zeppelin",
+                album = "Led Zeppelin IV",
+                albumId = 7,
+                duration = 482000,
+                trackNumber = 1,
+                year = 1971,
+                dateAdded = 0,
+                contentUri = null,
+                albumArtUri = null,
+            ),
+        )
     SyncPlayerTheme(darkTheme = true) {
         HistoryTabScreen(
-            metadataUiState = MetadataUiState.Loaded(
-                favorites = emptyList(),
-                mostPlayed = emptyList(),
-                recentlyPlayed = songs,
-                recentlyPlayedAlbums = emptyList(),
-                recentlyPlayedArtists = emptyList(),
-            ),
+            metadataUiState =
+                MetadataUiState.Loaded(
+                    favorites = emptyList(),
+                    mostPlayed = emptyList(),
+                    recentlyPlayed = songs,
+                    recentlyPlayedAlbums = emptyList(),
+                    recentlyPlayedArtists = emptyList(),
+                ),
             currentSongId = 2L,
             currentAlbumId = null,
             currentArtistName = null,

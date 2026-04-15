@@ -30,8 +30,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import java.util.Locale
 
 private val TrackHeight = 12.dp
@@ -99,7 +99,8 @@ fun SeekBar(
                                 isDragging = false
                             },
                             onHorizontalDrag = { _, dragAmount ->
-                                dragFraction = (dragFraction + dragAmount / trackWidthPx).coerceIn(0f, 1f)
+                                dragFraction =
+                                    (dragFraction + dragAmount / trackWidthPx).coerceIn(0f, 1f)
                             },
                         )
                     },
@@ -138,7 +139,9 @@ fun SeekBar(
                                     color,
                                 )
                             } else {
-                                Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                )
                             },
                         ),
             )
@@ -154,7 +157,10 @@ fun SeekBar(
                                     val thumbWidthPx = ThumbWidth.toPx()
                                     val offsetPx =
                                         (displayFraction * trackWidthPx - thumbWidthPx / 2)
-                                            .coerceIn(0f, (trackWidthPx - thumbWidthPx).coerceAtLeast(0f))
+                                            .coerceIn(
+                                                0f,
+                                                (trackWidthPx - thumbWidthPx).coerceAtLeast(0f),
+                                            )
                                     offsetPx.toDp()
                                 },
                         ).width(ThumbWidth)
@@ -166,7 +172,9 @@ fun SeekBar(
 //                                Modifier.background(LocalExtendedColorScheme.current.accentColor.color)
                                 Modifier.background(animateColor)
                             } else {
-                                Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+                                )
                             },
                         ).border(1.dp, MaterialTheme.colorScheme.surfaceVariant, ThumbShape),
             )

@@ -37,8 +37,12 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
             object :
                 Migration(4, 5) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL("ALTER TABLE songs ADD COLUMN lastModified INTEGER NOT NULL DEFAULT 0")
-                    db.execSQL("ALTER TABLE playlists ADD COLUMN lastModified INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE songs ADD COLUMN lastModified INTEGER NOT NULL DEFAULT 0",
+                    )
+                    db.execSQL(
+                        "ALTER TABLE playlists ADD COLUMN lastModified INTEGER NOT NULL DEFAULT 0",
+                    )
                     db.execSQL("ALTER TABLE playlists ADD COLUMN remoteId TEXT")
                 }
             }
@@ -47,7 +51,9 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
             object :
                 Migration(5, 6) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL("ALTER TABLE playlists ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE playlists ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0",
+                    )
                 }
             }
 

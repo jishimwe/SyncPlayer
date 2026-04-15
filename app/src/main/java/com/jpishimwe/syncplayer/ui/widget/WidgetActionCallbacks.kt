@@ -8,25 +8,46 @@ import androidx.glance.appwidget.action.ActionCallback
 import com.jpishimwe.syncplayer.service.PlaybackService
 
 class PlayPauseCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
         context.startForegroundService(
-            Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_PLAY_PAUSE),
+            Intent(
+                context,
+                PlaybackService::class.java,
+            ).setAction(PlaybackService.ACTION_PLAY_PAUSE),
         )
     }
 }
 
 class SkipNextCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
         context.startForegroundService(
-            Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_SKIP_NEXT),
+            Intent(
+                context,
+                PlaybackService::class.java,
+            ).setAction(PlaybackService.ACTION_SKIP_NEXT),
         )
     }
 }
 
 class SkipPreviousCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
         context.startForegroundService(
-            Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_SKIP_PREVIOUS),
+            Intent(
+                context,
+                PlaybackService::class.java,
+            ).setAction(PlaybackService.ACTION_SKIP_PREVIOUS),
         )
     }
 }

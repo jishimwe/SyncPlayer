@@ -40,7 +40,16 @@ object ConflictResolver {
             resolvedPlayCount == local.playCount &&
                 resolvedRating == local.rating &&
                 resolvedLastPlayed == local.lastPlayed
-        return if (unchanged) null else SongMetadataDelta(resolvedPlayCount, resolvedRating, resolvedLastPlayed, resolvedLastModified)
+        return if (unchanged) {
+            null
+        } else {
+            SongMetadataDelta(
+                resolvedPlayCount,
+                resolvedRating,
+                resolvedLastPlayed,
+                resolvedLastModified,
+            )
+        }
     }
 
     /**

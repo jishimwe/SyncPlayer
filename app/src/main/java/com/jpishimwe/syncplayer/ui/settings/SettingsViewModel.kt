@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
-import com.jpishimwe.syncplayer.data.sync.SyncRepository
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,9 +33,15 @@ class SettingsViewModel
                 SettingsUiState.Loaded(
                     authState = authState,
                     syncStatus = syncStatus,
-                    lastSyncTime = (syncStatus as? SyncStatus.Success)?.syncedAt ?: syncOrchestrator.lastSyncTime.takeIf { it > 0L },
+                    lastSyncTime =
+                        (syncStatus as? SyncStatus.Success)?.syncedAt
+                            ?: syncOrchestrator.lastSyncTime.takeIf { it > 0L },
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), SettingsUiState.Loading)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000L),
+                SettingsUiState.Loading,
+            )
 
         fun onEvent(event: SettingsEvent) {
             when (event) {

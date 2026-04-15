@@ -49,7 +49,10 @@ class ArtistImageRepositoryTest {
 
             assertEquals("https://example.com/weeknd.jpg", result)
             assertEquals(1, service.fetchCount)
-            assertEquals("https://example.com/weeknd.jpg", dao.getByArtistName("The Weeknd")?.imageUrl)
+            assertEquals(
+                "https://example.com/weeknd.jpg",
+                dao.getByArtistName("The Weeknd")?.imageUrl,
+            )
         }
 
     @Test

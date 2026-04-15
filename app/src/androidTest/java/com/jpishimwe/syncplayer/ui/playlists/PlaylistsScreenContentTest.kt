@@ -33,12 +33,14 @@ class PlaylistsScreenContentTest {
     fun loadedState_withPlaylists_displaysPlaylistNames() {
         composeTestRule.setContent {
             PlaylistsScreenContent(
-                uiState = PlaylistUiState.Loaded(
-                    playlists = listOf(
-                        testPlaylist(1, "Favorites"),
-                        testPlaylist(2, "Workout"),
-                    )
-                ),
+                uiState =
+                    PlaylistUiState.Loaded(
+                        playlists =
+                            listOf(
+                                testPlaylist(1, "Favorites"),
+                                testPlaylist(2, "Workout"),
+                            ),
+                    ),
                 onCreatePlaylist = {},
                 onRenamePlaylist = { _, _ -> },
                 onDeletePlaylist = {},
@@ -70,9 +72,10 @@ class PlaylistsScreenContentTest {
         var clickedId: Long? = null
         composeTestRule.setContent {
             PlaylistsScreenContent(
-                uiState = PlaylistUiState.Loaded(
-                    playlists = listOf(testPlaylist(42, "My Mix"))
-                ),
+                uiState =
+                    PlaylistUiState.Loaded(
+                        playlists = listOf(testPlaylist(42, "My Mix")),
+                    ),
                 onCreatePlaylist = {},
                 onRenamePlaylist = { _, _ -> },
                 onDeletePlaylist = {},
@@ -84,7 +87,10 @@ class PlaylistsScreenContentTest {
         assertTrue(clickedId == 42L)
     }
 
-    private fun testPlaylist(id: Long, name: String) = Playlist(
+    private fun testPlaylist(
+        id: Long,
+        name: String,
+    ) = Playlist(
         id = id,
         name = name,
         createdAt = 1000L,

@@ -67,14 +67,16 @@ class ConflictResolverTest {
         @Test
         fun `returns null when local is already up to date`() {
             val local = testSong(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 500L)
-            val remoteData = remote(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 500L)
+            val remoteData =
+                remote(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 500L)
             assertNull(ConflictResolver.resolveSongMetadata(local, remoteData))
         }
 
         @Test
         fun `remote higher playCount wins — max-wins rule`() {
             val local = testSong(playCount = 3, rating = 2, lastPlayed = 1000L, lastModified = 500L)
-            val remoteData = remote(playCount = 7, rating = 2, lastPlayed = 1000L, lastModified = 500L)
+            val remoteData =
+                remote(playCount = 7, rating = 2, lastPlayed = 1000L, lastModified = 500L)
             val delta = ConflictResolver.resolveSongMetadata(local, remoteData)
             assertNotNull(delta)
             assertEquals(7, delta!!.playCount)
@@ -82,8 +84,10 @@ class ConflictResolverTest {
 
         @Test
         fun `local higher playCount is already correct — returns null`() {
-            val local = testSong(playCount = 10, rating = 2, lastPlayed = 1000L, lastModified = 500L)
-            val remoteData = remote(playCount = 5, rating = 2, lastPlayed = 1000L, lastModified = 500L)
+            val local =
+                testSong(playCount = 10, rating = 2, lastPlayed = 1000L, lastModified = 500L)
+            val remoteData =
+                remote(playCount = 5, rating = 2, lastPlayed = 1000L, lastModified = 500L)
             // resolved playCount = 10 = local → all values unchanged → null
             assertNull(ConflictResolver.resolveSongMetadata(local, remoteData))
         }
@@ -91,7 +95,8 @@ class ConflictResolverTest {
         @Test
         fun `remote newer lastModified means remote rating wins — last-write-wins`() {
             val local = testSong(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 100L)
-            val remoteData = remote(playCount = 5, rating = 5, lastPlayed = 1000L, lastModified = 200L)
+            val remoteData =
+                remote(playCount = 5, rating = 5, lastPlayed = 1000L, lastModified = 200L)
             val delta = ConflictResolver.resolveSongMetadata(local, remoteData)
             assertNotNull(delta)
             assertEquals(5, delta!!.rating)
@@ -100,7 +105,8 @@ class ConflictResolverTest {
         @Test
         fun `local newer lastModified keeps local rating — returns null`() {
             val local = testSong(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 300L)
-            val remoteData = remote(playCount = 5, rating = 5, lastPlayed = 1000L, lastModified = 200L)
+            val remoteData =
+                remote(playCount = 5, rating = 5, lastPlayed = 1000L, lastModified = 200L)
             // local.lastModified(300) >= remote.lastModified(200) → local rating=3 preserved → unchanged
             assertNull(ConflictResolver.resolveSongMetadata(local, remoteData))
         }
@@ -108,7 +114,8 @@ class ConflictResolverTest {
         @Test
         fun `remote later lastPlayed wins — max-wins rule`() {
             val local = testSong(playCount = 5, rating = 2, lastPlayed = 1000L, lastModified = 500L)
-            val remoteData = remote(playCount = 5, rating = 2, lastPlayed = 5000L, lastModified = 500L)
+            val remoteData =
+                remote(playCount = 5, rating = 2, lastPlayed = 5000L, lastModified = 500L)
             val delta = ConflictResolver.resolveSongMetadata(local, remoteData)
             assertNotNull(delta)
             assertEquals(5000L, delta!!.lastPlayed)
@@ -117,14 +124,16 @@ class ConflictResolverTest {
         @Test
         fun `local later lastPlayed is already correct — returns null`() {
             val local = testSong(playCount = 5, rating = 2, lastPlayed = 9000L, lastModified = 500L)
-            val remoteData = remote(playCount = 5, rating = 2, lastPlayed = 1000L, lastModified = 500L)
+            val remoteData =
+                remote(playCount = 5, rating = 2, lastPlayed = 1000L, lastModified = 500L)
             assertNull(ConflictResolver.resolveSongMetadata(local, remoteData))
         }
 
         @Test
         fun `resolved lastModified is the max of both timestamps`() {
             val local = testSong(playCount = 3, rating = 2, lastPlayed = 1000L, lastModified = 300L)
-            val remoteData = remote(playCount = 7, rating = 2, lastPlayed = 1000L, lastModified = 200L)
+            val remoteData =
+                remote(playCount = 7, rating = 2, lastPlayed = 1000L, lastModified = 200L)
             val delta = ConflictResolver.resolveSongMetadata(local, remoteData)
             assertNotNull(delta)
             assertEquals(300L, delta!!.lastModified) // max(300, 200) = 300

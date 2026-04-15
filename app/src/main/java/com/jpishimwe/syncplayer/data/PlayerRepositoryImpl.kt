@@ -10,21 +10,21 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.media3.common.MediaItem
-import com.jpishimwe.syncplayer.util.logD
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
-import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.model.QueueItem
-import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.model.toSong
 import com.jpishimwe.syncplayer.service.PlaybackService
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
+import com.jpishimwe.syncplayer.ui.player.PlayerUiState
+import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.util.logD
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +56,7 @@ class PlayerRepositoryImpl
             val PREF_REPEAT_MODE = intPreferencesKey("player_repeat_mode")
             val PREF_SHUFFLE = booleanPreferencesKey("player_shuffle")
         }
+
         private val _playbackState = MutableStateFlow(PlayerUiState())
         override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
 
@@ -312,7 +313,10 @@ class PlayerRepositoryImpl
         }
 
         override suspend fun playNext(song: Song) {
-            mediaController?.addMediaItem(mediaController?.currentMediaItemIndex?.plus(1) ?: 0, song.toMediaItem())
+            mediaController?.addMediaItem(
+                mediaController?.currentMediaItemIndex?.plus(1) ?: 0,
+                song.toMediaItem(),
+            )
 
             val currentSong = mediaController?.currentMediaItem?.toSong()
             val queue = queueDao.getQueue()
@@ -439,7 +443,7 @@ class PlayerRepositoryImpl
         }
 
         private suspend fun restoreQueue() {
-            if ((mediaController?.mediaItemCount ?: 0) > 0) return   // service alive — don't clobber
+            if ((mediaController?.mediaItemCount ?: 0) > 0) return // service alive — don't clobber
             val queue = queueDao.getQueue()
             val songIdList = queue.map { it.songId }
 

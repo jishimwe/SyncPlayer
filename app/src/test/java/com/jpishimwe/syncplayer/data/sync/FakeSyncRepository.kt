@@ -26,7 +26,11 @@ class FakeSyncRepository : SyncRepository {
 
     // ── SyncRepository impl ───────────────────────────────────────────────────
 
-    override suspend fun pushSongMetadata(userId: String, fingerprint: String, song: Song) {
+    override suspend fun pushSongMetadata(
+        userId: String,
+        fingerprint: String,
+        song: Song,
+    ) {
         throwOnPush?.let { throw it }
         pushSongCallCount++
         pushedSongs.add(fingerprint to song)
@@ -37,7 +41,11 @@ class FakeSyncRepository : SyncRepository {
         return remoteSongs
     }
 
-    override suspend fun pushPlaylist(userId: String, playlist: PlaylistEntity, songs: List<Song>): String {
+    override suspend fun pushPlaylist(
+        userId: String,
+        playlist: PlaylistEntity,
+        songs: List<Song>,
+    ): String {
         throwOnPush?.let { throw it }
         pushPlaylistCallCount++
         pushedPlaylists.add(playlist)
@@ -59,7 +67,10 @@ class FakeSyncRepository : SyncRepository {
         pushedHistoryEvents.addAll(events)
     }
 
-    override suspend fun pullHistoryEvents(userId: String, since: Long): List<FirestoreHistoryEvent> {
+    override suspend fun pullHistoryEvents(
+        userId: String,
+        since: Long,
+    ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
         return remoteHistory
     }

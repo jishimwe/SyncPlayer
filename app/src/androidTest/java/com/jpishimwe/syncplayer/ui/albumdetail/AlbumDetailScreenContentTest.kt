@@ -39,10 +39,11 @@ class AlbumDetailScreenContentTest {
         composeTestRule.setContent {
             AlbumDetailScreenContent(
                 albumName = "Thriller",
-                songs = listOf(
-                    testSong(1, "Beat It"),
-                    testSong(2, "Billie Jean"),
-                ),
+                songs =
+                    listOf(
+                        testSong(1, "Beat It"),
+                        testSong(2, "Billie Jean"),
+                    ),
                 currentSongId = null,
                 onSongClick = { _, _ -> },
                 onPlayNext = {},
@@ -62,10 +63,11 @@ class AlbumDetailScreenContentTest {
         composeTestRule.setContent {
             AlbumDetailScreenContent(
                 albumName = "Abbey Road",
-                songs = listOf(
-                    testSong(1, "Come Together"),
-                    testSong(2, "Something"),
-                ),
+                songs =
+                    listOf(
+                        testSong(1, "Come Together"),
+                        testSong(2, "Something"),
+                    ),
                 currentSongId = null,
                 onSongClick = { _, index -> clickedIndex = index },
                 onPlayNext = {},
@@ -99,7 +101,10 @@ class AlbumDetailScreenContentTest {
         assertTrue(navigatedBack)
     }
 
-    private fun testSong(id: Long, title: String) = Song(
+    private fun testSong(
+        id: Long,
+        title: String,
+    ) = Song(
         id = id,
         title = title,
         artist = "Artist",

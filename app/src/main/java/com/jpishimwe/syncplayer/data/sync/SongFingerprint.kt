@@ -21,7 +21,10 @@ object SongFingerprint {
         durationMs: Long,
     ): String {
         val durationBucket = (durationMs / 2000L) * 2L
-        val input = "${title.trim().lowercase()}|${artist.trim().lowercase()}|${album.trim().lowercase()}|$durationBucket"
+        val input = "${title.trim().lowercase()}" +
+            "|${artist.trim().lowercase()}" +
+            "|${album.trim().lowercase()}" +
+            "|$durationBucket"
         val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
 
         return bytes.take(8).joinToString("") { "%02x".format(it) }

@@ -55,9 +55,7 @@ fun accentColor(
     accented: Boolean,
     accentColor: Color = LocalExtendedColorScheme.current.accentColor.color,
     normalColor: Color = MaterialTheme.colorScheme.primary,
-): Color {
-    return if (accented) accentColor else normalColor
-}
+): Color = if (accented) accentColor else normalColor
 
 @Composable
 fun SongListItem(
@@ -140,7 +138,6 @@ fun SongItem(
     onDelete: () -> Unit = {},
     reorderableScope: ReorderableCollectionItemScope? = null,
 ) {
-
     val artShape = RoundedCornerShape(4.dp)
 
     val bgColor =
@@ -157,11 +154,16 @@ fun SongItem(
                 if (isSelected) {
                     Modifier.gradientBorderStroke(
                         listOf(
-                            LocalExtendedColorScheme.current.accentColor.onColor.copy(alpha = 0.56f),
-                            LocalExtendedColorScheme.current.accentColor.color.copy(alpha = 0.75f),
-                            LocalExtendedColorScheme.current.accentColor.onColor.copy(alpha = 0.56f),
+                            LocalExtendedColorScheme.current.accentColor.onColor.copy(
+                                alpha = 0.56f,
+                            ),
+                            LocalExtendedColorScheme.current.accentColor.color
+                                .copy(alpha = 0.75f),
+                            LocalExtendedColorScheme.current.accentColor.onColor.copy(
+                                alpha = 0.56f,
+                            ),
                         ),
-                            width = 2.dp
+                        width = 2.dp,
                     )
                 } else {
                     Modifier
@@ -192,7 +194,11 @@ fun SongItem(
                         .clip(artShape)
                         .then(
                             if (isPlaying) {
-                                Modifier.border(1.5.dp, LocalExtendedColorScheme.current.accentColor.color, artShape)
+                                Modifier.border(
+                                    1.5.dp,
+                                    LocalExtendedColorScheme.current.accentColor.color,
+                                    artShape,
+                                )
                             } else {
                                 Modifier
                             },

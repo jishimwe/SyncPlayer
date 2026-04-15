@@ -1,9 +1,9 @@
 package com.jpishimwe.syncplayer.data.sync
 
 import com.google.firebase.auth.FirebaseAuth
-import com.jpishimwe.syncplayer.util.logD
 import com.google.firebase.auth.GoogleAuthProvider
 import com.jpishimwe.syncplayer.di.ApplicationScope
+import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,7 +61,11 @@ class AuthRepositoryImpl
 
         private fun currentStateFromAuth(): AuthState {
             val user = firebaseAuth.currentUser ?: return AuthState.SignedOut
-            return AuthState.SignedIn(user.uid, user.displayName, user.email, user.photoUrl?.toString())
+            return AuthState.SignedIn(
+                user.uid,
+                user.displayName,
+                user.email,
+                user.photoUrl?.toString(),
+            )
         }
-
     }

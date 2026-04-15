@@ -8,12 +8,13 @@ import com.jpishimwe.syncplayer.ui.shared.previewSongHeartless
 import com.jpishimwe.syncplayer.ui.shared.previewSongSaveYourTears
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
-private val previewAlbumSongs = listOf(
-    previewSongBlindingLights,
-    previewSongSaveYourTears,
-    previewSongHeartless,
-    previewSongFaith,
-)
+private val previewAlbumSongs =
+    listOf(
+        previewSongBlindingLights,
+        previewSongSaveYourTears,
+        previewSongHeartless,
+        previewSongFaith,
+    )
 
 /** Default — no song currently playing. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Default")

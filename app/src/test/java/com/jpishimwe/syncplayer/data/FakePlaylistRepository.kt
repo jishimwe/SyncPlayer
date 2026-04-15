@@ -27,7 +27,13 @@ class FakePlaylistRepository : PlaylistRepository {
 
     override fun getAllPlaylists(): Flow<List<Playlist>> = playlistsFlow
 
-    override fun getPlaylistById(playlistId: Long): Flow<Playlist?> = playlistsFlow.map { list -> list.find { it.id == playlistId } }
+    override fun getPlaylistById(playlistId: Long): Flow<Playlist?> =
+        playlistsFlow.map { list ->
+            list.find {
+                it.id ==
+                    playlistId
+            }
+        }
 
     override fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> = songsForPlaylistFlow
 

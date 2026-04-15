@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -43,9 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,16 +166,24 @@ fun CustomTabRow(
 
         LibraryTab.entries.forEach { tab ->
             val fontSize by animateFloatAsState(
-                targetValue = if (selectedTab == tab) activeFontSize.value else inactiveFontSize.value,
+                targetValue =
+                    if (selectedTab ==
+                        tab
+                    ) {
+                        activeFontSize.value
+                    } else {
+                        inactiveFontSize.value
+                    },
                 animationSpec = MotionTokens.TabSizeTransition,
                 label = "tabFontSize",
             )
             val labelColor by animateColorAsState(
-                targetValue = if (selectedTab == tab) {
-                    LocalExtendedColorScheme.current.accentColor.color
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                targetValue =
+                    if (selectedTab == tab) {
+                        LocalExtendedColorScheme.current.accentColor.color
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 animationSpec = MotionTokens.TabColorTransition,
                 label = "tabColor",
             )

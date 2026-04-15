@@ -112,11 +112,11 @@ class LibraryViewModelTest {
             repository.refreshGate = gate
 
             viewModel.isRefreshing.test {
-                assertEquals(false, awaitItem())   // initial state
-                viewModel.refreshLibrary()          // launch fires; sets true, then suspends on gate
-                assertEquals(true, awaitItem())    // true while refresh is in-flight
-                gate.complete(Unit)                // unblock refresh
-                assertEquals(false, awaitItem())   // false after completion
+                assertEquals(false, awaitItem()) // initial state
+                viewModel.refreshLibrary() // launch fires; sets true, then suspends on gate
+                assertEquals(true, awaitItem()) // true while refresh is in-flight
+                gate.complete(Unit) // unblock refresh
+                assertEquals(false, awaitItem()) // false after completion
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -206,7 +206,10 @@ class LibraryViewModelTest {
             viewModel.onSortOrder(SortOrder.BY_ALBUM)
             viewModel.uiState.test {
                 val state = awaitItem() as LibraryUiState.Loaded
-                assertEquals(listOf("Abbey Road", "Kind of Blue", "Thriller"), state.songs.map { it.album })
+                assertEquals(
+                    listOf("Abbey Road", "Kind of Blue", "Thriller"),
+                    state.songs.map { it.album },
+                )
             }
         }
 
@@ -295,7 +298,10 @@ class LibraryViewModelTest {
             viewModel.onAlbumSortOrder(SortOrder.BY_ALBUM)
             viewModel.uiState.test {
                 val state = awaitItem() as LibraryUiState.Loaded
-                assertEquals(listOf("Abbey Road", "Kind of Blue", "Thriller"), state.albums.map { it.name })
+                assertEquals(
+                    listOf("Abbey Road", "Kind of Blue", "Thriller"),
+                    state.albums.map { it.name },
+                )
             }
         }
 

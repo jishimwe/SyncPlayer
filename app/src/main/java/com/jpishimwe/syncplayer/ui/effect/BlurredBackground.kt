@@ -14,8 +14,6 @@ import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.PixelCopy
-import com.jpishimwe.syncplayer.util.logD
-import com.jpishimwe.syncplayer.util.logE
 import android.view.View
 import android.view.Window
 import androidx.compose.foundation.Image
@@ -31,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logE
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -75,10 +75,14 @@ object ScreenshotHolder {
                 handlerThread.quitSafely()
 
                 if (copyResult == PixelCopy.SUCCESS) {
-                    logD("capture SUCCESS: ${bmp.width}x${bmp.height} | view ${view.width}x${view.height}")
+                    logD(
+                        "capture SUCCESS: ${bmp.width}x${bmp.height} | view ${view.width}x${view.height}",
+                    )
                     bmp
                 } else {
-                    logE("capture FAILED: PixelCopy result=$copyResult | view ${view.width}x${view.height}")
+                    logE(
+                        "capture FAILED: PixelCopy result=$copyResult | view ${view.width}x${view.height}",
+                    )
                     bmp.recycle()
                     null
                 }
@@ -192,7 +196,11 @@ fun BlurredBackground(
     scrimAlpha: Float = 0.55f,
 ) {
     val screenshot = ScreenshotHolder.bitmap
-    logD("screenshot=${screenshot?.let { "${it.width}x${it.height}, recycled=${it.isRecycled}" } ?: "NULL"}")
+    logD(
+        "screenshot=${screenshot?.let {
+            "${it.width}x${it.height}, recycled=${it.isRecycled}"
+        } ?: "NULL"}",
+    )
 
     // Blur once and cache — recomputes only when the screenshot identity changes
     val blurredBitmap =

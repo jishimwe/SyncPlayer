@@ -9,11 +9,12 @@ import com.jpishimwe.syncplayer.ui.shared.previewSongSaveYourTears
 import com.jpishimwe.syncplayer.ui.shared.previewSongStarboy
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
-private val previewSongs = listOf(
-    previewSongBlindingLights,
-    previewSongSaveYourTears,
-    previewSongStarboy,
-)
+private val previewSongs =
+    listOf(
+        previewSongBlindingLights,
+        previewSongSaveYourTears,
+        previewSongStarboy,
+    )
 
 /** Songs sub-tab, first song playing. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Songs sub-tab")

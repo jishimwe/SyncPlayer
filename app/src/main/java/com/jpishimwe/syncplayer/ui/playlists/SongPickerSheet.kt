@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -63,7 +62,8 @@ fun SongPickerSheet(
                         song = item,
                         isSelected = songsToAdd.contains(item.id),
                         onSelected = { isChecked ->
-                            songsToAdd = if (isChecked) songsToAdd + (item.id) else songsToAdd - (item.id)
+                            songsToAdd =
+                                if (isChecked) songsToAdd + (item.id) else songsToAdd - (item.id)
                         },
                     )
                 }

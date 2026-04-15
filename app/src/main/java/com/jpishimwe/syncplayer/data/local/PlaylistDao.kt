@@ -75,8 +75,13 @@ interface PlaylistDao {
     @Query("SELECT COUNT(*) FROM playlist_songs WHERE playlistId = :playlistId")
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
 
-    @Query("SELECT COUNT(*) > 0 FROM playlist_songs WHERE playlistId = :playlistId AND songId = :songId")
-    suspend fun isSongInPlaylist(playlistId: Long, songId: Long): Boolean
+    @Query(
+        "SELECT COUNT(*) > 0 FROM playlist_songs WHERE playlistId = :playlistId AND songId = :songId",
+    )
+    suspend fun isSongInPlaylist(
+        playlistId: Long,
+        songId: Long,
+    ): Boolean
 
     @Query("SELECT * FROM playlists WHERE id = :playlistId")
     fun getPlaylistById(playlistId: Long): Flow<PlaylistEntity?>
@@ -111,7 +116,9 @@ interface PlaylistDao {
     )
     fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>>
 
-    @Query("UPDATE playlists SET deletedAt = :deletedAt, lastModified = :deletedAt WHERE id = :playlistId")
+    @Query(
+        "UPDATE playlists SET deletedAt = :deletedAt, lastModified = :deletedAt WHERE id = :playlistId",
+    )
     suspend fun softDeletePlaylist(
         playlistId: Long,
         deletedAt: Long,

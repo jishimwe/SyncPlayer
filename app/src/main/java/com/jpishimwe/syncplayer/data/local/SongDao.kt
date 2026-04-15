@@ -66,7 +66,9 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE albumId = :albumId ORDER BY trackNumber ASC")
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs WHERE artist = :artist OR albumArtist = :artist ORDER BY album ASC, trackNumber ASC")
+    @Query(
+        "SELECT * FROM songs WHERE artist = :artist OR albumArtist = :artist ORDER BY album ASC, trackNumber ASC",
+    )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

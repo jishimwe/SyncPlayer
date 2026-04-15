@@ -53,11 +53,29 @@ class FakeSongRepository : SongRepository {
 
     override fun getAllArtists(): Flow<List<Artist>> = artistsFlow
 
-    override fun getArtistByName(name: String): Flow<Artist?> = artistsFlow.map { list -> list.find { it.name == name } }
+    override fun getArtistByName(name: String): Flow<Artist?> =
+        artistsFlow.map { list ->
+            list.find {
+                it.name ==
+                    name
+            }
+        }
 
-    override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> = MutableStateFlow(songsFlow.value.filter { it.albumId == albumId })
+    override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
+        MutableStateFlow(
+            songsFlow.value.filter {
+                it.albumId ==
+                    albumId
+            },
+        )
 
-    override fun getSongsByArtist(artist: String): Flow<List<Song>> = MutableStateFlow(songsFlow.value.filter { it.artist == artist })
+    override fun getSongsByArtist(artist: String): Flow<List<Song>> =
+        MutableStateFlow(
+            songsFlow.value.filter {
+                it.artist ==
+                    artist
+            },
+        )
 
     override suspend fun incrementPlayCount(songId: Long) {
         incrementPlayCountCallCount++
@@ -79,7 +97,8 @@ class FakeSongRepository : SongRepository {
 
     override fun getRecentlyPlayed(): Flow<List<Song>> = recentlyPlayedFlow
 
-    override fun getRating(songId: Long): Flow<Rating> = ratingsMap.map { it[songId] ?: Rating.NONE }
+    override fun getRating(songId: Long): Flow<Rating> =
+        ratingsMap.map { it[songId] ?: Rating.NONE }
 
     override fun getSongsByMinRating(minRating: Rating): Flow<List<Song>> = favoritesFlow
 

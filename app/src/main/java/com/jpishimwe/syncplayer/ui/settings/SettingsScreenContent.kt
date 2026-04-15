@@ -55,7 +55,11 @@ fun SettingsScreenContent(
                             is AuthState.SignedOut -> {
                                 ListItem(
                                     headlineContent = { Text("Sign in with Google") },
-                                    supportingContent = { Text("Sign in to sync your music library") },
+                                    supportingContent = {
+                                        Text(
+                                            "Sign in to sync your music library",
+                                        )
+                                    },
                                     trailingContent = {
                                         Button(onClick = onSignIn) { Text("Sign in") }
                                     },
@@ -100,7 +104,14 @@ private fun SyncStatusCard(
         headlineContent = { Text("Sync") },
         supportingContent = {
             when (syncStatus) {
-                SyncStatus.Idle -> if (lastSyncTime != null) Text("Last sync: ${formatSyncTime(lastSyncTime)}") else Text("No sync history")
+                SyncStatus.Idle ->
+                    if (lastSyncTime !=
+                        null
+                    ) {
+                        Text("Last sync: ${formatSyncTime(lastSyncTime)}")
+                    } else {
+                        Text("No sync history")
+                    }
                 SyncStatus.Syncing -> Text("Syncing...")
                 is SyncStatus.Success -> Text("Last sync: ${formatSyncTime(syncStatus.syncedAt)}")
                 is SyncStatus.Error -> Text(syncStatus.message)

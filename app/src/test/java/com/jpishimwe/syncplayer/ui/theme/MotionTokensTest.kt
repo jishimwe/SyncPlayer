@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class MotionTokensTest {
-
     @Test
     fun `duration tokens match M3 spec values`() {
         assertEquals(150, MotionTokens.DurationShort3)
@@ -17,14 +16,15 @@ class MotionTokensTest {
 
     @Test
     fun `all duration tokens are positive`() {
-        val durations = listOf(
-            MotionTokens.DurationShort3,
-            MotionTokens.DurationShort4,
-            MotionTokens.DurationMedium2,
-            MotionTokens.DurationMedium3,
-            MotionTokens.DurationMedium4,
-            MotionTokens.DurationLong4,
-        )
+        val durations =
+            listOf(
+                MotionTokens.DurationShort3,
+                MotionTokens.DurationShort4,
+                MotionTokens.DurationMedium2,
+                MotionTokens.DurationMedium3,
+                MotionTokens.DurationMedium4,
+                MotionTokens.DurationLong4,
+            )
         durations.forEach { duration ->
             assert(duration > 0) { "Duration must be positive, was $duration" }
         }

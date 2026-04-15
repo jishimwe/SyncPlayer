@@ -52,9 +52,11 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 private fun Char.toSidebarKey(): Char {
-    val base = Normalizer.normalize(toString(), Normalizer.Form.NFD)
-        .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-        ?.uppercaseChar() ?: '#'
+    val base =
+        Normalizer
+            .normalize(toString(), Normalizer.Form.NFD)
+            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
+            ?.uppercaseChar() ?: '#'
     return if (base in 'A'..'Z') base else '#'
 }
 
@@ -105,10 +107,11 @@ fun AlbumsTabScreen(
         remember(albums, sortOrder) {
             buildMap {
                 albums.forEachIndexed { index, album ->
-                    val letter = when (sortOrder) {
-                        SortOrder.BY_ARTIST -> album.artist.first().toSidebarKey()
-                        else -> album.name.first().toSidebarKey()
-                    }
+                    val letter =
+                        when (sortOrder) {
+                            SortOrder.BY_ARTIST -> album.artist.first().toSidebarKey()
+                            else -> album.name.first().toSidebarKey()
+                        }
                     if (!containsKey(letter)) put(letter, index)
                 }
             }
@@ -120,12 +123,13 @@ fun AlbumsTabScreen(
             columns = GridCells.Fixed(2),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 8.dp,
-                end = scrollBarWidthDp + 8.dp,
-                top = barHeightDp + 8.dp,
-                bottom = MiniPlayerPeek,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = 8.dp,
+                    end = scrollBarWidthDp + 8.dp,
+                    top = barHeightDp + 8.dp,
+                    bottom = MiniPlayerPeek,
+                ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -167,10 +171,11 @@ fun AlbumsTabScreen(
                     hintVisible = false
                 }
             },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = barHeightDp + 8.dp, bottom = MiniPlayerPeek)
-                .onSizeChanged { scrollBarWidthPx = it.width },
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = barHeightDp + 8.dp, bottom = MiniPlayerPeek)
+                    .onSizeChanged { scrollBarWidthPx = it.width },
         )
 
         // Large letter hint shown while finger is dragging the sidebar
@@ -181,10 +186,11 @@ fun AlbumsTabScreen(
             exit = fadeOut(tween(200)),
         ) {
             Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                modifier =
+                    Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -207,7 +213,6 @@ fun AlbumsTabScreen(
                     .fillMaxWidth()
                     .onSizeChanged { barHeightPx = it.height },
         )
-
     }
 }
 
@@ -216,14 +221,28 @@ fun AlbumsTabScreen(
 private fun AlbumsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
         AlbumsTabScreen(
-            libraryUiState = LibraryUiState.Loaded(
-                songs = emptyList(),
-                albums = listOf(
-                    Album(id = 1, name = "Abbey Road", artist = "The Beatles", songCount = 17, albumArtUri = null),
-                    Album(id = 2, name = "Dark Side of the Moon", artist = "Pink Floyd", songCount = 10, albumArtUri = null),
+            libraryUiState =
+                LibraryUiState.Loaded(
+                    songs = emptyList(),
+                    albums =
+                        listOf(
+                            Album(
+                                id = 1,
+                                name = "Abbey Road",
+                                artist = "The Beatles",
+                                songCount = 17,
+                                albumArtUri = null,
+                            ),
+                            Album(
+                                id = 2,
+                                name = "Dark Side of the Moon",
+                                artist = "Pink Floyd",
+                                songCount = 10,
+                                albumArtUri = null,
+                            ),
+                        ),
+                    artists = emptyList(),
                 ),
-                artists = emptyList(),
-            ),
             currentAlbumId = null,
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ALBUM,

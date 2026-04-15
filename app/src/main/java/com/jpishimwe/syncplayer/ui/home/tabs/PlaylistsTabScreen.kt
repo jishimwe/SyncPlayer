@@ -31,11 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistItem
@@ -44,6 +43,7 @@ import com.jpishimwe.syncplayer.ui.components.PlaylistsActionBar
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
  * Playlists tab — wraps [PlaylistViewModel] and renders each playlist as a
@@ -81,8 +81,15 @@ fun PlaylistsTabScreen(
                 isPlaying = isPlaying,
                 onPlaylistClick = onPlaylistClick,
                 onPlayPlaylist = onPlayPlaylist,
-                onCreatePlaylist = { name -> viewModel.onEvent(PlaylistEvent.CreatePlaylist(name)) },
-                onRenamePlaylist = { id, name -> viewModel.onEvent(PlaylistEvent.RenamePlaylist(id, name)) },
+                onCreatePlaylist = { name ->
+                    viewModel.onEvent(PlaylistEvent.CreatePlaylist(name))
+                },
+                onRenamePlaylist = {
+                    id,
+                    name,
+                    ->
+                    viewModel.onEvent(PlaylistEvent.RenamePlaylist(id, name))
+                },
                 onDeletePlaylist = { viewModel.onEvent(PlaylistEvent.DeletePlaylist(it)) },
                 modifier = modifier,
             )
@@ -106,7 +113,10 @@ fun PlaylistsTabScreenContent(
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MiniPlayerPeek)) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    ) {
         stickyHeader {
             PlaylistsActionBar(onCreatePlaylist = { showCreateDialog = true })
         }
@@ -114,9 +124,10 @@ fun PlaylistsTabScreenContent(
         if (playlists.isEmpty()) {
             item {
                 Column(
-                    modifier = Modifier
-                        .fillParentMaxHeight(0.7f)
-                        .fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .fillParentMaxHeight(0.7f)
+                            .fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -258,10 +269,11 @@ private fun RenamePlaylistDialog(
 private fun PlaylistsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
         PlaylistsTabScreenContent(
-            playlists = listOf(
-                Playlist(id = 1, name = "Chill Vibes", createdAt = 0, songCount = 12),
-                Playlist(id = 2, name = "Workout Mix", createdAt = 0, songCount = 8),
-            ),
+            playlists =
+                listOf(
+                    Playlist(id = 1, name = "Chill Vibes", createdAt = 0, songCount = 12),
+                    Playlist(id = 2, name = "Workout Mix", createdAt = 0, songCount = 8),
+                ),
             playlistArtUris = emptyMap(),
             currentPlaylistId = null,
             isPlaying = false,

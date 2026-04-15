@@ -49,7 +49,11 @@ fun CircularArtistImage(
                 .then(
                     if (isPlaying) {
 //                        Modifier.border(1.5.dp, myAccentColor, CircleShape)
-                        Modifier.gradientBorderStroke(shape = CircleShape, width = 1.5.dp).shadow(4.dp, CircleShape)
+                        Modifier
+                            .gradientBorderStroke(
+                                shape = CircleShape,
+                                width = 1.5.dp,
+                            ).shadow(4.dp, CircleShape)
                     } else {
                         Modifier
                     },

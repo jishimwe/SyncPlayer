@@ -7,7 +7,6 @@ import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class PlaylistRepositoryImpl
@@ -21,9 +20,11 @@ class PlaylistRepositoryImpl
         override fun getPlaylistById(playlistId: Long): Flow<Playlist?> =
             playlistDao.getPlaylistByIdWithCount(playlistId)
 
-        override fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> = playlistDao.getSongsForPlaylist(playlistId)
+        override fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> =
+            playlistDao.getSongsForPlaylist(playlistId)
 
-        override fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>> = playlistDao.getArtUrisForPlaylist(playlistId)
+        override fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>> =
+            playlistDao.getArtUrisForPlaylist(playlistId)
 
         override suspend fun createPlaylist(name: String): Long {
             val now = System.currentTimeMillis()

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SongFingerprintTest {
-
     @Test
     fun `same metadata returns same fingerprint`() {
         val fp1 = SongFingerprint.compute("Song", "Artist", "Album", 200_000L)

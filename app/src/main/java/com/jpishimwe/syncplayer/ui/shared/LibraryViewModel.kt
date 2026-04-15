@@ -14,20 +14,20 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 enum class SortOrder(
@@ -74,10 +74,12 @@ class LibraryViewModel
             viewModelScope.launch {
                 val savedOrdinal = dataStore.data.first()[PREF_SELECTED_TAB]
                 if (savedOrdinal != null) {
-                    _selectedTab.value = LibraryTab.entries.getOrElse(savedOrdinal) { LibraryTab.SONGS }
+                    _selectedTab.value =
+                        LibraryTab.entries.getOrElse(savedOrdinal) { LibraryTab.SONGS }
                 }
             }
         }
+
         private val _isRefreshing = MutableStateFlow(false)
         private val _searchQuery = MutableStateFlow("")
         private val _sortOrder = MutableStateFlow(SortOrder.BY_TITLE)
@@ -121,7 +123,15 @@ class LibraryViewModel
             combine(_searchQuery, _albumSortOrder) { query, sortOrder ->
                 Pair(query, sortOrder)
             }.flatMapLatest { (query, sortOrder) ->
-                val flow = if (query.isBlank()) songRepository.getAllAlbums() else songRepository.searchAlbums(query)
+                val flow =
+                    if (query.isBlank()) {
+                        songRepository.getAllAlbums()
+                    } else {
+                        songRepository
+                            .searchAlbums(
+                                query,
+                            )
+                    }
                 flow.map { albums ->
                     when (sortOrder) {
                         SortOrder.BY_ALBUM -> albums.sortedBy { it.name }
@@ -136,7 +146,15 @@ class LibraryViewModel
             combine(_searchQuery, _artistSortOrder) { query, sortOrder ->
                 Pair(query, sortOrder)
             }.flatMapLatest { (query, sortOrder) ->
-                val flow = if (query.isBlank()) songRepository.getAllArtists() else songRepository.searchArtists(query)
+                val flow =
+                    if (query.isBlank()) {
+                        songRepository.getAllArtists()
+                    } else {
+                        songRepository
+                            .searchArtists(
+                                query,
+                            )
+                    }
                 flow.map { artists ->
                     when (sortOrder) {
                         SortOrder.BY_ARTIST -> artists.sortedBy { it.name }
@@ -199,11 +217,14 @@ class LibraryViewModel
             }
         }
 
-        fun getSongsByAlbum(albumId: Long): Flow<List<Song>> = songRepository.getSongsByAlbum(albumId)
+        fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
+            songRepository.getSongsByAlbum(albumId)
 
-        fun getSongsByArtist(artist: String): Flow<List<Song>> = songRepository.getSongsByArtist(artist)
+        fun getSongsByArtist(artist: String): Flow<List<Song>> =
+            songRepository.getSongsByArtist(artist)
 
-        fun getAlbumsByArtist(artist: String): Flow<List<Album>> = songRepository.getAlbumsByArtist(artist)
+        fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
+            songRepository.getAlbumsByArtist(artist)
 
         fun getArtistByName(artistName: String): Flow<Artist?> =
             songRepository.getArtistByName(artistName)
@@ -232,20 +253,23 @@ class LibraryViewModel
 
         fun fetchMissingArtistImages() {
             fetchArtistImagesJob?.cancel()
-            fetchArtistImagesJob = viewModelScope.launch {
-                // Wait until artists are actually loaded (non-empty after scan)
-                val artists = songRepository.getAllArtists()
-                    .filter { it.isNotEmpty() }
-                    .first()
-                // Call repo for every artist — it returns immediately for cached entries
-                for (artist in artists) {
-                    try {
-                        artistImageRepository.getArtistImageUrl(artist.name)
-                    } catch (_: Exception) {
-                        // Skip failed fetches — don't abort remaining artists
+            fetchArtistImagesJob =
+                viewModelScope.launch {
+                    // Wait until artists are actually loaded (non-empty after scan)
+                    val artists =
+                        songRepository
+                            .getAllArtists()
+                            .filter { it.isNotEmpty() }
+                            .first()
+                    // Call repo for every artist — it returns immediately for cached entries
+                    for (artist in artists) {
+                        try {
+                            artistImageRepository.getArtistImageUrl(artist.name)
+                        } catch (_: Exception) {
+                            // Skip failed fetches — don't abort remaining artists
+                        }
+                        delay(1_000) // throttle: 1 req/sec to respect Deezer rate limits
                     }
-                    delay(1_000) // throttle: 1 req/sec to respect Deezer rate limits
                 }
-            }
         }
     }

@@ -54,8 +54,11 @@ sealed interface ArtistPlaybackState {
 
 sealed interface ArtistMenuAction {
     data object PlayAll : ArtistMenuAction
+
     data object Shuffle : ArtistMenuAction
+
     data object AddToPlaylist : ArtistMenuAction
+
     data object GoToArtist : ArtistMenuAction
 }
 
@@ -85,12 +88,18 @@ fun ArtistItem(
             playbackState is ArtistPlaybackState.Paused
 
     val iconTint =
-        if (isActive) LocalExtendedColorScheme.current.accentColor.color
-        else MaterialTheme.colorScheme.onSurface
+        if (isActive) {
+            LocalExtendedColorScheme.current.accentColor.color
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
 
     val textColor =
-        if (isActive) LocalExtendedColorScheme.current.accentColor.color
-        else MaterialTheme.colorScheme.onSurface
+        if (isActive) {
+            LocalExtendedColorScheme.current.accentColor.color
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
 
     Box(
         modifier =
@@ -114,7 +123,12 @@ fun ArtistItem(
                                 mod.sharedElement(
                                     rememberSharedContentState(key = "artist_art_$artistName"),
                                     animatedVisibilityScope = animatedVisibilityScope,
-                                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
+                                    boundsTransform = {
+                                        _,
+                                        _,
+                                        ->
+                                        MotionTokens.SharedElementBoundsSpec
+                                    },
                                 )
                             }
                         } else {

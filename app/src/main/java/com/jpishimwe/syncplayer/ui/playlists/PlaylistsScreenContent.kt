@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.jpishimwe.syncplayer.model.Playlist
-import com.jpishimwe.syncplayer.util.formatDuration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -129,10 +127,18 @@ fun PlaylistListItem(
         modifier = Modifier.clickable(onClick = { onPlaylistClick() }),
         leadingContent = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
         overlineContent = {
-            Text(Instant.ofEpochMilli(playlist.createdAt).atZone(ZoneId.systemDefault()).format(formatter))
+            Text(
+                Instant
+                    .ofEpochMilli(
+                        playlist.createdAt,
+                    ).atZone(ZoneId.systemDefault())
+                    .format(formatter),
+            )
         },
         headlineContent = { Text(playlist.name) },
-        supportingContent = { "${playlist.songCount} ${if (playlist.songCount == 1) "song" else "songs"}" },
+        supportingContent = {
+            "${playlist.songCount} ${if (playlist.songCount == 1) "song" else "songs"}"
+        },
         trailingContent = {
             Box {
                 var isExpanded by remember { mutableStateOf(false) }

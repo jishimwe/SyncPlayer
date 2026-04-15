@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,10 +43,11 @@ class ArtistDetailScreenContentTest {
             ArtistDetailScreenContent(
                 artist = null,
                 artistName = "Queen",
-                songs = listOf(
-                    testSong(1, "Bohemian Rhapsody"),
-                    testSong(2, "We Will Rock You"),
-                ),
+                songs =
+                    listOf(
+                        testSong(1, "Bohemian Rhapsody"),
+                        testSong(2, "We Will Rock You"),
+                    ),
                 albums = emptyList(),
                 currentSongId = null,
                 currentAlbumId = null,
@@ -70,10 +70,11 @@ class ArtistDetailScreenContentTest {
             ArtistDetailScreenContent(
                 artist = null,
                 artistName = "Queen",
-                songs = listOf(
-                    testSong(1, "Bohemian Rhapsody"),
-                    testSong(2, "Radio Ga Ga"),
-                ),
+                songs =
+                    listOf(
+                        testSong(1, "Bohemian Rhapsody"),
+                        testSong(2, "Radio Ga Ga"),
+                    ),
                 albums = emptyList(),
                 currentSongId = null,
                 currentAlbumId = null,
@@ -112,7 +113,10 @@ class ArtistDetailScreenContentTest {
         assertTrue(navigatedBack)
     }
 
-    private fun testSong(id: Long, title: String) = Song(
+    private fun testSong(
+        id: Long,
+        title: String,
+    ) = Song(
         id = id,
         title = title,
         artist = "Queen",

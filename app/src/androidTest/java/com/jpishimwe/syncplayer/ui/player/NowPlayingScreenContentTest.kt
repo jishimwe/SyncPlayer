@@ -6,10 +6,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
-import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
+import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +24,10 @@ class NowPlayingScreenContentTest {
     fun displaysCurrentSongTitleAndArtist() {
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(currentSong = testSong(title = "Bohemian Rhapsody", artist = "Queen")),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong(title = "Bohemian Rhapsody", artist = "Queen"),
+                    ),
                 onEvent = {},
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -59,10 +62,11 @@ class NowPlayingScreenContentTest {
         val events = mutableListOf<PlayerEvent>()
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(
-                    currentSong = testSong(),
-                    playbackState = PlaybackState.PAUSED,
-                ),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong(),
+                        playbackState = PlaybackState.PAUSED,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -79,10 +83,11 @@ class NowPlayingScreenContentTest {
         val events = mutableListOf<PlayerEvent>()
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(
-                    currentSong = testSong(),
-                    playbackState = PlaybackState.PLAYING,
-                ),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong(),
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },

@@ -25,7 +25,8 @@ import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
-private val faveSortOptions = listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
+private val faveSortOptions =
+    listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
 
 @Composable
 fun FavoriteTabScreen(
@@ -46,9 +47,11 @@ fun FavoriteTabScreen(
 
     if (songs.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.empty_favorites),
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.titleLarge,)
+            Text(
+                stringResource(R.string.empty_favorites),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
         return
     }
@@ -62,7 +65,10 @@ fun FavoriteTabScreen(
             }
         }
 
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MiniPlayerPeek)) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    ) {
         stickyHeader {
             SortFilterBar(
                 selectedSort = sortOrder,
@@ -124,19 +130,31 @@ fun FavoriteTabScreen(
 private fun FavoriteTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
         FavoriteTabScreen(
-            metadataUiState = MetadataUiState.Loaded(
-                favorites = listOf(
-                    Song(
-                        id = 1, title = "Imagine", artist = "John Lennon", albumArtist = "John Lennon",
-                        album = "Imagine", albumId = 1, duration = 183000, trackNumber = 1,
-                        year = 1971, dateAdded = 0, contentUri = null, albumArtUri = null, rating = 5,
-                    ),
+            metadataUiState =
+                MetadataUiState.Loaded(
+                    favorites =
+                        listOf(
+                            Song(
+                                id = 1,
+                                title = "Imagine",
+                                artist = "John Lennon",
+                                albumArtist = "John Lennon",
+                                album = "Imagine",
+                                albumId = 1,
+                                duration = 183000,
+                                trackNumber = 1,
+                                year = 1971,
+                                dateAdded = 0,
+                                contentUri = null,
+                                albumArtUri = null,
+                                rating = 5,
+                            ),
+                        ),
+                    mostPlayed = emptyList(),
+                    recentlyPlayed = emptyList(),
+                    recentlyPlayedAlbums = emptyList(),
+                    recentlyPlayedArtists = emptyList(),
                 ),
-                mostPlayed = emptyList(),
-                recentlyPlayed = emptyList(),
-                recentlyPlayedAlbums = emptyList(),
-                recentlyPlayedArtists = emptyList(),
-            ),
             currentSongId = null,
             isPlaying = false,
             sortOrder = SortOrder.BY_TITLE,

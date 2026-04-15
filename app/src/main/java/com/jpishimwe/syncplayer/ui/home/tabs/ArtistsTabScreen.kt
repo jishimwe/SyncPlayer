@@ -53,9 +53,11 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 private fun Char.toSidebarKey(): Char {
-    val base = Normalizer.normalize(toString(), Normalizer.Form.NFD)
-        .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-        ?.uppercaseChar() ?: '#'
+    val base =
+        Normalizer
+            .normalize(toString(), Normalizer.Form.NFD)
+            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
+            ?.uppercaseChar() ?: '#'
     return if (base in 'A'..'Z') base else '#'
 }
 
@@ -145,7 +147,10 @@ fun ArtistsTabScreen(
                         when (action) {
                             ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
                             ArtistMenuAction.Shuffle -> onSongClick(artistSongs.shuffled(), 0)
-                            ArtistMenuAction.AddToPlaylist -> onAddToPlaylist(artistSongs.map { it.id })
+                            ArtistMenuAction.AddToPlaylist ->
+                                onAddToPlaylist(
+                                    artistSongs.map { it.id },
+                                )
                             ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
                         }
                     },
@@ -189,10 +194,11 @@ fun ArtistsTabScreen(
             exit = fadeOut(tween(200)),
         ) {
             Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                modifier =
+                    Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -229,12 +235,42 @@ private fun ArtistsTabScreenPreview() {
                     albums = emptyList(),
                     artists =
                         listOf(
-                            Artist(name = "The Beatles", songCount = 30, albumCount = 5, artUri = null),
-                            Artist(name = "Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
-                            Artist(name = "a The Beatles", songCount = 30, albumCount = 5, artUri = null),
-                            Artist(name = "b Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
-                            Artist(name = "c The Beatles", songCount = 30, albumCount = 5, artUri = null),
-                            Artist(name = "d Pink Floyd", songCount = 20, albumCount = 3, artUri = null),
+                            Artist(
+                                name = "The Beatles",
+                                songCount = 30,
+                                albumCount = 5,
+                                artUri = null,
+                            ),
+                            Artist(
+                                name = "Pink Floyd",
+                                songCount = 20,
+                                albumCount = 3,
+                                artUri = null,
+                            ),
+                            Artist(
+                                name = "a The Beatles",
+                                songCount = 30,
+                                albumCount = 5,
+                                artUri = null,
+                            ),
+                            Artist(
+                                name = "b Pink Floyd",
+                                songCount = 20,
+                                albumCount = 3,
+                                artUri = null,
+                            ),
+                            Artist(
+                                name = "c The Beatles",
+                                songCount = 30,
+                                albumCount = 5,
+                                artUri = null,
+                            ),
+                            Artist(
+                                name = "d Pink Floyd",
+                                songCount = 20,
+                                albumCount = 3,
+                                artUri = null,
+                            ),
                         ),
                 ),
             currentArtistName = null,

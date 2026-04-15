@@ -42,9 +42,9 @@ import com.jpishimwe.syncplayer.ui.components.FrostedGlassPill
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
+import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -91,10 +91,18 @@ fun PlaylistDetailScreen(
                 onNavigateToNowPlaying()
             }
         },
-        onRemoveSong = { songId -> viewModel.onEvent(PlaylistEvent.RemoveSongFromPlaylist(playlistId, songId)) },
-        onRemoveSongs = { songIds -> viewModel.onEvent(PlaylistEvent.RemoveSongsFromPlaylist(playlistId, songIds)) },
-        onReorderSongs = { orderedSongsIds -> viewModel.onEvent(PlaylistEvent.ReorderSongs(playlistId, orderedSongsIds)) },
-        onAddSongs = { songIds -> viewModel.onEvent(PlaylistEvent.AddSongsToPlaylist(playlistId, songIds)) },
+        onRemoveSong = { songId ->
+            viewModel.onEvent(PlaylistEvent.RemoveSongFromPlaylist(playlistId, songId))
+        },
+        onRemoveSongs = { songIds ->
+            viewModel.onEvent(PlaylistEvent.RemoveSongsFromPlaylist(playlistId, songIds))
+        },
+        onReorderSongs = { orderedSongsIds ->
+            viewModel.onEvent(PlaylistEvent.ReorderSongs(playlistId, orderedSongsIds))
+        },
+        onAddSongs = { songIds ->
+            viewModel.onEvent(PlaylistEvent.AddSongsToPlaylist(playlistId, songIds))
+        },
         onNavigateBack = onNavigateBack,
     )
 }
@@ -144,7 +152,9 @@ fun PlaylistDetailScreenContent(
         ) {
             // ── Action bar: song count + shuffle + play ──────────────────
             PlaylistActionBar(
-                label = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(totalDuration)}",
+                label = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(
+                    totalDuration,
+                )}",
                 onShuffleClick = onShuffleClick,
                 onPlayAllClick = onPlayAllClick,
             )
@@ -229,7 +239,9 @@ fun PlaylistDetailScreenContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(totalDuration)}",
+                        text = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(
+                            totalDuration,
+                        )}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

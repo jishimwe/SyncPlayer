@@ -46,7 +46,9 @@ internal fun ArtistSubTabHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f)).clip(TabBarShape),
+                .background(
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.8f),
+                ).clip(TabBarShape),
     ) {
         // Outer container: accent border + frosted glass
         Box(

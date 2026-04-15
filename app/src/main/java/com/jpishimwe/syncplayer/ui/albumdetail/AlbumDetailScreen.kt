@@ -4,8 +4,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import com.jpishimwe.syncplayer.ui.effect.rememberContentFadeIn
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,12 +35,14 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
+import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
+import com.jpishimwe.syncplayer.ui.effect.rememberContentFadeIn
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.DetailHeroImage
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
-import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /** Album art height — square-ish, matches ArtistDetailScreen portrait. */
@@ -156,12 +156,18 @@ fun AlbumDetailScreenContent(
             heroHeight = AlbumArtHeight,
             parallaxOffset = parallaxOffset,
             sharedElementModifier =
-                if (sharedTransitionScope != null && animatedVisibilityScope != null && albumId != 0L) {
+                if (sharedTransitionScope != null &&
+                    animatedVisibilityScope != null &&
+                    albumId != 0L
+                ) {
                     { mod ->
                         with(sharedTransitionScope) {
                             mod.sharedElement(
                                 rememberSharedContentState(key = "album_art_$albumId"),
-                                clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(8.dp)),
+                                clipInOverlayDuringTransition =
+                                    OverlayClip(
+                                        RoundedCornerShape(8.dp),
+                                    ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
                             )

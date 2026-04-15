@@ -71,7 +71,12 @@ fun MiniPlayer(
 
     val borderBrush =
         Brush.linearGradient(
-            colors = listOf(myAccentColor.copy(alpha = 0.24f), myAccentColor.copy(alpha = 0.75f), myAccentColor.copy(alpha = 0.24f)),
+            colors =
+                listOf(
+                    myAccentColor.copy(alpha = 0.24f),
+                    myAccentColor.copy(alpha = 0.75f),
+                    myAccentColor.copy(alpha = 0.24f),
+                ),
         )
 
     Box(
@@ -145,7 +150,14 @@ fun MiniPlayer(
                             artist = uiState.currentSong?.artist,
                         ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isActive) textColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                        if (isActive) {
+                            textColor.copy(
+                                alpha = 0.85f,
+                            )
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -251,7 +263,10 @@ private fun MiniPlayerPreview() {
                 contentUri = null,
                 albumArtUri = null,
             )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(8.dp),
+        ) {
             // No song loaded
             MiniPlayer(
                 uiState = PlayerUiState(),
@@ -262,14 +277,22 @@ private fun MiniPlayerPreview() {
             Spacer(Modifier.height(8.dp))
             // Paused
             MiniPlayer(
-                uiState = PlayerUiState(currentSong = fakeSong, playbackState = PlaybackState.PAUSED),
+                uiState =
+                    PlayerUiState(
+                        currentSong = fakeSong,
+                        playbackState = PlaybackState.PAUSED,
+                    ),
                 onEvent = {},
                 onClick = {},
             )
             Spacer(Modifier.height(8.dp))
             // Playing
             MiniPlayer(
-                uiState = PlayerUiState(currentSong = fakeSong, playbackState = PlaybackState.PLAYING),
+                uiState =
+                    PlayerUiState(
+                        currentSong = fakeSong,
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = {},
                 onClick = {},
             )

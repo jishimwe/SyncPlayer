@@ -1,9 +1,8 @@
 package com.jpishimwe.syncplayer.data
 
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
-import com.jpishimwe.syncplayer.model.Song
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 
 interface PlayerRepository {

@@ -71,10 +71,13 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    libraryViewModel: LibraryViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    metadataViewModel: MetadataViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    libraryViewModel: LibraryViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    metadataViewModel: MetadataViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
     playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playlistViewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    playlistViewModel: PlaylistViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     PermissionHandler {
         val libraryUiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
@@ -163,7 +166,11 @@ fun HomeScreen(
                                 ?.songs
                                 ?.filter { it.artist == artistName }
                                 .orEmpty()
-                        if (songs.isNotEmpty()) playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                        if (songs.isNotEmpty()) {
+                            playerViewModel.onEvent(
+                                PlayerEvent.PlaySongs(songs, 0),
+                            )
+                        }
                     }
                 },
                 onAlbumPlayPause = { albumId ->
@@ -178,7 +185,11 @@ fun HomeScreen(
                                 ?.filter { it.albumId == albumId }
                                 ?.sortedBy { it.trackNumber }
                                 .orEmpty()
-                        if (songs.isNotEmpty()) playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
+                        if (songs.isNotEmpty()) {
+                            playerViewModel.onEvent(
+                                PlayerEvent.PlaySongs(songs, 0),
+                            )
+                        }
                     }
                 },
                 onAlbumAddToQueue = { albumId ->

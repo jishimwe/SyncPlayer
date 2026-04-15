@@ -134,7 +134,8 @@ fun NowPlayingScreenContent(
             val bitmap: Bitmap? = result.image?.toBitmap()
             if (bitmap != null) {
                 val palette = Palette.from(bitmap).generate()
-                val swatch = palette.lightVibrantSwatch ?: palette.vibrantSwatch ?: palette.darkVibrantSwatch
+                val swatch =
+                    palette.lightVibrantSwatch ?: palette.vibrantSwatch ?: palette.darkVibrantSwatch
 //                    palette.darkVibrantSwatch
 //                        ?: palette.darkMutedSwatch
 //                        ?: palette.mutedSwatch
@@ -255,7 +256,10 @@ fun NowPlayingScreenContent(
                                     }
                                 } else {
                                     scope.launch {
-                                        artOffset.animateTo(Offset.Zero, MotionTokens.SnapBackSpring)
+                                        artOffset.animateTo(
+                                            Offset.Zero,
+                                            MotionTokens.SnapBackSpring,
+                                        )
                                     }
                                 }
                             },
@@ -323,7 +327,12 @@ fun NowPlayingScreenContent(
                     ) {
                         val dx = artOffset.value.x
                         val dy = artOffset.value.y
-                        val dragProgress = (artOffset.value.getDistance() / (swipeThresholdPx * 2f)).coerceIn(0f, 1f)
+                        val dragProgress =
+                            (artOffset.value.getDistance() / (swipeThresholdPx * 2f))
+                                .coerceIn(
+                                    0f,
+                                    1f,
+                                )
 
                         val rotY = (dx / swipeThresholdPx).coerceIn(-1f, 1f) * maxTiltDeg
                         val rotX = -(dy / swipeThresholdPx).coerceIn(-1f, 1f) * maxTiltDeg

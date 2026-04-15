@@ -109,9 +109,22 @@ internal val previewSongStarboy =
 
 internal val previewAlbums =
     listOf(
-        Album(id = 1L, name = "After Hours", artist = "The Weeknd", songCount = 14, albumArtUri = null),
+        Album(
+            id = 1L,
+            name = "After Hours",
+            artist = "The Weeknd",
+            songCount = 14,
+            albumArtUri = null,
+        ),
         Album(id = 2L, name = "Starboy", artist = "The Weeknd", songCount = 18, albumArtUri = null),
-        Album(id = 3L, name = "Beauty Behind the Madness", artist = "The Weeknd", songCount = 14, albumArtUri = null),
+        Album(
+            id = 3L,
+            name = "Beauty Behind the Madness",
+            artist = "The Weeknd",
+            songCount = 14,
+            albumArtUri = null,
+        ),
     )
 
-internal val previewArtist = Artist(name = "The Weeknd", songCount = 42, albumCount = 5, artUri = null)
+internal val previewArtist =
+    Artist(name = "The Weeknd", songCount = 42, albumCount = 5, artUri = null)

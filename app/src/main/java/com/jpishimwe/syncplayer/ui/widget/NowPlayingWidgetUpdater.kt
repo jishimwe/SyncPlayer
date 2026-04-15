@@ -2,13 +2,12 @@ package com.jpishimwe.syncplayer.ui.widget
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import com.jpishimwe.syncplayer.util.logE
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.jpishimwe.syncplayer.util.logE
 
 object NowPlayingWidgetUpdater {
-
     suspend fun update(
         context: Context,
         title: String?,

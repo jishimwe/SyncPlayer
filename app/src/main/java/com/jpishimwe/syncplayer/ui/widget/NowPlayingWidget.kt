@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
-import com.jpishimwe.syncplayer.util.logE
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -53,6 +52,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.util.logE
 import java.io.InputStream
 
 /** Accent color matching the app theme (#FF1D58) */
@@ -102,7 +102,14 @@ class NowPlayingWidget : GlanceAppWidget() {
                 ) {
                     val size = LocalSize.current
                     if (size.height >= EXPANDED.height) {
-                        ExpandedContent(context, title, subtitle, albumArtUri, isPlaying, hasContent)
+                        ExpandedContent(
+                            context,
+                            title,
+                            subtitle,
+                            albumArtUri,
+                            isPlaying,
+                            hasContent,
+                        )
                     } else {
                         CompactContent(context, title, subtitle, albumArtUri, isPlaying, hasContent)
                     }

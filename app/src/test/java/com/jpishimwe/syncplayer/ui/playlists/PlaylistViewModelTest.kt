@@ -134,7 +134,9 @@ class PlaylistViewModelTest {
     fun `RemoveSongsFromPlaylist event calls removeSongFromPlaylist for each song`() =
         runTest {
             val songIds = listOf(1L, 2L, 3L)
-            viewModel.onEvent(PlaylistEvent.RemoveSongsFromPlaylist(playlistId = 1L, songIds = songIds))
+            viewModel.onEvent(
+                PlaylistEvent.RemoveSongsFromPlaylist(playlistId = 1L, songIds = songIds),
+            )
             advanceUntilIdle()
 
             assertEquals(songIds.size, playlistRepository.removeSongCallCount)
@@ -144,7 +146,9 @@ class PlaylistViewModelTest {
     fun `ReorderSongs event calls reorderSongs with correct playlistId and ordered list`() =
         runTest {
             val orderedIds = listOf(3L, 1L, 2L)
-            viewModel.onEvent(PlaylistEvent.ReorderSongs(playlistId = 1L, orderedSongIds = orderedIds))
+            viewModel.onEvent(
+                PlaylistEvent.ReorderSongs(playlistId = 1L, orderedSongIds = orderedIds),
+            )
             advanceUntilIdle()
 
             assertEquals(1, playlistRepository.reorderCallCount)

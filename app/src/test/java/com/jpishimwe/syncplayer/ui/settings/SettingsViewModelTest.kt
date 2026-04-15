@@ -74,7 +74,10 @@ class SettingsViewModelTest {
                 awaitItem() // initial state
                 fakeAuthRepository.emitSignedIn(userId = "user-1", displayName = "Alice")
                 val state = awaitItem() as SettingsUiState.Loaded
-                assertEquals(AuthState.SignedIn("user-1", "Alice", "test@example.com", null), state.authState)
+                assertEquals(
+                    AuthState.SignedIn("user-1", "Alice", "test@example.com", null),
+                    state.authState,
+                )
             }
         }
 

@@ -57,13 +57,14 @@ private fun WidgetCompactPreview(
     hasContent: Boolean,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .gradientBorderStroke(shape = RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .background(WidgetBackground)
-            .padding(8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .gradientBorderStroke(shape = RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(WidgetBackground)
+                .padding(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -117,13 +118,14 @@ private fun WidgetExpandedPreview(
     hasContent: Boolean,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp)
-            .gradientBorderStroke(shape = RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .background(WidgetBackground)
-            .padding(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .gradientBorderStroke(shape = RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(WidgetBackground)
+                .padding(12.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top: art + info
@@ -138,7 +140,11 @@ private fun WidgetExpandedPreview(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title ?: "Not playing",
-                        color = if (hasContent) LocalExtendedColorScheme.current.accentColor.color else WidgetTextPrimary,
+                        color = if (hasContent) {
+                            LocalExtendedColorScheme.current.accentColor.color
+                        } else {
+                            WidgetTextPrimary
+                        },
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         maxLines = 1,
@@ -176,12 +182,16 @@ private fun WidgetExpandedPreview(
 // ── Shared composables ──────────────────────────────────────────────────────
 
 @Composable
-private fun AlbumArtPreview(size: Dp, hasArt: Boolean) {
+private fun AlbumArtPreview(
+    size: Dp,
+    hasArt: Boolean,
+) {
     Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(8.dp))
-            .background(WidgetAlbumBg),
+        modifier =
+            Modifier
+                .size(size)
+                .clip(RoundedCornerShape(8.dp))
+                .background(WidgetAlbumBg),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -198,10 +208,11 @@ private fun ControlsPreview(isPlaying: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Previous
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(WidgetControlBg),
+            modifier =
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(WidgetControlBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -216,10 +227,11 @@ private fun ControlsPreview(isPlaying: Boolean) {
 
         // Play/Pause
         Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(WidgetPlayBtnBg),
+            modifier =
+                Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(WidgetPlayBtnBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -234,10 +246,11 @@ private fun ControlsPreview(isPlaying: Boolean) {
 
         // Next
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(WidgetControlBg),
+            modifier =
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(WidgetControlBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

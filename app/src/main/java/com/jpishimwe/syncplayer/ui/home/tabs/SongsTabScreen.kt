@@ -50,9 +50,11 @@ import java.text.Normalizer
 // uppercasing, so accented chars map to their base A–Z letter. Anything
 // without a Latin A–Z base (CJK, Arabic, digits, symbols) falls to '#'.
 private fun Char.toSidebarKey(): Char {
-    val base = Normalizer.normalize(toString(), Normalizer.Form.NFD)
-        .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-        ?.uppercaseChar() ?: '#'
+    val base =
+        Normalizer
+            .normalize(toString(), Normalizer.Form.NFD)
+            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
+            ?.uppercaseChar() ?: '#'
     return if (base in 'A'..'Z') base else '#'
 }
 
@@ -157,11 +159,12 @@ fun SongsTabScreenContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = sortBarHeightDp,
-                end = scrollBarWidthDp,
-                bottom = MiniPlayerPeek,
-            ),
+            contentPadding =
+                PaddingValues(
+                    top = sortBarHeightDp,
+                    end = scrollBarWidthDp,
+                    bottom = MiniPlayerPeek,
+                ),
         ) {
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                 SongItem(
@@ -209,10 +212,11 @@ fun SongsTabScreenContent(
                     hintVisible = false
                 }
             },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = sortBarHeightDp, bottom = MiniPlayerPeek)
-                .onSizeChanged { scrollBarWidthPx = it.width },
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = sortBarHeightDp, bottom = MiniPlayerPeek)
+                    .onSizeChanged { scrollBarWidthPx = it.width },
         )
 
         // Large letter hint shown while finger is dragging the sidebar
@@ -223,10 +227,11 @@ fun SongsTabScreenContent(
             exit = fadeOut(tween(200)),
         ) {
             Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                modifier =
+                    Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

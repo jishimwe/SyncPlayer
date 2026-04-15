@@ -182,11 +182,12 @@ fun QueueSheetContent(
                         val isSwiping =
                             dismissState.targetValue != SwipeToDismissBoxValue.Settled
                         val bgColor by animateColorAsState(
-                            targetValue = if (isSwiping) {
-                                Color(0xFFD32F2F)
-                            } else {
-                                Color.Transparent
-                            },
+                            targetValue =
+                                if (isSwiping) {
+                                    Color(0xFFD32F2F)
+                                } else {
+                                    Color.Transparent
+                                },
                             label = "swipe-bg",
                         )
 
@@ -195,10 +196,11 @@ fun QueueSheetContent(
                             enableDismissFromStartToEnd = false,
                             backgroundContent = {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(bgColor)
-                                        .padding(end = 24.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .background(bgColor)
+                                            .padding(end = 24.dp),
                                     contentAlignment = Alignment.CenterEnd,
                                 ) {
                                     if (isSwiping) {
