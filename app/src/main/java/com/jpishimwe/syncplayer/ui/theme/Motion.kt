@@ -86,6 +86,10 @@ object MotionTokens {
     val FadeOutSpec: FiniteAnimationSpec<Float> =
         tween(DurationShort4)
 
+    /** Play/Pause diamond rotation + icon crossfade. */
+    val PlayPauseToggle: AnimationSpec<Float> =
+        tween(DurationMedium2, easing = EasingEmphasizedDecelerate)
+
     // ── Transition combinations ─────────────────────────────────────────
 
     /** MiniPlayer appear — slides up from 50% below with fade. */

@@ -1,6 +1,8 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,10 +42,21 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistItem
 import com.jpishimwe.syncplayer.ui.components.PlaylistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.PlaylistsActionBar
+import com.jpishimwe.syncplayer.ui.playlists.M3uResult
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+
+private val M3U_IMPORT_MIME_TYPES =
+    arrayOf(
+        "audio/x-mpegurl",
+        "audio/mpegurl",
+        "application/x-mpegurl",
+        "application/vnd.apple.mpegurl",
+        "text/plain",
+        "*/*",
+    )
 
 /**
  * Playlists tab — wraps [PlaylistViewModel] and renders each playlist as a
@@ -64,6 +77,14 @@ fun PlaylistsTabScreen(
     viewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val m3uResult by viewModel.m3uResult.collectAsStateWithLifecycle()
+
+    val importLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            uri?.let { viewModel.onEvent(PlaylistEvent.ImportM3u(it)) }
+        }
 
     when (uiState) {
         is PlaylistUiState.Loading -> {
@@ -91,9 +112,27 @@ fun PlaylistsTabScreen(
                     viewModel.onEvent(PlaylistEvent.RenamePlaylist(id, name))
                 },
                 onDeletePlaylist = { viewModel.onEvent(PlaylistEvent.DeletePlaylist(it)) },
+                onImportPlaylist = { importLauncher.launch(M3U_IMPORT_MIME_TYPES) },
                 modifier = modifier,
             )
         }
+    }
+
+    // Show import result dialogs (export results are surfaced on the detail screen).
+    when (val result = m3uResult) {
+        is M3uResult.Imported -> {
+            M3uImportResultDialog(
+                result = result,
+                onDismiss = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
+            )
+        }
+        is M3uResult.Failed -> {
+            M3uFailureDialog(
+                message = result.message,
+                onDismiss = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
+            )
+        }
+        else -> Unit
     }
 }
 
@@ -109,6 +148,7 @@ fun PlaylistsTabScreenContent(
     onRenamePlaylist: (Long, String) -> Unit,
     onDeletePlaylist: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onImportPlaylist: (() -> Unit)? = null,
 ) {
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -118,7 +158,10 @@ fun PlaylistsTabScreenContent(
         contentPadding = PaddingValues(bottom = MiniPlayerPeek),
     ) {
         stickyHeader {
-            PlaylistsActionBar(onCreatePlaylist = { showCreateDialog = true })
+            PlaylistsActionBar(
+                onCreatePlaylist = { showCreateDialog = true },
+                onImportPlaylist = onImportPlaylist,
+            )
         }
 
         if (playlists.isEmpty()) {
@@ -187,6 +230,62 @@ fun PlaylistsTabScreenContent(
             onDismiss = { renameTarget = null },
         )
     }
+}
+
+@Composable
+private fun M3uImportResultDialog(
+    result: M3uResult.Imported,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.m3u_import_result_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(
+                        R.string.m3u_import_result_message,
+                        result.resolvedCount,
+                        result.resolvedCount + result.unresolvedCount,
+                        result.playlistName,
+                    ),
+                )
+                if (result.unresolvedCount > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(
+                            R.string.m3u_import_result_message_unresolved,
+                            result.unresolvedCount,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.m3u_ok))
+            }
+        },
+    )
+}
+
+@Composable
+internal fun M3uFailureDialog(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.m3u_result_failed_title)) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.m3u_ok))
+            }
+        },
+    )
 }
 
 @Composable

@@ -10,3 +10,19 @@ sealed interface PlaylistUiState {
         val playlistArtUris: Map<Long, List<String>> = emptyMap(),
     ) : PlaylistUiState
 }
+
+sealed interface M3uResult {
+    data class Imported(
+        val playlistName: String,
+        val resolvedCount: Int,
+        val unresolvedCount: Int,
+    ) : M3uResult
+
+    data class Exported(
+        val songCount: Int,
+    ) : M3uResult
+
+    data class Failed(
+        val message: String,
+    ) : M3uResult
+}

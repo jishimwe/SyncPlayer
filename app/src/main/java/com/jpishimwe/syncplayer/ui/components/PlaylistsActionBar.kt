@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.myAccentColor
@@ -29,16 +32,14 @@ import com.jpishimwe.syncplayer.ui.theme.myAccentColor
  * Sticky action bar for the Playlists tab.
  *
  * Visually identical to [SortFilterBar] — same frosted glass background and
- * gradient accent border — but carries no sort controls. The only action is a
- * single "create playlist" button on the trailing edge.
- *
- * Usage: place as a `stickyHeader` in the playlists [LazyColumn], or above a
- * [LazyColumn] with an `onSizeChanged` content-padding offset (grid pattern).
+ * gradient accent border — but carries no sort controls. Trailing edge carries
+ * an "import M3U" button and a "create playlist" button.
  */
 @Composable
 fun PlaylistsActionBar(
     onCreatePlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    onImportPlaylist: (() -> Unit)? = null,
 ) {
     val borderBrush =
         Brush.linearGradient(
@@ -69,10 +70,19 @@ fun PlaylistsActionBar(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left side intentionally empty — reserved for future search/filter
             Spacer(modifier = Modifier.weight(1f))
 
-            // Create playlist
+            if (onImportPlaylist != null) {
+                IconButton(onClick = onImportPlaylist) {
+                    Icon(
+                        imageVector = Icons.Default.FileDownload,
+                        contentDescription = stringResource(R.string.m3u_import),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+
             IconButton(onClick = onCreatePlaylist) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
@@ -89,6 +99,6 @@ fun PlaylistsActionBar(
 @Composable
 private fun PlaylistsActionBarPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        PlaylistsActionBar(onCreatePlaylist = {})
+        PlaylistsActionBar(onCreatePlaylist = {}, onImportPlaylist = {})
     }
 }

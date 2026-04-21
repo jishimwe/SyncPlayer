@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/coding-guidelines.md",
+                "file": "docs/features/external-integrations/ytm-extension-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "coding-guidelines"
+              "title": "ytm-extension-plan"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "docs/coding-guidelines.md",
+                "file": "docs/features/external-integrations/ytm-extension-plan.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for coding-guidelines"
+              "title": "Backlinks for ytm-extension-plan"
             }
           },
           {
@@ -169,7 +169,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 300,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -184,30 +185,35 @@
   },
   "active": "27910740e11b2bce",
   "lastOpenFiles": [
-    "app/build/reports/ktlint/ktlintTestSourceSetCheck/ktlintTestSourceSetCheck.txt",
-    "app/build/reports/ktlint/ktlintTestSourceSetCheck",
-    "app/src/androidTest/java/com/jpishimwe/syncplayer/data/local/SongDaoTest.kt.tmp.30208.1776276773131",
-    "app/src/main/java/com/jpishimwe/syncplayer/ui/theme/Theme.kt.tmp.30208.1776276671583",
-    "app/src/main/java/com/jpishimwe/syncplayer/data/sync/SongFingerprint.kt.tmp.30208.1776276661196",
-    "app/src/main/java/com/jpishimwe/syncplayer/ui/widget/NowPlayingWidgetPreview.kt.tmp.30208.1776276645916",
-    "app/build/reports/ktlint/ktlintMainSourceSetCheck/ktlintMainSourceSetCheck.txt",
-    "app/build/reports/ktlint/ktlintMainSourceSetCheck",
-    "app/build/intermediates/ktLint/runKtlintFormatOverMainSourceSet-snapshot.bin",
-    "app/build/intermediates/ktLint/runKtlintFormatOverMainSourceSet_errors.bin",
-    "app/build/intermediates/ktLint/runKtlintFormatOverTestSourceSet-snapshot.bin",
-    "docs/features/ui-redesign/visual-design-spec.md",
-    "docs/coding-guidelines.md",
+    "docs/features/external-integrations/sync-providers-plan.md",
+    "docs/features/external-integrations/musicbee-plugin-plan.md",
+    "docs/features/external-integrations/musicbee-plugin-plan.md.tmp.25844.1776618170821",
+    "docs/features/external-integrations/ytm-extension-plan.md",
+    "docs/features/external-integrations/ytm-extension-plan.md.tmp.25844.1776617699308",
+    "docs/features/external-integrations/sync-providers-plan.md.tmp.25844.1776607492721",
+    "docs/features/external-integrations/sync-providers-plan.md.tmp.46460.1776464388884",
+    "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
+    "docs/view-tree-audit.md",
+    "docs/features/external-integrations/sync-providers-plan.md.tmp.46460.1776464148249",
+    "docs/PLAN.md.tmp.46460.1776463891376",
+    "docs/Home.md.tmp.46460.1776463882350",
+    "docs/features/external-integrations/sync-providers-plan.md.tmp.46460.1776463869854",
+    "docs/features/external-integrations",
+    "docs/Home.md.tmp.46460.1776462303161",
+    "docs/features/m3u-import-export/m3u-import-export-design.md",
+    "docs/ui-audit.md",
     "docs/Home.md",
+    "docs/PLAN.md",
+    "docs/coding-guidelines.md",
+    "docs/features/ui-redesign/visual-design-spec.md",
     "docs/features/release-automation/release-automation-plan.md",
     "docs/features/open-bugs/data-analysis.md",
-    "docs/view-tree-audit.md",
     "docs/icons.md",
     "2026-04-13.md",
     "docs/features/github-app/github-app-plan.md",
     "docs/features/logger/logger-plan.md",
     "docs/features/release-automation/plan.md",
     "docs/features/logger/logger-design.md",
-    "docs/features/bugfixes-phase2/bugfixes-phase2-design.md",
     "README.md",
     "CLAUDE.md",
     "docs/features/testing/testing-design.md",
@@ -215,11 +221,7 @@
     "Motion.md",
     "docs/features/now-playing-sheet/now-playing-sheet-plan.md",
     "docs/features/android-auto/android-auto-design.md",
-    "docs/features/m3u-import-export/m3u-import-export-plan.md",
     "docs/figma-design/Album details.png",
-    "docs/features/now-playing-sheet/plan.md",
-    "docs/features/ci-cd/ci-cd-plan.md",
-    "docs/features/history-tab-refactor/plan.md",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xhdpi-v4/launcher_v1.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xxhdpi-v4/launcher_v1.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xhdpi-v4/launcher_v1_round.webp",
@@ -228,7 +230,6 @@
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-mdpi-v4/launcher_v1.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-mdpi-v4/launcher_v1_round.webp",
     "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-hdpi-v4/launcher_v1_round.webp",
-    "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xxxhdpi-v4/launcher_v1_round.webp",
-    "docs/PLAN.md"
+    "app/build/intermediates/packaged_res/release/packageReleaseResources/mipmap-xxxhdpi-v4/launcher_v1_round.webp"
   ]
 }

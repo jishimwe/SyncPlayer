@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
+import android.net.Uri
+
 sealed interface PlaylistEvent {
     data class CreatePlaylist(
         val name: String,
@@ -33,4 +35,15 @@ sealed interface PlaylistEvent {
         val playlistId: Long,
         val orderedSongIds: List<Long>,
     ) : PlaylistEvent
+
+    data class ImportM3u(
+        val uri: Uri,
+    ) : PlaylistEvent
+
+    data class ExportM3u(
+        val playlistId: Long,
+        val uri: Uri,
+    ) : PlaylistEvent
+
+    data object DismissM3uResult : PlaylistEvent
 }

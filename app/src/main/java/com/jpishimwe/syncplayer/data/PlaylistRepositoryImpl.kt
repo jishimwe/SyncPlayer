@@ -90,4 +90,49 @@ class PlaylistRepositoryImpl
             )
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
         }
+
+        override suspend fun importM3uPlaylist(
+            name: String,
+            songIds: List<Long>,
+        ): Long {
+            val existingNames =
+                playlistDao
+                    .getAllPlaylistsList()
+                    .filter { it.deletedAt == 0L }
+                    .map { it.name }
+                    .toSet()
+            val uniqueName = uniquePlaylistName(name, existingNames)
+            val now = System.currentTimeMillis()
+            val playlistId =
+                playlistDao.insertPlaylist(
+                    PlaylistEntity(
+                        name = uniqueName,
+                        createdAt = now,
+                        lastModified = now,
+                    ),
+                )
+            songIds.forEachIndexed { index, songId ->
+                playlistDao.addSongToPlaylist(
+                    PlaylistSongCrossRef(
+                        playlistId = playlistId,
+                        songId = songId,
+                        position = index,
+                    ),
+                )
+            }
+            return playlistId
+        }
+
+        override suspend fun getSongIdsForPlaylist(playlistId: Long): List<Long> =
+            playlistDao.getSongsForPlaylistList(playlistId).map { it.id }
+
+        private fun uniquePlaylistName(
+            base: String,
+            existing: Set<String>,
+        ): String {
+            if (base !in existing) return base
+            var i = 2
+            while ("$base ($i)" in existing) i++
+            return "$base ($i)"
+        }
     }

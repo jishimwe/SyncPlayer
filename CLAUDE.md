@@ -1,6 +1,6 @@
 # SyncPlayer
 
-Local audio player for Android that syncs metadata (play counts, playlists, favorites) across devices.
+Local audio player for Android that syncs metadata (play counts, playlists, favorites) across devices and across music players (MusicBee, YouTube Music) via a plugin architecture.
 
 ## Quick Reference
 
@@ -21,17 +21,17 @@ Local audio player for Android that syncs metadata (play counts, playlists, favo
 
 ## Core Tech Stack
 
-| Category | Library | Version |
-|----------|---------|---------|
-| DI | Hilt | 2.59 |
-| DB | Room | 2.7.1 |
-| KSP | KSP | 2.3.5 |
-| Images | Coil | 3.1.0 |
-| Navigation | Navigation Compose | 2.9.0 |
-| Playback | Media3 (ExoPlayer + Session) | 1.9.2 |
-| Sync | Firebase Auth + Firestore | BOM 34.10.0 |
-| Widgets | Glance | 1.1.1 |
-| Tests | JUnit 5 + Turbine + MockK | 5.11.4 / 1.2.1 / 1.14.9 |
+| Category   | Library                      | Version                 |
+|------------|------------------------------|-------------------------|
+| DI         | Hilt                         | 2.59                    |
+| DB         | Room                         | 2.7.1                   |
+| KSP        | KSP                          | 2.3.5                   |
+| Images     | Coil                         | 3.1.0                   |
+| Navigation | Navigation Compose           | 2.9.0                   |
+| Playback   | Media3 (ExoPlayer + Session) | 1.9.2                   |
+| Sync       | Firebase Auth + Firestore    | BOM 34.10.0             |
+| Widgets    | Glance                       | 1.1.1                   |
+| Tests      | JUnit 5 + Turbine + MockK    | 5.11.4 / 1.2.1 / 1.14.9 |
 
 **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
 

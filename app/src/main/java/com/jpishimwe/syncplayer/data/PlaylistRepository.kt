@@ -36,4 +36,11 @@ interface PlaylistRepository {
         playlistId: Long,
         orderedSongsId: List<Long>,
     )
+
+    suspend fun importM3uPlaylist(
+        name: String,
+        songIds: List<Long>,
+    ): Long
+
+    suspend fun getSongIdsForPlaylist(playlistId: Long): List<Long>
 }

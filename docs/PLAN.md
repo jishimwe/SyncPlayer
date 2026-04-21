@@ -404,6 +404,8 @@ Before implementing integrations, the following Phase 7 deferred items and backl
 4. Notification layout (#9) — polish users see every session
 5. Rating gesture (#3) — quality-of-life, after dogfooding decides #4
 
+**Plan doc**: [[sync-providers-plan]]
+
 #### MusicBee (Desktop)
 
 Sync metadata with [MusicBee](https://getmusicbee.com/), a popular desktop music player for Windows.

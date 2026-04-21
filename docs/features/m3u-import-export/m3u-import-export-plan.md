@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: m3u-import-export
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/m3u-import-export
 ---
 

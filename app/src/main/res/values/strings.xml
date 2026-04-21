@@ -30,6 +30,18 @@
     <string name="cancel">Cancel</string>
     <string name="empty_playlists">No playlists yet</string>
 
+    <!-- M3U import/export -->
+    <string name="m3u_import">Import M3U</string>
+    <string name="m3u_export">Export as M3U</string>
+    <string name="m3u_import_result_title">Import complete</string>
+    <string name="m3u_import_result_message">Imported %1$d of %2$d songs into \"%3$s\"</string>
+    <string name="m3u_import_result_message_unresolved">%1$d entries could not be matched to songs on this device.</string>
+    <string name="m3u_export_result_title">Export complete</string>
+    <string name="m3u_export_result_message">Exported %1$d songs</string>
+    <string name="m3u_result_failed_title">M3U operation failed</string>
+    <string name="m3u_ok">OK</string>
+    <string name="cd_m3u_overflow">More playlist actions</string>
+
     <!-- Accessibility -->
     <string name="cd_jump_to_letter">Jump to %1$s</string>
     <string name="cd_play_album">Play %1$s</string>

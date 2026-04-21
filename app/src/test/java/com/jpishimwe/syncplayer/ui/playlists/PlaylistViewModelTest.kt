@@ -1,11 +1,15 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
+import android.content.ContentResolver
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.FakePlaylistRepository
 import com.jpishimwe.syncplayer.data.FakeSongRepository
+import com.jpishimwe.syncplayer.data.m3u.M3uSongResolver
 import com.jpishimwe.syncplayer.model.Playlist
+import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,7 +34,14 @@ class PlaylistViewModelTest {
     fun setup() {
         playlistRepository = FakePlaylistRepository()
         songRepository = FakeSongRepository()
-        viewModel = PlaylistViewModel(playlistRepository, songRepository)
+        viewModel =
+            PlaylistViewModel(
+                playlistRepository,
+                songRepository,
+                mockk<ContentResolver>(relaxed = true),
+                mockk<M3uSongResolver>(relaxed = true),
+                UnconfinedTestDispatcher(),
+            )
     }
 
     @Test

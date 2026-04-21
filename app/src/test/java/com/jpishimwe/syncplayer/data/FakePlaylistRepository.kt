@@ -87,4 +87,35 @@ class FakePlaylistRepository : PlaylistRepository {
         reorderCallCount++
         lastReorderedIds = orderedSongsId
     }
+
+    var importCallCount = 0
+    var lastImportName: String? = null
+    var lastImportSongIds: List<Long>? = null
+    val existingNames = mutableSetOf<String>()
+
+    override suspend fun importM3uPlaylist(
+        name: String,
+        songIds: List<Long>,
+    ): Long {
+        importCallCount++
+        lastImportName = name
+        lastImportSongIds = songIds
+        val unique =
+            if (name !in existingNames) {
+                name
+            } else {
+                var i = 2
+                while ("$name ($i)" in existingNames) i++
+                "$name ($i)"
+            }
+        existingNames += unique
+        val id = nextId++
+        val playlist = Playlist(id = id, name = unique, createdAt = System.currentTimeMillis())
+        playlistsFlow.value += playlist
+        return id
+    }
+
+    var songIdsForPlaylist: List<Long> = emptyList()
+
+    override suspend fun getSongIdsForPlaylist(playlistId: Long): List<Long> = songIdsForPlaylist
 }

@@ -1,12 +1,12 @@
 ---
 type: home
 tags:
-  - home
+  - type/home
 ---
 
 # SyncPlayer Docs
 
-Local Android music player that syncs metadata (play counts, playlists, favorites) across devices.
+Local Android music player that syncs metadata (play counts, playlists, favorites) across devices and across music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface.
 
 ---
 
@@ -17,8 +17,16 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | [[process]] | Step-by-step feature implementation workflow |
 | [[architecture]] | MVVM layers, package structure, data flow |
 | [[style-guide]] | Naming conventions, patterns, file organisation |
+| [[coding-guidelines]] | Official Android / Compose / Kotlin guidelines |
 | [[dependencies]] | Full tech stack with versions and AGP 9 notes |
 | [[token-optimization]] | Working efficiently with Claude Code |
+
+## Reference
+
+| Doc | Purpose |
+|-----|---------|
+| [[view-tree-audit]] | NavGraph → screens → composables hierarchy |
+| [[icons]] | All icons used in the project, grouped by origin |
 
 ---
 
@@ -61,17 +69,28 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[widget-plan]] / [[widget-design]] ✅ *Now Playing home screen widget*
 - [[android-auto-plan]] / [[android-auto-design]] ✅ *Android Auto browse tree*
 - [[m3u-import-export-plan]] 🔲 *planned*
+- [[sync-providers-plan]] 🔲 *planned — MusicBee plugin + YTM extension*
+
+### Post-Phase 7.5 — Infrastructure & Polish ✅
+- [[state-restoration-plan]] / [[state-restoration-design]] ✅ *Player + library tab restoration*
+- [[now-playing-sheet-plan]] ✅ *Draggable Now Playing sheet*
+- [[animation-improvements-plan]] ✅ *Motion system polish*
+- [[logger-plan]] / [[logger-design]] ✅ *Zero-boilerplate caller-aware logger*
+- [[ci-cd-plan]] ✅ *GitHub Actions CI/CD pipeline*
 
 ---
 
 ## Backlog
 
-| Plan                        | Priority | Status     |
-| --------------------------- | -------- | ---------- |
-| [[songs-tab-refactor-plan]] | High     | 🔲 planned |
-| [[queue-sheet-plan]]        | Medium   | 🔲 planned |
-| [[ci-cd-plan]]              | Medium   | 🔲 planned |
-| [[improvements-plan]]       | Low      | 📋 backlog |
+| Plan                          | Priority | Status     |
+| ----------------------------- | -------- | ---------- |
+| [[songs-tab-refactor-plan]]   | High     | 🔲 planned |
+| [[history-tab-refactor-plan]] | Medium   | 🔲 planned |
+| [[queue-sheet-plan]]          | Medium   | 🔲 planned |
+| [[letter-scrollbar-analysis]] | Medium   | 🔲 planned |
+| [[release-automation-plan]]   | Medium   | 🔲 planned |
+| [[github-app-plan]]           | Medium   | 🔲 planned |
+| [[improvements-plan]]         | Low      | 📋 backlog |
 
 ---
 

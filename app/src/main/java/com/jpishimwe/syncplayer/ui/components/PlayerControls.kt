@@ -1,5 +1,11 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +30,7 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,9 +40,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.ui.effect.frostedGlass2
+import com.jpishimwe.syncplayer.ui.effect.innerShadow
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.myFrostedGlassSurface
 import com.jpishimwe.syncplayer.ui.theme.tertiaryContainerDark
@@ -47,6 +57,7 @@ private val PlayButtonShape = RoundedCornerShape(16.dp)
 
 // --- Size constants ---
 private val PillHeight = 56.dp
+private val PillHeight2 = 72.dp + 24.dp
 private val SmallButtonSize = 48.dp // repeat, shuffle
 private val MediumButtonSize = 56.dp // prev, next — overflows pill
 private val PlayButtonSize = 72.dp // play — largest, overflows pill
@@ -68,6 +79,10 @@ fun PlayerControls(
     onToggleShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val controlsEnabled =
+        playbackState != PlaybackState.IDLE && playbackState != PlaybackState.ERROR
+    val disabledAlpha = 0.38f
+
     Box(
         modifier =
             modifier
@@ -76,13 +91,37 @@ fun PlayerControls(
         contentAlignment = Alignment.Center,
     ) {
         // Layer 0 — Background pill (shorter than the buttons)
+//        val topShadowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .4f)
+//        val bottomShadowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .8f)
+        val topShadowColor = Color(0xFF2E292C).copy(alpha = 0.9f)
+        val bottomShadowColor = Color(0xFF000000).copy(alpha = 0.75f)
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(PillHeight)
+                    .height(PillHeight2)
                     .clip(PillShape)
-                    .background(GlassFillLight),
+                    .frostedGlass2(
+                        tintColor = GlassFillLight,
+                        blurRadius = 1.dp,
+                        cornerRadius = 24.dp,
+                        borderAlpha = .55f,
+                    ).innerShadow(
+                        shape = PillShape,
+                        color = bottomShadowColor,
+                        blur = 4.dp,
+                        offsetX = (-2).dp,
+                        offsetY = (-2).dp,
+                        spread = 0.dp,
+                    ).innerShadow(
+                        shape = PillShape,
+                        color = topShadowColor,
+                        blur = 4.dp,
+                        offsetX = (2).dp,
+                        offsetY = (2).dp,
+                        spread = 0.dp,
+                    ),
+//                    .background(GlassFillLight),
         )
 
         // Layer 1 — Buttons row (overflows the pill vertically)
@@ -128,19 +167,24 @@ fun PlayerControls(
             GlassButton(
                 size = MediumButtonSize,
                 showBorder = true,
+                enabled = controlsEnabled,
                 onClick = onSkipToPrevious,
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
                     contentDescription = "Skip previous",
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint =
+                        MaterialTheme.colorScheme.onSurface.copy(
+                            alpha = if (controlsEnabled) 1f else disabledAlpha,
+                        ),
                 )
             }
 
             // Play/Pause — diamond shape with shadow layers
             DiamondPlayButton(
                 isPlaying = playbackState == PlaybackState.PLAYING,
+                enabled = controlsEnabled,
                 onClick = onPlayPause,
             )
 
@@ -148,13 +192,17 @@ fun PlayerControls(
             GlassButton(
                 size = MediumButtonSize,
                 showBorder = true,
+                enabled = controlsEnabled,
                 onClick = onSkipToNext,
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = "Skip next",
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint =
+                        MaterialTheme.colorScheme.onSurface.copy(
+                            alpha = if (controlsEnabled) 1f else disabledAlpha,
+                        ),
                 )
             }
 
@@ -190,6 +238,7 @@ fun PlayerControls(
 private fun GlassButton(
     size: Dp,
     showBorder: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -199,9 +248,29 @@ private fun GlassButton(
                 .size(size)
                 .clip(ButtonShape)
                 .background(GlassFill)
-                .clickable(onClick = onClick),
+                .then(
+                    if (enabled) {
+                        Modifier.clickable(onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(size)
+                    .clip(ButtonShape)
+            .border(1.dp, BorderColor, ButtonShape)
+//                    .frostedGlass2(
+//                        tintColor = GlassFill,
+//                        tintAlpha = 1f,
+//                        blurRadius = 1.dp,
+//                        cornerRadius = 12.dp,
+//                        borderAlpha = 0.3f,
+//                    ),
+        )
         // Border as overlay so it draws on top of background, not under content
         if (showBorder) {
             Box(
@@ -225,13 +294,35 @@ private fun GlassButton(
 @Composable
 private fun DiamondPlayButton(
     isPlaying: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    // Counter-rotating diamonds: back sweeps CCW through negative angles,
+    // front sweeps CW past 45°. End angles are visually equivalent to the
+    // original 0°/45° pair (rounded square has 4-fold symmetry), so the
+    // two layers never share the same orientation mid-animation.
+    val backRotation by animateFloatAsState(
+        targetValue = if (isPlaying) 0f else -45f,
+        animationSpec = MotionTokens.PlayPauseToggle,
+        label = "backDiamondRotation",
+    )
+    val frontRotation by animateFloatAsState(
+        targetValue = if (isPlaying) 45f else 90f,
+        animationSpec = MotionTokens.PlayPauseToggle,
+        label = "frontDiamondRotation",
+    )
+
     Box(
         modifier =
             Modifier
                 .size(PlayButtonSize)
-                .clickable(onClick = onClick),
+                .then(
+                    if (enabled) {
+                        Modifier.clickable(onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         // Back layer — ghost diamond (larger, lower alpha)
@@ -239,7 +330,7 @@ private fun DiamondPlayButton(
             modifier =
                 Modifier
                     .size(PlayButtonSize)
-                    .rotate(45f)
+                    .rotate(backRotation)
                     .clip(PlayButtonShape)
                     .background(GlassFill.copy(alpha = 0.3f)),
         )
@@ -249,23 +340,42 @@ private fun DiamondPlayButton(
             modifier =
                 Modifier
                     .size(PlayButtonSize)
+                    .rotate(frontRotation)
                     .shadow(
                         elevation = 8.dp,
                         shape = PlayButtonShape,
                         ambientColor = Color.Black.copy(alpha = 0.4f),
                         spotColor = Color.Black.copy(alpha = 0.4f),
-                    ).rotate(90f)
-                    .clip(PlayButtonShape)
-                    .background(GlassFill),
+                    ).clip(PlayButtonShape)
+                    .background(GlassFill)
+                    .frostedGlass2(
+                        tintColor = GlassFill,
+                        tintAlpha = .51f,
+                        blurRadius = 1.dp,
+                        cornerRadius = 16.dp,
+                        borderAlpha = 0f,
+                    ),
         )
 
-        // Icon — stays upright (not rotated)
-        Icon(
-            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = if (isPlaying) "Pause" else "Play",
-            modifier = Modifier.size((80).dp),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
+        // Icon — stays upright (not rotated); crossfades on play/pause swap.
+        AnimatedContent(
+            targetState = isPlaying,
+            transitionSpec = {
+                fadeIn(tween(MotionTokens.DurationShort4)) togetherWith
+                    fadeOut(tween(MotionTokens.DurationShort4))
+            },
+            label = "playPauseIcon",
+        ) { playing ->
+            Icon(
+                imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (playing) "Pause" else "Play",
+                modifier = Modifier.size((80).dp),
+                tint =
+                    MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = if (enabled) 1f else 0.38f,
+                    ),
+            )
+        }
     }
 }
 
