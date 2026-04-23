@@ -1,11 +1,5 @@
 name: Set up Android build environment
-description: Checkout, JDK 21, Gradle wrapper chmod, Gradle cache, and google-services decode.
-
-inputs:
-  google-services-json:
-    description: Base64-encoded google-services.json. If empty, the decode step is skipped.
-    required: false
-    default: ''
+description: JDK 21, Gradle wrapper chmod, and Gradle cache.
 
 runs:
   using: composite
@@ -19,13 +13,6 @@ runs:
     - name: Make Gradle wrapper executable
       shell: bash
       run: chmod +x ./gradlew
-
-    - name: Decode google-services.json
-      if: inputs.google-services-json != ''
-      shell: bash
-      env:
-        GOOGLE_SERVICES_JSON: ${{ inputs.google-services-json }}
-      run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
 
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v4

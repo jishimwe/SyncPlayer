@@ -21,10 +21,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+
       - name: Set up Android
         uses: ./.github/actions/setup-android
-        with:
-          google-services-json: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Run ktlint
         run: ./gradlew ktlintCheck
