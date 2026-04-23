@@ -156,3 +156,27 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+/**
+ * Regenerates the cross-port fingerprint conformance fixture at
+ * `shared/fingerprint-vectors.json`. Deletes the existing fixture so that
+ * [SongFingerprintFixtureTest] rewrites it from the current [SongFingerprint] implementation.
+ * JS (YTM) and C# (MusicBee) ports consume this file and assert against it.
+ */
+tasks.register("exportFingerprintVectors") {
+    group = "verification"
+    description =
+        "Regenerates shared/fingerprint-vectors.json from the Kotlin SongFingerprint implementation."
+    doFirst {
+        rootProject.file("shared/fingerprint-vectors.json").delete()
+    }
+    finalizedBy("testDebugUnitTest")
+}
+
+gradle.taskGraph.whenReady {
+    if (hasTask(":app:exportFingerprintVectors")) {
+        tasks.named("testDebugUnitTest").configure {
+            outputs.upToDateWhen { false }
+        }
+    }
+}

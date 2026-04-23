@@ -129,7 +129,8 @@ fun ArtistsTabScreen(
             items(artists, key = { it.name }) { artist ->
                 val playbackState =
                     when {
-                        artist.name == currentArtistName && isCurrentlyPlaying -> ArtistPlaybackState.Playing
+                        artist.name == currentArtistName && isCurrentlyPlaying ->
+                            ArtistPlaybackState.Playing
                         artist.name == currentArtistName -> ArtistPlaybackState.Paused
                         else -> ArtistPlaybackState.Playable
                     }

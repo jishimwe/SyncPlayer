@@ -180,7 +180,8 @@ fun HistoryTabScreen(
                     rowAlbums.forEach { album ->
                         val albumPlaybackState =
                             when {
-                                album.id == currentAlbumId && isPlaying -> AlbumPlaybackState.Playing
+                                album.id == currentAlbumId && isPlaying ->
+                                    AlbumPlaybackState.Playing
                                 album.id == currentAlbumId -> AlbumPlaybackState.Paused
                                 else -> AlbumPlaybackState.Default
                             }
@@ -252,7 +253,8 @@ fun HistoryTabScreen(
                         val artistSongs = artistSongs.filter { it.artist == artist.name }
                         val artistPlaybackState =
                             when {
-                                artist.name == currentArtistName && isPlaying -> ArtistPlaybackState.Playing
+                                artist.name == currentArtistName && isPlaying ->
+                                    ArtistPlaybackState.Playing
                                 artist.name == currentArtistName -> ArtistPlaybackState.Paused
                                 else -> ArtistPlaybackState.Default
                             }

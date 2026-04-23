@@ -162,7 +162,7 @@ class SyncOrchestrator
 
             for ((remoteId, remote) in remotePlaylists) {
                 val local = remoteIdToLocal[remoteId]
-                if (local == null && (remote.deletedAt == null || remote.deletedAt == 0L)) {
+                if (local == null && !remote.isDeleted) {
                     // New playlist from remote — create locally
                     val newId =
                         playlistDao.insertPlaylist(
@@ -190,26 +190,26 @@ class SyncOrchestrator
                     ConflictResolver.remotePlaylistWins(local.lastModified, remote.lastModified)
                 ) {
                     // Remote wins — overwrite local name and song list
-                    val deletedAt = remote.deletedAt ?: 0
+                    val normalizedDeletedAt = remote.deletedAt ?: 0L
                     playlistDao.updatePlaylist(
                         local.copy(
                             name = remote.name,
                             lastModified = remote.lastModified,
-                            deletedAt = deletedAt,
+                            deletedAt = normalizedDeletedAt,
                         ),
                     )
 
-                    val crossRefs =
-                        remote.songs.mapNotNull { s ->
-                            fingerprintToSong[s.fingerprint]?.let {
-                                PlaylistSongCrossRef(
-                                    playlistId = local.id,
-                                    songId = it.id,
-                                    position = s.position,
-                                )
+                    if (!remote.isDeleted) {
+                        val crossRefs =
+                            remote.songs.mapNotNull { s ->
+                                fingerprintToSong[s.fingerprint]?.let {
+                                    PlaylistSongCrossRef(
+                                        playlistId = local.id,
+                                        songId = it.id,
+                                        position = s.position,
+                                    )
+                                }
                             }
-                        }
-                    if (deletedAt == 0L) {
                         playlistDao.clearPlaylistSongs(local.id)
                         playlistDao.replacePlaylistSongs(crossRefs)
                     }

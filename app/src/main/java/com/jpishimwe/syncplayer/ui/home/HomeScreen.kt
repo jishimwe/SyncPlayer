@@ -338,7 +338,8 @@ fun HomeScreenContent(
                 }
             }
 
-            libraryUiState is LibraryUiState.Loaded && metadataUiState is MetadataUiState.Loaded -> {
+            libraryUiState is LibraryUiState.Loaded &&
+                metadataUiState is MetadataUiState.Loaded -> {
                 val currentSongId = playerUiState.currentSong?.id
                 val currentAlbumId = playerUiState.currentSong?.albumId
                 val currentArtistName = playerUiState.currentSong?.artist

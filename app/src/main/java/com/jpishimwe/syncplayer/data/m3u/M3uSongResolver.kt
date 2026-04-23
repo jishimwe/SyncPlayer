@@ -116,7 +116,8 @@ class M3uSongResolver
             normalizedPath: String,
             durationSecs: Int?,
         ): Long? {
-            val filename = normalizedPath.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: return null
+            val filename =
+                normalizedPath.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: return null
             val projection =
                 arrayOf(
                     MediaStore.Audio.Media._ID,

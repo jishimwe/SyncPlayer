@@ -30,12 +30,12 @@ import androidx.compose.ui.unit.IntOffset
  */
 object MotionTokens {
     // ── Duration (milliseconds) ─────────────────────────────────────────
-    const val DurationShort3 = 150
-    const val DurationShort4 = 200
-    const val DurationMedium2 = 300
-    const val DurationMedium3 = 350
-    const val DurationMedium4 = 400
-    const val DurationLong4 = 600
+    const val DURATION_SHORT_3 = 150
+    const val DURATION_SHORT_4 = 200
+    const val DURATION_MEDIUM_2 = 300
+    const val DURATION_MEDIUM_3 = 350
+    const val DURATION_MEDIUM_4 = 400
+    const val DURATION_LONG_4 = 600
 
     // ── Easing ──────────────────────────────────────────────────────────
     val EasingStandard: Easing = FastOutSlowInEasing
@@ -48,15 +48,15 @@ object MotionTokens {
 
     /** Shared-element bounds transform (AlbumItem, ArtistItem, AlbumDetailScreen). */
     val SharedElementBoundsSpec: FiniteAnimationSpec<Rect> =
-        tween(DurationMedium2, easing = EasingStandard)
+        tween(DURATION_MEDIUM_2, easing = EasingStandard)
 
     /** Detail screen content fade-in (blurred bg, panels, top bar). */
     val DetailContentFadeIn: AnimationSpec<Float> =
-        tween(DurationMedium3, delayMillis = DurationShort3, easing = EasingStandard)
+        tween(DURATION_MEDIUM_3, delayMillis = DURATION_SHORT_3, easing = EasingStandard)
 
     /** Album-art background color cross-fade in Now Playing. */
     val BackgroundColorCrossFade: AnimationSpec<Color> =
-        tween(DurationLong4, easing = LinearEasing)
+        tween(DURATION_LONG_4, easing = LinearEasing)
 
     /** Swipe-triggered exit fling on the album art. Spring handles interruption naturally. */
     val SwipeExitFling: AnimationSpec<Offset> =
@@ -68,49 +68,49 @@ object MotionTokens {
 
     /** Tab font-size transition in CustomTabRow. */
     val TabSizeTransition: AnimationSpec<Float> =
-        tween(DurationShort4, easing = EasingStandard)
+        tween(DURATION_SHORT_4, easing = EasingStandard)
 
     /** Tab label color transition — same duration as font-size so they stay in sync. */
     val TabColorTransition: AnimationSpec<Color> =
-        tween(DurationShort4, easing = EasingStandard)
+        tween(DURATION_SHORT_4, easing = EasingStandard)
 
     /** Now Playing overlay slide (enter & exit). */
     val OverlaySlide: FiniteAnimationSpec<IntOffset> =
-        tween(DurationMedium4, easing = EasingStandard)
+        tween(DURATION_MEDIUM_4, easing = EasingStandard)
 
     /** Standard fade-in for overlays. */
     val FadeInSpec: FiniteAnimationSpec<Float> =
-        tween(DurationMedium2)
+        tween(DURATION_MEDIUM_2)
 
     /** Standard fade-out for overlays. */
     val FadeOutSpec: FiniteAnimationSpec<Float> =
-        tween(DurationShort4)
+        tween(DURATION_SHORT_4)
 
     /** Play/Pause diamond rotation + icon crossfade. */
     val PlayPauseToggle: AnimationSpec<Float> =
-        tween(DurationMedium2, easing = EasingEmphasizedDecelerate)
+        tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate)
 
     // ── Transition combinations ─────────────────────────────────────────
 
     /** MiniPlayer appear — slides up from 50% below with fade. */
     val MiniPlayerEnter: EnterTransition =
         slideInVertically(
-            animationSpec = tween(DurationMedium2, easing = EasingEmphasizedDecelerate),
+            animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate),
         ) { it / 2 } + fadeIn(animationSpec = FadeInSpec)
 
     /** MiniPlayer disappear — slides down and fades. */
     val MiniPlayerExit: ExitTransition =
         slideOutVertically(
-            animationSpec = tween(DurationShort4, easing = EasingStandardAccelerate),
+            animationSpec = tween(DURATION_SHORT_4, easing = EasingStandardAccelerate),
         ) { it / 3 } + fadeOut(animationSpec = FadeOutSpec)
 
     /** Now Playing fade-in: spans the full slide duration so they finish together. */
     private val NowPlayingFadeIn: FiniteAnimationSpec<Float> =
-        tween(DurationMedium4, easing = EasingStandard)
+        tween(DURATION_MEDIUM_4, easing = EasingStandard)
 
     /** Now Playing fade-out: spans the full slide duration so the ghost doesn't linger. */
     private val NowPlayingFadeOut: FiniteAnimationSpec<Float> =
-        tween(DurationMedium4, easing = EasingStandardAccelerate)
+        tween(DURATION_MEDIUM_4, easing = EasingStandardAccelerate)
 
     /** Now Playing full-screen overlay enter. */
     val NowPlayingEnter: EnterTransition =
@@ -137,14 +137,14 @@ object MotionTokens {
     /** Song slide-in (direction = +1 for next, -1 for previous). */
     fun songSlideEnter(direction: Int): EnterTransition =
         slideInHorizontally(
-            animationSpec = tween(DurationMedium2, easing = EasingEmphasizedDecelerate),
+            animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate),
         ) { fullWidth -> fullWidth * direction } +
-            fadeIn(animationSpec = tween(DurationMedium2, easing = EasingEmphasizedDecelerate))
+            fadeIn(animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate))
 
     /** Song slide-out (direction = +1 for next, -1 for previous). */
     fun songSlideExit(direction: Int): ExitTransition =
         slideOutHorizontally(
-            animationSpec = tween(DurationMedium2, easing = EasingEmphasizedDecelerate),
+            animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate),
         ) { fullWidth -> -fullWidth * direction } +
-            fadeOut(animationSpec = tween(DurationShort4, easing = EasingStandardAccelerate))
+            fadeOut(animationSpec = tween(DURATION_SHORT_4, easing = EasingStandardAccelerate))
 }

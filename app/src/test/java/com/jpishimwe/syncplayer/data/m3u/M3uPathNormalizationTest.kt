@@ -6,7 +6,11 @@ import org.junit.jupiter.api.Test
 class M3uPathNormalizationTest {
     @Test
     fun `absolute unix path is returned unchanged`() {
-        val result = M3uSongResolver.normalizePath("/storage/emulated/0/Music/a.mp3", baseDir = null)
+        val result =
+            M3uSongResolver.normalizePath(
+                "/storage/emulated/0/Music/a.mp3",
+                baseDir = null,
+            )
         assertEquals("/storage/emulated/0/Music/a.mp3", result)
     }
 

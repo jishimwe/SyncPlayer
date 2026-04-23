@@ -29,10 +29,10 @@ class PlayerViewModel
         private val playerRepository: PlayerRepository,
         private val songRepository: SongRepository,
     ) : ViewModel() {
-        private val _currentPlaylistId = MutableStateFlow<Long?>(null)
+        private val currentPlaylistId = MutableStateFlow<Long?>(null)
 
         val uiState: StateFlow<PlayerUiState> =
-            combine(playerRepository.playbackState, _currentPlaylistId) { state, playlistId ->
+            combine(playerRepository.playbackState, currentPlaylistId) { state, playlistId ->
                 state.copy(currentPlaylistId = playlistId)
             }.stateIn(
                 scope = viewModelScope,
@@ -77,14 +77,14 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.PlaySongs -> {
-                    _currentPlaylistId.value = null
+                    currentPlaylistId.value = null
                     viewModelScope.launch {
                         playerRepository.playSongs(event.songs, event.startIndex)
                     }
                 }
 
                 is PlayerEvent.PlayPlaylist -> {
-                    _currentPlaylistId.value = event.playlistId
+                    currentPlaylistId.value = event.playlistId
                     viewModelScope.launch {
                         playerRepository.playSongs(event.songs, event.startIndex)
                     }

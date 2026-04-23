@@ -176,7 +176,12 @@ fun AlbumGridItem(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint =
+                                if (isActive) {
+                                    myAccentColor
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -208,7 +213,12 @@ fun AlbumGridItem(
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
                                 contentDescription = null,
-                                tint = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint =
+                                    if (isActive) {
+                                        myAccentColor
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 modifier = Modifier.size(16.dp),
                             )
                         }

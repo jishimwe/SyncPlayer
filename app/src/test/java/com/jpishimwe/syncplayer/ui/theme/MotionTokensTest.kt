@@ -6,24 +6,24 @@ import org.junit.jupiter.api.Test
 class MotionTokensTest {
     @Test
     fun `duration tokens match M3 spec values`() {
-        assertEquals(150, MotionTokens.DurationShort3)
-        assertEquals(200, MotionTokens.DurationShort4)
-        assertEquals(300, MotionTokens.DurationMedium2)
-        assertEquals(350, MotionTokens.DurationMedium3)
-        assertEquals(400, MotionTokens.DurationMedium4)
-        assertEquals(600, MotionTokens.DurationLong4)
+        assertEquals(150, MotionTokens.DURATION_SHORT_3)
+        assertEquals(200, MotionTokens.DURATION_SHORT_4)
+        assertEquals(300, MotionTokens.DURATION_MEDIUM_2)
+        assertEquals(350, MotionTokens.DURATION_MEDIUM_3)
+        assertEquals(400, MotionTokens.DURATION_MEDIUM_4)
+        assertEquals(600, MotionTokens.DURATION_LONG_4)
     }
 
     @Test
     fun `all duration tokens are positive`() {
         val durations =
             listOf(
-                MotionTokens.DurationShort3,
-                MotionTokens.DurationShort4,
-                MotionTokens.DurationMedium2,
-                MotionTokens.DurationMedium3,
-                MotionTokens.DurationMedium4,
-                MotionTokens.DurationLong4,
+                MotionTokens.DURATION_SHORT_3,
+                MotionTokens.DURATION_SHORT_4,
+                MotionTokens.DURATION_MEDIUM_2,
+                MotionTokens.DURATION_MEDIUM_3,
+                MotionTokens.DURATION_MEDIUM_4,
+                MotionTokens.DURATION_LONG_4,
             )
         durations.forEach { duration ->
             assert(duration > 0) { "Duration must be positive, was $duration" }

@@ -262,7 +262,7 @@ private fun GlassButton(
                 Modifier
                     .size(size)
                     .clip(ButtonShape)
-            .border(1.dp, BorderColor, ButtonShape)
+                    .border(1.dp, BorderColor, ButtonShape),
 //                    .frostedGlass2(
 //                        tintColor = GlassFill,
 //                        tintAlpha = 1f,
@@ -361,8 +361,8 @@ private fun DiamondPlayButton(
         AnimatedContent(
             targetState = isPlaying,
             transitionSpec = {
-                fadeIn(tween(MotionTokens.DurationShort4)) togetherWith
-                    fadeOut(tween(MotionTokens.DurationShort4))
+                fadeIn(tween(MotionTokens.DURATION_SHORT_4)) togetherWith
+                    fadeOut(tween(MotionTokens.DURATION_SHORT_4))
             },
             label = "playPauseIcon",
         ) { playing ->

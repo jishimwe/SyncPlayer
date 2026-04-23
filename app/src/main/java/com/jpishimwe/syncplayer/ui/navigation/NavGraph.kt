@@ -141,10 +141,10 @@ fun NavGraph(
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
-                enterTransition = { fadeIn(tween(MotionTokens.DurationMedium2)) },
-                exitTransition = { fadeOut(tween(MotionTokens.DurationShort4)) },
-                popEnterTransition = { fadeIn(tween(MotionTokens.DurationMedium2)) },
-                popExitTransition = { fadeOut(tween(MotionTokens.DurationShort4)) },
+                enterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
+                exitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
+                popEnterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
+                popExitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
                 // Fix 1: no bottom padding here — each screen applies its own contentPadding
                 // to its lazy list so content can scroll behind the mini player.
                 modifier = modifier.padding(top = if (isOnHomeScreen) overlayHeightDp else 0.dp),

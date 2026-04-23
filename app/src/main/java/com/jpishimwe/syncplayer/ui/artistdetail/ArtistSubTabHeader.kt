@@ -80,7 +80,12 @@ internal fun ArtistSubTabHeader(
                             } else {
                                 MaterialTheme.typography.titleMedium
                             },
-                        color = if (isSelected) myAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (isSelected) {
+                                myAccentColor
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         modifier =
                             Modifier
                                 .noRippleClickable { onSubTabChanged(tab) }

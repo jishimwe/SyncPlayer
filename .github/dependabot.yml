@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels: [dependencies, gradle]
+    groups:
+      androidx:
+        patterns: ['androidx.*']
+      compose:
+        patterns: ['androidx.compose*']
+      kotlinx:
+        patterns: ['org.jetbrains.kotlinx:*']
+      firebase:
+        patterns: ['com.google.firebase:*']
+      media3:
+        patterns: ['androidx.media3:*']
+      coil:
+        patterns: ['io.coil-kt.coil3:*']
+    ignore:
+      # AGP 9 bundles Kotlin 2.2.10 — pin in version catalog
+      - dependency-name: org.jetbrains.kotlin:kotlin-*
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, github-actions]
+    groups:
+      actions:
+        patterns: ['*']

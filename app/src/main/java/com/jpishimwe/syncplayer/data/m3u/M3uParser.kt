@@ -50,7 +50,8 @@ object M3uParser {
             writer.appendLine(EXTM3U_HEADER)
             for (entry in entries) {
                 val duration = entry.durationSecs ?: -1
-                val title = entry.title?.takeIf { it.isNotBlank() } ?: entry.path.substringAfterLast('/')
+                val title =
+                    entry.title?.takeIf { it.isNotBlank() } ?: entry.path.substringAfterLast('/')
                 writer.appendLine("$EXTINF_PREFIX$duration,$title")
                 writer.appendLine(entry.path)
             }

@@ -234,7 +234,8 @@ private fun ArtistItemPreview2() {
             states.forEach { state ->
                 ArtistItem(
                     artistName = "NMIXX",
-                    imageUri = "android.resource://com.jpishimwe.syncplayer/${R.drawable.artist_art}",
+                    imageUri =
+                        "android.resource://com.jpishimwe.syncplayer/${R.drawable.artist_art}",
                     playbackState = state,
                     onClick = {},
                     onPlayPause = {},

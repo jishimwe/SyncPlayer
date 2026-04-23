@@ -1,0 +1,12 @@
+[
+  {"title": "Song", "artist": "Artist", "album": "Album", "durationMs": 200000, "fingerprint": "322eda8b9e12d796"},
+  {"title": "İstanbul", "artist": "a", "album": "b", "durationMs": 200000, "fingerprint": "264f109ebc85eb19"},
+  {"title": "Straße", "artist": "a", "album": "b", "durationMs": 200000, "fingerprint": "3d0f109d8135b9c8"},
+  {"title": "Björk", "artist": "Björk", "album": "Debut", "durationMs": 180000, "fingerprint": "d17dc23efce9568d"},
+  {"title": " trim me ", "artist": "A", "album": "  ", "durationMs": 181999, "fingerprint": "8f96c60ea07c5a28"},
+  {"title": "x", "artist": "y", "album": "z", "durationMs": 1999, "fingerprint": "75091f0c888b9f59"},
+  {"title": "x", "artist": "y", "album": "z", "durationMs": 2000, "fingerprint": "9e3bf0c34723c7c4"},
+  {"title": "東京", "artist": "夢", "album": "夜明け", "durationMs": 240000, "fingerprint": "15f2f3b376ecfa5a"},
+  {"title": "silent", "artist": "none", "album": "none", "durationMs": 0, "fingerprint": "749947328583aeb0"},
+  {"title": "epic", "artist": "band", "album": "record", "durationMs": 600000, "fingerprint": "093f615af7745ed3"}
+]

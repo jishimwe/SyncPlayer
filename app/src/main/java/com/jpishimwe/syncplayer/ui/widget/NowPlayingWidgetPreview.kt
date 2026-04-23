@@ -82,7 +82,12 @@ private fun WidgetCompactPreview(
             ) {
                 Text(
                     text = title ?: "Not playing",
-                    color = if (hasContent) LocalExtendedColorScheme.current.accentColor.color else MaterialTheme.colorScheme.onPrimary,
+                    color =
+                        if (hasContent) {
+                            LocalExtendedColorScheme.current.accentColor.color
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary
+                        },
                     fontWeight = FontWeight.Bold,
                     fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                     maxLines = 1,
@@ -140,11 +145,12 @@ private fun WidgetExpandedPreview(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title ?: "Not playing",
-                        color = if (hasContent) {
-                            LocalExtendedColorScheme.current.accentColor.color
-                        } else {
-                            WidgetTextPrimary
-                        },
+                        color =
+                            if (hasContent) {
+                                LocalExtendedColorScheme.current.accentColor.color
+                            } else {
+                                WidgetTextPrimary
+                            },
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         maxLines = 1,

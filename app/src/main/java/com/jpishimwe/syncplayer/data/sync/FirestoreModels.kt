@@ -23,6 +23,15 @@ data class FirestorePlaylistSong(
 
 /**
  * Firestore document: users/{userId}/playlists/{remoteId}
+ *
+ * Write invariant: [deletedAt] is always written as a non-null `Long` (0 for live playlists,
+ * a positive timestamp for tombstones). It stays nullable in the Kotlin model only for
+ * deserialisation safety — historical documents written before this invariant was documented
+ * may have a missing field, which Firestore's reflection-based deserialiser maps to `null`.
+ *
+ * All read sites must funnel through [isDeleted] rather than comparing [deletedAt] inline;
+ * external providers (YTM, MusicBee) that write to `playlists/{remoteId}` are required to
+ * honour the same write invariant.
  */
 data class FirestorePlaylist(
     val name: String = "",
@@ -31,6 +40,9 @@ data class FirestorePlaylist(
     val deletedAt: Long? = null,
     val songs: List<FirestorePlaylistSong> = emptyList(),
 )
+
+/** True iff the playlist is tombstoned. Tolerates legacy null/0 values as "not deleted". */
+val FirestorePlaylist.isDeleted: Boolean get() = (deletedAt ?: 0L) > 0L
 
 /**
  * Firestore document: users/{userId}/history/{autoId}

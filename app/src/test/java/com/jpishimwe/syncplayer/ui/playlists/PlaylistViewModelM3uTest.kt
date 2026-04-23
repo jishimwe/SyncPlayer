@@ -115,6 +115,7 @@ class PlaylistViewModelM3uTest {
         }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `ImportM3u with zero resolved entries posts Imported with unresolved count and skips repo`() =
         runTest {
             val content = "#EXTM3U\n/music/missing.mp3\n"

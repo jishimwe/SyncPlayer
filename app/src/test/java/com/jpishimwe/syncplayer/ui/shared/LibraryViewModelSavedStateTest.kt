@@ -22,9 +22,9 @@ class LibraryViewModelSavedStateTest {
         @JvmField
         @RegisterExtension
         val mainDispatcherRule = MainDispatcherRule()
-    }
 
-    private val PREF_SELECTED_TAB = intPreferencesKey("library_selected_tab")
+        private val PREF_SELECTED_TAB = intPreferencesKey("library_selected_tab")
+    }
 
     private lateinit var repository: FakeSongRepository
     private lateinit var artistImageRepository: ArtistImageRepository
