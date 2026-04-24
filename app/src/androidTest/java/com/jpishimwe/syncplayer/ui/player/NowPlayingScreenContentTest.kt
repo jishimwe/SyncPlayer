@@ -106,7 +106,11 @@ class NowPlayingScreenContentTest {
         val events = mutableListOf<PlayerEvent>()
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(currentSong = testSong()),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong(),
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -123,7 +127,11 @@ class NowPlayingScreenContentTest {
         val events = mutableListOf<PlayerEvent>()
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(currentSong = testSong()),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong(),
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
