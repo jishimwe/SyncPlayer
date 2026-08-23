@@ -33,9 +33,7 @@ class SettingsViewModel
                 SettingsUiState.Loaded(
                     authState = authState,
                     syncStatus = syncStatus,
-                    lastSyncTime =
-                        (syncStatus as? SyncStatus.Success)?.syncedAt
-                            ?: syncOrchestrator.lastSyncTime.takeIf { it > 0L },
+                    lastSyncTime = (syncStatus as? SyncStatus.Success)?.syncedAt,
                 )
             }.stateIn(
                 viewModelScope,

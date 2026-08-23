@@ -342,6 +342,39 @@ class SyncOrchestratorTest {
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Success)
         }
 
+    // ── seeding from prefs (Decision 1 / task 10) ───────────────────────────────
+
+    @Test
+    fun `syncStatus seeds to Idle when prefs hold no saved sync time`() {
+        // setup() already stubs prefs.getLong = 0L before constructing `orchestrator`.
+        assertTrue(orchestrator.syncStatus.value is SyncStatus.Idle)
+    }
+
+    @Test
+    fun `syncStatus seeds to Success when prefs hold a saved sync time`() {
+        val seededPrefs = mockk<SharedPreferences>(relaxed = true)
+        // Must stub BEFORE construction — SyncOrchestrator reads prefs in its init block,
+        // so a stub applied afterwards is too late to affect the seed.
+        every { seededPrefs.getLong(any(), any()) } returns 1_700_000_000_000L
+        val seededContext = mockk<Context>(relaxed = true)
+        every { seededContext.getSharedPreferences(any(), any()) } returns seededPrefs
+
+        val seededOrchestrator =
+            SyncOrchestrator(
+                seededContext,
+                authRepository,
+                syncRepository,
+                songDao,
+                playlistDao,
+                historyDao,
+            )
+
+        assertEquals(
+            SyncStatus.Success(syncedAt = 1_700_000_000_000L),
+            seededOrchestrator.syncStatus.value,
+        )
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun testSong(

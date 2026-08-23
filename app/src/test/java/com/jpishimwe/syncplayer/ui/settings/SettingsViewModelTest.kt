@@ -40,7 +40,6 @@ class SettingsViewModelTest {
         syncOrchestrator =
             mockk(relaxed = true) {
                 every { syncStatus } returns syncStatusFlow.asStateFlow()
-                every { lastSyncTime } returns 0L
             }
         viewModel = SettingsViewModel(fakeAuthRepository, syncOrchestrator)
     }
@@ -60,7 +59,7 @@ class SettingsViewModelTest {
     @Test
     fun `no previous sync — lastSyncTime is null`() =
         runTest {
-            // lastSyncTime prefs = 0L, takeIf { > 0 } = null; syncStatus not Success → null
+            // lastSyncTime is derived solely from syncStatus now; Idle (not Success) → null
             viewModel.uiState.test {
                 val state = awaitItem() as SettingsUiState.Loaded
                 assertNull(state.lastSyncTime)

@@ -49,9 +49,23 @@ class SyncOrchestrator
             )
 
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
+
+        /**
+         * Reflects the outcome of the last completed sync. Seeded in `init` from [lastSyncTime]
+         * below, so `Success` here means "the last sync succeeded at T" rather than "a sync just
+         * finished" — a consumer that treats `Success` as a one-shot event (e.g. a toast on
+         * completion) would fire spuriously at startup. No current consumer does.
+         */
         val syncStatus = _syncStatus.asStateFlow()
 
         val lastSyncTime: Long get() = prefs.getLong(KEY_LAST_SYNC_TIME, 0L)
+
+        init {
+            val savedSyncTime = lastSyncTime
+            if (savedSyncTime > 0L) {
+                _syncStatus.value = SyncStatus.Success(syncedAt = savedSyncTime)
+            }
+        }
 
         /** Runs a full sync only if the user is signed in. Called from MainActivity.onResume(). */
         suspend fun syncIfSignedIn() {
