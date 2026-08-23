@@ -74,4 +74,15 @@
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>
     <string name="cd_open_now_playing">Open Now Playing</string>
+
+    <!-- Library status line -->
+    <string name="library_status_not_signed_in">NOT SIGNED IN</string>
+    <string name="library_status_never_synced">NEVER SYNCED</string>
+    <string name="library_status_synced">SYNCED %1$s</string>
+    <string name="library_status_syncing">SYNCING…</string>
+    <string name="library_status_sync_failed">SYNC FAILED</string>
+    <string name="cd_sync_status">Sync status: %1$s</string>
+    <string name="cd_open_sync_settings">Open sync settings</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_settings">Settings</string>
 </resources>

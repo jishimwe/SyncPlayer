@@ -2,9 +2,7 @@ package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
@@ -33,8 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -82,56 +76,6 @@ fun DockedSearchBarContent(
                 .heightIn(max = 64.dp)
                 .statusBarsPadding(),
     ) {}
-}
-
-@Composable
-fun TopAppBarContent(
-    searchActive: Boolean,
-    onSearchActiveChanged: (Boolean) -> Unit,
-    onSettingsClicked: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .statusBarsPadding()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                0f to MaterialTheme.colorScheme.background,
-                                0.5f to MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
-                                1f to Color.Transparent,
-                            ),
-                    ),
-                ),
-    ) {
-        Row(
-            modifier = Modifier.padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "SyncPlayer",
-                maxLines = 1,
-                style = MaterialTheme.typography.displayMedium,
-                color = LocalExtendedColorScheme.current.accentColor.color,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { onSearchActiveChanged(!searchActive) }) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            IconButton(onClick = onSettingsClicked) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -230,18 +174,6 @@ fun CustomTabRow(
         val (tabX, tabWidth) = bounds
         val targetScroll = tabX + (tabWidth / 2) - viewPortWidth / 2
         scrollState.animateScrollTo(targetScroll.coerceIn(0, scrollState.maxValue))
-    }
-}
-
-@Preview
-@Composable
-fun TopAppBarContentPreview() {
-    SyncPlayerTheme(darkTheme = true) {
-        TopAppBarContent(
-            searchActive = false,
-            onSearchActiveChanged = {},
-            onSettingsClicked = {},
-        )
     }
 }
 

@@ -94,6 +94,10 @@ fun NavGraph(
     val selectedTab by libraryViewModel.selectedTab.collectAsStateWithLifecycle()
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
+    val libraryStatusViewModel: LibraryStatusViewModel =
+        hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+    val libraryStatus by libraryStatusViewModel.status.collectAsStateWithLifecycle()
+
     // --- Playlist picker state (shared across detail screens) ---
     val playlistViewModel: PlaylistViewModel =
         hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
@@ -255,7 +259,8 @@ fun NavGraph(
                         onClearSearchQuery = libraryViewModel::onClearSearchQuery,
                     )
                 } else {
-                    TopAppBarContent(
+                    LibraryStatusLineContent(
+                        status = libraryStatus,
                         searchActive = searchActive,
                         onSearchActiveChanged = { searchActive = it },
                         onSettingsClicked = { navController.navigate(Screen.Settings.route) },
