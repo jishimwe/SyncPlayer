@@ -107,6 +107,10 @@ Two consequences worth stating plainly:
    chrome over uniformly *old* rows — visually coherent, shippable, reviewable. Going
    screen-by-screen from the start would instead give a new Songs tab sitting under a tab row shared
    with five old tabs, which looks broken in a way neither the old nor the new design does.
+   *Qualified 2026-08-24: visually true, functionally true only if task 11 keeps the search icon.
+   Search's replacement (`LibraryStrip`, task 14) does not arrive until Wave 2, so dropping the icon
+   in Wave 1 would leave a release with no way to find a song. See the cross-wave note at the end of
+   Wave 1.*
 
 Wave 1 is also the wave that fixes both critical contrast findings, so it front-loads the
 user-visible payoff.
@@ -186,6 +190,11 @@ ground colour and space.
 
 **Left spine at 18dp.** Header, pivot, strip, artwork and mini-player art all align to it. Nothing in
 the app currently shares a margin.
+**⚑ Contested 2026-08-24 — recommend 16dp.** 18dp is off the 4dp grid and absent from the `Spacing`
+scale Wave 0 shipped (4/8/12/16/24/32, `ui/theme/Dimens.kt`), so every use of it is a literal that
+Wave 5 task 27 then has to migrate to a token that does not exist. `Spacing.lg` (16dp) is on-grid, is
+already a token, and matches Material's default list-item margin. Reasoning in task 9a. If 18dp wins
+on looks, add `Spacing.spine = 18.dp` and reference the token everywhere — do not scatter the literal.
 
 **Type**
 
@@ -202,6 +211,16 @@ the app currently shares a margin.
 **Colour** — active pivot is accent, inactive is `onSurface` at 24% opacity. Accent appears on: the
 active pivot label, the playing row's title, the equaliser glyph, the mini-player progress underline
 and the active sort label. Nowhere else.
+**⚑ CORRECTED 2026-08-24 — 24% fails contrast; use 50%.** `onSurfaceDark` `#E5E2E1` at 24% over
+`surfaceDark` `#141313` is **1.94:1**. The pivot label (`displaySmall`, 36sp) and the letter header
+(`headlineSmall`, 24sp) are both large text, so the floor is **3:1**, and today's inactive tab is
+**14.4:1** at full opacity. Left as drafted, this plan repairs a 1.73:1 finding in Wave 1 and creates
+a 1.94:1 one in the same wave.
+**Both themes must clear 3:1, and light is the binding constraint** — an earlier 2026-08-24 revision
+computed dark only and landed on 45%, which gives light just **2.84:1** and still fails.
+Per-theme floors: dark α ≥ 0.376, light α ≥ 0.470. **Use α = 0.50** — dark 4.38:1, light 3.27:1,
+the first round value clearing both. (0.45 → dark 3.77:1 / light 2.84:1 ✗.)
+Applies here, to task 9 and to the Wave 2 letter headers. Working in task 9e.
 
 **Playing state is coded four ways** so it survives greyscale and colour blindness: weight 700,
 accent colour, an equaliser glyph, and the words "now playing" appended to the subtitle.
@@ -224,6 +243,14 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 >    for callers and check which wave owns each one.
 >
 > Line numbers drift as waves land. Grep for the symbol; treat every number here as a hint.
+>
+> **Design review — 2026-08-24.** A second pass reviewed **Wave 1 only**, asking a different question:
+> not "is this claim true?" but "is this implementable and well-designed as written?" Tasks 8–12 are
+> rewritten in place with the answer. Two findings escape Wave 1 and are applied to the shared
+> sections above — the **24% inactive opacity** in §Visual specification fails contrast (see task 9e)
+> and the **18dp left spine** is not expressible in the `Spacing` scale Wave 0 shipped (task 9a).
+> Waves 2–5 have **not** had this treatment; only their facts have been checked. Expect the same
+> class of gap in them — a correct instruction that is not yet a specification.
 
 ### Wave 0 — Foundation — **COMPLETE**
 
@@ -320,6 +347,43 @@ No visible change except the `titleMedium` weight. Keep it that way; it makes th
 
 Fixes both critical contrast findings. Every screen changes at once, by necessity.
 
+> **Design-reviewed 2026-08-24.** The 2026-08-23 audit asked whether Wave 1's *facts* were true.
+> This pass asked whether Wave 1 is *implementable and well-designed as written*, and tasks 8–12 are
+> rewritten below. Four things the earlier draft did not have:
+> 1. **The contrast maths, computed rather than asserted.** Task 8's headline claim holds — see the
+>    table in task 8 — but the wave's own colour rule (§Visual specification: *inactive pivot is
+>    `onSurface` at 24%*) produces **1.94:1** on a `displaySmall` label, which needs 3:1. Wave 1 as
+>    drafted fixes a 1.73:1 finding and introduces a 1.94:1 one.
+> 2. **The mini-player second line does not fit on a phone.** `1:50 / 3:34 · UP NEXT 12` in
+>    monospace needs ~185dp; the text column is 132–183dp on 360–411dp devices. Arithmetic in task 8.
+> 3. **The two tab-row spacers do opposite jobs.** Under left-edge pinning the leading one becomes
+>    dead scroll range and the trailing one becomes *load-bearing* — and at `viewPortWidth / 4` it is
+>    roughly half the width the last tab needs. Both resolved in task 9.
+> 4. **Task 11 depends on three things that do not exist** — a source concept, a connectivity
+>    observer, and a relative-time formatter. The Dependencies section's "None" is wrong for this
+>    task; see the correction there.
+>
+> **Order changed to 8 → 10 → 11 → 9 → 12.** Task 10 must precede task 11, which consumes it. Task 9
+> is the most intricate and the most likely to need iteration, so it goes last, where it cannot block
+> the rest of the wave. The numbering below is kept in its original order so cross-references stay
+> stable; work them in the order just given.
+>
+> **All six ⚑ HUMAN points were decided 2026-08-24.** Each is resolved inline below and summarised
+> here. The implementer applies them as written and does **not** re-open them:
+>
+> 1. **Inactive pivot opacity — `α = 0.50`.** Dark 4.38:1, light 3.27:1. Not 24% (fails both) and
+>    not 45% (fails light at 2.84:1).
+> 2. **Left spine — `Spacing.lg` (16dp).** On-grid and already tokenised; 18dp is rejected.
+> 3. **Mini-player second line — `-1:44 · UP NEXT 12`**, with `maxLines = 1` + ellipsis.
+> 4. **Underline anchor — full bar width**, drawn as the bar's bottom edge.
+> 5. **Pivot discoverability — accept it.** Do **not** reorder `LibraryTab`: the selected tab is
+>    persisted **by ordinal** (`LibraryViewModel.kt:75-79`, `LibraryTab.entries.getOrElse(savedOrdinal)`),
+>    so reordering would silently move every existing user to a different tab on upgrade. Revisit on
+>    device after the wave lands if it reads badly.
+> 6. **Deferrals confirmed** — “source name” moves to Phase 8; `OFFLINE` is dropped from this wave.
+>
+> If something *else* turns out to be a taste call, stop and ask rather than picking.
+
 8. **`MiniPlayer.kt` — flat and opaque.** Delete both frosted layers (`:98` `frostedGlassRendered`,
    `:109` `frostedGlass`) and the gradient border (`:96`). All verified 2026-08-23, including that
    the component genuinely has no existing progress indicator. Solid
@@ -327,6 +391,124 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
    scaled to `currentPosition / duration` — this is the progress indicator, replacing the bar the
    component never had. Second line becomes `1:50 / 3:34 · UP NEXT n` in mono, where
    `n = queue.size - currentQueueIndex - 1`. **This single task resolves the 1.73:1 finding.**
+
+   **EXPANDED 2026-08-24.** The five bullets above are correct in direction and incomplete in
+   specification. What follows is what an implementer actually needs.
+
+   **8a · The 1.73:1 claim is TRUE — verified by computation, not assertion.** The finding is caused
+   by the *backdrop*, not the text: `frostedGlassRendered` samples whatever album art is behind it,
+   so the subtitle's contrast is a function of the scrolled cover. A solid `surfaceContainerHigh`
+   makes the backdrop deterministic, and every candidate foreground clears AA on it:
+
+   | Foreground | on `surfaceContainerHighDark` `#2B2A2A` | on `surfaceContainerHighLight` `#EBE7E7` |
+   |---|---|---|
+   | `accentColor` (`#FFB2B8` / `#B9003A`) | **8.4:1** | **5.5:1** |
+   | `accentColor` @ 85% alpha — today's subtitle | **6.5:1** | **4.7:1** |
+   | `onSurface` (`#E5E2E1` / `#1C1B1B`) | **11.1:1** | 15.9:1 |
+   | `onSurfaceVariant` (`#C7C6CA` / `#46464A`) | **8.4:1** | **7.7:1** |
+
+   So the claim holds *whatever* the implementer does with the text colours — which is exactly why
+   they must be pinned rather than left to inference. **Pin them:** title `onSurface`, second line
+   `onSurfaceVariant`. Not accent. §Visual specification already says accent appears on "the
+   mini-player progress underline" and "nowhere else" — the current code accents both text lines
+   (`MiniPlayer.kt:64-69`, plus `.copy(alpha = 0.85f)` on the subtitle), and that is what changes.
+   The light column is recorded for completeness only; light theme stays out of scope, and the
+   85%-alpha row at 4.7:1 is the reason to drop the alpha rather than keep it.
+
+   **8b · The bar barely separates from the page, so the hairline is load-bearing.**
+   `surfaceContainerHighDark` on `surfaceDark` is **1.30:1**. Without a rule the bar has no visible
+   top edge. Use `outlineVariant` (`#46464A` dark) at 1dp, drawn with `Modifier.drawBehind` +
+   `drawLine` at `y = 0` rather than a `border`, so it does not inset the content.
+
+   **8c · "Full-bleed" cannot be done inside `MiniPlayer.kt`.** The insets that make it a floating
+   pill live in **`NavGraph.kt:313-321`** — `padding(start = 8.dp, end = 8.dp, bottom =
+   MiniPlayerBottomMargin + navBarBottom)`. Task 8 must edit `NavGraph.kt` too:
+   - Drop the horizontal padding and the bottom margin from that `Box`.
+   - Move the navigation-bar inset *inside* `MiniPlayer`, as bottom `padding` on the content Row with
+     the background painted behind it. Otherwise a full-bleed bar either floats above the nav bar
+     (a stripe of `surface` under it) or puts its controls under the gesture bar.
+   - `MiniPlayerPeek` (`MiniPlayer.kt:47`) is `MiniPlayerHeight + MiniPlayerBottomMargin * 2` = 96dp
+     and feeds **nine** list `contentPadding` sites *and* the collapsed player-sheet offset
+     (`NavGraph.kt:115`). Full-bleed makes the correct value `MiniPlayerHeight` — the nav-bar inset
+     is already added separately at `NavGraph.kt:115`. Change the constant; do not change the nine
+     call sites. `MiniPlayerBottomMargin` then has one remaining consumer to remove and can be
+     deleted. **This is the part of task 8 most likely to be missed** — the plan previously read as
+     a single-file change.
+   - `PillShape` (`RoundedCornerShape(16.dp)`) → `AppShapes.none`. `InfoBackgroundShape` and the
+     `Layer 1` Box that uses it are deleted with the glass.
+
+   **8d · Guard the progress fraction.** `currentPosition / duration` is a division by zero whenever
+   `duration == 0L` — which is not hypothetical: `PlayerUiState()` defaults it to 0, the
+   `MiniPlayerPreview` at `MiniPlayer.kt:240` constructs exactly that state, and
+   `PlayerRepositoryImpl` only populates `duration` once the controller reports it. `Long / 0L`
+   throws; `Float / 0f` yields `NaN`, which propagates into layout. **Reuse the pattern already in
+   `SeekBar.kt:62-64`** — `duration.coerceAtLeast(1L)`, then `.coerceIn(0f, 1f)`. It is the same
+   problem, already solved, in the same package.
+
+   **8e · Guard the up-next count.** `queue.size - currentQueueIndex - 1` does not throw, but
+   `currentQueueIndex` defaults to `-1` (`PlayerUiState.kt:12`) and `PlayerRepositoryImpl.kt:96`
+   re-reads it as `mediaController?.currentMediaItemIndex ?: -1`, so an index of `-1` against a
+   populated queue yields `queue.size` — one too many, silently. Compute
+   `(queue.size - currentQueueIndex - 1).coerceAtLeast(0)` and **omit the whole segment when it is 0
+   or when `currentQueueIndex < 0`**, the same way Decision 2 omits `★0`.
+
+   **8f · The second line does not fit. This needs a shorter string.** `MonoTabularNumerals`
+   (`Type.kt:139`) is `FontFamily.Monospace` at `labelMedium` — 12sp with 0.5sp tracking, so
+   ~7.7dp per character on the platform mono face. Budget on a 393dp Pixel:
+
+   | Element | dp |
+   |---|---|
+   | left spine | 18 |
+   | artwork | 56 |
+   | gap | 12 |
+   | control cluster (40 + 54 + 40) | 134 |
+   | end padding | 8 |
+   | **text column, 393dp device** | **165** |
+   | text column, 360dp device | 132 |
+   | text column, 411dp device | 183 |
+
+   `1:50 / 3:34 · UP NEXT 12` is 24 characters ≈ **185dp**. It overflows on every common phone width
+   at font scale 1.0, and by 30% more at the first accessibility font step. The mono face is what
+   makes this deterministic — there is no proportional slack to absorb it.
+
+   **⚑ DECIDED 2026-08-24 — use `-1:44 · UP NEXT 12`.** Options considered, all of which fit:
+   - `-1:44 · UP NEXT 12` — 18 chars ≈ 139dp. Remaining time rather than elapsed/total; the underline
+     already carries the fraction, which makes the total redundant. **Recommended.**
+   - `1:50 / 3:34` — 11 chars ≈ 85dp. Keeps the plan's wording, drops the queue count entirely.
+   - Keep the full string and buy width: artwork 56dp → 48dp (+8dp), or drop skip-previous (+40dp —
+     a composition change, though it is reachable from Now Playing and the notification anyway).
+
+   Whatever is chosen: `maxLines = 1`, `overflow = TextOverflow.Ellipsis`, so an unforeseen width
+   degrades instead of wrapping inside an 80dp bar.
+
+   **8g · The underline needs a width anchor and a semantics node.**
+   - *Anchor.* "Scaled to `currentPosition / duration`" does not say scaled *within what*. The title
+     sits in a `weight(1f)` Column, so its measured text width changes with every track — anchoring
+     to it would put the same 50% at a different pixel per song.
+     **⚑ DECIDED 2026-08-24 — full bar width**, drawn as the bar's bottom edge: conventional,
+     unambiguously progress, and a fixed learnable position. (The text column's width was the
+     plan's original intent; rejected because it moves per track.)
+   - *Interactivity.* It must be **non-interactive**. `NavGraph.kt:322-360` puts a `pointerInput`
+     drag handler on the mini-player Box for the sheet gesture, and it consumes drags; a seekable
+     underline would need gesture arbitration this wave does not sanction. Do not make it draggable,
+     and do not make it look draggable — no thumb.
+   - *Accessibility.* A 2dp decorative line is invisible to TalkBack. The second line's `1:50 / 3:34`
+     text is the accessible equivalent and is already read; add
+     `Modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f) }` on the
+     bar container for parity, and give the container's `clickable` an `onClickLabel` — it has none
+     today, so opening Now Playing is announced as an unlabelled click.
+   - *Discoverability.* A 2dp accent rule reads as an underline before it reads as progress. It is
+     legible as progress only because it *moves*, and it only moves while playing:
+     `PlayerRepositoryImpl.startPositionUpdates()` polls every 500ms and **only while
+     `isPlaying == true`** (`:200-201`). Paused, it is a static accent underline of arbitrary length.
+     That is acceptable — and it is precisely why the second line must keep a numeric time. The text
+     is the fallback that makes the line interpretable at rest.
+
+   **8h · No test covers this component.** There is no `MiniPlayerTest`, instrumented or otherwise.
+   Extract `progressFraction(position, duration)`, `upNextCount(queueSize, index)` and the
+   second-line builder as `internal` pure functions and unit-test them — cheap, and it pins exactly
+   the three edge cases above without an instrumented run. Added to Verification.
+
 9. **`CustomTabRow` — the pivot, corrected.** Four edits.
    **File: `ui/navigation/TopBarComponents.kt:138`.** There is no `CustomTabRow.kt` — earlier drafts
    cited one throughout. All line numbers below are within `TopBarComponents.kt`, verified 2026-08-23.
@@ -347,12 +529,240 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 
    Removing the size animation also removes the `alignByBaseline()` + fixed-`height` baseline drift
    (`:202`, `:207`).
+
+   **RESOLVED 2026-08-24 — both open questions, plus four things the draft did not raise.**
+
+   **9a · The margin: use `Spacing.lg` (16dp), not 18dp.** ⚑ **DECIDED 2026-08-24 — 16dp.**
+   §Visual specification declares an 18dp left spine that "header, pivot, strip, artwork and
+   mini-player art all align to". Wave 0 then shipped `Spacing` as 4/8/12/16/24/32
+   (`ui/theme/Dimens.kt`) — **the plan's own spine value is not expressible in the plan's own token
+   set**, and Wave 5 task 27 exists to migrate `.dp` literals *into* those tokens. Introducing an
+   18dp literal in Wave 1 creates the exact debt Wave 5 is meant to retire.
+   **Recommendation: make the spine 16dp** — on the 4dp grid, already a token, and Material's default
+   list-item margin, so rows and headers line up with the platform instead of sitting 2dp off it.
+   Amend §Visual specification's "Left spine at 18dp" to 16dp if this is accepted.
+   If the 18dp look is genuinely wanted, it must land as a named token — `val spine: Dp = 18.dp` in
+   `Spacing` — and every Wave 1–5 reference must use it. Do not scatter the literal.
+   *Either way, the Row's `padding(horizontal = 8.dp)` at `:161` becomes
+   `padding(start = spine, end = 0.dp)`; the trailing edge is the spacer's job now, not padding's.*
+
+   **9b · Leading spacer: delete it. Trailing spacer: keep it — and it is currently too small.**
+   This is the substantive half of the question, and the two spacers answer it in opposite directions.
+   - *Leading.* Its only purpose was to let the first tab reach the **centre**. Under left-edge
+     pinning, tab 0 already sits at the spine when `scrollState.value == 0`, so the spacer becomes
+     pure dead scroll range that the user can drag the whole row out of. **Delete it.**
+   - *Trailing.* Removing it strands the last tab, exactly as suspected. The scroll range is
+     `maxValue = contentWidth − viewportWidth`, and pinning the last tab needs
+     `maxValue ≥ lastTabX − spine`. Substituting `contentWidth = lastTabX + lastTabWidth + trailing`
+     gives the requirement **`trailing ≥ viewportWidth − lastTabWidth − spine`**. On a 393dp device
+     with `playlists` at ~160dp and a 16dp spine, that is **~217dp**. `halfViewportDp` supplies
+     `393 / 4 ≈ 98dp` — **less than half of what is needed**, so `playlists` would stop ~119dp short
+     of the spine and sit pinned to the right edge instead. It is under-sized *today* as well; the
+     centring formula merely hid it, because centring the last tab needs only
+     `viewportWidth/2 − lastTabWidth/2 ≈ 117dp` and the coercion at `:231` quietly absorbed the rest.
+   - **Set it to `(viewPortWidthDp − spine − lastTabWidthDp).coerceAtLeast(0.dp)`**, reading
+     `lastTabWidth` from `tabBounds[LibraryTab.entries.last()]` — already recorded at `:186-190`.
+     Over-provisioning to a flat `viewPortWidthDp` also works and is simpler, at the cost of letting
+     the user drag `playlists` off the left edge into blank space.
+   - **Rename `halfViewportDp` → `trailingSpacerDp`.** The name has been wrong since it was written,
+     and it is now the only spacer left.
+
+   **9c · The `LaunchedEffect` keys are now incomplete.** `LaunchedEffect(selectedTab, viewPortWidth)`
+   (`:227`) fires on first composition, before `tabBounds` holds the last tab's width — so the
+   trailing spacer is still 0, `scrollState.maxValue` is too small, the coercion at `:231` clamps the
+   target, and the restored tab (`LibraryViewModel.kt:77-78`) lands wrong on cold start. Add the last
+   tab's width to the key set, or key on `scrollState.maxValue`. The current code is safe only
+   because the centring target for a mid-row tab happens to fit inside the under-sized range.
+
+   **9d · Opacity-instead-of-size is right, and removing the baseline hack is safe — because of the
+   size change, not despite it.** Once every label renders at one size, `alignByBaseline()` and
+   `Modifier.height(textHeight)` have nothing left to correct: identical line boxes under
+   `Alignment.Bottom` align by construction. (`textHeight` at `:146` is also a latent unit bug —
+   `displaySmall.lineHeight.value.dp` takes an **sp** number and relabels it **dp**. Deleting it
+   removes the bug rather than fixing it, which is the right outcome.)
+   Two consequences the draft did not state:
+   - **The Row's fixed height must go too.** `:158` is `height(activeFontSize.toDp() + 24.dp)` = 60dp.
+     With every label at `displaySmall`'s 36sp/44sp line box plus 8+8 vertical padding, the content
+     needs exactly 60dp at font scale 1.0 and **~73dp at scale 1.3** — it clips. Replace with
+     `heightIn(min = …)` or let it wrap. The old code survived this only because inactive labels were
+     smaller.
+   - **⚑ DECIDED 2026-08-24 — accept it; do NOT reorder the enum.** The row gets much wider: all
+     six labels at 36sp is ~800dp of content against a 393dp viewport, so two to three labels are
+     visible where three to four are today. Combined with left-pinning and `SONGS` being the *third*
+     entry (`Screens.kt:36-41` — HISTORY, FAVORITES, SONGS, ALBUMS, ARTISTS, PLAYLISTS), a cold start
+     shows `songs albums artists…` with **no visual hint that `history` and `faves` exist to the
+     left**. That is the Zune pivot behaving correctly.
+     **Reordering the enum was considered and rejected**: the selected tab is persisted **by ordinal**
+     (`LibraryViewModel.kt:75-79` reads `PREF_SELECTED_TAB` via `LibraryTab.entries.getOrElse(...)`),
+     so changing the order would silently land every existing user on a different tab after upgrade.
+     Leaving scroll at 0 on cold start was also rejected — it contradicts left-pinning and makes the
+     active tab's position inconsistent between first paint and every later selection.
+     Revisit on device once the wave lands if it reads badly.
+
+   **9e · 24% inactive opacity fails contrast — and this is the wave's own regression.**
+   `onSurfaceDark` `#E5E2E1` at 24% over `surfaceDark` `#141313` is **1.94:1**. A 36sp label is large
+   text, so the floor is 3:1, and today's inactive tab — full-opacity `onSurface` — is **14.4:1**
+   (an earlier 2026-08-24 revision said 11.1:1; that is the mini-player figure, measured against
+   `surfaceContainerHigh` rather than the page `surface`). Wave 1
+   as drafted would *repair* a 1.73:1 finding in the mini player and *create* a 1.94:1 one in the tab
+   row, three tasks apart.
+   **Light theme is the binding constraint and an earlier 2026-08-24 revision missed it**, computing
+   dark only and recommending 45% — which leaves light at **2.84:1**, still failing.
+   Per-theme floors for 3:1: dark α ≥ 0.376, light α ≥ 0.470.
+   **⚑ DECIDED 2026-08-24 — α = 0.50**: dark **4.38:1**, light **3.27:1**, the first round value that
+   clears both. For AA 4.5:1 in both themes the floor would be α ≥ 0.604.
+   The Zune look survives 50%; it does not survive being illegible.
+   **This applies to §Visual specification's "Colour" line and to the letter headers in Wave 2**
+   (`headlineSmall` at "`onSurface` at ~24%" — same 1.94:1, same fix). Change it once, in the
+   §Visual specification table, rather than per task.
+
+   **9f · `ExtraLight` is available — verified 2026-08-24.** `Type.kt:31-38` registers
+   `FontWeight.ExtraLight` against `R.font.nunito_sans` with `FontVariation.weight(200)`, so the
+   call-site `.copy(fontWeight = FontWeight.ExtraLight)` resolves on the variable font and does not
+   fall back to `FontFamily.SansSerif`. It overrides `displaySmall`'s `ExtraBold` default
+   (`Type.kt:100-104`), which is the intent and matches Wave 0 task 2's decision not to retarget the
+   role.
+
 10. **Seed `SyncOrchestrator._syncStatus` from prefs** (Decision 1) and simplify
     `SettingsViewModel.kt:36-38`. Comment the event-semantics caveat at the declaration.
+
+    **VERIFIED AND EXPANDED 2026-08-24.**
+
+    **10a · Decision 1's consumer claim is correct — the repo-wide list is exactly two.**
+    `syncStatus` has one production consumer, `SettingsViewModel.kt:31`, which flows into
+    `SettingsUiState.syncStatus` and is rendered as text by `SyncStatusCard`
+    (`SettingsScreenContent.kt:106-117`). `lastSyncTime` has one more, the fallback at `:36-38` that
+    this task removes. **Nothing in the widget, Android Auto / `MediaBrowseTree`, `PlaybackService`
+    or any notification path references `syncStatus`, `SyncStatus` or `lastSyncTime`** — grepped
+    repo-wide 2026-08-24. `SyncOrchestrator` itself is injected in exactly two places,
+    `MainActivity.kt:17` (which calls `syncIfSignedIn()`) and `SettingsViewModel.kt:23`. No consumer
+    treats `Success` as an event, so the semantics change is safe to make.
+
+    **10b · Add a signed-out guard, or the new status line lies.** `lastSyncTime` is a raw pref with
+    no account key, so it survives sign-out and a seeded `Success` would render "SYNCED 4m" to a
+    signed-out user — a new bug that appears only because task 11 surfaces the status where Settings
+    previously kept it behind a sign-in card. Gate the status line on `AuthRepository.authState`
+    (`AuthRepository.kt:16`), not on `syncStatus` alone. See task 11's state table.
+
+    **10c · Test notes, and the tests belong in THIS wave.** The `SyncOrchestratorTest` case listed
+    under Verification is currently filed with the Wave 5 test sweep; move it here — it is the only
+    automated coverage Wave 1 gets.
+    - The existing suite **does not break**: `SyncOrchestratorTest.kt:54` stubs
+      `every { prefs.getLong(any(), any()) } returns 0L`, so the seed evaluates to `Idle` and the
+      assertions at `:85` and `:337` still hold.
+    - The new case must stub `getLong` **before** the orchestrator is constructed (`:63`) — an `init`
+      block reads prefs at construction time, so a stub applied afterwards is too late. This is the
+      one way the test can silently pass for the wrong reason.
+    - `SettingsViewModelTest.kt:43` (`every { lastSyncTime } returns 0L`) becomes a vestigial stub
+      once the fallback is deleted. MockK is relaxed, so it will not fail; delete it anyway, and
+      update the comment at `:63`, which explains a fallback that no longer exists.
+
 11. **`TopAppBarContent` → `LibraryStatusLine`.** Replace the 45sp `displayMedium` app name with a
     ~20dp mono line: state dot, `SYNCED 2m` / `SYNCING…` / `OFFLINE`, source name, trailing settings.
+
+    **REWRITTEN 2026-08-24 — the draft above was one sentence, and three of its five elements do not
+    exist in the app.** This was the thinnest spec in the wave. Scoped version:
+
+    **11a · What must be cut, and why.**
+    - **"source name" — CUT.** There is no source concept in the codebase: no plugin model, no
+      provider, no `Source` type. The MusicBee / YouTube Music plugin architecture in `CLAUDE.md` is
+      Phase 8 and unimplemented. The nearest existing data is `AuthState.SignedIn.displayName /
+      email` (`AuthRepository.kt:6-13`), which names an *account*, not a source — putting a Google
+      account name in library chrome is a different design decision than the plan is making.
+      **Defer to Phase 8**, when a source actually exists to name.
+    - **`OFFLINE` — CUT.** Connectivity is not observable today: no `ConnectivityManager`, no
+      `NetworkCapabilities`, and **`ACCESS_NETWORK_STATE` is not in `AndroidManifest.xml`** (only
+      `INTERNET`, at `:5`). Delivering `OFFLINE` means a new permission, a callback-to-Flow observer,
+      a repository, DI wiring and its own tests — a data-layer feature, not chrome restyling, and it
+      would be the second such change in a wave whose Scope allows exactly one (Decision 1).
+      **Defer.** A failed sync already surfaces as `SyncStatus.Error`, which covers the case the user
+      actually sees.
+
+    **11b · The state table — all five cases, not three.** The draft named `SYNCED` / `SYNCING` /
+    `OFFLINE`; the sealed interface (`SyncOrchestrator.kt:20-31`) has `Idle`, `Syncing`, `Success`
+    and `Error`, and `AuthState` adds signed-out. Two of those had no visual at all.
+
+    | Condition | Dot | Label |
+    |---|---|---|
+    | `AuthState.SignedOut` | `outline` | `NOT SIGNED IN` |
+    | `Idle`, no `lastSyncTime` | `outline` | `NEVER SYNCED` |
+    | `Idle`, with `lastSyncTime` | `onSurfaceVariant` | `SYNCED {rel}` — unreachable after task 10; keep as a floor |
+    | `Syncing` | accent | `SYNCING…` |
+    | `Success(t)` | `onSurfaceVariant` | `SYNCED {rel(t)}` |
+    | `Error(msg)` | `error` | `SYNC FAILED` — the message stays in Settings; it does not fit here |
+
+    The whole line taps through to Settings, which is where the message, the retry and the account
+    already live. That also gives `Error` somewhere to go without widening the line.
+
+    **11c · The relative formatter does not exist.** `formatSyncTime` (`SettingsScreenContent.kt:135`)
+    is `private` and absolute — `"MMM d, h:mm a"`. `2m` needs a new `formatRelativeTime(millis)` in
+    `util/`, alongside `DurationFormatter.kt`, with the `now / 5m / 2h / 3d / never` ladder.
+    Unit-test it; it is pure. **It does not need to tick.** The line recomposes on every `syncStatus`
+    emission and on every navigation, a stale `4m` reading `3m` costs nothing, and a 1Hz ticker in
+    permanent chrome is a real battery and recomposition cost for a cosmetic gain. If it must be
+    live, key it to `LifecycleResumeEffect`, not a timer.
+
+    **11d · Where the state comes from.** `TopAppBarContent` currently takes no state
+    (`TopBarComponents.kt:85-89`), and `NavGraph` has no sync-aware ViewModel — `SettingsViewModel`
+    is scoped to the Settings destination, not the activity. Two options:
+    - **Recommended: a new `LibraryStatusViewModel`** in `ui/navigation/`, injecting `SyncOrchestrator`
+      and `AuthRepository` and exposing one `StateFlow<LibraryStatus>`; obtained in `NavGraph` via
+      `hiltViewModel(LocalActivity.current as ViewModelStoreOwner)`, like the three ViewModels
+      already there (`NavGraph.kt:80-98`).
+    - Folding it into `LibraryViewModel` is cheaper, but that file is already **275 lines** against
+      the 300 limit, and sync state has nothing to do with the library's job.
+
+    Per §Quick Guidelines, `LibraryStatusLine` needs a `LibraryStatusLineContent(status, onClick)`
+    taking plain state — that is what gets tested.
+
+    **11e · Keep the search icon in Wave 1.** See the cross-wave note below: dropping it here leaves
+    the app with no search at all until task 14 lands in Wave 2.
+
+    **11f · Strings must move to `strings.xml`.** `TopAppBarContent` hardcodes `"SyncPlayer"`,
+    `"Search"` and `"Settings"` (`:110`, `:120`, `:127`), which `CLAUDE.md` forbids. The replacement
+    introduces six or seven more labels; all of them, plus content descriptions for the dot and the
+    settings button, belong in `strings.xml`. `app_name` already exists (`strings.xml:2`) and is
+    `"Sync Player"` — note the space, if anything still displays it.
+
+    **11g · The chrome height change is self-correcting.** `NavGraph.kt:105-106,150` measures the
+    overlay with `onGloballyPositioned` and pads content by the measured value, and the tab screens
+    derive their top padding the same way. Shrinking ~180dp of header to ~20dp needs no call-site
+    changes. Verified 2026-08-24.
+
 12. **Build + ktlint.** Manual check: every tab and every detail screen, over both light and dark
     album art.
+
+    **EXPANDED 2026-08-24.** The manual pass is the only verification tasks 8, 9 and 11 get, so it
+    needs to be specific:
+    - **Mini player** over a light cover, a dark cover and no cover; paused and playing; first track
+      in a queue, last track in a queue (the up-next count must read 0 or be absent — never `-1` or
+      `n+1`), and a queue of one.
+    - **Second line at font scale 1.0 and 1.3**, on the narrowest device available. It must ellipsize,
+      never wrap.
+    - **Last row clears the bar** on every tab after `MiniPlayerPeek` changes (task 8c) — the nine
+      call sites are unchanged, but the value is not.
+    - **Pivot**: swipe all six tabs in both directions; `history` (first) and `playlists` (last and
+      widest) must both reach the spine, not the screen edge. Cold-start with each tab
+      last-selected, since `selectedTab` is restored (`LibraryViewModel.kt:77-78`).
+    - **Pivot at font scale 1.3** — the Row height fix in 9d.
+    - **Status line**: signed out; signed in and never synced; mid-sync; after a successful sync;
+      after a failed sync (turn off the network). Cold-start after a sync, to confirm task 10's seed.
+    - **Greyscale**: the active pivot label must still be distinguishable at the chosen inactive
+      opacity — at this stage weight and size no longer differ, only opacity and colour do.
+
+> **Cross-wave note, added 2026-08-24 — Wave 1 leaves a search gap.** The sequencing rationale claims
+> Wave 1 ends "visually coherent, shippable, reviewable". Visually it does. Functionally it does not,
+> if task 11 drops the search icon: the inline filter that replaces search is `LibraryStrip`, task 14,
+> which is in **Wave 2**. Between the two waves the app would have no way to find a song at all.
+> `DockedSearchBarContent` and the `searchActive` state are not removed until task 15, so the
+> machinery still works — **keep the search icon in `LibraryStatusLine` through Wave 1 and delete it
+> in task 15**, where the replacement arrives in the same wave. Task 15 already owns both removals.
+>
+> Nothing else in Wave 1 collides with Waves 2–5. Tasks 8 and 11 own `MiniPlayer.kt`, `NavGraph.kt`'s
+> overlay and mini-player mounts, and `TopBarComponents.kt`'s top bar; Wave 2 touches `NavGraph.kt`
+> and `TopBarComponents.kt` again (task 15), in different regions of both files. Task 9's
+> `displaySmall` reads at `:144`, `:146` and `:208` are all consumed by task 9 itself, as Wave 0
+> task 2 anticipated.
 
 ### Wave 2 — Songs (defines the shared row)
 
@@ -454,6 +864,19 @@ version-catalog change, which is a large part of why E was chosen over the alter
 (`BY_PLAY_COUNT`); `PlayerUiState.kt:11,12` (`queue`, `currentQueueIndex`) and `:9,10`
 (`currentPosition`, `duration`, needed by task 8's underline); `SyncOrchestrator.kt:51,52`.
 
+**CORRECTED 2026-08-24 — "None" was true of libraries, not of application data.** No version-catalog
+change is still accurate. But **task 11 as originally drafted named three things the app does not
+have**:
+
+| Element | Status | Resolution |
+|---|---|---|
+| Sync **source name** | No source/plugin/provider type exists anywhere. Nearest is `AuthState.SignedIn.displayName`, which is an account. | **Cut from task 11**; defer to Phase 8, which builds the plugin architecture. |
+| `OFFLINE` state | No `ConnectivityManager`, no `NetworkCapabilities`, and `ACCESS_NETWORK_STATE` is not in `AndroidManifest.xml`. | **Cut from task 11**; needs a permission, an observer, DI and tests — a data-layer feature. `SyncStatus.Error` covers the visible case. |
+| Relative `2m` timestamp | `formatSyncTime` (`SettingsScreenContent.kt:135`) is private and absolute (`"MMM d, h:mm a"`). | **Build it** — a new pure `formatRelativeTime` in `util/`. Small, testable, in scope. |
+
+Task 11 also adds one new `ViewModel` (11d). Everything in Waves 2–5 remains dependency-free as
+stated. All three verified 2026-08-24.
+
 ---
 
 ## Verification
@@ -466,10 +889,21 @@ Per-wave, before moving on:
 
 Existing tests to check:
 
-- `app/src/androidTest/.../LibraryScreenTest.kt` — may assert on visible tab text; lowercasing the
-  pivot labels (Decision 4) could break those assertions.
-- `NowPlayingScreenContentTest` — Now Playing is out of scope, but `titleMedium`'s weight change in
-  Wave 0 touches it. Verify.
+- ~~`app/src/androidTest/.../LibraryScreenTest.kt` — may assert on visible tab text; lowercasing the
+  pivot labels (Decision 4) could break those assertions.~~
+  **FALSE — checked 2026-08-24. Wave 1 cannot break it.** `LibraryScreenTest` drives
+  `HomeScreenContent`, which does **not** contain `CustomTabRow` — the pivot is mounted by `NavGraph`
+  (`:263`), which no instrumented test exercises. The suite's only text assertions are on song, album
+  and error strings (`:66,110,154,197,235,236`); no test in `app/src/androidTest` asserts on any of
+  the six tab labels. Lowercasing is safe.
+- ~~`NowPlayingScreenContentTest` — Now Playing is out of scope, but `titleMedium`'s weight change in
+  Wave 0 touches it. Verify.~~ **Done in Wave 0, and Wave 1 does not touch it** — it asserts on
+  `"Bohemian Rhapsody"`, `"Queen"` and the absence of `"Now Playing"` (`:38,39,55`), none of which
+  Wave 1 changes. Confirmed 2026-08-24.
+- **Wave 1 breaks no existing test at all** — checked across all 8 instrumented classes and the unit
+  suite. The two that come closest are `SyncOrchestratorTest` and `SettingsViewModelTest`, and both
+  survive task 10 for the reasons in 10c. The flip side: **Wave 1 has almost no automated coverage.**
+  Neither `MiniPlayer` nor `CustomTabRow` has a test of any kind, which is why tasks 8h and 12 exist.
 - Anything asserting on `SortFilterBar` or the search bar, both of which are removed in Wave 2.
 
 New tests:
@@ -479,7 +913,16 @@ New tests:
 - `SongItemTest` — playing state renders accent title, glyph, and "now playing"; rating renders `★4`
   with the right content description; rating `0` renders no star segment
 - `SyncOrchestratorTest` — `syncStatus` starts at `Success(lastSyncTime)` when prefs hold a
-  timestamp, and at `Idle` when they don't
+  timestamp, and at `Idle` when they don't. **Belongs in Wave 1 with task 10, not here** — moved
+  2026-08-24. Stub `prefs.getLong` *before* constructing the orchestrator; see 10c.
+- **Wave 1, added 2026-08-24** — `MiniPlayerTest` (unit, on `internal` helpers per 8h):
+  `progressFraction` returns `0f` at `duration = 0` and never `NaN`; clamps above 1; `upNextCount`
+  returns `0` for `currentQueueIndex = -1` and for the last track; the second line omits the up-next
+  segment at 0
+- **Wave 1, added 2026-08-24** — `formatRelativeTimeTest` (11c): the `now / m / h / d / never` ladder
+  and the boundary at each step
+- **Wave 1, added 2026-08-24** — `LibraryStatusLineContentTest`: each of the six rows in 11b's state
+  table renders its label, and the line is clickable
 - Letter-header grouping — reuse the `toSidebarKey()` cases (diacritics → base letter, CJK → `#`)
 
 Manual, on a real device with the real library:
@@ -487,8 +930,8 @@ Manual, on a real device with the real library:
 - **Contrast**: mini player over a light cover, a dark cover, and no cover. This is the finding the
   plan exists to fix — verify by eye, not by unit test.
 - **Pivot**: swipe all six tabs both directions; confirm no label is ever sliced on the left, and the
-  active label always lands on the 18dp margin. Check `playlists` specifically — the widest label and
-  the tightest peek.
+  active label always lands on the spine (16dp or 18dp per task 9a). Check `playlists` specifically —
+  the widest label, the tightest peek, and the one the trailing spacer has to reach (task 9b).
 - **Filter across tabs**: type on Songs, swipe to Albums, confirm the field shows the same text and
   the count updates.
 - **Letter headers**: scroll the full library; confirm headers stick and diacritic cases land under
