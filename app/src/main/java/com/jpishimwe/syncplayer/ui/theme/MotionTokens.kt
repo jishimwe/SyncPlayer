@@ -66,7 +66,7 @@ object MotionTokens {
     val SnapBackSpring: AnimationSpec<Offset> =
         spring(dampingRatio = 0.6f, stiffness = 400f)
 
-    /** Tab font-size transition in CustomTabRow. */
+    /** Tab opacity transition in CustomTabRow (active/inactive crossfade). */
     val TabSizeTransition: AnimationSpec<Float> =
         tween(DURATION_SHORT_4, easing = EasingStandard)
 

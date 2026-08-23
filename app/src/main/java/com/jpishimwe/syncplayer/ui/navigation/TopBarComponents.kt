@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,11 +34,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.Opacity
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,15 +86,20 @@ fun CustomTabRow(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
-    val activeFontSize = MaterialTheme.typography.displaySmall.fontSize
-    val inactiveFontSize = MaterialTheme.typography.headlineMedium.fontSize
-    val textHeight = MaterialTheme.typography.displaySmall.lineHeight.value.dp
     val tabBounds = remember { mutableStateMapOf<LibraryTab, TabBounds>() }
 
     val density = LocalDensity.current
 
     var viewPortWidth by remember { mutableIntStateOf(0) }
-    val halfViewportDp = with(density) { (viewPortWidth / 4).toDp() }
+    val viewPortWidthDp = with(density) { viewPortWidth.toDp() }
+    val lastTab = LibraryTab.entries.last()
+    val lastTabWidthDp = with(density) { (tabBounds[lastTab]?.width ?: 0).toDp() }
+
+    // Under left-edge pinning the leading spacer (which used to let tab 0 reach centre) is
+    // pure dead scroll range, so it's gone. This one keeps the last, widest tab reachable —
+    // it was under-sized even before this change; the old centring formula just absorbed the
+    // shortfall via the coerceIn below.
+    val trailingSpacerDp = (viewPortWidthDp - Spacing.lg - lastTabWidthDp).coerceAtLeast(0.dp)
 
     Row(
         modifier =
@@ -101,29 +107,14 @@ fun CustomTabRow(
                 .fillMaxWidth()
                 .onGloballyPositioned { viewPortWidth = it.size.width }
                 .horizontalScroll(scrollState)
-                .height(with(LocalDensity.current) { activeFontSize.toDp() + 24.dp })
-                .padding(horizontal = 8.dp),
+                .padding(start = Spacing.lg, end = 0.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        // ── Leading spacer: allows the FIRST tab to scroll to center ──
-        Spacer(Modifier.width(halfViewportDp))
-
         LibraryTab.entries.forEach { tab ->
-            val fontSize by animateFloatAsState(
-                targetValue =
-                    if (selectedTab ==
-                        tab
-                    ) {
-                        activeFontSize.value
-                    } else {
-                        inactiveFontSize.value
-                    },
-                animationSpec = MotionTokens.TabSizeTransition,
-                label = "tabFontSize",
-            )
+            val isSelected = selectedTab == tab
             val labelColor by animateColorAsState(
                 targetValue =
-                    if (selectedTab == tab) {
+                    if (isSelected) {
                         LocalExtendedColorScheme.current.accentColor.color
                     } else {
                         MaterialTheme.colorScheme.onSurface
@@ -131,48 +122,48 @@ fun CustomTabRow(
                 animationSpec = MotionTokens.TabColorTransition,
                 label = "tabColor",
             )
+            val labelAlpha by animateFloatAsState(
+                targetValue = if (isSelected) 1f else Opacity.inactivePivot,
+                animationSpec = MotionTokens.TabSizeTransition,
+                label = "tabAlpha",
+            )
             Text(
-                text = tab.label,
+                text = tab.label.lowercase(),
                 modifier =
                     Modifier
                         .onGloballyPositioned { coordinates ->
-                            // Position relative to the Row (excludes the spacer?—no:
-                            // coordinates are relative to the parent Row, so tabX already
-                            // accounts for the leading spacer in the layout. But we
-                            // want the offset relative to the first real tab, so we
-                            // record positionInParent which IS the Row-local offset.)
+                            // positionInParent() is relative to the Row, which is the
+                            // scrollable content itself — this already includes the Row's
+                            // own start padding (the spine).
                             val pos = coordinates.positionInParent()
                             tabBounds[tab] = TabBounds(pos.x.toInt(), coordinates.size.width)
-                        }.alignByBaseline()
-                        .noRippleClickable { onSelectedTabChanged(tab) }
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .height(textHeight),
+                        }.noRippleClickable { onSelectedTabChanged(tab) }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                // One size for active and inactive alike — opacity marks selection instead.
+                // Identical line boxes under Alignment.Bottom align by construction, so no
+                // baseline hack is needed here any more.
                 style =
-                    if (selectedTab == tab) {
-                        MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = fontSize.sp,
-                        )
-                    } else {
-                        MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Thin,
-                            fontSize = fontSize.sp,
-                        )
-                    },
-                color = labelColor,
+                    MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.ExtraLight,
+                    ),
+                color = labelColor.copy(alpha = labelAlpha),
             )
         }
-        // ── Trailing spacer: allows the LAST tab to scroll to center ──
-        Spacer(Modifier.width(halfViewportDp))
+        // Trailing spacer — see the comment above; leading spacer removed entirely.
+        Spacer(Modifier.width(trailingSpacerDp))
     }
 
-    // Sync scroll when tab changes from pager swipe (not tap)
-    LaunchedEffect(selectedTab, viewPortWidth) {
+    // Sync scroll when tab changes from pager swipe (not tap). Pins the active tab's LEFT EDGE
+    // to the spine (one-directional bleed) instead of centering it. scrollState.maxValue is in
+    // the key set because it depends on the trailing spacer, which depends on tabBounds — on
+    // cold start the target would otherwise be clamped by an under-sized range before the last
+    // tab's width is known.
+    LaunchedEffect(selectedTab, viewPortWidth, scrollState.maxValue) {
         val bounds = tabBounds[selectedTab] ?: return@LaunchedEffect
         if (viewPortWidth == 0) return@LaunchedEffect
 
-        val (tabX, tabWidth) = bounds
-        val targetScroll = tabX + (tabWidth / 2) - viewPortWidth / 2
+        val spinePx = with(density) { Spacing.lg.toPx() }
+        val targetScroll = (bounds.x - spinePx).roundToInt()
         scrollState.animateScrollTo(targetScroll.coerceIn(0, scrollState.maxValue))
     }
 }
