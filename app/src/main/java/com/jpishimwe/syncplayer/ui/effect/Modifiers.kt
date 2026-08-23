@@ -14,11 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -27,8 +24,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.BrandAccent
@@ -88,69 +83,6 @@ fun Modifier.cavedIn(
                     ),
             )
         }
-
-fun Modifier.concave(
-    shape: Shape,
-    color: Color,
-    blur: Dp = 4.dp,
-    offsetX: Dp = 0.dp,
-    offsetY: Dp = 0.dp,
-): Modifier =
-    this.drawWithContent {
-        drawContent()
-
-        val shadowSize = size
-        val blurPx = blur.toPx()
-        val offsetXPx = offsetX.toPx()
-        val offsetYPx = offsetY.toPx()
-
-        val outline = shape.createOutline(shadowSize, layoutDirection, this)
-
-        val paint =
-            Paint().apply {
-                this.color = Color.Transparent
-                asFrameworkPaint().apply {
-                    isAntiAlias = true
-                    this.color = android.graphics.Color.TRANSPARENT
-                    setShadowLayer(blurPx, offsetXPx, offsetYPx, color.toArgb())
-                }
-            }
-
-        drawIntoCanvas { canvas ->
-            // Save a layer covering the full component
-            canvas.saveLayer(Rect(Offset.Zero, shadowSize), Paint())
-
-            // Draw the shadow-bearing shape — shadow bleeds inward from edges
-            canvas.drawOutline(outline, paint)
-
-            // Erase the interior, leaving only the inner shadow fringe
-            val clearPaint =
-                Paint().apply {
-                    asFrameworkPaint().color = android.graphics.Color.TRANSPARENT
-                    blendMode = BlendMode.Clear
-                }
-
-            // Shrink the clear rect by blur so the shadow fringe isn't erased
-            val inset = blurPx
-            val insetOutline =
-                shape.createOutline(
-                    Size(
-                        (shadowSize.width - inset * 2).coerceAtLeast(0f),
-                        (shadowSize.height - inset * 2).coerceAtLeast(0f),
-                    ),
-                    layoutDirection,
-                    this,
-                )
-
-            canvas.withSave {
-                // Translate to center the shrunk shape
-                canvas.translate(inset, inset)
-                canvas.drawOutline(insetOutline, clearPaint)
-            }
-
-            canvas.restore()
-        }
-    }
 
 fun Modifier.innerShadow(
     shape: Shape,
