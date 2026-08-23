@@ -54,7 +54,6 @@ import androidx.navigation.navArgument
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.components.MiniPlayer
-import com.jpishimwe.syncplayer.ui.components.MiniPlayerBottomMargin
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.effect.ScreenshotHolder
@@ -313,12 +312,7 @@ fun NavGraph(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(
-                            start = 8.dp,
-                            end = 8.dp,
-                            bottom =
-                                MiniPlayerBottomMargin + navBarBottom,
-                        ).graphicsLayer { alpha = sheetState.miniAlpha }
+                        .graphicsLayer { alpha = sheetState.miniAlpha }
                         .pointerInput(Unit) {
                             val velocityTracker = VelocityTracker()
                             awaitEachGesture {
@@ -368,6 +362,7 @@ fun NavGraph(
                         ScreenshotHolder.capture(view)
                         scope.launch { sheetState.expand() }
                     },
+                    navigationBarInset = navBarBottom,
                 )
             }
         }

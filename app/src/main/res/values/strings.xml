@@ -70,4 +70,8 @@
     <string name="cd_remove_from_queue">Remove from queue</string>
     <string name="cd_playing">Playing</string>
     <string name="cd_reorder">Reorder</string>
+
+    <!-- Mini player -->
+    <string name="mini_player_up_next">UP NEXT %1$d</string>
+    <string name="cd_open_now_playing">Open Now Playing</string>
 </resources>
