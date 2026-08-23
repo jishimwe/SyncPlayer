@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,58 +33,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.accentColor
-import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
-
-@Composable
-fun SongListItem(
-    song: Song,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ListItem(
-        modifier = modifier.clickable(onClick = onClick),
-        leadingContent = {
-            SubcomposeAsyncImage(
-                model = song.albumArtUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .clip(MaterialTheme.shapes.small),
-                error = { Icon(Icons.Default.MusicNote, contentDescription = null) },
-            )
-        },
-        headlineContent = {
-            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = {
-            Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        trailingContent = {
-            Row {
-                if (song.playCount > 0) {
-                    Text(song.playCount.toString())
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                Text(formatDuration(song.duration))
-            }
-        },
-    )
-}
 
 sealed interface SongMenuAction {
     // Place it next in queue
@@ -306,78 +260,6 @@ fun SongItem(
             }
 
             else -> {} // TODO: Add the other variants
-        }
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
-@Composable
-private fun SongItemPreview() {
-    SyncPlayerTheme(darkTheme = true) {
-        val fakeSong =
-            Song(
-                id = 1,
-                title = "Blinding Lights",
-                artist = "The Weeknd",
-                albumArtist = "The Weeknd",
-                album = "After Hours",
-                duration = 200000L,
-                albumArtUri = null,
-                playCount = 12,
-                rating = Rating.GREAT.value,
-                lastPlayed = 0L,
-                albumId = 1,
-                trackNumber = 1,
-                year = 1993,
-                dateAdded = 2026,
-                contentUri = null,
-                lastModified = 0L,
-            )
-        val actions =
-            listOf(
-                SongMenuAction.PlayNext,
-                SongMenuAction.PlayNow,
-                SongMenuAction.AddToQueue,
-                SongMenuAction.AddToPlaylist,
-                SongMenuAction.GoToArtist,
-                SongMenuAction.GoToAlbum,
-            )
-        Column {
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                isSelected = true,
-                menuActions = actions,
-                onMenuAction = {},
-            )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                isPlaying = true,
-                menuActions = actions,
-                onMenuAction = {},
-            )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                showRating = true,
-                menuActions = actions,
-                onMenuAction = {},
-            )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                variant = SongItemVariant.Deletable,
-                menuActions = actions,
-                onDelete = {},
-            )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                variant = SongItemVariant.Reorderable,
-                menuActions = actions,
-                onDelete = {},
-            )
         }
     }
 }
