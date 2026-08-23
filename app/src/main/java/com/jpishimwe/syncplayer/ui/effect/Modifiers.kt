@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
+import com.jpishimwe.syncplayer.ui.theme.BrandAccent
 
 fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier =
     composed {
@@ -45,9 +45,9 @@ fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier =
 fun Modifier.gradientBorderStroke(
     colors: List<Color> =
         listOf(
-            myAccentColor.copy(alpha = 0.24f),
-            myAccentColor.copy(alpha = 0.75f),
-            myAccentColor.copy(alpha = 0.24f),
+            BrandAccent.copy(alpha = 0.24f),
+            BrandAccent.copy(alpha = 0.75f),
+            BrandAccent.copy(alpha = 0.24f),
         ),
     shape: Shape = RoundedCornerShape(8.dp),
     width: Dp = 1.dp,

@@ -14,16 +14,16 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.myFrostedGlassSurface
+import com.jpishimwe.syncplayer.ui.theme.FrostedGlassSurface
 
 fun Modifier.frostedGlass(
-    color: Color = myFrostedGlassSurface,
+    color: Color = FrostedGlassSurface,
     alpha: Float = 0.7f,
     blurRadius: Dp = 10.dp,
 ): Modifier = this.blur(blurRadius).background(color.copy(alpha = alpha))
 
 fun Modifier.frostedGlassRendered(
-    color: Color = myFrostedGlassSurface,
+    color: Color = FrostedGlassSurface,
     alpha: Float = 0.75f,
     blurRadius: Dp = 20.dp,
 ): Modifier =
@@ -42,7 +42,7 @@ fun Modifier.frostedGlassRendered(
         )
 
 fun Modifier.frostedGlass2(
-    tintColor: Color = myFrostedGlassSurface,
+    tintColor: Color = FrostedGlassSurface,
     tintAlpha: Float = 0.15f, // lower = more transparent / less frosted
     blurRadius: Dp = 16.dp, // higher = more blurry / more frosted
     cornerRadius: Dp = 12.dp,

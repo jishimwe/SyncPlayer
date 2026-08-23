@@ -47,15 +47,9 @@ import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.accentColor
 import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
-
-@Composable
-fun accentColor(
-    accented: Boolean,
-    accentColor: Color = LocalExtendedColorScheme.current.accentColor.color,
-    normalColor: Color = MaterialTheme.colorScheme.primary,
-): Color = if (accented) accentColor else normalColor
 
 @Composable
 fun SongListItem(

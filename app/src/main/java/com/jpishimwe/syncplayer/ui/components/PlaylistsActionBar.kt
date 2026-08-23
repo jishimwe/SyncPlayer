@@ -25,8 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /**
  * Sticky action bar for the Playlists tab.
@@ -45,9 +45,9 @@ fun PlaylistsActionBar(
         Brush.linearGradient(
             colors =
                 listOf(
-                    myAccentColor.copy(alpha = 0.24f),
-                    myAccentColor.copy(alpha = 0.75f),
-                    myAccentColor.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
                 ),
         )
     val barShape = RoundedCornerShape(8.dp)

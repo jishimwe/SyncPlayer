@@ -47,9 +47,9 @@ import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 sealed interface AlbumPlaybackState {
     data object Default : AlbumPlaybackState
@@ -75,7 +75,12 @@ fun AlbumGridItem(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val isActive = playbackState != AlbumPlaybackState.Default
-    val textColor = if (isActive) myAccentColor else MaterialTheme.colorScheme.onSurface
+    val textColor =
+        if (isActive) {
+            LocalExtendedColorScheme.current.brandAccent
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
 
     val albumArtShape =
         RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
@@ -178,7 +183,7 @@ fun AlbumGridItem(
                             contentDescription = null,
                             tint =
                                 if (isActive) {
-                                    myAccentColor
+                                    LocalExtendedColorScheme.current.brandAccent
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -215,7 +220,7 @@ fun AlbumGridItem(
                                 contentDescription = null,
                                 tint =
                                     if (isActive) {
-                                        myAccentColor
+                                        LocalExtendedColorScheme.current.brandAccent
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
@@ -274,7 +279,7 @@ fun AlbumGridItem(
                         overflow = TextOverflow.Ellipsis,
                         color =
                             if (isActive) {
-                                myAccentColor.copy(alpha = 0.75f)
+                                LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f)
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -286,7 +291,10 @@ fun AlbumGridItem(
             Box(
                 Modifier
                     .matchParentSize()
-                    .border(BorderStroke(1.5.dp, myAccentColor), RoundedCornerShape(8.dp)),
+                    .border(
+                        BorderStroke(1.5.dp, LocalExtendedColorScheme.current.brandAccent),
+                        RoundedCornerShape(8.dp),
+                    ),
             )
         }
     }

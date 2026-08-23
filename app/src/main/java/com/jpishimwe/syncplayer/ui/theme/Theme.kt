@@ -18,6 +18,8 @@ data class ExtendedColorScheme(
     val primaryBlack: ColorFamily,
     val accentColor: ColorFamily,
     val primaryGrey: ColorFamily,
+    val brandAccent: Color,
+    val frostedGlassSurface: Color,
 )
 
 private val lightScheme =
@@ -277,6 +279,8 @@ val extendedLight =
                 primaryGreyContainerLight,
                 onPrimaryGreyContainerLight,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 val extendedDark =
@@ -302,6 +306,8 @@ val extendedDark =
                 primaryGreyContainerDark,
                 onPrimaryGreyContainerDark,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 val extendedLightMediumContrast =
@@ -327,6 +333,8 @@ val extendedLightMediumContrast =
                 primaryGreyContainerLightMediumContrast,
                 onPrimaryGreyContainerLightMediumContrast,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 val extendedLightHighContrast =
@@ -352,6 +360,8 @@ val extendedLightHighContrast =
                 primaryGreyContainerLightHighContrast,
                 onPrimaryGreyContainerLightHighContrast,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 val extendedDarkMediumContrast =
@@ -377,6 +387,8 @@ val extendedDarkMediumContrast =
                 primaryGreyContainerDarkMediumContrast,
                 onPrimaryGreyContainerDarkMediumContrast,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 val extendedDarkHighContrast =
@@ -402,6 +414,8 @@ val extendedDarkHighContrast =
                 primaryGreyContainerDarkHighContrast,
                 onPrimaryGreyContainerDarkHighContrast,
             ),
+        brandAccent = BrandAccent,
+        frostedGlassSurface = FrostedGlassSurface,
     )
 
 @Immutable
@@ -469,3 +483,11 @@ fun SyncPlayerTheme(
         )
     }
 }
+
+/** Title/icon colour for a "this row reflects the playing item" state. Promoted from SongListItem.kt. */
+@Composable
+fun accentColor(
+    accented: Boolean,
+    accentColor: Color = LocalExtendedColorScheme.current.accentColor.color,
+    normalColor: Color = MaterialTheme.colorScheme.primary,
+): Color = if (accented) accentColor else normalColor

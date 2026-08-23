@@ -36,15 +36,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
+import com.jpishimwe.syncplayer.ui.theme.BrandAccent
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 // Colors matching the Glance widget
 private val WidgetBackground = Color(0xE6111113)
 private val WidgetTextPrimary = Color.White
 private val WidgetTextSecondary = Color.White.copy(alpha = 0.7f)
 private val WidgetControlBg = Color.White.copy(alpha = 0.1f)
-private val WidgetPlayBtnBg = myAccentColor.copy(alpha = 0.2f)
+private val WidgetPlayBtnBg = BrandAccent.copy(alpha = 0.2f)
 private val WidgetAlbumBg = Color.White.copy(alpha = 0.1f)
 
 // ── Compact preview ─────────────────────────────────────────────────────────

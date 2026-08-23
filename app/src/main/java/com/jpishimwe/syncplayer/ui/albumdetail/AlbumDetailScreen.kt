@@ -42,8 +42,8 @@ import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.DetailHeroImage
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /** Album art height — square-ish, matches ArtistDetailScreen portrait. */
 private val AlbumArtHeight = 360.dp
@@ -138,9 +138,9 @@ fun AlbumDetailScreenContent(
         Brush.linearGradient(
             colors =
                 listOf(
-                    myAccentColor.copy(alpha = 0.24f),
-                    myAccentColor.copy(alpha = 0.75f),
-                    myAccentColor.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
                 ),
         )
 

@@ -297,7 +297,9 @@ val onPrimaryGreyDarkHighContrast = Color(0xFF000000)
 val primaryGreyContainerDarkHighContrast = Color(0xFFBEC1D7)
 val onPrimaryGreyContainerDarkHighContrast = Color(0xFF060A1A)
 
-// -| My Colors |---
-val myAccentColor = Color(0xFFFF1D58)
-val myBackgroundDark = Color(0xFF111113)
-val myFrostedGlassSurface = Color(0xFF1C1C1E)
+// -| Brand tokens |---
+// Single source of truth for call sites that cannot read LocalExtendedColorScheme (non-@Composable
+// Modifier extensions, file-level vals) -- see ExtendedColorScheme.brandAccent / .frostedGlassSurface
+// in Theme.kt, which are initialised from these same constants so there is one source of truth.
+val BrandAccent = Color(0xFFFF1D58)
+val FrostedGlassSurface = Color(0xFF1C1C1E)

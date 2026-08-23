@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /**
  * A section header with Shuffle + Play All actions and an animated
@@ -57,9 +57,9 @@ fun CollapsibleSectionHeader(
         Brush.linearGradient(
             colors =
                 listOf(
-                    myAccentColor.copy(alpha = 0.24f),
-                    myAccentColor.copy(alpha = 0.75f),
-                    myAccentColor.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
                 ),
         )
     val barShape = RoundedCornerShape(8.dp)

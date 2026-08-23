@@ -38,7 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
-import com.jpishimwe.syncplayer.ui.theme.myFrostedGlassSurface
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -57,7 +57,7 @@ fun QueueSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        containerColor = myFrostedGlassSurface.copy(alpha = 0.85f),
+        containerColor = LocalExtendedColorScheme.current.frostedGlassSurface.copy(alpha = 0.85f),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         QueueSheetContent(

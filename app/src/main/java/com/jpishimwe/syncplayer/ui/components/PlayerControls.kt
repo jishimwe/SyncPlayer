@@ -44,10 +44,10 @@ import com.jpishimwe.syncplayer.ui.effect.frostedGlass2
 import com.jpishimwe.syncplayer.ui.effect.innerShadow
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.ui.theme.FrostedGlassSurface
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myFrostedGlassSurface
 import com.jpishimwe.syncplayer.ui.theme.tertiaryContainerDark
 
 // --- Shape constants ---
@@ -63,7 +63,7 @@ private val MediumButtonSize = 56.dp // prev, next — overflows pill
 private val PlayButtonSize = 72.dp // play — largest, overflows pill
 
 // --- Glass fills ---
-private val GlassFill = myFrostedGlassSurface.copy(alpha = 0.95f)
+private val GlassFill = FrostedGlassSurface.copy(alpha = 0.95f)
 private val GlassFillLight = tertiaryContainerDark.copy(alpha = 0.45f)
 private val BorderColor = Color.White.copy(alpha = 0.12f)
 

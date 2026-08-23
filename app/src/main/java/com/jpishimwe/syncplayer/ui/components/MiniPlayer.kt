@@ -41,7 +41,6 @@ import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 // Referenced by other files for bottom padding calculations
 val MiniPlayerHeight = 80.dp
@@ -73,9 +72,9 @@ fun MiniPlayer(
         Brush.linearGradient(
             colors =
                 listOf(
-                    myAccentColor.copy(alpha = 0.24f),
-                    myAccentColor.copy(alpha = 0.75f),
-                    myAccentColor.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
+                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
                 ),
         )
 

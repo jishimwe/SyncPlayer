@@ -22,8 +22,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.frostedGlass
 import com.jpishimwe.syncplayer.ui.effect.frostedGlass2
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 /**
  * A fully-rounded pill with the frosted-glass background treatment.
@@ -88,20 +88,20 @@ private fun FrostedGlassPillPreview() {
                 Icon(
                     imageVector = Icons.Default.Shuffle,
                     contentDescription = null,
-                    tint = myAccentColor,
+                    tint = LocalExtendedColorScheme.current.brandAccent,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(text = "Shuffle", color = myAccentColor)
+                Text(text = "Shuffle", color = LocalExtendedColorScheme.current.brandAccent)
             }
 
             FrostedGlassPill(modifier = Modifier.padding(24.dp), active = true) {
                 Icon(
                     imageVector = Icons.Default.Shuffle,
                     contentDescription = null,
-                    tint = myAccentColor,
+                    tint = LocalExtendedColorScheme.current.brandAccent,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(text = "Shuffle", color = myAccentColor)
+                Text(text = "Shuffle", color = LocalExtendedColorScheme.current.brandAccent)
             }
         }
     }

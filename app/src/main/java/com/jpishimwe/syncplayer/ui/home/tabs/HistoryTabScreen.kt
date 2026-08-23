@@ -35,8 +35,8 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.myAccentColor
 
 private const val SONGS_PREVIEW = 5
 private const val GRID_PREVIEW = 4 // 2 rows × 2 columns
@@ -315,7 +315,7 @@ private fun ShowMoreItem(
         Text(
             text = stringResource(R.string.history_show_more, remaining) + " →",
             style = MaterialTheme.typography.labelLarge,
-            color = myAccentColor,
+            color = LocalExtendedColorScheme.current.brandAccent,
         )
     }
 }
