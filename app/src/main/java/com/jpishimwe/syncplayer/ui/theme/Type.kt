@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -118,7 +119,7 @@ val AppTypography =
         titleMedium =
             baseline.titleMedium.copy(
                 fontFamily = fontFamily,
-                fontWeight = FontWeight.Thin,
+                fontWeight = FontWeight.SemiBold,
             ),
         titleSmall = baseline.titleSmall.copy(fontFamily = fontFamily),
         bodyLarge = baseline.bodyLarge.copy(fontFamily = fontFamily),
@@ -132,4 +133,15 @@ val AppTypography =
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
             ),
+    )
+
+/**
+ * Tabular monospace numerals for aligned numeric columns (play count, duration, sync
+ * timestamps). Not yet wired to any call site.
+ */
+val MonoTabularNumerals: TextStyle =
+    baseline.labelMedium.copy(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum",
     )
