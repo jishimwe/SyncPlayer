@@ -55,9 +55,12 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   │   ├── ArtistSubTabHeader.kt
 │   │   └── ArtistDetailPreviews.kt
 │   ├── components/         # Reusable UI components used across screens
-│   │   ├── SongListItem.kt        # SongItem, SongMenuAction, SongItemVariant
-│   │   ├── SortFilterBar.kt       # Sort dropdown + shuffle/play-all
-│   │   ├── AlphabeticalIndexSidebar.kt
+│   │   ├── SongItem.kt            # SongItem, SongMenuAction, SongItemVariant
+│   │   ├── SongItemPreviews.kt
+│   │   ├── NowPlayingGlyph.kt     # Playing marker overlaid on artwork
+│   │   ├── LibraryStrip.kt        # Filter + n of N count + sort + shuffle
+│   │   ├── SortFilterBar.kt       # Sort dropdown + shuffle/play-all (being replaced by LibraryStrip)
+│   │   ├── AlphabeticalIndexSidebar.kt  # (being replaced by sticky letter headers)
 │   │   ├── MiniPlayer.kt          # Floating pill + MiniPlayerPeek constant
 │   │   ├── AlbumItem.kt           # Grid card for albums
 │   │   ├── ArtistItem.kt          # Grid card for artists
@@ -84,12 +87,17 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   │   ├── SettingsUiState.kt
 │   │   └── SettingsEvent.kt
 │   └── navigation/         # NavGraph, Screen routes, top tab row
-│       ├── NavGraph.kt            # Routes, CustomTabRow, DockedSearchBar
+│       ├── NavGraph.kt            # Routes, status line + CustomTabRow overlay
 │       ├── Screens.kt             # Route sealed class + LibraryTab enum
-│       └── TopBarComponents.kt
+│       ├── LibraryStatusLine.kt   # Sync status line (replaced the app-name top bar)
+│       ├── LibraryStatusViewModel.kt
+│       └── TopBarComponents.kt    # CustomTabRow (the pivot header)
 ├── util/                   # Non-UI utilities
 │   ├── DurationFormatter.kt      # formatDuration(ms) utility
-│   └── PermissionHandler.kt      # READ_MEDIA_AUDIO permission flow
+│   ├── RelativeTimeFormatter.kt  # formatRelativeTime(ms) for the sync status line
+│   ├── LetterKey.kt              # toLetterKey() — A–Z grouping, shared by the tab screens
+│   ├── PermissionHandler.kt      # READ_MEDIA_AUDIO permission flow
+│   └── Logger.kt
 ├── data/
 │   ├── local/              # Room database, DAOs, entities
 │   │   ├── SyncPlayerDatabase.kt
@@ -422,7 +430,7 @@ Uses Jetpack Navigation Compose. The top-level navigation is a horizontal scroll
 | `playlist_detail/{playlistId}/{playlistName}` | PlaylistDetailScreen | Songs in a playlist with reorder/add/remove |
 | `settings` | SettingsScreen | Sign-in, sync status, manual sync trigger |
 
-Now Playing is an `AnimatedVisibility` overlay managed by `NavGraph`, not a composable route. A `CustomTabRow` at the top provides scrollable tab switching. A `DockedSearchBar` handles search. A persistent `MiniPlayer` floats above content on top-level screens.
+Now Playing is an `AnimatedVisibility` overlay managed by `NavGraph`, not a composable route. A `LibraryStatusLine` showing sync state sits above a `CustomTabRow` that provides scrollable tab switching. Search is an inline filter field in `LibraryStrip`, above each list — the `DockedSearchBar` mode was retired in the library restyle. A persistent `MiniPlayer` floats above content on top-level screens.
 
 ### Basic Setup
 

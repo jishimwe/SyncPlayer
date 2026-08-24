@@ -189,8 +189,13 @@ Before marking any work complete:
 ## Current Status
 
 - **Phase**: Post-Phase 7 (phases 1–7, UI redesign, Android Auto, widget, CI/CD all complete)
-- **Focus**: Bug fixes, test coverage, and backlog items before Phase 8 (external integrations)
-- **Recent**: State restoration via `SavedStateHandle` (player position, repeat/shuffle, selected tab)
+- **Focus**: The [[library-restyle-plan]] plan (Direction E) — Waves 0 and 1 complete, Wave 2 in progress
+  (tasks 13, 14, 15, 16a done; 16 and 18 remain). Then Phase 8 (external integrations).
+- **Recent**: Flat opaque mini player with underline progress, sync-aware status line and corrected
+  pivot header (Wave 1); restyled song row, inline filter strip, retired the docked search bar
+  (Wave 2)
+- **Note**: Wave 1 and 2 have no verified UI coverage — 101 instrumented tests compile but none have
+  been run, and every manual check is outstanding. Both waves need a device.
 
 ---
 

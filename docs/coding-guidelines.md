@@ -158,7 +158,7 @@ fun SongItem(
     modifier: Modifier = Modifier,
     // 3. Optional parameters (with defaults)
     isPlaying: Boolean = false,
-    showRating: Boolean = false,
+    isSelected: Boolean = false,
     // 4. Trailing @Composable lambda (last)
     content: @Composable () -> Unit = {},
 )

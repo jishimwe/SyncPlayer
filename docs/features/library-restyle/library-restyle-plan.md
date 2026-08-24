@@ -240,8 +240,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > not need re-checking.
 > **Wave 0 is complete** (6 commits, `be06af7`…`6dfd61a`; 199 unit + 79 instrumented tests passing).
 > **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
-> **Wave 2 is design-reviewed and specified, not started** — 2026-08-24; tasks 13–18 rewritten in
-> place, five ⛑ points decided, work order 13 → 16a → 14 → 15 → 16 → 18.
+> **Wave 2 is four-sixths done** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
+> `3481291`, `fea5e08` and `dc48f14`; **tasks 16 and 18 remain**. 235 unit tests pass.
 > Waves 3–5 are specified but **not** design-reviewed.
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
@@ -823,7 +823,42 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 > `displaySmall` reads at `:144`, `:146` and `:208` are all consumed by task 9 itself, as Wave 0
 > task 2 anticipated.
 
-### Wave 2 — Songs (defines the shared row)
+### Wave 2 — Songs (defines the shared row) — **IN PROGRESS (4 of 6)**
+
+> **Progress — 2026-08-24.** Worked in the specified order. Landed: **13** (`914ca04`),
+> **16a** (`3481291`), **14** (`fea5e08`), **15** (`dc48f14`). **Remaining: 16 and 18.**
+> Unit tests went 227 → 234 (16a) → 236 (14) → 235 (15, which deletes one test with the method it
+> covered). `assembleDebug` and `ktlintCheck` pass at every commit.
+>
+> **Nothing instrumented has run.** No device or emulator has been attached at any point, so the
+> suite — 101 tests, including the 9 new in `SongItemTest` and 6 in `LibraryStripTest` — compiles
+> but is **unverified**. That is the whole of the automated coverage for the new row and the new
+> strip. Neither has any unit coverage; composables cannot have it here.
+>
+> **Carried forward — resolve during task 16, 18 or Wave 5:**
+> - **The empty state is now ambiguous.** `R.string.empty_songs` ("No songs found") renders both for
+>   a genuinely empty library and for a filter matching nothing. Those want different wording. Task
+>   16 restructures this same block, so it is the cheapest place to fix it.
+> - **`LibraryViewModel.kt` sits at exactly 300 lines**, the CLAUDE.md ceiling, not under it. Task 15
+>   removed `onClearSearchQuery` which bought a little back, but Wave 5 adds to this file.
+> - **14c's "only two implementers" was scoped too narrowly.** It audited `SongRepository`
+>   implementers but not `SongDao` ones; `SyncOrchestratorTest` has its own `FakeSongDao` that the
+>   interface change broke. Stubbed during task 14. **Before changing any interface in Waves 3–5,
+>   grep for direct fakes of the *DAO* as well as of the repository.**
+> - **No way to clear the filter in one tap.** The search bar's clear button went with it in task 15,
+>   and 14e put the `n of N` count in the field's trailing slot, so the two would compete for the
+>   same space. Deliberate, not an oversight — but revisit it once the count has been seen on a
+>   device, since the count is only visible *while* filtering, exactly when a clear button is wanted.
+>
+> **Three findings the spec pass missed, caught during implementation:**
+> 1. **Task 16a has seven call sites, not six** — corrected in place below.
+> 2. **`SongsTabScreenContent` early-returned on `songs.isEmpty()`.** Since `songs` is the
+>    *filtered* list, mounting the strip inside that branch would have let a zero-match filter hide
+>    the only control able to clear it. Restructured in task 14 so the strip sits outside the
+>    conditional. Task 16 must preserve that.
+> 3. **`NavGraph` carried a dead `@OptIn(ExperimentalMaterial3Api)`** covering the deleted search bar.
+>    ktlint cannot catch this — the import *is* referenced, by an annotation that no longer means
+>    anything. Removed in task 15. **Worth a sweep in Wave 5 task 29.**
 
 > **Design-reviewed 2026-08-24.** The 2026-08-23 audit checked whether Wave 2's *facts* were true.
 > This pass asked whether Wave 2 is *implementable and well-designed as written*, the same treatment
@@ -868,7 +903,7 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 > swipe feedback, not selection. See 13g. If something *else* turns out to be a taste call, stop and
 > ask rather than picking.
 
-13. **Restyle `SongItem`.** Square 40dp artwork; title `titleMedium`/400; subtitle `artist · ★4` per
+13. **DONE — `914ca04`.** **Restyle `SongItem`.** Square 40dp artwork; title `titleMedium`/400; subtitle `artist · ★4` per
     Decision 2; right column of play count over duration, both mono tabular. Playing row: weight 700,
     accent, equaliser glyph, `· now playing` appended. Keep the accent on the **title only** — the
     subtitle stays muted, fixing the saturated-pink-at-12sp-Light problem.
@@ -987,7 +1022,9 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     intended. Check all four by eye before calling the task done; the 72→64dp change alters their
     list density too.
 
-14. **New `LibraryStrip` component** — filter field, live `n of N` count when filtered, active sort
+14. **DONE — `fea5e08`** (Songs tab only; the other three callers belong to tasks 19, 24, 25, and
+    `SortFilterBar.kt` stays alive until Wave 4).
+    **New `LibraryStrip` component** — filter field, live `n of N` count when filtered, active sort
     label, shuffle. Wires to the existing `LibraryViewModel._searchQuery` (`:84`) /
     `onSearchQueryChanged` (`:232`) and `SortOrder` — all verified present, re-confirmed 2026-08-24.
     Replaces `SortFilterBar`, **but not in this wave alone.** `SortFilterBar` has four callers:
@@ -1079,7 +1116,9 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     meaningless. Reusing them adds no new hardcoded string, so **use them as they are**; log this for
     Wave 5 task 28 rather than doing a drive-by rewording that changes six visible labels.
 
-15. **Retire the search mode**: remove the `DockedSearchBarContent` branch and the `searchActive`
+15. **DONE — `dc48f14`.** All eight table rows were found exactly as specified. Two orphans went
+    with it: `R.string.cd_search` and `LibraryViewModel.onClearSearchQuery` plus its test.
+    **Retire the search mode**: remove the `DockedSearchBarContent` branch and the `searchActive`
     state from `NavGraph.kt`. Delete `DockedSearchBarContent` from `ui/navigation/TopBarComponents.kt`.
 
     **CORRECTED 2026-08-24 — line numbers drifted and one file is missing.** Wave 1 edited `NavGraph`,
@@ -1109,6 +1148,10 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     its last caller (task 25a).
 
     **EXPANDED 2026-08-24.**
+
+    **16a · DONE — `3481291`.** Extracted to `util/LetterKey.kt` as `fun Char.toLetterKey()`, with
+    the `#` bucket named `NON_LETTER_KEY`. `LetterKeyTest` covers it — 7 cases, the first time this
+    behaviour has been tested. **Task 16 can now call it.**
 
     **16a · NEW PREREQUISITE — extract the letter helper first.** `private fun Char.toSidebarKey()`
     is duplicated **byte-identically** in three files: `SongsTabScreen:52`, `AlbumsTabScreen:54`,
@@ -1140,6 +1183,13 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     token Wave 1 added, *not* the 24% the type table originally carried; see the ⚑ CORRECTED note in
     §Visual specification), left-aligned on the 16dp spine, on an opaque `surface` background so rows
     do not show through while it sticks.
+
+    **16e · ADDED 2026-08-24 — preserve task 14's empty-state restructure.** `SongsTabScreenContent`
+    no longer early-returns on `songs.isEmpty()`; `LibraryStrip` renders outside the conditional and
+    only the list body is swapped, so a zero-match filter cannot strand the user. The empty branch
+    carries `padding(top = stripHeightDp)` to clear the opaque strip. **Do not reinstate the early
+    return**, and give the sticky headers the same treatment — they are inside the list body, which
+    only renders when the list is non-empty, so they need no empty-state handling of their own.
 
     **16d · Removing the sidebar frees the right gutter.** Delete the `AlphabeticalIndexSidebar` call
     (`SongsTabScreen:~197`), the `scrollBarWidthPx`/`scrollBarWidthDp` state (`:121,124`), the
@@ -1261,6 +1311,15 @@ of gap.
 
 ## Verification
 
+> **State as of 2026-08-24, after Wave 2 task 15.** Unit: **235 passing, 0 failures.**
+> `assembleDebug` and `ktlintCheck` pass. Instrumented: **101 tests compile, 0 have ever run** —
+> no device or emulator has been attached during Waves 1 or 2. Every manual check below is
+> **outstanding**, including both of the contrast checks the plan was written to resolve.
+>
+> This is the wave's largest risk. The two components Wave 2 introduces — the restyled row and the
+> filter strip — have no unit coverage and cannot have any; their only tests are instrumented, and
+> those are unverified. Run `connectedAndroidTest` before task 18 is called done.
+
 Per-wave, before moving on:
 
 - `./gradlew.bat ktlintFormat` then `ktlintCheck` passes
@@ -1288,9 +1347,11 @@ Existing tests to check:
 
 New tests:
 
-- `LibraryStripTest` — filter text change emits to the ViewModel; the `n of N` count is correct and
-  hidden when the filter is empty; the sort label reflects `SortOrder`
-- `SongItemTest` — playing state renders accent title, glyph, and "now playing"; rating renders `★4`
+- `LibraryStripTest` — **WRITTEN, UNRUN** (`fea5e08`, 6 tests) — filter text change emits to the
+  ViewModel; the `n of N` count is correct and hidden when the filter is empty; the sort label
+  reflects `SortOrder`; sort selection and shuffle fire their callbacks
+- `SongItemTest` — **WRITTEN, UNRUN** (`914ca04`, 9 tests) — playing state renders accent title,
+  glyph, and "now playing"; rating renders `★4`
   with the right content description; rating `0` renders no star segment.
   **Added 2026-08-24:** `playCount = 0` renders an empty first numeral line, not `0` (13e); a long
   artist ellipsises while the rating and "now playing" segments survive intact (13d — this is the
@@ -1306,12 +1367,14 @@ New tests:
   and the boundary at each step
 - **Wave 1, added 2026-08-24** — `LibraryStatusLineContentTest`: each of the six rows in 11b's state
   table renders its label, and the line is clickable
-- `LetterKeyTest` — the extracted helper from 16a, renamed from `toSidebarKey`: diacritics → base
+- `LetterKeyTest` — **DONE and passing** (`3481291`, 7 tests; unit, so it actually runs).
+  The extracted helper from 16a, renamed from `toSidebarKey`: diacritics → base
   letter (à→A, é→E, ñ→N, ü→U), CJK / Arabic / digits / symbols → `#`, already-uppercase passes
   through. Three copies collapse into one, so this is the first time the behaviour is tested at all.
 - **Wave 2, added 2026-08-24** — letter headers are **absent** under `BY_DURATION`,
   `BY_DATE_ADDED` and `BY_PLAY_COUNT` (16b), and present under the three alphabetical sorts
-- **Wave 2, added 2026-08-24** — `LibraryViewModel.totalCounts` emits the unfiltered counts while
+- **Wave 2, added 2026-08-24 — DONE and passing** (`fea5e08`, 2 tests).
+  `LibraryViewModel.totalCounts` emits the unfiltered counts while
   `uiState` holds a filtered list, i.e. `n` and `N` diverge when a query is set (14c). This is the
   behaviour the whole DAO change exists for; assert it with `FakeSongRepository`.
 
