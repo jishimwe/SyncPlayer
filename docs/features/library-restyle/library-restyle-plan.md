@@ -229,10 +229,13 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 
 ## Tasks
 
-> **Plan health — audited 2026-08-23.** Every falsifiable claim in Waves 0–5 has been checked against
-> the code. Corrections are inline and dated; text marked *verified* was confirmed accurate and does
-> not need re-checking. **Wave 0 is complete** (7 commits, `6b31041`…`a37d1fb`; 199 unit + 79
-> instrumented tests passing).
+> **Plan health — audited 2026-08-23, Wave 1 reviewed 2026-08-24.** Every falsifiable claim in
+> Waves 0–5 has been checked against the code, and Waves 1–5 were additionally reviewed for design
+> soundness. Corrections are inline and dated; text marked *verified* was confirmed accurate and does
+> not need re-checking.
+> **Wave 0 is complete** (6 commits, `be06af7`…`6dfd61a`; 199 unit + 79 instrumented tests passing).
+> **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
+> Waves 2–5 are specified but not started.
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -254,7 +257,10 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 
 ### Wave 0 — Foundation — **COMPLETE**
 
-Landed 2026-08-23 in `6b31041`…`a37d1fb`. Handoff record: [[wave-0-prompt]].
+Landed 2026-08-23 in `be06af7`…`6dfd61a` (6 commits). Handoff record: [[wave-0-prompt]].
+*Hashes updated 2026-08-24: an earlier revision cited `6b31041`…`a37d1fb`, from before the two
+duplicate `Untitled.base` commits were squashed. Those hashes are unreachable once the
+`backup/pre-squash` branch is deleted.*
 
 No visible change except the `titleMedium` weight. Keep it that way; it makes the diff reviewable.
 
@@ -343,7 +349,27 @@ No visible change except the `titleMedium` weight. Keep it that way; it makes th
    `SongItemPreviews.kt`, rename to `SongItem.kt`. Do this now, before Wave 2 adds to the file.
 7. **Build + ktlint.**
 
-### Wave 1 — Global chrome
+### Wave 1 — Global chrome — **COMPLETE**
+
+Landed 2026-08-24 in `7e54a0d`…`db1edff` (4 commits), specified in `346ed05`. 227 unit + 86
+instrumented tests pass — no regressions. Order worked was 8 → 10 → 11 → 9 → 12, as specified.
+All six ⚑ DECIDED points were applied as written.
+
+**Carried forward — resolve before or during Wave 2:**
+- **Two accents are live side by side.** Wave 1's new code (mini-player underline, active pivot
+  label, syncing dot) uses `LocalExtendedColorScheme.current.accentColor.color` — the M3-generated
+  accent (`accentColorDark #FFB2B8` / `accentColorLight #B9003A`). The 23 sites Wave 0 migrated use
+  `brandAccent` (`#FF1D58`). Repo-wide the split is 23 `brandAccent` vs 21 `accentColor.color`,
+  neither wrong, but they are different colours rendering adjacent.
+  **Wave 2 specs “accent” for the playing-row title, the equaliser glyph and the active sort label
+  without saying which one.** Decide before task 13, or that task stalls on it.
+- **Two deviations accepted in task 8, both one-line changes if unwanted:** the mini-player
+  play/pause button keeps its accent tint (§Visual specification's “accent nowhere else” rule says
+  it should not, but task 8's own a–h breakdown never mentions the button); and the mini-player
+  keeps 8dp internal horizontal padding rather than aligning its artwork to the new 16dp spine.
+- **Not yet verified by eye:** light theme at the new 50% pivot opacity (3.27:1, the tighter of the
+  two themes) and font scale 1.3. The tab row's fixed height is now gone entirely rather than
+  clamped, so it should grow rather than clip — untested.
 
 Fixes both critical contrast findings. Every screen changes at once, by necessity.
 

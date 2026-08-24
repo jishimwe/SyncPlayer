@@ -17,7 +17,8 @@ tags:
 
 ## Outcome
 
-Wave 0 landed in 7 commits, `6b31041`…`a37d1fb`. 199 unit tests and 79 instrumented tests pass. The
+Wave 0 landed in `be06af7`…`6dfd61a` (6 commits, after the two duplicate `Untitled.base` commits
+were squashed). 199 unit tests and 79 instrumented tests pass. The
 invariant held: the only visible change is `titleMedium` going Thin → SemiBold.
 
 **Where this prompt was wrong** — all corrected in [[library-restyle-plan]]:
