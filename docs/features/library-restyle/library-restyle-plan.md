@@ -1106,9 +1106,11 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     another file, so this is a hard prerequisite, not a tidy-up.
 
     Extract to `util/LetterKey.kt` as `fun Char.toLetterKey(): Char`, delete all three copies and
-    their `Normalizer` imports, and update the six call sites (`SongsTabScreen:137-139`,
+    their `Normalizer` imports, and update the **seven** call sites (`SongsTabScreen:137-139`,
     `AlbumsTabScreen:112-113`, `ArtistsTabScreen:109,169`). **Rename it** — "sidebar" names the
     component being deleted in task 25a; the concept outliving it should not carry its name.
+    *(Corrected during implementation: this said "six", but the line references it lists sum to
+    seven — 3 + 2 + 2. The count was wrong, not the references.)*
 
     Note `toLetterKey` is called as `name.first().toLetterKey()`, and `String.first()` **throws** on
     an empty string. Pre-existing on all six call sites, not introduced here — leave it, but do not

@@ -43,20 +43,8 @@ import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.toLetterKey
 import kotlinx.coroutines.launch
-import java.text.Normalizer
-
-// NFD decomposition strips diacritics (à→a, é→e, ñ→n, ü→u, etc.) before
-// uppercasing, so accented chars map to their base A–Z letter. Anything
-// without a Latin A–Z base (CJK, Arabic, digits, symbols) falls to '#'.
-private fun Char.toSidebarKey(): Char {
-    val base =
-        Normalizer
-            .normalize(toString(), Normalizer.Form.NFD)
-            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-            ?.uppercaseChar() ?: '#'
-    return if (base in 'A'..'Z') base else '#'
-}
 
 @Composable
 fun SongsTabScreen(
@@ -134,9 +122,9 @@ fun SongsTabScreenContent(
         remember(songs, sortOrder) {
             val keySelector: ((Song) -> Char)? =
                 when (sortOrder) {
-                    SortOrder.BY_TITLE -> { song -> song.title.first().toSidebarKey() }
-                    SortOrder.BY_ARTIST -> { song -> song.artist.first().toSidebarKey() }
-                    SortOrder.BY_ALBUM -> { song -> song.album.first().toSidebarKey() }
+                    SortOrder.BY_TITLE -> { song -> song.title.first().toLetterKey() }
+                    SortOrder.BY_ARTIST -> { song -> song.artist.first().toLetterKey() }
+                    SortOrder.BY_ALBUM -> { song -> song.album.first().toLetterKey() }
                     SortOrder.BY_DURATION,
                     SortOrder.BY_DATE_ADDED,
                     SortOrder.BY_PLAY_COUNT,

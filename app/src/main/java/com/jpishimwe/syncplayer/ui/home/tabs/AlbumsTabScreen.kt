@@ -48,17 +48,8 @@ import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.toLetterKey
 import kotlinx.coroutines.launch
-import java.text.Normalizer
-
-private fun Char.toSidebarKey(): Char {
-    val base =
-        Normalizer
-            .normalize(toString(), Normalizer.Form.NFD)
-            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-            ?.uppercaseChar() ?: '#'
-    return if (base in 'A'..'Z') base else '#'
-}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -109,8 +100,8 @@ fun AlbumsTabScreen(
                 albums.forEachIndexed { index, album ->
                     val letter =
                         when (sortOrder) {
-                            SortOrder.BY_ARTIST -> album.artist.first().toSidebarKey()
-                            else -> album.name.first().toSidebarKey()
+                            SortOrder.BY_ARTIST -> album.artist.first().toLetterKey()
+                            else -> album.name.first().toLetterKey()
                         }
                     if (!containsKey(letter)) put(letter, index)
                 }

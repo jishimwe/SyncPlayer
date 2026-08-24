@@ -49,17 +49,8 @@ import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.toLetterKey
 import kotlinx.coroutines.launch
-import java.text.Normalizer
-
-private fun Char.toSidebarKey(): Char {
-    val base =
-        Normalizer
-            .normalize(toString(), Normalizer.Form.NFD)
-            .firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
-            ?.uppercaseChar() ?: '#'
-    return if (base in 'A'..'Z') base else '#'
-}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -106,7 +97,7 @@ fun ArtistsTabScreen(
     val letters =
         remember(artists) {
             artists
-                .map { it.name.first().toSidebarKey() }
+                .map { it.name.first().toLetterKey() }
                 .distinct()
                 .sorted()
         }
@@ -166,7 +157,7 @@ fun ArtistsTabScreen(
             onLetterSelected = { letter ->
                 val targetIndex =
                     artists.indexOfFirst {
-                        it.name.first().toSidebarKey() == letter
+                        it.name.first().toLetterKey() == letter
                     }
                 if (targetIndex >= 0) {
                     scope.launch { gridState.scrollToItem(targetIndex) }
