@@ -60,7 +60,11 @@ shell. It also surfaces the play-count and rating data the app already stores bu
 - Replacing `SortFilterBar` with a merged filter + sort + shuffle strip
 - Replacing `AlphabeticalIndexSidebar` with sticky letter headers
 - Retiring the `DockedSearchBar` search mode in favour of the inline filter
-- One data-layer change: seeding `SyncOrchestrator._syncStatus` from prefs (see Decision 1)
+- **Two** data-layer changes: seeding `SyncOrchestrator._syncStatus` from prefs (see Decision 1),
+  and three `COUNT(*)` queries on `SongDao` to give the filter strip its `n of N` denominator
+  (**added 2026-08-24** by Wave 2's design review — the earlier "one data-layer change" was written
+  before anyone checked where `N` comes from; it is not derivable from what the screens receive.
+  See task 14c)
 
 **Excluded** — *composition* is untouched, but note these screens all render `SongItem` and will
 therefore inherit the new row. That is intended:
@@ -205,7 +209,7 @@ on looks, add `Spacing.spine = 18.dp` and reference the token everywhere — do 
 | Playing row title | `titleMedium` | 700 | plus accent colour |
 | Row subtitle | `bodySmall` | 300 | `artist · ★4` |
 | Numerals | `labelMedium`, mono | 500 | `fontFeatureSettings = "tnum"` |
-| Letter header | `headlineSmall` | 200 | `onSurface` at ~24% |
+| Letter header | `headlineSmall` | 200 | `onSurface` at **50%** (`Opacity.inactivePivot`) — *corrected 2026-08-24; 24% is the value the ⚑ note below rejects* |
 | Strip labels | `labelSmall`, mono | 600 | `.13em` tracking, uppercase |
 
 **Colour** — active pivot is accent, inactive is `onSurface` at 24% opacity. Accent appears on: the
@@ -229,13 +233,16 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 
 ## Tasks
 
-> **Plan health — audited 2026-08-23, Wave 1 reviewed 2026-08-24.** Every falsifiable claim in
-> Waves 0–5 has been checked against the code, and Waves 1–5 were additionally reviewed for design
-> soundness. Corrections are inline and dated; text marked *verified* was confirmed accurate and does
+> **Plan health — audited 2026-08-23, Waves 1 and 2 design-reviewed 2026-08-24.** Every falsifiable claim in
+> Waves 0–5 has been checked against the code, and Waves 1 and 2 were additionally reviewed for
+> design soundness — a stronger bar, described at each wave. (An earlier revision of this line
+> claimed Waves 1–5; that was never true.) Corrections are inline and dated; text marked *verified* was confirmed accurate and does
 > not need re-checking.
 > **Wave 0 is complete** (6 commits, `be06af7`…`6dfd61a`; 199 unit + 79 instrumented tests passing).
 > **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
-> Waves 2–5 are specified but not started.
+> **Wave 2 is design-reviewed and specified, not started** — 2026-08-24; tasks 13–18 rewritten in
+> place, five ⛑ points decided, work order 13 → 16a → 14 → 15 → 16 → 18.
+> Waves 3–5 are specified but **not** design-reviewed.
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -252,8 +259,9 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > rewritten in place with the answer. Two findings escape Wave 1 and are applied to the shared
 > sections above — the **24% inactive opacity** in §Visual specification fails contrast (see task 9e)
 > and the **18dp left spine** is not expressible in the `Spacing` scale Wave 0 shipped (task 9a).
-> Waves 2–5 have **not** had this treatment; only their facts have been checked. Expect the same
-> class of gap in them — a correct instruction that is not yet a specification.
+> **Wave 2 has since had this treatment** (2026-08-24) and produced the same class of finding three
+> times over — see its own review block. **Waves 3–5 have not**; only their facts have been checked.
+> Expect the same class of gap in them — a correct instruction that is not yet a specification.
 
 ### Wave 0 — Foundation — **COMPLETE**
 
@@ -363,6 +371,31 @@ All six ⚑ DECIDED points were applied as written.
   neither wrong, but they are different colours rendering adjacent.
   **Wave 2 specs “accent” for the playing-row title, the equaliser glyph and the active sort label
   without saying which one.** Decide before task 13, or that task stalls on it.
+  **⛑ DECIDED 2026-08-24 — semantic accent is `accentColor.color`.** Every accent Wave 2 introduces
+  — playing-row title, equaliser glyph, active sort label — reads
+  `LocalExtendedColorScheme.current.accentColor.color`, never `brandAccent`. Two reasons, in order:
+
+  1. **`brandAccent` fails AA on the playing-row title in light theme.** (§Scope excludes light
+     theme, but its rule is *“does not make it worse”* — and reason 2 decides this on dark alone,
+     so the decision does not rest on an out-of-scope theme.) `#FF1D58` on
+     `surfaceLight #FDF8F8` is **3.58:1**. The title is `titleMedium` at 16sp/700 — roughly 12pt bold,
+     which is *not* WCAG large text, so the floor is **4.5:1**, not 3:1. `accentColor.color` gives
+     **6.39:1** light and **10.87:1** dark. This is the same class of finding as the 1.73:1 mini-player
+     one, and it is exactly the “saturated pink at 12sp Light” problem task 13 says it is fixing.
+  2. **It is what renders adjacent.** Wave 1's underline, pivot label and syncing dot are all
+     `accentColor.color`; a `brandAccent` playing row would sit directly beneath them.
+
+  `brandAccent` is *not* being removed — it stays on the decorative chrome Wave 0 migrated it to
+  (gradients, borders). Most of those sites are deleted by Waves 3–5 anyway; whatever survives is
+  Wave 5 task 28's problem. Do not migrate them in Wave 2.
+
+  Current split, re-counted 2026-08-24 (call sites, excluding `Color.kt` / `Theme.kt` definitions):
+  `brandAccent` in `AlbumItem`, `AlbumDetailScreen`, `CollapsibleSection`, `FrostedGlassPill`,
+  `PlaylistsActionBar`, `SortFilterBar`, `ArtistSubTabHeader`, `HistoryTabScreen`;
+  `accentColor.color` in `MiniPlayer`, `TopBarComponents`, `LibraryStatusLine`, `SongItem`,
+  `ArtistItem`, `PlaylistItem`, `SeekBar`, `PlayerControls`, `SongOverflowMenu`,
+  `NowPlayingWidgetPreview`. Note `SongItem` already uses the right one, and `SortFilterBar` — the
+  component task 14 replaces — is the only `brandAccent` site Wave 2 touches at all.
 - **Two deviations accepted in task 8, both one-line changes if unwanted:** the mini-player
   play/pause button keeps its accent tint (§Visual specification's “accent nowhere else” rule says
   it should not, but task 8's own a–h breakdown never mentions the button); and the mini-player
@@ -792,31 +825,324 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 
 ### Wave 2 — Songs (defines the shared row)
 
+> **Design-reviewed 2026-08-24.** The 2026-08-23 audit checked whether Wave 2's *facts* were true.
+> This pass asked whether Wave 2 is *implementable and well-designed as written*, the same treatment
+> `346ed05` gave Wave 1. Tasks 13–18 are rewritten below. Five things the earlier draft did not have:
+>
+> 1. **Task 13 described the row it wanted without describing the row it has.** Artwork is **56dp**
+>    (`SongItem.kt:141`), not 40dp; the row has a **fixed `height(72.dp)`** (`:100`) the draft never
+>    mentions; and `accentColor(isPlaying)` (`Theme.kt:489`) returns `colorScheme.primary` when *not*
+>    playing, so today's non-playing title and subtitle are already coloured. "Keep the accent on the
+>    title only" is therefore a much larger change than it reads, and it applies to the star, the
+>    delete icon and the drag handle (`:190,224,247`) as well as the subtitle.
+> 2. **The equaliser glyph does not exist.** Zero matches for `GraphicEq`, `equaliser` or `equalizer`
+>    anywhere in `app/src`. Tasks 13 *and* 24 both consume it as if it were a component. Same class of
+>    finding as Wave 1's task 11. Resolved in 13f.
+> 3. **`n of N` has no denominator.** `LibraryUiState.Loaded.songs` is already filtered —
+>    `LibraryViewModel:103-107` swaps `getAllSongs()` for `searchSongs(query)` — so no screen ever
+>    receives the unfiltered total. Resolved in 14c, and it costs the plan a second data-layer change.
+> 4. **Task 14 silently drops Play All**, which is live on all four `SortFilterBar` callers.
+>    Resolved in 14b.
+> 5. **Task 15 names two files and needs three.** `LibraryStatusLine.kt` — the component Wave 1 just
+>    shipped — owns the Search button (`:90-94`) and both search parameters (`:40-41`). Resolved in 15.
+>
+> **Order changed to 13 → 16a → 14 → 15 → 16 → 18.** Task 16a is a one-file prerequisite task 16
+> cannot start without. Task 14 must precede task 15, or there is a commit in between where the
+> library has no way to filter at all. Task 16 restructures `SongsTabScreenContent` most heavily and
+> goes last, where it cannot block the rest — the same reasoning that moved task 9 to the end of
+> Wave 1. Numbering is kept in its original order so cross-references stay stable.
+>
+> **All five ⚑ HUMAN points were decided 2026-08-24.** Applied as written; do **not** re-open them:
+>
+> 1. **Row is 64dp, artwork 40dp square.** Not 56dp (too tight against a 40dp text column), not the
+>    current 72dp (leaves a smaller cover floating in 16dp of air).
+> 2. **Semantic accent is `accentColor.color`**, never `brandAccent` — decided in the Wave 1
+>    carry-forward above, with the contrast working. Applies to 13c, 13f and 14e.
+> 3. **Play All is dropped from all four screens.** Shuffle stays.
+> 4. **Playing glyph is a static `Icons.Default.GraphicEq`, overlaid on the artwork.** Not inline,
+>    not animated.
+> 5. **`N` comes from new DAO `COUNT(*)` queries.** Not from collecting the unfiltered lists.
+>
+> One point was **not** escalated because investigation dissolved it: the `isSelected` gradient border
+> (`:103`). It has exactly one live caller — `QueueSheet.kt:220`, passing `isSwiping` — so it is
+> swipe feedback, not selection. See 13g. If something *else* turns out to be a taste call, stop and
+> ask rather than picking.
+
 13. **Restyle `SongItem`.** Square 40dp artwork; title `titleMedium`/400; subtitle `artist · ★4` per
     Decision 2; right column of play count over duration, both mono tabular. Playing row: weight 700,
     accent, equaliser glyph, `· now playing` appended. Keep the accent on the **title only** — the
     subtitle stays muted, fixing the saturated-pink-at-12sp-Light problem.
+
+    **EXPANDED 2026-08-24.** The paragraph above is correct in direction and underspecified in every
+    dimension that decides whether the row fits. What follows is what an implementer needs. All line
+    numbers verified 2026-08-24 against `ui/components/SongItem.kt`.
+
+    **13a · Geometry.** Row `height(64.dp)` (was `72.dp`, `:100`). Artwork `IconSize.xl` (40dp, was
+    `56.dp` at `:141`), `AppShapes.none` (was `RoundedCornerShape(4.dp)`, `:89`). Row padding
+    `horizontal = Spacing.lg` (16dp — the spine; was `8.dp` at `:121`) and `vertical = Spacing.md`
+    (12dp; was `8.dp`). Gap artwork→text `Spacing.md` (12dp, matches today's `:157`); gap
+    text→numerals `Spacing.sm` (8dp).
+
+    **13b · The horizontal budget, computed.** This is the arithmetic that caught Wave 1's
+    mini-player overflow; the row passes it, but only because the subtitle is built as a Row (13d).
+    On a 360dp device:
+
+    | Segment | Width |
+    |---|---|
+    | Left spine | 16dp |
+    | Artwork | 40dp |
+    | Gap | 12dp |
+    | **Text column** | **flexible** |
+    | Gap | 8dp |
+    | Numeral column | 29dp typical (`3:34`), 58dp worst (`12:34:56`) |
+    | Overflow menu | 48dp |
+    | Right margin | 16dp |
+
+    Text column = **191dp typical, 162dp worst**. `MonoTabularNumerals` is `labelMedium` (12sp)
+    monospace, so a digit advances ≈7.2dp; 4 chars = 29dp, 8 chars = 58dp.
+
+    **13c · Colour — pin it, do not infer it.** `accentColor(accented)` (`Theme.kt:489`) returns
+    `colorScheme.primary` for the non-playing case, which is why the row currently looks tinted
+    throughout. Replace all six call sites (`:166,174,190,224,247` and `SongMenuOverflow`'s argument
+    at `:206,216,238`) with explicit colours:
+
+    | Element | Not playing | Playing |
+    |---|---|---|
+    | Title | `onSurface` | `accentColor.color`, weight 700 |
+    | Subtitle | `onSurfaceVariant` | `onSurfaceVariant` — **unchanged**, this is the fix |
+    | Numerals | `onSurfaceVariant` | `onSurfaceVariant` |
+    | Star, overflow, delete, drag handle | `onSurfaceVariant` | `onSurfaceVariant` |
+
+    Only the title changes colour when playing. That is the point of the task's last sentence, and it
+    is not achievable while `accentColor()` is doing the work. **Leave `accentColor()` in
+    `Theme.kt`** — `AlbumItem` and `ArtistItem` still call it and Wave 4 owns them; deleting it here
+    breaks the build.
+
+    **13d · The subtitle is a `Row`, not a formatted `String`.** A single `Text` with
+    `TextOverflow.Ellipsis` truncates from the right, which cuts `· now playing` off exactly the row
+    where it matters: `"Nick Cave and the Bad Seeds"` alone is ~151dp of a 191dp column. Build it as
+    a Row whose **artist alone** flexes:
+
+    - `Text(song.artist)` — `Modifier.weight(1f, fill = false)`, `maxLines = 1`, ellipsis
+    - if `song.rating > 0`: `" · "` + `Icon(Icons.Default.Star, 12.dp)` + `Text(song.rating.toString())`
+    - if playing: `" · "` + `Text(stringResource(R.string.song_now_playing))`
+
+    Both trailing segments are fixed-width and never truncate. **Use `Icons.Default.Star`, not the
+    literal `★`** — Nunito Sans is not guaranteed to carry U+2605, and a `.notdef` box is worse than
+    no rating. The plan's `★4` notation throughout means *this* construction.
+
+    The album is **dropped** from the subtitle (today: `"${song.artist} • ${song.album}"`, `:170`).
+    That is intended — the album is reachable from the overflow menu's `GoToAlbum` — but it was never
+    stated, so state it.
+
+    **13e · The numeral column.** A `Column` with `horizontalAlignment = Alignment.End`, both lines
+    `MonoTabularNumerals`:
+
+    - line 1 — `song.playCount` when `> 0`, otherwise **empty string** (not `0`, not `—`). An unplayed
+      library then shows a clean column of durations rather than a column of zeros.
+    - line 2 — `formatDuration(song.duration)` (`util/DurationFormatter.kt:3`, exists).
+
+    Right alignment plus `tnum` is what makes the column align; the `Column` itself is
+    `wrapContentWidth`, so it costs only what the widest line needs.
+
+    **13f · The playing glyph — build it, it does not exist.** ⚑ DECIDED: `Icons.Default.GraphicEq`
+    (present via `material-icons-extended`, `app/build.gradle.kts:86`) at `IconSize.sm` (20dp),
+    tinted `accentColor.color`, centred in a `Box` over the artwork on a `Color.Black.copy(alpha =
+    0.45f)` scrim. Costs no horizontal space, and it takes over from the 1.5dp accent artwork border
+    at `:145`, which 13g deletes — so the leading edge keeps a playing marker rather than losing one.
+    Wave 4 task 24 reuses this exact treatment on the playing album; extract it as a small private
+    composable so task 24 does not rebuild it.
+
+    **13g · Borders — both of them go.** §Visual specification deletes every `gradientBorderStroke`
+    in scope. In this file that is two things, and neither is a border the user reads as a border:
+    - `:145` the 1.5dp accent ring on the playing artwork → replaced by 13f's glyph.
+    - `:103` the `isSelected` gradient → **replace with a background tint**,
+      `surfaceVariant.copy(alpha = 0.6f)` — which is exactly what the adjacent `isDragging` state
+      already does at `:93`. `isSelected` has one live caller, `QueueSheet.kt:220`, passing
+      `isSwiping`; it is swipe feedback on the Queue sheet, not selection, so folding it into the
+      same visual language as dragging is a simplification, not a loss.
+
+    Drop the `gradientBorderStroke` import (`:40`). **The modifier itself survives** — 7 other call
+    sites remain (`ArtistSubTabHeader`, `CircularArtistImage`, `PlaylistItem`, `SeekBar`,
+    `PlaylistActionBar`, `NowPlayingWidgetPreview` ×2), most on excluded screens. Do not delete it.
+
+    **13h · Remove the `showRating` parameter.** Rating now lives in the subtitle unconditionally, so
+    the flag has nothing left to gate. Drop it from the signature (`:82`), the guard (`:179`) and its
+    two callers — `FavoriteTabScreen:89` and `SongItemPreviews:60`.
+
+    **13i · Pin what `isPlaying` means.** The two library callers disagree today:
+    `SongsTabScreen:173` passes `song.id == currentSongId`, `FavoriteTabScreen:86` passes
+    `song.id == currentSongId && isPlaying`. Invisible while the difference is a tint; visible once
+    the row says the words "now playing". **Use `song.id == currentSongId`** — the row marks *the
+    current track*, and the mini-player already carries transport state. Change `FavoriteTabScreen:86`
+    to match.
+
+    **13j · Dead code found while restructuring.** `SongItemVariant.Checkable` (`:71`) has zero
+    callers and falls into the `else -> {}` TODO at `:262` — `SongPickerSheet` has its own row
+    composable (`:95-110`) and never uses it. **Leave it.** Removing it is a public-API change to a
+    sealed interface for no visual gain; note it for Wave 5 task 28.
+
+    **13k · This row is inherited by four excluded screens** — `AlbumDetailScreen:228`,
+    `ArtistDetailScreen:372`, `QueueSheet:216`, `PlaylistDetailScreen:224`. §Scope says that is
+    intended. Check all four by eye before calling the task done; the 72→64dp change alters their
+    list density too.
+
 14. **New `LibraryStrip` component** — filter field, live `n of N` count when filtered, active sort
     label, shuffle. Wires to the existing `LibraryViewModel._searchQuery` (`:84`) /
-    `onSearchQueryChanged` (`:232`) and `SortOrder` — all verified present 2026-08-23.
+    `onSearchQueryChanged` (`:232`) and `SortOrder` — all verified present, re-confirmed 2026-08-24.
     Replaces `SortFilterBar`, **but not in this wave alone.** `SortFilterBar` has four callers:
     `SongsTabScreen:246` (here), `FavoriteTabScreen:73` (task 19), `AlbumsTabScreen:205` and
-    `ArtistsTabScreen:214` (**task 24 / task 25** — added there 2026-08-23; earlier drafts never
-    swapped them, leaving both components alive at the end of the plan).
+    `ArtistsTabScreen:214` (**task 24 / task 25**). All four line numbers verified exact 2026-08-24.
+
+    **EXPANDED 2026-08-24.**
+
+    **14a · `SortFilterBar` is not a filter bar.** Despite the name it has no text field: it is a sort
+    `FilterChip` (`:98`), Shuffle (`:143`) and Play All (`:151`), over `frostedGlassRendered` (`:79`)
+    inside a gradient border (`:75`, `:88` — it applies the border **twice**, to the outer `Box` and
+    the inner `Row`). The glass and both borders go; the filter field is genuinely new.
+
+    **14b · Play All is dropped from all four screens.** ⚑ DECIDED. On Songs and Faves
+    `onPlayAll` is `onSongClick(list, 0)` — byte-identical to tapping the first row. On Albums and
+    Artists it plays `libraryUiState.songs` from index 0, i.e. the entire library in alphabetical
+    order, **ignoring the active filter**; that is closer to a bug than a feature. Shuffle stays on
+    all four and is the meaningful "play everything". Buys 48dp back for the field.
+
+    **14c · Sourcing `N`.** ⚑ DECIDED — new `COUNT(*)` queries. `Loaded.songs` is already filtered, so
+    `list.size` is `n` and `N` is unavailable. Add to `SongDao`:
+
+    ```kotlin
+    @Query("SELECT COUNT(*) FROM songs") fun getSongCount(): Flow<Int>
+    @Query("SELECT COUNT(DISTINCT albumId) FROM songs") fun getAlbumCount(): Flow<Int>
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs") fun getArtistCount(): Flow<Int>
+    ```
+
+    The album/artist queries must mirror the grouping in the existing `getAllAlbums()` (`:29-35`,
+    groups by `albumId`) and `getAllArtists()` (`:39-49`, groups by `albumArtist`) or the denominator
+    will not match the list. Surface all three through `SongRepository`, `SongRepositoryImpl` **and
+    `FakeSongRepository`** (the test fake — forgetting it breaks every ViewModel test), then combine
+    into one `totalCounts: StateFlow<LibraryCounts>` on `LibraryViewModel` with an initial
+    `LibraryCounts(0, 0, 0)`.
+
+    **This is a second data-layer change.** §Scope declares only one (`SyncOrchestrator` seeding);
+    it is amended above to name this one too.
+
+    **14d · Component API.** One component, four call sites, no per-tab variants:
+
+    ```kotlin
+    @Composable
+    fun LibraryStrip(
+        query: String,
+        onQueryChange: (String) -> Unit,
+        filteredCount: Int,
+        totalCount: Int,
+        selectedSort: SortOrder,
+        onSortClick: (SortOrder) -> Unit,
+        onShuffle: () -> Unit,
+        modifier: Modifier = Modifier,
+        sortOptions: List<SortOrder> = SortOrder.entries.toList(),
+    )
+    ```
+
+    The three sort flows (`sortOrder`, `albumSortOrder`, `artistSortOrder` —
+    `LibraryViewModel:85-87`) need no special handling: each screen passes its own, exactly as it
+    already passes its own to `SortFilterBar`. The filter is deliberately the opposite — one shared
+    `_searchQuery`, which is what makes the "type on Songs, swipe to Albums" manual check meaningful.
+
+    **14e · The count renders inside the field**, as trailing content, only when `query.isNotEmpty()`.
+    Format `n of N`, `MonoTabularNumerals`, `onSurfaceVariant`. Putting it inside costs no horizontal
+    room and gives the plan's "the count falling in place" a literal place to fall. Active sort label:
+    `labelSmall` mono, uppercase, `.13em` tracking per §Visual specification, tinted
+    `accentColor.color`.
+
+    **14f · Keep the overlay + self-measuring pattern.** `SortFilterBar` is drawn *over* the
+    `LazyColumn` and reports its height into `contentPadding` (`SongsTabScreen:120-124,164,255`). The
+    comment at `:247` gives the reason: a dropdown inside the list is clipped by its bounds. Keep
+    both the overlay and `onSizeChanged`. Two consequences the strip must handle that the sort bar
+    never did: the field takes focus and raises the IME, and task 16's sticky letter headers will
+    scroll **under** the strip — so the strip needs an opaque `surface` background, not a translucent
+    one, or headers will show through it.
+
+    **14g · `SortOrder.label` is wrong for this use, and out of scope.** The labels are hardcoded
+    English in the ViewModel (`LibraryViewModel:33-42`) and read as nouns, not sorts — `BY_TITLE` is
+    labelled `"Songs"`, `BY_ALBUM` is `"Albums"`. As an *active sort* label, "SONGS" is close to
+    meaningless. Reusing them adds no new hardcoded string, so **use them as they are**; log this for
+    Wave 5 task 28 rather than doing a drive-by rewording that changes six visible labels.
+
 15. **Retire the search mode**: remove the `DockedSearchBarContent` branch and the `searchActive`
-    state from `NavGraph.kt:96,250-262`. Delete `DockedSearchBarContent`
-    (`ui/navigation/TopBarComponents.kt:52`). All line numbers verified exact 2026-08-23.
-16. **Sticky letter headers** in `SongsTabScreenContent`, grouping with `toSidebarKey()`.
-    **That helper is not shared** — it is `private fun Char.toSidebarKey()` duplicated in three
-    files: `AlbumsTabScreen:54`, `ArtistsTabScreen:55`, `SongsTabScreen:52`. Extract it to a shared
-    location first, or the new component cannot call it.
-    Remove `AlphabeticalIndexSidebar` from this screen; keep the file until **Wave 4** removes its
-    last caller (see task 22 — resequenced 2026-08-23).
+    state from `NavGraph.kt`. Delete `DockedSearchBarContent` from `ui/navigation/TopBarComponents.kt`.
+
+    **CORRECTED 2026-08-24 — line numbers drifted and one file is missing.** Wave 1 edited `NavGraph`,
+    so the draft's `:96, 250-262` and `TopBarComponents.kt:52` are stale. Current, verified:
+
+    | File | What | Line |
+    |---|---|---|
+    | `NavGraph.kt` | `var searchActive by rememberSaveable` | `:95` |
+    | `NavGraph.kt` | `if (searchActive)` branch + `DockedSearchBarContent` call | `:253-260` |
+    | `NavGraph.kt` | the two args passed on to the status line | `:264-265` |
+    | `TopBarComponents.kt` | `fun DockedSearchBarContent` | `:47` |
+    | **`LibraryStatusLine.kt`** | **Search `IconButton`** | **`:90-94`** |
+    | **`LibraryStatusLine.kt`** | **`searchActive` / `onSearchActiveChanged` params** | **`:40-41`** |
+    | **`LibraryStatusLine.kt`** | **preview args** | **`:138-139`** |
+    | **`LibraryStatusLineContentTest.kt`** | **two call sites** | **`:20,74`** |
+
+    The last four rows are Wave 1's own component. Retiring search narrows the API Wave 1 shipped
+    four commits ago; that is expected, not a mistake, but the task must name it or the wave ends
+    with a component whose only remaining job is a parameter nothing sets. Also drop
+    `R.string.cd_search` if nothing else references it after the edit — grep before deleting.
+
+    **Sequencing: this task must land after task 14.** Between them there must never be a commit
+    where the search bar is gone and the filter field has not arrived.
+
+16. **Sticky letter headers** in `SongsTabScreenContent`, grouping with the shared letter helper from
+    16a. Remove `AlphabeticalIndexSidebar` from this screen; keep the file until **Wave 4** removes
+    its last caller (task 25a).
+
+    **EXPANDED 2026-08-24.**
+
+    **16a · NEW PREREQUISITE — extract the letter helper first.** `private fun Char.toSidebarKey()`
+    is duplicated **byte-identically** in three files: `SongsTabScreen:52`, `AlbumsTabScreen:54`,
+    `ArtistsTabScreen:55` (verified 2026-08-24; each is a 7-line NFD-normalising implementation, and
+    each file separately imports `java.text.Normalizer`). Task 16 cannot call a `private` helper in
+    another file, so this is a hard prerequisite, not a tidy-up.
+
+    Extract to `util/LetterKey.kt` as `fun Char.toLetterKey(): Char`, delete all three copies and
+    their `Normalizer` imports, and update the six call sites (`SongsTabScreen:137-139`,
+    `AlbumsTabScreen:112-113`, `ArtistsTabScreen:109,169`). **Rename it** — "sidebar" names the
+    component being deleted in task 25a; the concept outliving it should not carry its name.
+
+    Note `toLetterKey` is called as `name.first().toLetterKey()`, and `String.first()` **throws** on
+    an empty string. Pre-existing on all six call sites, not introduced here — leave it, but do not
+    reproduce the pattern in new code; use `firstOrNull() ?: '#'`.
+
+    **16b · Headers are absent under numeric sorts — the rule already exists in code.** Do not invent
+    one. `SongsTabScreen:133-152` builds `letterIndexMap` from a `keySelector` that is `null` for
+    `BY_DURATION`, `BY_DATE_ADDED` and `BY_PLAY_COUNT`, yielding an empty map and hiding the rail.
+    Letter headers reuse that verbatim: when the map is empty, emit no headers and the list is flat.
+    A header reading "A" above a list sorted by play count would be a lie.
+
+    **16c · Use `stickyHeader`, and key it.** Group the already-sorted list by `keySelector` and emit
+    `stickyHeader(key = letter)` + the group's items. The list is sorted by the same field the key is
+    derived from, so groups are contiguous by construction — no re-sort. Header style per §Visual
+    specification: `headlineSmall`, weight 200, `onSurface` at `Opacity.inactivePivot` (**0.50** — the
+    token Wave 1 added, *not* the 24% the type table originally carried; see the ⚑ CORRECTED note in
+    §Visual specification), left-aligned on the 16dp spine, on an opaque `surface` background so rows
+    do not show through while it sticks.
+
+    **16d · Removing the sidebar frees the right gutter.** Delete the `AlphabeticalIndexSidebar` call
+    (`SongsTabScreen:~197`), the `scrollBarWidthPx`/`scrollBarWidthDp` state (`:121,124`), the
+    `end = scrollBarWidthDp` content padding (`:165`) and the hint-letter overlay
+    (`hintVisible`/`hintLetter`, `:125-126`, and the `displaySmall` overlay at `:239-242`). The
+    overlay exists only to preview the letter the rail is scrubbing to; with no rail there is nothing
+    to preview. **This removes one of `displaySmall`'s four consumers** — see Wave 0 task 2, which
+    counted them; after Wave 4 removes the other two, `CustomTabRow` is the only one left, and
+    retargeting the role becomes safe. Note it for Wave 5.
+
 17. ~~**Bottom content padding** = `MiniPlayerPeek` so the last row clears the bar.~~
     **ALREADY DONE — no-op, verified 2026-08-23.** `bottom = MiniPlayerPeek` is already applied in
     `SongsTabScreen:166`, `FavoriteTabScreen:70`, `HistoryTabScreen:88`, `PlaylistsTabScreen:158`,
     `AlbumsTabScreen:131`, `ArtistsTabScreen:124`, `AlbumDetailScreen:195` and
     `ArtistDetailScreen:306`. Skip this task; only re-check the padding if a list's container changes.
+    **Task 16d changes `SongsTabScreen`'s container** — re-check that one.
 18. **Build + ktlint + manual.**
 
 ### Wave 3 — Screens that mostly inherit
@@ -849,6 +1175,9 @@ Each is small; do them in this order and stop between each.
     the row's type, add the equaliser glyph to the playing album, widen the gutter to `Spacing.md`.
     Extract the duplicated `OverlayIconButton` (**`AlbumItem.kt:164-215`** builds the same
     `Box` + `Color.Black.copy(alpha = 0.45f)` + `CircleShape` stack twice — confirmed).
+    **The equaliser glyph is built in task 13f** (noted 2026-08-24) — reuse that composable rather
+    than inventing a second one; it existed nowhere when this task was drafted. It uses the same
+    `Color.Black.copy(alpha = 0.45f)` scrim this file already builds, so the two should match.
     **Also swap `SortFilterBar` (`AlbumsTabScreen:205`) for `LibraryStrip`, and remove
     `AlphabeticalIndexSidebar` (`AlbumsTabScreen:158`).** Added 2026-08-23 — earlier drafts left both
     in place here while assuming task 14 and task 22 had already handled them.
@@ -900,8 +1229,20 @@ have**:
 | `OFFLINE` state | No `ConnectivityManager`, no `NetworkCapabilities`, and `ACCESS_NETWORK_STATE` is not in `AndroidManifest.xml`. | **Cut from task 11**; needs a permission, an observer, DI and tests — a data-layer feature. `SyncStatus.Error` covers the visible case. |
 | Relative `2m` timestamp | `formatSyncTime` (`SettingsScreenContent.kt:135`) is private and absolute (`"MMM d, h:mm a"`). | **Build it** — a new pure `formatRelativeTime` in `util/`. Small, testable, in scope. |
 
-Task 11 also adds one new `ViewModel` (11d). Everything in Waves 2–5 remains dependency-free as
-stated. All three verified 2026-08-24.
+Task 11 also adds one new `ViewModel` (11d). All three verified 2026-08-24.
+
+**CORRECTED AGAIN 2026-08-24 — “Waves 2–5 remain dependency-free” was also written before anyone
+checked.** No version-catalog change is *still* accurate, and that remains the headline. But Wave 2's
+design review found the same class of gap as task 11, one wave later:
+
+| Element | Status | Resolution |
+|---|---|---|
+| Equaliser glyph (tasks 13, 24) | **Does not exist.** Zero matches for `GraphicEq` / `equali[sz]er` in `app/src`. `material-icons-extended` *is* already a dependency (`app/build.gradle.kts:86`), so the icon is available — the *component* is not. | **Build it** in task 13f as a private composable; task 24 reuses it. |
+| Unfiltered total `N` (task 14) | **Not derivable.** `LibraryUiState.Loaded.songs` is already filtered (`LibraryViewModel:103-107`). | **Build it** — three `COUNT(*)` queries, task 14c. Second data-layer change; §Scope amended. |
+| Shared letter-key helper (task 16) | Exists three times, all `private`, none callable across files. | **Extract it** — task 16a, a hard prerequisite. |
+
+Waves 3–5 have **not** had this treatment; only their facts have been checked. Expect the same class
+of gap.
 
 ---
 
@@ -937,7 +1278,10 @@ New tests:
 - `LibraryStripTest` — filter text change emits to the ViewModel; the `n of N` count is correct and
   hidden when the filter is empty; the sort label reflects `SortOrder`
 - `SongItemTest` — playing state renders accent title, glyph, and "now playing"; rating renders `★4`
-  with the right content description; rating `0` renders no star segment
+  with the right content description; rating `0` renders no star segment.
+  **Added 2026-08-24:** `playCount = 0` renders an empty first numeral line, not `0` (13e); a long
+  artist ellipsises while the rating and "now playing" segments survive intact (13d — this is the
+  finding the Row construction exists to prevent, so it needs the test)
 - `SyncOrchestratorTest` — `syncStatus` starts at `Success(lastSyncTime)` when prefs hold a
   timestamp, and at `Idle` when they don't. **Belongs in Wave 1 with task 10, not here** — moved
   2026-08-24. Stub `prefs.getLong` *before* constructing the orchestrator; see 10c.
@@ -949,7 +1293,14 @@ New tests:
   and the boundary at each step
 - **Wave 1, added 2026-08-24** — `LibraryStatusLineContentTest`: each of the six rows in 11b's state
   table renders its label, and the line is clickable
-- Letter-header grouping — reuse the `toSidebarKey()` cases (diacritics → base letter, CJK → `#`)
+- `LetterKeyTest` — the extracted helper from 16a, renamed from `toSidebarKey`: diacritics → base
+  letter (à→A, é→E, ñ→N, ü→U), CJK / Arabic / digits / symbols → `#`, already-uppercase passes
+  through. Three copies collapse into one, so this is the first time the behaviour is tested at all.
+- **Wave 2, added 2026-08-24** — letter headers are **absent** under `BY_DURATION`,
+  `BY_DATE_ADDED` and `BY_PLAY_COUNT` (16b), and present under the three alphabetical sorts
+- **Wave 2, added 2026-08-24** — `LibraryViewModel.totalCounts` emits the unfiltered counts while
+  `uiState` holds a filtered list, i.e. `n` and `N` diverge when a query is set (14c). This is the
+  behaviour the whole DAO change exists for; assert it with `FakeSongRepository`.
 
 Manual, on a real device with the real library:
 
