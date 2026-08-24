@@ -991,8 +991,10 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     label, shuffle. Wires to the existing `LibraryViewModel._searchQuery` (`:84`) /
     `onSearchQueryChanged` (`:232`) and `SortOrder` — all verified present, re-confirmed 2026-08-24.
     Replaces `SortFilterBar`, **but not in this wave alone.** `SortFilterBar` has four callers:
-    `SongsTabScreen:246` (here), `FavoriteTabScreen:73` (task 19), `AlbumsTabScreen:205` and
-    `ArtistsTabScreen:214` (**task 24 / task 25**). All four line numbers verified exact 2026-08-24.
+    `SongsTabScreen:234` (here), `FavoriteTabScreen:73` (task 19), `AlbumsTabScreen:196` and
+    `ArtistsTabScreen:205` (**task 24 / task 25**). **Re-verified after tasks 13 and 16a landed** —
+    three of the four drifted (was `:246` / `:205` / `:214`); `FavoriteTabScreen:73` is unchanged.
+    A fifth call site is the component's own preview at `SortFilterBar.kt:167`, which dies with it.
 
     **EXPANDED 2026-08-24.**
 
@@ -1016,12 +1018,20 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs") fun getArtistCount(): Flow<Int>
     ```
 
-    The album/artist queries must mirror the grouping in the existing `getAllAlbums()` (`:29-35`,
-    groups by `albumId`) and `getAllArtists()` (`:39-49`, groups by `albumArtist`) or the denominator
-    will not match the list. Surface all three through `SongRepository`, `SongRepositoryImpl` **and
-    `FakeSongRepository`** (the test fake — forgetting it breaks every ViewModel test), then combine
-    into one `totalCounts: StateFlow<LibraryCounts>` on `LibraryViewModel` with an initial
-    `LibraryCounts(0, 0, 0)`.
+    The album/artist queries must mirror the grouping in the existing `getAllAlbums()` and
+    `getAllArtists()` or the denominator will not match the list. **Confirmed 2026-08-24:** albums are
+    `GROUP BY albumId` (`SongDao.kt:32`) and artists are `GROUP BY name` where `name` is
+    `albumArtist AS name` (`:39,45`) — *not* `artist`, which is a different column the artist query
+    also references. So `COUNT(DISTINCT albumId)` and `COUNT(DISTINCT albumArtist)` are the matching
+    pair.
+
+    Surface all three through `SongRepository`, `SongRepositoryImpl` **and `FakeSongRepository`**,
+    then combine into one `totalCounts: StateFlow<LibraryCounts>` on `LibraryViewModel` with an
+    initial `LibraryCounts(0, 0, 0)`.
+
+    **Those are the only two implementers** — verified 2026-08-24. `MediaBrowseTreeTest:65` also
+    holds a `SongRepository`, but as a strict `mockk { }` with per-method stubs; it needs **no** new
+    stub, because `MediaBrowseTree` never reads the counts. Do not add one speculatively.
 
     **This is a second data-layer change.** §Scope declares only one (`SyncOrchestrator` seeding);
     it is amended above to name this one too.
@@ -1055,8 +1065,9 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     `accentColor.color`.
 
     **14f · Keep the overlay + self-measuring pattern.** `SortFilterBar` is drawn *over* the
-    `LazyColumn` and reports its height into `contentPadding` (`SongsTabScreen:120-124,164,255`). The
-    comment at `:247` gives the reason: a dropdown inside the list is clipped by its bounds. Keep
+    `LazyColumn` and reports its height into `contentPadding` (`SongsTabScreen:108-112,152,243` —
+    re-verified after 16a shortened the file). The comment above the call gives the reason: a
+    dropdown inside the list is clipped by its bounds. Keep
     both the overlay and `onSizeChanged`. Two consequences the strip must handle that the sort bar
     never did: the field takes focus and raises the IME, and task 16's sticky letter headers will
     scroll **under** the strip — so the strip needs an opaque `surface` background, not a translucent
