@@ -258,10 +258,6 @@ class LibraryViewModel
             _searchQuery.value = query
         }
 
-        fun onClearSearchQuery() {
-            _searchQuery.value = ""
-        }
-
         fun onSortOrder(order: SortOrder) {
             _sortOrder.value = order
         }

@@ -88,7 +88,6 @@
     <string name="library_status_sync_failed">SYNC FAILED</string>
     <string name="cd_sync_status">Sync status: %1$s</string>
     <string name="cd_open_sync_settings">Open sync settings</string>
-    <string name="cd_search">Search</string>
     <string name="cd_settings">Settings</string>
 
     <!-- Library strip -->

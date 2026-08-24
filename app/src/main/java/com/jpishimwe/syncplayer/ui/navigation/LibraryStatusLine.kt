@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,8 +36,6 @@ import com.jpishimwe.syncplayer.util.formatRelativeTime
 @Composable
 fun LibraryStatusLineContent(
     status: LibraryStatus,
-    searchActive: Boolean,
-    onSearchActiveChanged: (Boolean) -> Unit,
     onSettingsClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,13 +84,6 @@ fun LibraryStatusLineContent(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            IconButton(onClick = { onSearchActiveChanged(!searchActive) }) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.cd_search),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
             IconButton(onClick = onSettingsClicked) {
                 Icon(
                     imageVector = Icons.Default.Settings,
@@ -135,8 +125,6 @@ private fun LibraryStatusLineContentPreview() {
                     LibraryStatus.Synced(
                         syncedAtMillis = System.currentTimeMillis() - 120_000L,
                     ),
-                searchActive = false,
-                onSearchActiveChanged = {},
                 onSettingsClicked = {},
             )
         }

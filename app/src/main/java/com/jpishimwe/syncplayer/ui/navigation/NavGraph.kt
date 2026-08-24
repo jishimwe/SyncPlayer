@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +70,7 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun NavGraph(
     navController: NavHostController,
@@ -92,7 +91,6 @@ fun NavGraph(
     val view = LocalView.current
 
     val selectedTab by libraryViewModel.selectedTab.collectAsStateWithLifecycle()
-    var searchActive by rememberSaveable { mutableStateOf(false) }
 
     val libraryStatusViewModel: LibraryStatusViewModel =
         hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
@@ -250,26 +248,14 @@ fun NavGraph(
                         .align(Alignment.TopStart)
                         .onGloballyPositioned { overlayHeightPx = it.size.height },
             ) {
-                if (searchActive) {
-                    DockedSearchBarContent(
-                        query = libraryViewModel.searchQuery.collectAsStateWithLifecycle().value,
-                        active = searchActive,
-                        onQueryChanged = libraryViewModel::onSearchQueryChanged,
-                        onActiveChanged = { searchActive = it },
-                        onClearSearchQuery = libraryViewModel::onClearSearchQuery,
-                    )
-                } else {
-                    LibraryStatusLineContent(
-                        status = libraryStatus,
-                        searchActive = searchActive,
-                        onSearchActiveChanged = { searchActive = it },
-                        onSettingsClicked = { navController.navigate(Screen.Settings.route) },
-                    )
-                    CustomTabRow(
-                        selectedTab = selectedTab,
-                        onSelectedTabChanged = { libraryViewModel.selectTab(it) },
-                    )
-                }
+                LibraryStatusLineContent(
+                    status = libraryStatus,
+                    onSettingsClicked = { navController.navigate(Screen.Settings.route) },
+                )
+                CustomTabRow(
+                    selectedTab = selectedTab,
+                    onSelectedTabChanged = { libraryViewModel.selectTab(it) },
+                )
             }
         }
 

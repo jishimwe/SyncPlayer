@@ -17,8 +17,6 @@ class LibraryStatusLineContentTest {
         composeTestRule.setContent {
             LibraryStatusLineContent(
                 status = status,
-                searchActive = false,
-                onSearchActiveChanged = {},
                 onSettingsClicked = {},
             )
         }
@@ -71,8 +69,6 @@ class LibraryStatusLineContentTest {
         composeTestRule.setContent {
             LibraryStatusLineContent(
                 status = LibraryStatus.Syncing,
-                searchActive = false,
-                onSearchActiveChanged = {},
                 onSettingsClicked = { clicked = true },
             )
         }

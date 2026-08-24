@@ -6,18 +6,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,43 +33,6 @@ import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import kotlin.math.roundToInt
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DockedSearchBarContent(
-    query: String = "",
-    active: Boolean = true,
-    onQueryChanged: (String) -> Unit,
-    onActiveChanged: (Boolean) -> Unit,
-    onClearSearchQuery: () -> Unit,
-) {
-    DockedSearchBar(
-        inputField = {
-            SearchBarDefaults.InputField(
-                query = query,
-                onQueryChange = { onQueryChanged(it) },
-                onSearch = {},
-                expanded = active,
-                onExpandedChange = { onActiveChanged(it) },
-                placeholder = { Text("Search") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
-            )
-        },
-        expanded = active,
-        onExpandedChange = {
-            onActiveChanged(it)
-            if (!it) {
-                onQueryChanged("")
-                onClearSearchQuery()
-            }
-        },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 64.dp)
-                .statusBarsPadding(),
-    ) {}
-}
 
 @Composable
 fun CustomTabRow(

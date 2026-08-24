@@ -145,21 +145,6 @@ class LibraryViewModelTest {
             }
         }
 
-    @Test
-    fun `clearing search switches back to getAllSongs`() =
-        runTest {
-            viewModel.onSearchQueryChanged("Beatles")
-            viewModel.onClearSearchQuery()
-            val searchCountSnapshot = repository.searchSongsCallCount
-            viewModel.uiState.test {
-                awaitItem() // blank query again → getAllSongs
-                assertTrue(repository.getAllSongsCallCount > 0)
-                // searchSongs should not be called again after clear
-                assertEquals(searchCountSnapshot, repository.searchSongsCallCount)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
     // ── Sort ──────────────────────────────────────────────────────────────────
 
     @Test
