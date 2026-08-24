@@ -24,6 +24,18 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAllSongsList(): List<Song>
 
+    /** Unfiltered totals for the library strip's `n of N` count (task 14c). */
+    @Query("SELECT COUNT(*) FROM songs")
+    fun getSongCount(): Flow<Int>
+
+    /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
+    @Query("SELECT COUNT(DISTINCT albumId) FROM songs")
+    fun getAlbumCount(): Flow<Int>
+
+    /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs")
+    fun getArtistCount(): Flow<Int>
+
     @Query(
         """
         SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri

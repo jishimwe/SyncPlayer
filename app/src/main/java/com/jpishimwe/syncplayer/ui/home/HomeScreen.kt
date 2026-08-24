@@ -50,6 +50,7 @@ import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.shared.LibraryCounts
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
@@ -89,6 +90,8 @@ fun HomeScreen(
         val artistSortOrder by libraryViewModel.artistSortOrder.collectAsStateWithLifecycle()
         val favoriteSortOrder by metadataViewModel.favoriteSortOrder.collectAsStateWithLifecycle()
         val isRefreshing by libraryViewModel.isRefreshing.collectAsStateWithLifecycle()
+        val searchQuery by libraryViewModel.searchQuery.collectAsStateWithLifecycle()
+        val totalCounts by libraryViewModel.totalCounts.collectAsStateWithLifecycle()
 
         // Playlist picker state — song IDs waiting to be added
         var pendingSongIds by remember { mutableStateOf<List<Long>?>(null) }
@@ -126,6 +129,9 @@ fun HomeScreen(
                 onArtistSortOrderChanged = libraryViewModel::onArtistSortOrder,
                 favoriteSortOrder = favoriteSortOrder,
                 onFavoriteSortOrderChanged = metadataViewModel::onFavoriteSortOrder,
+                searchQuery = searchQuery,
+                onSearchQueryChanged = libraryViewModel::onSearchQueryChanged,
+                totalCounts = totalCounts,
                 onRetry = libraryViewModel::refreshLibrary,
                 onSongClick = { songs, index ->
                     playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index))
@@ -250,6 +256,9 @@ fun HomeScreenContent(
     onArtistSortOrderChanged: (SortOrder) -> Unit,
     favoriteSortOrder: SortOrder,
     onFavoriteSortOrderChanged: (SortOrder) -> Unit,
+    searchQuery: String,
+    onSearchQueryChanged: (String) -> Unit,
+    totalCounts: LibraryCounts,
     onRetry: () -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onAlbumClick: (Long, String) -> Unit,
@@ -356,6 +365,9 @@ fun HomeScreenContent(
                                 currentSongId = currentSongId,
                                 sortOrder = sortOrder,
                                 onSortOrderChanged = onSortOrderChanged,
+                                query = searchQuery,
+                                onQueryChange = onSearchQueryChanged,
+                                totalCount = totalCounts.songCount,
                                 onSongClick = onSongClick,
                                 onNavigateToArtist = onArtistClick,
                                 onNavigateToAlbum = onAlbumClick,

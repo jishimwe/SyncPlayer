@@ -90,4 +90,10 @@
     <string name="cd_open_sync_settings">Open sync settings</string>
     <string name="cd_search">Search</string>
     <string name="cd_settings">Settings</string>
+
+    <!-- Library strip -->
+    <string name="library_strip_filter_placeholder">Filter</string>
+    <string name="library_strip_filtered_count">%1$d of %2$d</string>
+    <string name="cd_library_sort">Sort</string>
+    <string name="cd_library_shuffle">Shuffle</string>
 </resources>

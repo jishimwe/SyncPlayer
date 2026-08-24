@@ -13,6 +13,13 @@ class FakeSongRepository : SongRepository {
     val songsFlow = MutableStateFlow<List<Song>>(emptyList())
     val albumsFlow = MutableStateFlow<List<Album>>(emptyList())
     val artistsFlow = MutableStateFlow<List<Artist>>(emptyList())
+
+    // Unfiltered totals (14c) — deliberately independent of songsFlow/albumsFlow/artistsFlow so
+    // tests can make `n` (the filtered list size) diverge from `N` (these counts) the same way
+    // the real DAO queries diverge from the already-filtered Loaded.songs list.
+    val songCountFlow = MutableStateFlow(0)
+    val albumCountFlow = MutableStateFlow(0)
+    val artistCountFlow = MutableStateFlow(0)
     val songsByIdsFlow = MutableStateFlow<List<Song>>(emptyList())
     val songById = MutableStateFlow<Song?>(null)
     val favoritesFlow = MutableStateFlow<List<Song>>(emptyList())
@@ -48,6 +55,12 @@ class FakeSongRepository : SongRepository {
         getAllSongsCallCount++
         return songsFlow
     }
+
+    override fun getSongCount(): Flow<Int> = songCountFlow
+
+    override fun getAlbumCount(): Flow<Int> = albumCountFlow
+
+    override fun getArtistCount(): Flow<Int> = artistCountFlow
 
     override fun getAllAlbums(): Flow<List<Album>> = albumsFlow
 

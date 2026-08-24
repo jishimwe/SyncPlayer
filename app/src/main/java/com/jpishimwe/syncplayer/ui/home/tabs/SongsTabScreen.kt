@@ -35,11 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlphabeticalIndexSidebar
+import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
-import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -52,6 +52,9 @@ fun SongsTabScreen(
     currentSongId: Long?,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    totalCount: Int,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (Long, String) -> Unit,
@@ -66,6 +69,9 @@ fun SongsTabScreen(
         currentSongId = currentSongId,
         sortOrder = sortOrder,
         onSortOrderChanged = onSortOrderChanged,
+        query = query,
+        onQueryChange = onQueryChange,
+        totalCount = totalCount,
         onSongClick = onSongClick,
         onNavigateToArtist = onNavigateToArtist,
         onNavigateToAlbum = onNavigateToAlbum,
@@ -82,6 +88,9 @@ fun SongsTabScreenContent(
     songs: List<Song>,
     currentSongId: Long?,
     sortOrder: SortOrder,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    totalCount: Int,
     modifier: Modifier = Modifier,
     onSortOrderChanged: (SortOrder) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
@@ -92,23 +101,12 @@ fun SongsTabScreenContent(
     onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
-    if (songs.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.empty_songs),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
-        return
-    }
-
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var sortBarHeightPx by remember { mutableIntStateOf(0) }
+    var stripHeightPx by remember { mutableIntStateOf(0) }
     var scrollBarWidthPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val sortBarHeightDp = with(density) { sortBarHeightPx.toDp() }
+    val stripHeightDp = with(density) { stripHeightPx.toDp() }
     val scrollBarWidthDp = with(density) { scrollBarWidthPx.toDp() }
 
     var hintVisible by remember { mutableStateOf(false) }
@@ -144,103 +142,122 @@ fun SongsTabScreenContent(
     val letters = remember(letterIndexMap) { letterIndexMap.keys.sorted() }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = sortBarHeightDp,
-                    end = scrollBarWidthDp,
-                    bottom = MiniPlayerPeek,
-                ),
-        ) {
-            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-                SongItem(
-                    song = song,
-                    onClick = { onSongClick(songs, index) },
-                    isPlaying = song.id == currentSongId,
-                    variant = SongItemVariant.Default,
-                    menuActions =
-                        listOf(
-                            SongMenuAction.PlayNext,
-                            SongMenuAction.PlayNow,
-                            SongMenuAction.AddToQueue,
-                            SongMenuAction.AddToPlaylist,
-                            SongMenuAction.GoToArtist,
-                            SongMenuAction.GoToAlbum,
-                        ),
-                    onMenuAction = { action ->
-                        when (action) {
-                            SongMenuAction.PlayNext -> onPlayNext(song)
-                            SongMenuAction.PlayNow -> onPlayNow(song)
-                            SongMenuAction.AddToQueue -> onAddToQueue(song)
-                            SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                            SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                            SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumId, song.album)
-                        }
-                    },
-                )
-            }
-        }
-
-        // A–Z (+ #) sidebar sized to fill exactly the content area
-        AlphabeticalIndexSidebar(
-            letters = letters,
-            onLetterSelected = { letter ->
-                val targetIndex = letterIndexMap[letter]
-                if (targetIndex != null) {
-                    scope.launch { listState.scrollToItem(targetIndex) }
-                }
-            },
-            onScrollStateChanged = { letter ->
-                if (letter != null) {
-                    hintLetter = letter
-                    hintVisible = true
-                } else {
-                    hintVisible = false
-                }
-            },
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = sortBarHeightDp, bottom = MiniPlayerPeek)
-                    .onSizeChanged { scrollBarWidthPx = it.width },
-        )
-
-        // Large letter hint shown while finger is dragging the sidebar
-        AnimatedVisibility(
-            visible = hintVisible,
-            modifier = Modifier.align(Alignment.Center),
-            enter = EnterTransition.None,
-            exit = fadeOut(tween(200)),
-        ) {
+        if (songs.isEmpty()) {
+            // Filtering to zero results must not strand the user without a way to clear the
+            // filter, so the strip below stays mounted — only the list area is replaced.
             Box(
-                modifier =
-                    Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxSize().padding(top = stripHeightDp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = hintLetter.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    stringResource(R.string.empty_songs),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.titleLarge,
                 )
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = stripHeightDp,
+                        end = scrollBarWidthDp,
+                        bottom = MiniPlayerPeek,
+                    ),
+            ) {
+                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                    SongItem(
+                        song = song,
+                        onClick = { onSongClick(songs, index) },
+                        isPlaying = song.id == currentSongId,
+                        variant = SongItemVariant.Default,
+                        menuActions =
+                            listOf(
+                                SongMenuAction.PlayNext,
+                                SongMenuAction.PlayNow,
+                                SongMenuAction.AddToQueue,
+                                SongMenuAction.AddToPlaylist,
+                                SongMenuAction.GoToArtist,
+                                SongMenuAction.GoToAlbum,
+                            ),
+                        onMenuAction = { action ->
+                            when (action) {
+                                SongMenuAction.PlayNext -> onPlayNext(song)
+                                SongMenuAction.PlayNow -> onPlayNow(song)
+                                SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
+                                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
+                                SongMenuAction.GoToAlbum ->
+                                    onNavigateToAlbum(song.albumId, song.album)
+                            }
+                        },
+                    )
+                }
+            }
+
+            // A–Z (+ #) sidebar sized to fill exactly the content area
+            AlphabeticalIndexSidebar(
+                letters = letters,
+                onLetterSelected = { letter ->
+                    val targetIndex = letterIndexMap[letter]
+                    if (targetIndex != null) {
+                        scope.launch { listState.scrollToItem(targetIndex) }
+                    }
+                },
+                onScrollStateChanged = { letter ->
+                    if (letter != null) {
+                        hintLetter = letter
+                        hintVisible = true
+                    } else {
+                        hintVisible = false
+                    }
+                },
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = stripHeightDp, bottom = MiniPlayerPeek)
+                        .onSizeChanged { scrollBarWidthPx = it.width },
+            )
+
+            // Large letter hint shown while finger is dragging the sidebar
+            AnimatedVisibility(
+                visible = hintVisible,
+                modifier = Modifier.align(Alignment.Center),
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(200)),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = hintLetter.toString(),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
             }
         }
 
-        // Overlay sort bar on top so its dropdown popup is not clipped by LazyColumn bounds
-        SortFilterBar(
+        // Overlay the strip on top so its dropdown popup is not clipped by LazyColumn bounds
+        LibraryStrip(
+            query = query,
+            onQueryChange = onQueryChange,
+            filteredCount = songs.size,
+            totalCount = totalCount,
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
             onShuffle = { onSongClick(songs.shuffled(), 0) },
-            onPlayAll = { onSongClick(songs, 0) },
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopStart)
-                    .onSizeChanged { sortBarHeightPx = it.height },
+                    .onSizeChanged { stripHeightPx = it.height },
         )
     }
 }
@@ -253,6 +270,9 @@ private fun SongsTabScreenPreview() {
             songs = emptyList(),
             currentSongId = null,
             sortOrder = SortOrder.BY_TITLE,
+            query = "",
+            onQueryChange = {},
+            totalCount = 0,
             onSortOrderChanged = {},
             onSongClick = { _, _ -> },
             onNavigateToArtist = {},

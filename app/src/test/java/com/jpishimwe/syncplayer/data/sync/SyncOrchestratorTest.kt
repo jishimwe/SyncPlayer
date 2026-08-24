@@ -421,6 +421,12 @@ class FakeSongDao : SongDao {
 
     override suspend fun getAllSongsList(): List<Song> = songs
 
+    override fun getSongCount(): Flow<Int> = MutableStateFlow(songs.size)
+
+    override fun getAlbumCount(): Flow<Int> = MutableStateFlow(0)
+
+    override fun getArtistCount(): Flow<Int> = MutableStateFlow(0)
+
     override fun getAllAlbums(): Flow<List<Album>> = MutableStateFlow(emptyList())
 
     override fun getAllArtists(): Flow<List<Artist>> = MutableStateFlow(emptyList())

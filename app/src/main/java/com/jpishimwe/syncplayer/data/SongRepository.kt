@@ -13,6 +13,15 @@ interface SongRepository {
 
     fun getAllSongs(): Flow<List<Song>>
 
+    /** Unfiltered total song count — the `N` denominator for the library strip's `n of N`. */
+    fun getSongCount(): Flow<Int>
+
+    /** Unfiltered total album count, `GROUP BY albumId` to match [getAllAlbums]. */
+    fun getAlbumCount(): Flow<Int>
+
+    /** Unfiltered total artist count, `GROUP BY albumArtist` to match [getAllArtists]. */
+    fun getArtistCount(): Flow<Int>
+
     fun getAllAlbums(): Flow<List<Album>>
 
     fun getAllArtists(): Flow<List<Artist>>

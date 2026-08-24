@@ -374,6 +374,46 @@ class LibraryViewModelTest {
             assertEquals(SortOrder.BY_PLAY_COUNT, viewModel.artistSortOrder.value)
         }
 
+    // ── Total counts (14c) ──────────────────────────────────────────────────
+
+    @Test
+    fun `totalCounts reflects the unfiltered DAO counts`() =
+        runTest {
+            repository.songCountFlow.value = 1284
+            repository.albumCountFlow.value = 120
+            repository.artistCountFlow.value = 45
+
+            viewModel.totalCounts.test {
+                val counts = awaitItem()
+                assertEquals(1284, counts.songCount)
+                assertEquals(120, counts.albumCount)
+                assertEquals(45, counts.artistCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `totalCounts diverges from the filtered song list when a query is set`() =
+        runTest {
+            // This is the behaviour the whole DAO change exists for: uiState.songs is already
+            // filtered (n), while totalCounts stays the unfiltered total (N) — they must be able
+            // to disagree. FakeSongRepository backs the two with independent flows on purpose.
+            repository.songCountFlow.value = 1284
+            repository.songsFlow.value = listOf(testSong(1), testSong(2))
+
+            viewModel.onSearchQueryChanged("abc")
+
+            viewModel.uiState.test {
+                val state = awaitItem() as LibraryUiState.Loaded
+                assertEquals(2, state.songs.size) // n
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.totalCounts.test {
+                assertEquals(1284, awaitItem().songCount) // N
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
     private fun testSong(id: Long) =
         Song(
             id = id,

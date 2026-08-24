@@ -41,6 +41,17 @@ enum class SortOrder(
     BY_PLAY_COUNT("Plays"),
 }
 
+/**
+ * Unfiltered library totals — the `N` in the library strip's `n of N`. [LibraryUiState.Loaded]
+ * only ever holds the filtered list, so these come from dedicated `COUNT(*)` queries (task 14c)
+ * rather than being derivable from it.
+ */
+data class LibraryCounts(
+    val songCount: Int,
+    val albumCount: Int,
+    val artistCount: Int,
+)
+
 sealed interface LibraryUiState {
     data object Loading : LibraryUiState
 
@@ -184,6 +195,20 @@ class LibraryViewModel
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = LibraryUiState.Loading,
+            )
+
+        /** Unfiltered totals for the library strip — independent of [_searchQuery] by design. */
+        val totalCounts: StateFlow<LibraryCounts> =
+            combine(
+                songRepository.getSongCount(),
+                songRepository.getAlbumCount(),
+                songRepository.getArtistCount(),
+            ) { songCount, albumCount, artistCount ->
+                LibraryCounts(songCount, albumCount, artistCount)
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = LibraryCounts(0, 0, 0),
             )
 
         fun selectTab(tab: LibraryTab) {

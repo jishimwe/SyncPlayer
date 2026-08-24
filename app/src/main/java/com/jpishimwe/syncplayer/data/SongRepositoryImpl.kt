@@ -25,6 +25,12 @@ class SongRepositoryImpl
 
         override fun getAllSongs(): Flow<List<Song>> = songDao.getAllSongs()
 
+        override fun getSongCount(): Flow<Int> = songDao.getSongCount()
+
+        override fun getAlbumCount(): Flow<Int> = songDao.getAlbumCount()
+
+        override fun getArtistCount(): Flow<Int> = songDao.getArtistCount()
+
         override fun getAllAlbums(): Flow<List<Album>> = songDao.getAllAlbums()
 
         override fun getAllArtists(): Flow<List<Artist>> = songDao.getAllArtists()

@@ -1,0 +1,235 @@
+package com.jpishimwe.syncplayer.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.em
+import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.theme.AppShapes
+import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+
+/** Identifies the filter field to instrumented tests, which have no stable text to match on. */
+const val LIBRARY_STRIP_FILTER_FIELD_TEST_TAG = "library_strip_filter_field"
+
+/**
+ * Filter + sort + shuffle strip shown above a library list. Replaces `SortFilterBar` (task 14).
+ *
+ * Two things `SortFilterBar` had that this deliberately does not:
+ * - **No Play All.** On Songs/Faves it was identical to tapping the first row; on Albums/Artists
+ *   it played the whole library ignoring the active filter. Shuffle stays as the one "play
+ *   everything" action.
+ * - **No glass, no gradient border.** Square, opaque `surface` — task 16's sticky letter headers
+ *   scroll *under* this strip, so a translucent background would let them show through it.
+ *
+ * The `n of N` count (14e) renders as trailing content inside the filter field itself, only while
+ * [query] is non-empty — it costs no extra horizontal room.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LibraryStrip(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filteredCount: Int,
+    totalCount: Int,
+    selectedSort: SortOrder,
+    onSortClick: (SortOrder) -> Unit,
+    onShuffle: () -> Unit,
+    modifier: Modifier = Modifier,
+    sortOptions: List<SortOrder> = SortOrder.entries.toList(),
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.weight(1f).testTag(LIBRARY_STRIP_FILTER_FIELD_TEST_TAG),
+            placeholder = { Text(stringResource(R.string.library_strip_filter_placeholder)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSize.sm),
+                )
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.library_strip_filtered_count,
+                                filteredCount,
+                                totalCount,
+                            ),
+                        style = MonoTabularNumerals,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            shape = AppShapes.none,
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                ),
+        )
+
+        Spacer(Modifier.width(Spacing.sm))
+
+        SortControl(
+            selectedSort = selectedSort,
+            sortOptions = sortOptions,
+            onSortClick = onSortClick,
+        )
+
+        IconButton(onClick = onShuffle) {
+            Icon(
+                imageVector = Icons.Default.Shuffle,
+                contentDescription = stringResource(R.string.cd_library_shuffle),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSize.md),
+            )
+        }
+    }
+}
+
+/**
+ * The active sort label — `labelSmall` mono at 600 weight with `.13em` tracking, uppercase, per
+ * §Visual specification's "Strip labels" row. Tinted with the semantic accent
+ * (`accentColor.color`, never `brandAccent` — decided in the plan's Wave 1 carry-forward note).
+ *
+ * [SortOrder.label] is reused as-is (14g) — the labels read as nouns ("Songs", "Albums") rather
+ * than sorts, which is a known mismatch logged for Wave 5, not fixed here.
+ */
+@Composable
+private fun SortControl(
+    selectedSort: SortOrder,
+    sortOptions: List<SortOrder>,
+    onSortClick: (SortOrder) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val accent = LocalExtendedColorScheme.current.accentColor.color
+    val sortDescription = stringResource(R.string.cd_library_sort)
+
+    Box {
+        Row(
+            modifier =
+                Modifier
+                    .clickable(onClickLabel = sortDescription) { expanded = true }
+                    .padding(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Sort,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(IconSize.sm),
+            )
+            Spacer(Modifier.width(Spacing.xs))
+            Text(
+                text = selectedSort.label.uppercase(),
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.13.em,
+                    ),
+                color = accent,
+            )
+        }
+
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            sortOptions.forEach { order ->
+                DropdownMenuItem(
+                    text = { Text(order.label) },
+                    onClick = {
+                        onSortClick(order)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Composable
+private fun LibraryStripPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        LibraryStrip(
+            query = "",
+            onQueryChange = {},
+            filteredCount = 0,
+            totalCount = 1284,
+            selectedSort = SortOrder.BY_TITLE,
+            onSortClick = {},
+            onShuffle = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Composable
+private fun LibraryStripFilteredPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        LibraryStrip(
+            query = "beat",
+            onQueryChange = {},
+            filteredCount = 12,
+            totalCount = 1284,
+            selectedSort = SortOrder.BY_ARTIST,
+            onSortClick = {},
+            onShuffle = {},
+        )
+    }
+}
