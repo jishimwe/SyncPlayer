@@ -1,0 +1,122 @@
+package com.jpishimwe.syncplayer.ui.components
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import com.jpishimwe.syncplayer.model.Rating
+import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import org.junit.Rule
+import org.junit.Test
+
+class SongItemTest {
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val song =
+        Song(
+            id = 1L,
+            title = "Bohemian Rhapsody",
+            artist = "Queen",
+            albumArtist = "Queen",
+            album = "A Night at the Opera",
+            albumId = 1L,
+            duration = 355_000L,
+            trackNumber = 11,
+            year = 1975,
+            dateAdded = 0L,
+            contentUri = null,
+            albumArtUri = null,
+            playCount = 142,
+            rating = Rating.GREAT.value,
+            lastPlayed = 0L,
+            lastModified = 0L,
+        )
+
+    private fun setContent(
+        song: Song = this.song,
+        isPlaying: Boolean = false,
+    ) {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                SongItem(song = song, onClick = {}, isPlaying = isPlaying)
+            }
+        }
+    }
+
+    // ── playing state ───────────────────────────────────────────────────────────
+
+    @Test
+    fun playing_appendsNowPlayingToSubtitle() {
+        setContent(isPlaying = true)
+        composeTestRule.onNodeWithText("now playing").assertIsDisplayed()
+    }
+
+    @Test
+    fun playing_marksArtworkWithNowPlayingDescription() {
+        setContent(isPlaying = true)
+        composeTestRule.onNodeWithContentDescription("Now playing").assertIsDisplayed()
+    }
+
+    @Test
+    fun notPlaying_hasNoNowPlayingText() {
+        setContent(isPlaying = false)
+        composeTestRule.onNodeWithText("now playing").assertDoesNotExist()
+    }
+
+    // ── rating ──────────────────────────────────────────────────────────────────
+
+    @Test
+    fun rated_rendersRatingWithContentDescription() {
+        setContent()
+        composeTestRule.onNodeWithText("4").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertIsDisplayed()
+    }
+
+    @Test
+    fun unrated_rendersNoRatingSegment() {
+        setContent(song = song.copy(rating = 0))
+        composeTestRule.onNodeWithContentDescription("Rating: 0 out of 5").assertDoesNotExist()
+    }
+
+    // ── numeral column (13e) ────────────────────────────────────────────────────
+
+    @Test
+    fun played_rendersPlayCount() {
+        setContent()
+        composeTestRule.onNodeWithText("142").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Played 142 times").assertIsDisplayed()
+    }
+
+    @Test
+    fun neverPlayed_rendersBlankInsteadOfZero() {
+        setContent(song = song.copy(playCount = 0))
+        composeTestRule.onNodeWithText("0").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Played 0 times").assertDoesNotExist()
+    }
+
+    @Test
+    fun rendersDuration() {
+        setContent()
+        composeTestRule.onNodeWithText("5:55").assertIsDisplayed()
+    }
+
+    // ── subtitle truncation (13d) ───────────────────────────────────────────────
+    //
+    // The reason the subtitle is a Row rather than one formatted string: a single Text
+    // ellipsises from the right, which would cut the state segments off exactly the row
+    // where they matter. A long artist must truncate while the rating and "now playing"
+    // survive intact.
+
+    @Test
+    fun longArtist_keepsRatingAndNowPlayingIntact() {
+        setContent(
+            song = song.copy(artist = "Nick Cave and the Bad Seeds"),
+            isPlaying = true,
+        )
+        composeTestRule.onNodeWithText("now playing").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertIsDisplayed()
+    }
+}

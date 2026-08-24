@@ -84,9 +84,9 @@ fun FavoriteTabScreen(
             SongItem(
                 song = song,
                 onClick = { onSongClick(sorted, index) },
-                isPlaying = song.id == currentSongId && isPlaying,
+                // The row marks the current track; the mini player carries transport state.
+                isPlaying = song.id == currentSongId,
                 variant = SongItemVariant.Default,
-                showRating = true,
                 menuActions =
                     listOf(
                         SongMenuAction.PlayNext,

@@ -54,10 +54,19 @@ private fun SongItemPreview() {
                 menuActions = actions,
                 onMenuAction = {},
             )
+            // Unrated and unplayed: no star segment, and a blank first numeral line
+            // rather than a "0" (13e).
             SongItem(
-                song = fakeSong,
+                song = fakeSong.copy(rating = 0, playCount = 0),
                 onClick = {},
-                showRating = true,
+                menuActions = actions,
+                onMenuAction = {},
+            )
+            // A long artist must ellipsise without taking the state segments with it (13d).
+            SongItem(
+                song = fakeSong.copy(artist = "Nick Cave and the Bad Seeds"),
+                onClick = {},
+                isPlaying = true,
                 menuActions = actions,
                 onMenuAction = {},
             )

@@ -1,18 +1,17 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Delete
@@ -24,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -37,11 +35,19 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.accentColor
+import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+
+/** 40dp of artwork plus [Spacing.md] above and below it. */
+private val SongItemHeight = 64.dp
+
+/** Sized to sit on the subtitle's baseline rather than to be tapped — the rating is read-only here. */
+private val RatingStarSize = 12.dp
 
 sealed interface SongMenuAction {
     // Place it next in queue
@@ -71,6 +77,13 @@ sealed interface SongItemVariant {
     data object Checkable : SongItemVariant
 }
 
+/**
+ * The shared library row. Four screens outside the library render it too — album, artist
+ * and playlist detail, and the queue sheet — so changes here are felt well beyond the tabs.
+ *
+ * [isPlaying] means *this is the current track*, not *audio is advancing*; the mini player
+ * carries transport state. Pass `song.id == currentSongId`.
+ */
 @Composable
 fun SongItem(
     song: Song,
@@ -79,176 +92,101 @@ fun SongItem(
     isPlaying: Boolean = false,
     isSelected: Boolean = false,
     isDragging: Boolean = false,
-    showRating: Boolean = false,
     variant: SongItemVariant = SongItemVariant.Default,
     menuActions: List<SongMenuAction> = emptyList(),
     onMenuAction: (SongMenuAction) -> Unit = {},
     onDelete: () -> Unit = {},
     reorderableScope: ReorderableCollectionItemScope? = null,
 ) {
-    val artShape = RoundedCornerShape(4.dp)
-
+    // isSelected is swipe feedback on the queue sheet, not a selection — its only caller
+    // passes isSwiping. It shares dragging's tint rather than carrying a border of its own.
     val bgColor =
         when {
-            isDragging -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            isDragging || isSelected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             else -> Color.Unspecified
         }
 
-    val itemModifier =
-        modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .then(
-                if (isSelected) {
-                    Modifier.gradientBorderStroke(
-                        listOf(
-                            LocalExtendedColorScheme.current.accentColor.onColor.copy(
-                                alpha = 0.56f,
-                            ),
-                            LocalExtendedColorScheme.current.accentColor.color
-                                .copy(alpha = 0.75f),
-                            LocalExtendedColorScheme.current.accentColor.onColor.copy(
-                                alpha = 0.56f,
-                            ),
-                        ),
-                        width = 2.dp,
-                    )
-                } else {
-                    Modifier
-                },
-            ).background(bgColor)
-            .noRippleClickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(SongItemHeight)
+                .background(bgColor)
+                .noRippleClickable { onClick() }
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SongArtwork(song = song, isPlaying = isPlaying)
 
-    Row(modifier = itemModifier, verticalAlignment = Alignment.CenterVertically) {
-        // Album art
-        Box(
-            modifier =
-                if (isPlaying) {
-                    Modifier.semantics { contentDescription = "" }
-                } else {
-                    Modifier
-                },
-        ) {
-            val nowPlayingDesc = stringResource(R.string.cd_now_playing)
-            AsyncImage(
-                model = song.albumArtUri,
-                contentDescription = if (isPlaying) nowPlayingDesc else null,
-                contentScale = ContentScale.Crop,
-                error = rememberVectorPainter(Icons.Default.Album),
-                modifier =
-                    Modifier
-                        .size(56.dp)
-                        .clip(artShape)
-                        .then(
-                            if (isPlaying) {
-                                Modifier.border(
-                                    1.5.dp,
-                                    LocalExtendedColorScheme.current.accentColor.color,
-                                    artShape,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
-            )
-        }
+        Spacer(Modifier.width(Spacing.md))
 
-        Spacer(Modifier.width(12.dp))
-
-        // Title + artist & album
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(
                 text = song.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleMedium,
-                color = accentColor(isPlaying),
+                style =
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                    ),
+                // The only element that takes the accent. Everything else stays muted, so a
+                // playing row reads as one emphasised line rather than a block of pink.
+                color =
+                    if (isPlaying) {
+                        LocalExtendedColorScheme.current.accentColor.color
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
             )
 
-            Text(
-                text = "${song.artist} • ${song.album}",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
-                color = accentColor(isPlaying),
-            )
+            SongSubtitle(song = song, isPlaying = isPlaying)
         }
 
-        // Optional star rating display (non-interactive)
-        if (showRating && song.rating > 0) {
-            Spacer(Modifier.width(8.dp))
-            val ratingDesc = stringResource(R.string.cd_rating, song.rating)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.semantics { contentDescription = ratingDesc },
-            ) {
-                repeat(song.rating) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = accentColor(isPlaying),
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
-            }
-        }
+        Spacer(Modifier.width(Spacing.sm))
 
-        Spacer(Modifier.width(4.dp))
+        SongNumerals(song = song)
 
         // Trailing action based on variant
         when (variant) {
             SongItemVariant.Default -> {
                 if (menuActions.isNotEmpty()) {
-                    SongMenuOverflow(
-                        actions = menuActions,
-                        onAction = onMenuAction,
-                        isPlaying,
-                    )
+                    SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
                 }
             }
 
             SongItemVariant.Deletable -> {
                 Row {
                     if (menuActions.isNotEmpty()) {
-                        SongMenuOverflow(
-                            actions = menuActions,
-                            onAction = onMenuAction,
-                            isPlaying,
-                        )
+                        SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
                     }
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Spacing.sm))
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = stringResource(R.string.cd_remove_song, song.title),
-                        tint = accentColor(isPlaying),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier =
                             Modifier
                                 .size(48.dp)
                                 .noRippleClickable { onDelete() }
-                                .padding(12.dp),
+                                .padding(Spacing.md),
                     )
                 }
             }
 
             SongItemVariant.Reorderable -> {
                 if (menuActions.isNotEmpty()) {
-                    SongMenuOverflow(
-                        actions = menuActions,
-                        onAction = onMenuAction,
-                        isPlaying,
-                    )
+                    SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.sm))
                 // Drag handle — scope must be provided by ReorderableLazyColumn caller
                 Icon(
                     imageVector = Icons.Default.DragIndicator,
                     contentDescription = stringResource(R.string.cd_reorder_song, song.title),
-                    tint = accentColor(isPlaying),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier =
                         Modifier
                             .size(48.dp)
-                            .padding(12.dp)
+                            .padding(Spacing.md)
                             .then(
                                 if (reorderableScope != null) {
                                     with(reorderableScope) { Modifier.draggableHandle() }
@@ -261,5 +199,117 @@ fun SongItem(
 
             else -> {} // TODO: Add the other variants
         }
+    }
+}
+
+/** Square artwork, overlaid with [NowPlayingGlyph] while this is the current track. */
+@Composable
+private fun SongArtwork(
+    song: Song,
+    isPlaying: Boolean,
+) {
+    val nowPlayingDesc = stringResource(R.string.cd_now_playing)
+
+    Box(modifier = Modifier.size(IconSize.xl)) {
+        AsyncImage(
+            model = song.albumArtUri,
+            contentDescription = if (isPlaying) nowPlayingDesc else null,
+            contentScale = ContentScale.Crop,
+            error = rememberVectorPainter(Icons.Default.Album),
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (isPlaying) {
+            NowPlayingGlyph()
+        }
+    }
+}
+
+/**
+ * `artist · ★4 · now playing`, built as a Row rather than one formatted string.
+ *
+ * Only the artist flexes. A single Text would ellipsise from the right and cut the state
+ * segments off exactly the row where they matter — a 27-character artist alone is ~151dp
+ * of a ~191dp column on a 360dp phone.
+ */
+@Composable
+private fun SongSubtitle(
+    song: Song,
+    isPlaying: Boolean,
+) {
+    val style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val separator = stringResource(R.string.song_separator)
+    val ratingDesc = stringResource(R.string.cd_rating, song.rating)
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = song.artist,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = style,
+            color = color,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+
+        if (song.rating > 0) {
+            Text(text = separator, style = style, color = color)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics { contentDescription = ratingDesc },
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(RatingStarSize),
+                )
+                Text(text = song.rating.toString(), style = style, color = color)
+            }
+        }
+
+        if (isPlaying) {
+            Text(text = separator, style = style, color = color)
+            Text(
+                text = stringResource(R.string.song_now_playing),
+                maxLines = 1,
+                style = style,
+                color = color,
+            )
+        }
+    }
+}
+
+/**
+ * Play count over duration, right-aligned. Tabular figures plus end alignment are what make
+ * the column line up down the list without measuring anything.
+ *
+ * An unplayed song renders a blank first line rather than `0`, so a fresh library shows a
+ * clean column of durations instead of a column of zeros. The blank line still occupies its
+ * height, which is what keeps the duration on the same baseline in every row.
+ */
+@Composable
+private fun SongNumerals(song: Song) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val playCountDesc = stringResource(R.string.cd_play_count, song.playCount)
+
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            text = if (song.playCount > 0) song.playCount.toString() else "",
+            maxLines = 1,
+            style = MonoTabularNumerals,
+            color = color,
+            modifier =
+                if (song.playCount > 0) {
+                    Modifier.semantics { contentDescription = playCountDesc }
+                } else {
+                    Modifier
+                },
+        )
+        Text(
+            text = formatDuration(song.duration),
+            maxLines = 1,
+            style = MonoTabularNumerals,
+            color = color,
+        )
     }
 }

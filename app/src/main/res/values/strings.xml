@@ -53,6 +53,7 @@
     <string name="cd_artist_options">Options for %1$s</string>
     <string name="cd_now_playing">Now playing</string>
     <string name="cd_rating">Rating: %1$d out of 5</string>
+    <string name="cd_play_count">Played %1$d times</string>
     <string name="cd_song_options">Options for %1$s</string>
     <string name="cd_remove_song">Remove %1$s</string>
     <string name="cd_reorder_song">Reorder %1$s</string>
@@ -70,6 +71,10 @@
     <string name="cd_remove_from_queue">Remove from queue</string>
     <string name="cd_playing">Playing</string>
     <string name="cd_reorder">Reorder</string>
+
+    <!-- Song row -->
+    <string name="song_now_playing">now playing</string>
+    <string name="song_separator"> · </string>
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>

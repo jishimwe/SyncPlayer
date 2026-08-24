@@ -18,22 +18,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 
 @Composable
 fun SongMenuOverflow(
     actions: List<SongMenuAction>,
     onAction: (SongMenuAction) -> Unit,
-    isPlaying: Boolean,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val iconTint =
-        if (isPlaying) {
-            LocalExtendedColorScheme.current.accentColor.color
-                .copy(alpha = 0.9f)
-        } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        }
+    // Muted in every state. The accent belongs to the row title alone, so the menu no
+    // longer takes an isPlaying flag to tint itself by.
+    val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box {
         Icon(
