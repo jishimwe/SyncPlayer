@@ -1838,6 +1838,8 @@ Manual, on a real device with the real library:
 
 ## Related
 
+- [[wave-4-prompt]] — the Wave 4 session handoff, **active**. Its first instruction is *do not
+  implement*: Wave 4 has never been design-reviewed, and the review comes first
 - [[wave-0-prompt]] — the Wave 0 session handoff, **superseded**; kept as a record, with a table of
   the three “verified facts” in it that turned out to be wrong
 - [[ui-audit]] — code-consistency audit of the same surface
