@@ -240,8 +240,9 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > not need re-checking.
 > **Wave 0 is complete** (6 commits, `be06af7`…`6dfd61a`; 199 unit + 79 instrumented tests passing).
 > **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
-> **Wave 2 is four-sixths done** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
-> `3481291`, `fea5e08` and `dc48f14`; **tasks 16 and 18 remain**. 235 unit tests pass.
+> **Wave 2's code is complete** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
+> `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
+> passes. 243 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
 > Waves 3–5 are specified but **not** design-reviewed.
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
@@ -823,22 +824,47 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 > `displaySmall` reads at `:144`, `:146` and `:208` are all consumed by task 9 itself, as Wave 0
 > task 2 anticipated.
 
-### Wave 2 — Songs (defines the shared row) — **IN PROGRESS (4 of 6)**
+### Wave 2 — Songs (defines the shared row) — **CODE COMPLETE, UNVERIFIED ON DEVICE**
 
-> **Progress — 2026-08-24.** Worked in the specified order. Landed: **13** (`914ca04`),
-> **16a** (`3481291`), **14** (`fea5e08`), **15** (`dc48f14`). **Remaining: 16 and 18.**
+> **Progress — 2026-08-25.** Worked in the specified order. Landed: **13** (`914ca04`),
+> **16a** (`3481291`), **14** (`fea5e08`), **15** (`dc48f14`), **16** (2026-08-25).
 > Unit tests went 227 → 234 (16a) → 236 (14) → 235 (15, which deletes one test with the method it
-> covered). `assembleDebug` and `ktlintCheck` pass at every commit.
+> covered) → 243 (16). `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass at every
+> commit.
 >
-> **Nothing instrumented has run.** No device or emulator has been attached at any point, so the
-> suite — 101 tests, including the 9 new in `SongItemTest` and 6 in `LibraryStripTest` — compiles
-> but is **unverified**. That is the whole of the automated coverage for the new row and the new
-> strip. Neither has any unit coverage; composables cannot have it here.
+> **Nothing instrumented has run.** No device or emulator has been attached at any point —
+> re-checked 2026-08-25: `adb devices` is empty and `emulator -list-avds` lists **no AVD at all**, so
+> this is not a matter of starting one. The suite — 101 tests, including the 9 new in `SongItemTest`
+> and 6 in `LibraryStripTest` — compiles but is **unverified**, and so is every pixel of Waves 1
+> and 2. Task 16 did buy the first unit coverage of the new work: `letterRuns` is pure and now has
+> `LetterRunsTest` over it. The composables still have none, and cannot.
 >
-> **Carried forward — resolve during task 16, 18 or Wave 5:**
-> - **The empty state is now ambiguous.** `R.string.empty_songs` ("No songs found") renders both for
->   a genuinely empty library and for a filter matching nothing. Those want different wording. Task
->   16 restructures this same block, so it is the cheapest place to fix it.
+> **Two of task 16's own instructions turned out to be wrong**, both the same class of error as the
+> ones the design review caught — a specification that describes behaviour the platform or the data
+> does not actually have. Both are written up under task 16; the short version:
+> 1. **14f's overlay hides the sticky headers entirely.** Compose pins a sticky header at
+>    `-beforeContentPadding`, i.e. the top of the viewport *behind* the top content padding, not
+>    below it. Under an opaque overlay strip that is a header nobody ever sees. The strip is now a
+>    sibling above the list. **This reverses 14f and Waves 3–4 must follow the new arrangement.**
+> 2. **16c's `groupBy` reorders the list out of step with its own indices.** Letter keys are not
+>    contiguous under the library's sorts, so grouping silently moves rows and the tapped index then
+>    plays a different song. Replaced with a scan.
+>
+> **Carried forward — resolve in Waves 3–5:**
+> - ~~**The empty state is now ambiguous.**~~ **FIXED in task 16.** `R.string.empty_songs_filtered`
+>   ("No songs match that filter") now covers the zero-match case; `empty_songs` keeps the genuinely
+>   empty library. **The other five `empty_*` strings have the same ambiguity** the moment tasks 19,
+>   24 and 25 mount `LibraryStrip` on those screens — fix each as its task lands, not in a sweep.
+> - **The sort comparators are case-sensitive, so a letter can head two runs.** `LibraryViewModel`
+>   sorts `BY_ARTIST` and `BY_ALBUM` by raw string (`:123-124`), so every uppercase initial precedes
+>   every lowercase one and "deadmau5" lands after "ZZ Top" — giving a second **D** header near the
+>   bottom. `BY_TITLE` already calls `.lowercase()` (`:122`) and is unaffected. Accented initials sort
+>   past `z` under all three and split the same way, which `.lowercase()` does **not** fix. Task 16's
+>   scan renders this honestly rather than papering over it, but it reads as a bug in the headers.
+>   **Recommended fix, deliberately not taken in a restyle wave:** sort with a locale collator
+>   (`java.text.Collator.getInstance()`), which fixes case and accents together, on all three text
+>   sorts. That changes visible list order on every library screen, so it wants its own commit and
+>   its own manual check — Wave 5, or a bug fix ahead of it.
 > - **`LibraryViewModel.kt` sits at exactly 300 lines**, the CLAUDE.md ceiling, not under it. Task 15
 >   removed `onClearSearchQuery` which bought a little back, but Wave 5 adds to this file.
 > - **14c's "only two implementers" was scoped too narrowly.** It audited `SongRepository`
@@ -1143,11 +1169,36 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     **Sequencing: this task must land after task 14.** Between them there must never be a commit
     where the search bar is gone and the filter field has not arrived.
 
-16. **Sticky letter headers** in `SongsTabScreenContent`, grouping with the shared letter helper from
-    16a. Remove `AlphabeticalIndexSidebar` from this screen; keep the file until **Wave 4** removes
-    its last caller (task 25a).
+16. **DONE — 2026-08-25.** **Sticky letter headers** in `SongsTabScreenContent`, grouping with the
+    shared letter helper from 16a. Remove `AlphabeticalIndexSidebar` from this screen; keep the file
+    until **Wave 4** removes its last caller (task 25a) — Albums and Artists still call it, verified
+    2026-08-25.
 
-    **EXPANDED 2026-08-24.**
+    **EXPANDED 2026-08-24. Two sub-tasks were wrong and are corrected in place — 16c and 16f.**
+
+    **16f · ADDED 2026-08-25 — the strip had to come out of the overlay, reversing 14f.**
+    14f said to keep `SortFilterBar`'s overlay-plus-`onSizeChanged` pattern, and warned only that
+    the strip must be opaque "or headers will show through it". The real behaviour is worse than
+    that. Compose pins a sticky header at `maxOf(-beforeContentPadding, itemOffset)` —
+    `StickToTopPlacement.calculateStickingItemOffset` in
+    `androidx/compose/foundation/lazy/layout/LazyLayoutStickyItems.kt`, foundation 1.10.6, and
+    `beforeContentPadding` is `contentPadding.calculateTopPadding()` (`LazyList.kt:226,232`). A
+    pinned header therefore sits at the **top of the viewport, behind the top content padding**, not
+    below it. With an opaque strip drawn over that exact band, every header is invisible for the
+    whole time it is stuck — which is all of the time that matters.
+
+    `LibraryStrip` is now a **sibling above the `LazyColumn` in a `Column`**, with the list taking
+    `weight(1f)`. The strip is opaque, so nothing about the look changes; what goes away is the
+    top `contentPadding`, the `stripHeightPx`/`stripHeightDp` self-measure, the `onSizeChanged`, and
+    the first frame that laid out at zero height before correcting itself.
+
+    **14f's stated reason for the overlay does not survive contact either.** It reads "a dropdown
+    inside the list is clipped by its bounds" — but the strip was never *inside* the list, it was a
+    `Box` sibling drawn over it, and `DropdownMenu` renders in a `Popup`, its own window, which no
+    ancestor can clip. There was nothing to preserve.
+
+    **Waves 3 and 4 mount this same strip on Faves, Albums and Artists (tasks 19, 24, 25). Use the
+    `Column` arrangement there too**, and do not reintroduce the self-measured padding.
 
     **16a · DONE — `3481291`.** Extracted to `util/LetterKey.kt` as `fun Char.toLetterKey()`, with
     the `#` bucket named `NON_LETTER_KEY`. `LetterKeyTest` covers it — 7 cases, the first time this
@@ -1176,20 +1227,65 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     Letter headers reuse that verbatim: when the map is empty, emit no headers and the list is flat.
     A header reading "A" above a list sorted by play count would be a lie.
 
-    **16c · Use `stickyHeader`, and key it.** Group the already-sorted list by `keySelector` and emit
-    `stickyHeader(key = letter)` + the group's items. The list is sorted by the same field the key is
-    derived from, so groups are contiguous by construction — no re-sort. Header style per §Visual
-    specification: `headlineSmall`, weight 200, `onSurface` at `Opacity.inactivePivot` (**0.50** — the
-    token Wave 1 added, *not* the 24% the type table originally carried; see the ⚑ CORRECTED note in
-    §Visual specification), left-aligned on the 16dp spine, on an opaque `surface` background so rows
-    do not show through while it sticks.
+    **16c · Use `stickyHeader`, and key it.** ~~Group the already-sorted list by `keySelector`~~ —
+    **CORRECTED 2026-08-25, see 16g.** Header style per §Visual specification: `headlineSmall`,
+    weight 200, `onSurface` at `Opacity.inactivePivot` (**0.50** — the token Wave 1 added, *not* the
+    24% the type table originally carried; see the ⚑ CORRECTED note in §Visual specification),
+    left-aligned on the 16dp spine, on an opaque `surface` background so rows do not show through
+    while it sticks. As implemented: `Spacing.lg` horizontal — the same spine `SongItem` uses
+    (`SongItem.kt:115`) — `Spacing.sm` vertical, `FontWeight.ExtraLight` (= 200). `surface` and
+    `background` are the same colour in **all six** scheme variants (`Color.kt`, verified
+    2026-08-25), so the fill reads as a letter on the list ground, not as a band across it.
+    `stickyHeader` needs no `@OptIn` in foundation 1.10.6 — it is stable, and the non-indexed
+    overload is `@Deprecated(HIDDEN)`, so a no-arg lambda binds to the indexed one.
+
+    **16g · ADDED 2026-08-25 — `groupBy` is the wrong tool; the keys are not contiguous.**
+    16c asserted "the list is sorted by the same field the key is derived from, so groups are
+    contiguous by construction". **It is sorted by that field, but not in that field's letter
+    order.** `LibraryViewModel:122-124` sorts `BY_ARTIST` and `BY_ALBUM` with `sortedBy { it.artist }`
+    — raw `String` order, i.e. UTF-16 code units, so all uppercase initials (65–90) precede all
+    lowercase ones (97–122) while `toLetterKey` uppercases both. "deadmau5" sorts after "ZZ Top" and
+    keys run A…Z, then A…Z again. Accented initials do the same under all three text sorts:
+    `toLetterKey('É')` is `'E'`, but `'É'` (233) sorts past `'z'`.
+
+    `groupBy` merges those separated stretches into one entry each, and it does so **silently**: the
+    rendered order becomes key order rather than list order, so rows visibly move, and — the part
+    that actually breaks — a running offset over the merged groups no longer matches the position of
+    the row in `songs`. `onSongClick(songs, index)` would then play a different song from the one
+    tapped. This is not an exotic edge case; one lowercase-initial or accented artist triggers it.
+
+    **Implemented as a scan instead.** `List<T>.letterRuns(letterKey)` in `util/LetterKey.kt` walks
+    the list once and records each stretch over which the key holds steady, as
+    `LetterRun(letter, startIndex, size)`. Runs tile the list, so positions are exact by
+    construction and the rendered order is the list's own. A letter that genuinely heads two
+    stretches simply produces two headers, which is the truth about the order — see the carry-forward
+    above for the collator fix that would stop it arising.
+
+    Headers are keyed `"letter_${run.startIndex}"`, **not** on the letter: with repeated runs a
+    letter key would be a duplicate, and duplicate keys in a lazy list are a crash, not a cosmetic
+    problem. The header also carries its own `contentType`, or it shares the rows' `null` type and
+    lands in their reuse pool.
+
+    **`letterRuns` and the new `String.toLetterKey()` are shared, not private to this screen** — they
+    live beside `Char.toLetterKey()` in `util/LetterKey.kt` because tasks 19, 24 and 25 need exactly
+    this when task 25a takes the rail off Albums and Artists. `String.toLetterKey()` is also the
+    empty-string-safe form the 16a note asked new call sites to use, so the three surviving
+    `name.first().toLetterKey()` sites can adopt it and stop being able to throw.
+    `LetterRunsTest` covers the runs — 6 cases, including the repeated-letter one.
 
     **16e · ADDED 2026-08-24 — preserve task 14's empty-state restructure.** `SongsTabScreenContent`
     no longer early-returns on `songs.isEmpty()`; `LibraryStrip` renders outside the conditional and
-    only the list body is swapped, so a zero-match filter cannot strand the user. The empty branch
-    carries `padding(top = stripHeightDp)` to clear the opaque strip. **Do not reinstate the early
+    only the list body is swapped, so a zero-match filter cannot strand the user. ~~The empty branch
+    carries `padding(top = stripHeightDp)` to clear the opaque strip.~~ **Preserved, and the padding
+    is now unnecessary** — under 16f the strip occupies its own row of the `Column`, so the empty
+    branch just takes `weight(1f)` and centres in what is left. **Do not reinstate the early
     return**, and give the sticky headers the same treatment — they are inside the list body, which
     only renders when the list is non-empty, so they need no empty-state handling of their own.
+
+    The empty branch also picks up the **carried-forward wording fix**: `R.string.empty_songs` when
+    the library is genuinely empty, the new `R.string.empty_songs_filtered` ("No songs match that
+    filter") when `query.isNotEmpty()`. This is the block that made those two states
+    indistinguishable, and it was the cheapest place to separate them.
 
     **16d · Removing the sidebar frees the right gutter.** Delete the `AlphabeticalIndexSidebar` call
     (`SongsTabScreen:~197`), the `scrollBarWidthPx`/`scrollBarWidthDp` state (`:121,124`), the
@@ -1199,6 +1295,9 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     to preview. **This removes one of `displaySmall`'s four consumers** — see Wave 0 task 2, which
     counted them; after Wave 4 removes the other two, `CustomTabRow` is the only one left, and
     retargeting the role becomes safe. Note it for Wave 5.
+    *All of the above went as written. `rememberCoroutineScope`, `letterIndexMap`/`letters` and the
+    `listState` went with them — nothing scrolls the list programmatically any more, so the
+    `LazyColumn` uses its own default state. **`displaySmall` is now down to three consumers.***
 
 17. ~~**Bottom content padding** = `MiniPlayerPeek` so the last row clears the bar.~~
     **ALREADY DONE — no-op, verified 2026-08-23.** `bottom = MiniPlayerPeek` is already applied in
@@ -1206,11 +1305,38 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     `AlbumsTabScreen:131`, `ArtistsTabScreen:124`, `AlbumDetailScreen:195` and
     `ArtistDetailScreen:306`. Skip this task; only re-check the padding if a list's container changes.
     **Task 16d changes `SongsTabScreen`'s container** — re-check that one.
-18. **Build + ktlint + manual.**
+    *Re-checked 2026-08-25: `bottom = MiniPlayerPeek` survives 16f's `Column`, and is now the only
+    entry in that list's `contentPadding`.*
+18. **Build + ktlint + manual — AUTOMATED HALF DONE 2026-08-25, MANUAL HALF BLOCKED.**
+    `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` and `testDebugUnitTest` (243 tests,
+    0 failures) all pass.
+
+    **The manual check cannot be performed from here and must not be recorded as done.** There is no
+    device and no emulator image on this machine — `adb devices` returns an empty list and
+    `emulator -list-avds` returns nothing at all. Everything Waves 1 and 2 changed is visual, and
+    none of it has been seen. **What needs a human in front of a screen, in rough priority order:**
+    1. **A sticky header is actually visible while pinned**, sitting directly under the strip. This
+       is the one 16f predicts and the one the old arrangement got wrong; it is worth looking at
+       first because it is the whole feature.
+    2. **Tapping a row plays that row** — under `BY_ARTIST` especially, and scrolled well down the
+       list. This is what 16g's scan protects; a regression here is silent and plays the wrong song.
+    3. Filter to zero matches: the strip stays, the wording reads "No songs match that filter", and
+       clearing the filter brings the list back.
+    4. Switch to Play Count or Duration: **no headers at all**, flat list.
+    5. The header's 50% `onSurface` is legible in both themes — the contrast working in task 9e is
+       arithmetic, not an observation.
+    6. Wave 1's carried-over checks, still unseen: every tab and both detail screens, both themes.
 
 ### Wave 3 — Screens that mostly inherit
 
 Each is small; do them in this order and stop between each.
+
+**Before mounting `LibraryStrip` anywhere, read tasks 16f and 16g.** Wave 2 corrected two
+instructions that Waves 3 and 4 would otherwise inherit: the strip goes in a `Column` above the
+list, never as an overlay with self-measured content padding; and letter grouping uses
+`List<T>.letterRuns` from `util/LetterKey.kt`, never `groupBy`. Each screen that gains the strip
+also needs its `empty_*` string split in two, the way task 16 split `empty_songs` — the message has
+to distinguish an empty collection from a filter that matched nothing.
 
 19. **Faves** — swap `SortFilterBar` (`FavoriteTabScreen:73`) for `LibraryStrip`; the rows are
     already new. **There is no sidebar on this screen** — earlier drafts said to remove one.
@@ -1311,14 +1437,21 @@ of gap.
 
 ## Verification
 
-> **State as of 2026-08-24, after Wave 2 task 15.** Unit: **235 passing, 0 failures.**
-> `assembleDebug` and `ktlintCheck` pass. Instrumented: **101 tests compile, 0 have ever run** —
-> no device or emulator has been attached during Waves 1 or 2. Every manual check below is
-> **outstanding**, including both of the contrast checks the plan was written to resolve.
+> **State as of 2026-08-25, after Wave 2 task 16.** Unit: **243 passing, 0 failures.**
+> `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. Instrumented: **101 tests
+> compile, 0 have ever run** — no device or emulator has been attached during Waves 1 or 2, and
+> re-checking on 2026-08-25 found **no AVD defined on this machine at all**, so running them is not
+> a matter of booting one. Every manual check below is **outstanding**, including both of the
+> contrast checks the plan was written to resolve.
 >
 > This is the wave's largest risk. The two components Wave 2 introduces — the restyled row and the
 > filter strip — have no unit coverage and cannot have any; their only tests are instrumented, and
 > those are unverified. Run `connectedAndroidTest` before task 18 is called done.
+>
+> Task 16 narrows the gap slightly by pushing logic out of the composable: `letterRuns` is a pure
+> function in `util/` and `LetterRunsTest` covers it, including the repeated-letter case that 16g
+> was written for. **Prefer that shape for the rest of the plan** — anything that can be decided
+> without a `Composable` should be, because that is the only coverage currently able to run.
 
 Per-wave, before moving on:
 
@@ -1371,8 +1504,17 @@ New tests:
   The extracted helper from 16a, renamed from `toSidebarKey`: diacritics → base
   letter (à→A, é→E, ñ→N, ü→U), CJK / Arabic / digits / symbols → `#`, already-uppercase passes
   through. Three copies collapse into one, so this is the first time the behaviour is tested at all.
+  **Task 16 added 2 more** for the `String` overload, including the empty string that the `Char`
+  form's callers can still throw on.
+- `LetterRunsTest` — **DONE and passing** (task 16, 6 tests; unit). Runs tile the list with no gap
+  or overlap; a change of letter starts a new run; **a letter occurring twice yields two runs and is
+  not merged** — the 16g case, and the one that would silently play the wrong song if it regressed;
+  non-letter names bucket together; an empty list yields no runs.
 - **Wave 2, added 2026-08-24** — letter headers are **absent** under `BY_DURATION`,
-  `BY_DATE_ADDED` and `BY_PLAY_COUNT` (16b), and present under the three alphabetical sorts
+  `BY_DATE_ADDED` and `BY_PLAY_COUNT` (16b), and present under the three alphabetical sorts.
+  **Still outstanding** — this one needs a composable test, so it is instrumented and unrun. The
+  `keySelector == null` half of the rule is visible to a unit test through `letterRuns` returning
+  an empty list, but the mapping from `SortOrder` to selector lives in the composable.
 - **Wave 2, added 2026-08-24 — DONE and passing** (`fea5e08`, 2 tests).
   `LibraryViewModel.totalCounts` emits the unfiltered counts while
   `uiState` holds a filtered list, i.e. `n` and `N` diverge when a query is set (14c). This is the
