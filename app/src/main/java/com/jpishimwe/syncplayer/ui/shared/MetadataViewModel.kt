@@ -6,6 +6,7 @@ import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,9 +53,9 @@ class MetadataViewModel
 
                 val sortedFavorites =
                     when (sortOrder) {
-                        SortOrder.BY_TITLE -> favorites.sortedBy { it.title.lowercase() }
-                        SortOrder.BY_ARTIST -> favorites.sortedBy { it.artist }
-                        SortOrder.BY_ALBUM -> favorites.sortedBy { it.album }
+                        SortOrder.BY_TITLE -> favorites.sortedByLocale { it.title }
+                        SortOrder.BY_ARTIST -> favorites.sortedByLocale { it.artist }
+                        SortOrder.BY_ALBUM -> favorites.sortedByLocale { it.album }
                         SortOrder.BY_DURATION -> favorites.sortedBy { it.duration }
                         SortOrder.BY_DATE_ADDED -> favorites.sortedByDescending { it.dateAdded }
                         SortOrder.BY_PLAY_COUNT -> favorites.sortedByDescending { it.playCount }

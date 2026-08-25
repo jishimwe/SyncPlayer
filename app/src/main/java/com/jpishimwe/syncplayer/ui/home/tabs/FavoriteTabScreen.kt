@@ -49,20 +49,15 @@ fun FavoriteTabScreen(
 ) {
     val favorites = metadataUiState.favorites
 
-    // Filtered before sorted, so the sort only ever orders what will actually be shown.
-    // Nothing upstream filters this list: LibraryViewModel's searchSongs covers the Songs tab
-    // only, and favourites arrive from MetadataUiState unfiltered.
+    // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
+    // here duplicated that work under a different, disagreeing rule (no `.lowercase()` on title),
+    // which is why Faves used to order the same songs differently from Songs. Filtering is the
+    // only thing left to do: nothing upstream filters this list, since LibraryViewModel's
+    // searchSongs covers the Songs tab only and favourites arrive from MetadataUiState already
+    // sorted but unfiltered. Filtering preserves the incoming order, so `visible` stays sorted.
     val visible =
-        remember(favorites, sortOrder, query) {
-            favorites
-                .filter { it.matchesFilter(query) }
-                .let { matched ->
-                    when (sortOrder) {
-                        SortOrder.BY_ARTIST -> matched.sortedBy { it.artist }
-                        SortOrder.BY_PLAY_COUNT -> matched.sortedByDescending { it.playCount }
-                        else -> matched.sortedBy { it.title }
-                    }
-                }
+        remember(favorites, query) {
+            favorites.filter { it.matchesFilter(query) }
         }
 
     // The strip stays mounted whatever the list does — filtering to zero results must not take

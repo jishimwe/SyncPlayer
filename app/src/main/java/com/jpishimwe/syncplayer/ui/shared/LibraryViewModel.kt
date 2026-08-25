@@ -12,6 +12,7 @@ import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
+import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -119,9 +120,9 @@ class LibraryViewModel
                     }
                 flow.map { songs ->
                     when (sortOrder) {
-                        SortOrder.BY_TITLE -> songs.sortedBy { it.title.lowercase() }
-                        SortOrder.BY_ARTIST -> songs.sortedBy { it.artist }
-                        SortOrder.BY_ALBUM -> songs.sortedBy { it.album }
+                        SortOrder.BY_TITLE -> songs.sortedByLocale { it.title }
+                        SortOrder.BY_ARTIST -> songs.sortedByLocale { it.artist }
+                        SortOrder.BY_ALBUM -> songs.sortedByLocale { it.album }
                         SortOrder.BY_DURATION -> songs.sortedBy { it.duration }
                         SortOrder.BY_DATE_ADDED -> songs.sortedByDescending { it.dateAdded }
                         SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.playCount }
@@ -145,8 +146,8 @@ class LibraryViewModel
                     }
                 flow.map { albums ->
                     when (sortOrder) {
-                        SortOrder.BY_ALBUM -> albums.sortedBy { it.name }
-                        SortOrder.BY_ARTIST -> albums.sortedBy { it.artist }
+                        SortOrder.BY_ALBUM -> albums.sortedByLocale { it.name }
+                        SortOrder.BY_ARTIST -> albums.sortedByLocale { it.artist }
                         else -> albums
                     }
                 }
@@ -168,7 +169,7 @@ class LibraryViewModel
                     }
                 flow.map { artists ->
                     when (sortOrder) {
-                        SortOrder.BY_ARTIST -> artists.sortedBy { it.name }
+                        SortOrder.BY_ARTIST -> artists.sortedByLocale { it.name }
                         SortOrder.BY_PLAY_COUNT -> artists.sortedByDescending { it.songCount }
                         else -> artists
                     }
