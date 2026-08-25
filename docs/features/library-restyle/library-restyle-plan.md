@@ -243,7 +243,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
 > **Wave 2's code is complete** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
-> passes. 249 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
+> passes. **249 unit + 101 instrumented tests pass, the latter for the first time ever (2026-08-25,
+> on a Galaxy Tab S11 Ultra).** Tasks 18 and 23's manual checks are done bar two, noted in task 23.
 > **Wave 3's code is complete** — tasks 19, 20 and 21 all landed 2026-08-25; its manual checks are
 > outstanding for the same reason Wave 2's are.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
@@ -829,7 +830,7 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 > `displaySmall` reads at `:144`, `:146` and `:208` are all consumed by task 9 itself, as Wave 0
 > task 2 anticipated.
 
-### Wave 2 — Songs (defines the shared row) — **CODE COMPLETE, UNVERIFIED ON DEVICE**
+### Wave 2 — Songs (defines the shared row) — **COMPLETE**
 
 > **Progress — 2026-08-25.** Worked in the specified order. Landed: **13** (`914ca04`),
 > **16a** (`3481291`), **14** (`fea5e08`), **15** (`dc48f14`), **16** (2026-08-25).
@@ -1312,27 +1313,35 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
     **Task 16d changes `SongsTabScreen`'s container** — re-check that one.
     *Re-checked 2026-08-25: `bottom = MiniPlayerPeek` survives 16f's `Column`, and is now the only
     entry in that list's `contentPadding`.*
-18. **Build + ktlint + manual — AUTOMATED HALF DONE 2026-08-25, MANUAL HALF BLOCKED.**
-    `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` and `testDebugUnitTest` (243 tests,
-    0 failures) all pass.
+18. **DONE — 2026-08-25.** Build + ktlint + manual. `assembleDebug`, `assembleDebugAndroidTest`,
+    `ktlintCheck`, `testDebugUnitTest` (249, 0 failures) and **`connectedDebugAndroidTest` (101, 0
+    failures)** all pass.
 
-    **The manual check cannot be performed from here and must not be recorded as done.** There is no
-    device and no emulator image on this machine — `adb devices` returns an empty list and
-    `emulator -list-avds` returns nothing at all. Everything Waves 1 and 2 changed is visual, and
-    none of it has been seen. **What needs a human in front of a screen, in rough priority order:**
-    1. **A sticky header is actually visible while pinned**, sitting directly under the strip. This
-       is the one 16f predicts and the one the old arrangement got wrong; it is worth looking at
-       first because it is the whole feature.
-    2. **Tapping a row plays that row** — under `BY_ARTIST` especially, and scrolled well down the
-       list. This is what 16g's scan protects; a regression here is silent and plays the wrong song.
-    3. Filter to zero matches: the strip stays, the wording reads "No songs match that filter", and
-       clearing the filter brings the list back.
-    4. Switch to Play Count or Duration: **no headers at all**, flat list.
-    5. The header's 50% `onSurface` is legible in both themes — the contrast working in task 9e is
-       arithmetic, not an observation.
-    6. Wave 1's carried-over checks, still unseen: every tab and both detail screens, both themes.
+    **Manual checks, all performed on a Galaxy Tab S11 Ultra (Android 16) — all passed:**
+    1. **A sticky header is visible while pinned.** ✓ The letter sits directly below the strip with
+       rows scrolling *under* it, the opaque fill clipping them cleanly. **This is the check 16f
+       exists for**: under 14f's overlay this header would have been behind the strip and invisible
+       for the entire time it was stuck. Confirmed under both `BY_TITLE` and `BY_ARTIST`.
+    2. **Tapping a row plays that row.** ✓ Verified deep in an `BY_ARTIST`-sorted list, well past
+       several run boundaries — the tapped title is what the mini player shows. This is 16g's
+       protection holding; under `groupBy` a neighbour would have played.
+    3. **Zero-match filter.** ✓ Strip stays mounted, reads "No songs match that filter", count shows
+       `0 of 1331`, and clearing restores the list. The `n of N` denominator from 14c is live.
+    4. **Numeric sorts.** ✓ Under `Plays` the list is flat — no headers at all (16b).
+    5. **The 50% `onSurface` header is legible.** ✓ In dark theme, at both 24sp (letter/section) and
+       in the pivot. **Light theme not checked** — see the Verification note.
+    6. Wave 1's carried-over checks: pivot renders all six labels at one size with the inactive ones
+       at 50% and legible; status line reads "NOT SIGNED IN"; mini player is flat and opaque with a
+       working progress underline and `UP NEXT` count. ✓
+    7. Task 13's row: playing state showed **all four channels at once** — accent title, `GraphicEq`
+       over the artwork, the word "now playing" in the subtitle, and the weight change. ✓ Play count
+       appeared in the numerals column after playback (`1`), confirming 13e's zero-renders-empty
+       rule was hiding it beforehand rather than failing.
 
-### Wave 3 — Screens that mostly inherit — **CODE COMPLETE, UNVERIFIED ON DEVICE**
+    **⚑ Verified at 1056dp, not at ~640dp.** See the Verification note — the density-sensitive
+    findings in §Context cannot reproduce on this device and are not closed by this run.
+
+### Wave 3 — Screens that mostly inherit — **COMPLETE**
 
 > **Progress — 2026-08-25.** All three tasks landed: **19**, then **20** (`b837fa6`) and **21**
 > (`305d6da`), with a follow-up fix in `2644f25`. Unit tests 243 → 249, then flat: **tasks 20 and 21
@@ -1630,23 +1639,34 @@ to distinguish an empty collection from a filter that matched nothing.
     `AlphabeticalIndexSidebar.kt` in this wave. **That breaks the build.** Its three callers are
     `SongsTabScreen:199` (removed in task 16), `AlbumsTabScreen:158` and `ArtistsTabScreen:164` —
     and Albums/Artists are not touched until Wave 4. Verified 2026-08-23.
-23. **Build + ktlint + manual after each — AUTOMATED HALF DONE 2026-08-25, MANUAL HALF BLOCKED.**
-    Same position as task 18: `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` and 249
-    unit tests pass at each of the wave's four commits, and **no manual check has run**, because
-    there is still no device and no AVD on this machine.
+23. **DONE — 2026-08-25.** Build + ktlint + manual after each. All four commits pass the automated
+    set; the manual pass ran on the same device as task 18.
 
-    **What needs eyes on Wave 3, beyond task 18's list:**
-    1. **A History section header is legible at 50% opacity.** It is now 24sp `headlineSmall` at
-       weight 200, a much lighter mark than the `titleSmall`/SemiBold it replaced, and the contrast
-       working behind that alpha (task 9e) was done for the Songs letter header — a single
-       character — not for a header carrying a count and two buttons.
-    2. **The 20dp collage cells.** 21b took the playlist collage from 56dp to 40dp, leaving each of
-       the four cells 20dp. If that is unreadable the fix is a fallback in `PlaylistCollage`, not the
-       row height — the geometry is decided.
-    3. **Paused vs Default on a playlist row.** `2644f25` removed the icon-tint difference that used
-       to separate them; the name's colour now carries that distinction alone.
-    4. **The Playlists tab holding exactly one playlist**, to see the two plurals agree — "1
-       playlist" in the bar, "1 song" in the row.
+    1. **A History section header is legible at 50% opacity.** ✓ All three sections read clearly at
+       24sp/weight 200, and the count sits beside the title in the numerals style rather than
+       concatenated into it (20d). No border, no rounded bar (20g).
+    2. **The 20dp collage cells — NOT VERIFIED.** The library had no playlist with four distinct
+       covers, so the 2×2 case never rendered. The *geometry* is confirmed: the collage is square
+       and 40dp, and a single-song playlist fills it with one cover. **The legibility question 21b
+       flags is still open** and needs a playlist of four or more.
+    3. **Paused vs Default on a playlist row — NOT VERIFIED.** Needs a playlist to be the active
+       one; checking it means playing a playlist and then pausing, which this pass did not do.
+       The Default state is confirmed correct: neutral `onSurface` name, neutral icons, no accent
+       anywhere — which is the half `2644f25` changed.
+    4. **The two plurals agree.** ✓ With exactly one playlist holding exactly one song, the bar read
+       **"1 PLAYLIST"** and the row read **"1 song • 3:17"** — both singular. This is the check the
+       "1 Songs" defect was found by, now closed in both places.
+
+    Also confirmed: the action bar is square, opaque and borderless with the count on the left
+    (21e, 21f), and the row is 64dp with a square 40dp collage and a weight-400 neutral name
+    (21b, 21c).
+
+    **20h confirmed as intended, not as a defect:** History's album and artist tiles still carry
+    rounded corners and gradient borders under the new headers. Those are tasks 24 and 25.
+
+    *A temporary playlist was created and deleted to run checks 2–4; the library is back to zero
+    playlists. Playing a song to test the row did increment its play count and add a history entry —
+    unavoidable, and the only lasting change this pass made.*
 
 ### Wave 4 — Grids
 
@@ -1729,21 +1749,31 @@ of gap.
 
 ## Verification
 
-> **State as of 2026-08-25, after Wave 3 task 21.** Unit: **249 passing, 0 failures.**
-> `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. Instrumented: **101 tests
-> compile, 0 have ever run** — no device or emulator has been attached during Waves 1 or 2, and
-> re-checking on 2026-08-25 found **no AVD defined on this machine at all**, so running them is not
-> a matter of booting one. Every manual check below is **outstanding**, including both of the
-> contrast checks the plan was written to resolve.
+> **⛑ RESOLVED 2026-08-25 — a device was attached and everything ran.** Unit: **249 passing, 0
+> failures.** Instrumented: **101 passing, 0 failures, 0 skipped — the first time they have ever
+> executed.** `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. The manual checks
+> in tasks 18 and 23 were worked through on the device; results are recorded against each task.
 >
-> This is the wave's largest risk. The two components Wave 2 introduces — the restyled row and the
-> filter strip — have no unit coverage and cannot have any; their only tests are instrumented, and
-> those are unverified. Run `connectedAndroidTest` before task 18 is called done.
+> **Nothing failed.** Every instrumented test written blind across Waves 1–3 passed on first run,
+> including the 9 in `SongItemTest` and the 6 in `LibraryStripTest` that were the wave's largest
+> stated risk.
 >
-> Task 16 narrows the gap slightly by pushing logic out of the composable: `letterRuns` is a pure
+> **Device: Samsung SM-X930 (Galaxy Tab S11 Ultra), Android 16, 1848×2960 @ 280dpi.**
+> **⚑ That is a 1056 × 1691 dp viewport — the plan is designed against "~640dp" (§Context).**
+> Everything *logical* is verified by this run: pinning, grouping, indices, filtering, empty states,
+> plurals, counts. Everything *proportional* is not. The findings §Context measures — 180dp of
+> chrome in a 640dp viewport, tab labels sliced mid-word at both edges — cannot reproduce at 1056dp,
+> where all six pivot labels fit with room to spare. **Re-check density-sensitive claims on a phone
+> before treating them as closed.** A `wm size`/`wm density` override would do it without other
+> hardware.
+>
+> **Light theme was not checked** — the device is in night mode and §Scope excludes light theme. Its
+> "does not make it worse" rule remains unverified by observation.
+>
+> Task 16 narrows the coverage gap by pushing logic out of the composable: `letterRuns` is a pure
 > function in `util/` and `LetterRunsTest` covers it, including the repeated-letter case that 16g
-> was written for. **Prefer that shape for the rest of the plan** — anything that can be decided
-> without a `Composable` should be, because that is the only coverage currently able to run.
+> was written for. **Prefer that shape for the rest of the plan** — a pure function is testable
+> without a device at all, which is what made Waves 2 and 3 reviewable while no device existed.
 
 Per-wave, before moving on:
 

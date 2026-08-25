@@ -106,10 +106,19 @@ and the reasoning; do not re-derive or re-open them.
   - Unit tests are at 249 passing / 0 failures. That number must not drop.
     Count them with:
       grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | awk -F'"' '{t+=$2;f+=$6;e+=$8} END {print t,f,e}'
-  - THERE IS NO DEVICE AND NO EMULATOR AVD on this machine. Instrumented tests
-    must compile (assembleDebugAndroidTest) but cannot run, and no visual change
-    from Waves 1–3 has ever been seen on a screen. Do not try to boot an
-    emulator. Do not report anything as visually verified.
+  - A device may or may not be attached. Check with `adb devices` first; if it
+    is empty but the hardware is plugged in, `adb reconnect offline` then wait —
+    that is what it took on 2026-08-25.
+      * With a device: run `.\gradlew.bat --offline connectedDebugAndroidTest`.
+        The suite is at 101 passing / 0 failures.
+      * Without one: instrumented tests must still COMPILE
+        (assembleDebugAndroidTest), and you must not report anything as
+        visually verified.
+  - The device used on 2026-08-25 was a Galaxy Tab S11 Ultra: a 1056dp-wide
+    viewport, while the plan is designed against ~640dp. Logic verifies fine
+    there; proportions do not. For anything density-sensitive, override with
+    `adb shell wm size 1080x2400` + `wm density 420`, and reset afterwards with
+    `wm size reset` + `wm density reset`.
   - Prefer putting logic in pure, non-composable functions and unit-testing it.
     That is the only coverage that actually runs here — it is why letterRuns
     and matchesFilter live in util/.
@@ -163,5 +172,11 @@ Not blockers, but they will come up:
   `CustomTabRow` is the only one left and the role can finally be retargeted. Wave 5 wants to know.
 - **The case-sensitive sort comparators** are still unfixed and now affect more screens. The
   recommendation is a `java.text.Collator`, in its own commit, not folded into a restyle.
-- **Nothing from Waves 1–3 has been seen on a device.** Tasks 18, 23 and 26 all carry manual
-  checklists that cannot be run until one exists.
+- **Waves 1–3 are now verified on a device (2026-08-25)** — 101 instrumented tests passed on first
+  ever run, and tasks 18 and 23's manual checklists are worked through. Two Wave 3 items remain
+  open, both needing library state the test device lacked: the 2×2 collage at 20dp cells (needs a
+  playlist of four or more), and Paused-vs-Default on a playlist row. **Light theme is still
+  unobserved** on every wave.
+- **Everything so far was verified at 1056dp, not the ~640dp the plan designs for.** The §Context
+  measurements — 180dp of chrome in a 640dp viewport, tab labels sliced mid-word — cannot reproduce
+  on a tablet and are not closed. Task 26's manual pass should use a phone-sized `wm` override.
