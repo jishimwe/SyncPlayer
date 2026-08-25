@@ -260,6 +260,8 @@ fun HistoryTabScreen(
                         ArtistItem(
                             artistName = artist.name,
                             imageUri = artist.artUri,
+                            songCount = artist.songCount,
+                            albumCount = artist.albumCount,
                             playbackState = artistPlaybackState,
                             onClick = { onArtistClick(artist.name) },
                             onPlayPause = { onArtistPlayPause(artist.name) },

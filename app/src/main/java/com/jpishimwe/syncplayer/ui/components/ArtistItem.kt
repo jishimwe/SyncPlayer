@@ -4,9 +4,9 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 sealed interface ArtistPlaybackState {
@@ -63,17 +65,23 @@ sealed interface ArtistMenuAction {
 }
 
 /**
- * Artist portrait card: circular image with a frosted-glass pill overlaid
- * at the bottom. The pill content adapts to [playbackState].
+ * Artist portrait tile: circular image with overlaid play/pause and overflow chips, plain type
+ * below (task 25c). The circle stays a circle -- §Visual specification's "square is the
+ * default" governs artwork, rows, bars and the mini player, but a portrait of a person is the
+ * one place the Zune vocabulary this plan preserves deliberately used a round mark, and
+ * squaring it would make artists and albums indistinguishable at a glance.
  *
- * Layout: Box stacks [CircularArtistImage] and [FrostedGlassPill] — pill
- * sits at BottomCenter, partially overlapping the image.
+ * The playing tile is marked exactly like [AlbumGridItem]'s: accent name plus a
+ * [NowPlayingGlyph] badge over the artwork, Playing only -- Paused keeps the accent name and
+ * drops the badge, the same rule [PlaylistItem] follows.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ArtistItem(
     artistName: String,
     imageUri: String?,
+    songCount: Int,
+    albumCount: Int,
     playbackState: ArtistPlaybackState,
     onClick: () -> Unit,
     onPlayPause: () -> Unit,
@@ -87,13 +95,6 @@ fun ArtistItem(
         playbackState is ArtistPlaybackState.Playing ||
             playbackState is ArtistPlaybackState.Paused
 
-    val iconTint =
-        if (isActive) {
-            LocalExtendedColorScheme.current.accentColor.color
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-
     val textColor =
         if (isActive) {
             LocalExtendedColorScheme.current.accentColor.color
@@ -101,48 +102,49 @@ fun ArtistItem(
             MaterialTheme.colorScheme.onSurface
         }
 
-    Box(
+    Column(
         modifier =
             modifier
                 .width(imageSize)
                 .noRippleClickable { onClick() },
-        contentAlignment = Alignment.BottomCenter,
     ) {
-        // Artist portrait
-        CircularArtistImage(
-            imageUri = imageUri,
-            artistName = artistName,
-            size = imageSize,
-            isPlaying = isActive,
-            modifier =
-                Modifier
-                    .padding(bottom = 20.dp) // leave room for pill overlap
-                    .let { mod ->
-                        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                            with(sharedTransitionScope) {
-                                mod.sharedElement(
-                                    rememberSharedContentState(key = "artist_art_$artistName"),
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                    boundsTransform = {
-                                        _,
-                                        _,
-                                        ->
-                                        MotionTokens.SharedElementBoundsSpec
-                                    },
-                                )
+        Box(modifier = Modifier.size(imageSize)) {
+            CircularArtistImage(
+                imageUri = imageUri,
+                artistName = artistName,
+                size = imageSize,
+                modifier =
+                    Modifier
+                        .let { mod ->
+                            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                                with(sharedTransitionScope) {
+                                    mod.sharedElement(
+                                        rememberSharedContentState(key = "artist_art_$artistName"),
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        boundsTransform = {
+                                            _,
+                                            _,
+                                            ->
+                                            MotionTokens.SharedElementBoundsSpec
+                                        },
+                                    )
+                                }
+                            } else {
+                                mod
                             }
-                        } else {
-                            mod
-                        }
-                    },
-        )
+                        },
+            )
 
-        // Pill overlaid at bottom
-        FrostedGlassPill(
-            modifier = Modifier.padding(horizontal = 4.dp),
-            active = isActive,
-        ) {
-            // Play/Pause icon — shown for all states except Default
+            // Badge -- the only free corner (play is bottom-start, overflow is bottom-end).
+            // Playing only, not Paused (task 25d, mirroring 24f).
+            if (playbackState == ArtistPlaybackState.Playing) {
+                NowPlayingGlyph(
+                    size = IconSize.lg,
+                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.md),
+                )
+            }
+
+            // Play/Pause -- shown for every state except Default.
             if (playbackState != ArtistPlaybackState.Default) {
                 val playDesc =
                     if (playbackState is ArtistPlaybackState.Playing) {
@@ -150,59 +152,40 @@ fun ArtistItem(
                     } else {
                         stringResource(R.string.cd_play_artist, artistName)
                     }
-                Icon(
-                    imageVector =
+                OverlayIconButton(
+                    icon =
                         if (playbackState is ArtistPlaybackState.Playing) {
                             Icons.Default.Pause
                         } else {
                             Icons.Default.PlayArrow
                         },
                     contentDescription = playDesc,
-                    tint = iconTint,
-                    modifier =
-                        Modifier
-                            .size(20.dp)
-                            .noRippleClickable { onPlayPause() },
+                    onClick = onPlayPause,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.xs),
                 )
-                Spacer(Modifier.width(6.dp))
             }
 
-            // Artist name
-            Text(
-                text = artistName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = textColor,
-                modifier = Modifier.weight(1f),
-            )
-
-            Spacer(Modifier.width(4.dp))
-
-            // Overflow menu
+            // Overflow -- bottom-end, so both controls are chips on the portrait and the type
+            // below stays uninterrupted (task 25c).
             var menuExpanded by remember { mutableStateOf(false) }
-            Box {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
+            Box(modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.xs)) {
+                OverlayIconButton(
+                    icon = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.cd_artist_options, artistName),
-                    tint = iconTint,
-                    modifier =
-                        Modifier
-                            .size(18.dp)
-                            .noRippleClickable { menuExpanded = true },
+                    onClick = { menuExpanded = true },
                 )
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
                     listOf(
-                        ArtistMenuAction.PlayAll to "Play all",
-                        ArtistMenuAction.Shuffle to "Shuffle",
-                        ArtistMenuAction.AddToPlaylist to "Add to playlist",
-                        ArtistMenuAction.GoToArtist to "Go to artist",
-                    ).forEach { (action, label) ->
+                        ArtistMenuAction.PlayAll to R.string.artist_menu_play_all,
+                        ArtistMenuAction.Shuffle to R.string.artist_menu_shuffle,
+                        ArtistMenuAction.AddToPlaylist to R.string.artist_menu_add_to_playlist,
+                        ArtistMenuAction.GoToArtist to R.string.artist_menu_go_to_artist,
+                    ).forEach { (action, labelRes) ->
                         DropdownMenuItem(
-                            text = { Text(label) },
+                            text = { Text(stringResource(labelRes)) },
                             onClick = {
                                 menuExpanded = false
                                 onMenuAction(action)
@@ -212,13 +195,34 @@ fun ArtistItem(
                 }
             }
         }
+
+        Spacer(Modifier.height(Spacing.sm))
+
+        // Plain type under the circle, left-aligned on the tile's own edge -- the same two
+        // roles the album tile uses (task 24d).
+        Text(
+            text = artistName,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMedium,
+            color = textColor,
+        )
+        Text(
+            text =
+                pluralStringResource(R.plurals.song_count_label, songCount, songCount) +
+                    stringResource(R.string.song_separator) +
+                    pluralStringResource(R.plurals.album_count_label, albumCount, albumCount),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
 @Composable
-private fun ArtistItemPreview2() {
+private fun ArtistItemPreview() {
     val states =
         listOf(
             ArtistPlaybackState.Default,
@@ -227,15 +231,14 @@ private fun ArtistItemPreview2() {
             ArtistPlaybackState.Paused,
         )
     SyncPlayerTheme(darkTheme = true) {
-        FlowRow(
-            modifier = Modifier.padding(16.dp),
-            maxItemsInEachRow = 2,
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             states.forEach { state ->
                 ArtistItem(
                     artistName = "NMIXX",
                     imageUri =
                         "android.resource://com.jpishimwe.syncplayer/${R.drawable.artist_art}",
+                    songCount = 30,
+                    albumCount = 5,
                     playbackState = state,
                     onClick = {},
                     onPlayPause = {},
