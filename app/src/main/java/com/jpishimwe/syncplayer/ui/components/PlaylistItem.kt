@@ -28,7 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,25 +80,20 @@ fun PlaylistItem(
 ) {
     val isActive = playbackState != PlaylistPlaybackState.Default
 
-    // Accent colour drives text + icon tint when this playlist is active
+    // The name is the only element that takes the accent, matching SongItem. Task 13's review
+    // found this exact shape there -- subtitle and icons tinted too, and the inactive state
+    // using colorScheme.primary/secondary rather than a neutral -- and fixed it; §Visual
+    // specification lists the five places accent may appear and says "nowhere else".
+    // State stays legible without the tints: Default is a neutral name, Paused an accent name,
+    // Playing an accent name plus the glyph over the collage.
     val primaryTextColor =
         if (isActive) {
             LocalExtendedColorScheme.current.accentColor.color
         } else {
-            MaterialTheme.colorScheme.primary
+            MaterialTheme.colorScheme.onSurface
         }
-    val secondaryTextColor =
-        if (isActive) {
-            LocalExtendedColorScheme.current.accentColor.color
-        } else {
-            MaterialTheme.colorScheme.secondary
-        }
-    val iconTint =
-        if (isActive) {
-            LocalExtendedColorScheme.current.accentColor.color
-        } else {
-            MaterialTheme.colorScheme.secondary
-        }
+    val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
 
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -137,8 +132,9 @@ fun PlaylistItem(
             )
             Text(
                 text =
-                    stringResource(
-                        R.string.playlist_item_subtitle,
+                    pluralStringResource(
+                        R.plurals.playlist_item_subtitle,
+                        playlist.songCount,
                         playlist.songCount,
                         formatPlaylistDuration(playlist.totalDuration),
                     ),

@@ -25,7 +25,10 @@
     <string name="playlist_song_count">%d songs</string>
 
     <!-- Playlist row (ui/components/PlaylistItem.kt) -->
-    <string name="playlist_item_subtitle">%1$d Songs • %2$s</string>
+    <plurals name="playlist_item_subtitle">
+        <item quantity="one">%1$d song • %2$s</item>
+        <item quantity="other">%1$d songs • %2$s</item>
+    </plurals>
 
     <!-- Playlists tab action bar (ui/components/PlaylistsActionBar.kt) -->
     <plurals name="playlists_count_label">
