@@ -19,7 +19,7 @@ follow-up visual audit measured the user-visible consequences:
 |---|---|
 | Mini-player subtitle over a mid-tone cover | **1.73:1** — AA needs 4.5:1, and it swings with every cover scrolled past |
 | Tab labels sliced mid-word at both edges | Visible in all 12 exports in `docs/figma-design/` |
-| Header chrome before any content | ~180dp of a ~640dp viewport |
+| Header chrome before any content | ~180dp of a ~640dp viewport — **re-measured 2026-08-26 after Waves 0–5: 188dp of app chrome, so this finding is not yet fixed.** Tasks 34 and 35 take it to ~140dp |
 | `titleMedium` default weight | `Thin` — patched back to `SemiBold` at 6 call sites |
 | Hard-coded `.dp` literals | 364, across 41 files |
 
@@ -220,7 +220,7 @@ for Wave 5.
 | Pivot header | `displaySmall` | 200 | lowercase, one size for active *and* inactive. Weight set at the `CustomTabRow` call site, **not** in `Type.kt` — `displaySmall` has three other consumers |
 | Row title | `titleMedium` | 400 | |
 | Playing row title | `titleMedium` | 700 | plus accent colour |
-| Row subtitle | `bodySmall` | 300 | `artist · ★4` |
+| Row subtitle | `bodySmall` | 300 | `artist · ★4` — **amended 2026-08-26 (task 33): `artist · album` when `rating == 0`, `artist · ★4` once rated.** The subtitle always carries two segments; on a freshly scanned library the original form rendered the artist alone |
 | Numerals | `labelMedium`, mono | 500 | `fontFeatureSettings = "tnum"` |
 | Letter header | `headlineSmall` | 200 | `onSurface` at **50%** (`Opacity.inactivePivot`) — *corrected 2026-08-24; 24% is the value the ⚑ note below rejects* |
 | Section header | `headlineSmall` | 200 | *Added 2026-08-25 (task 20c) — the same role as the letter header: a sticky bar naming the group under it. History's three sections are the only users. Count alongside it in the Numerals style, not concatenated into the title.* |
@@ -262,8 +262,12 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > device bar two, both recorded in task 23.
 > **Wave 4 is complete** (5 commits, `5c57a6c`…`0f0a6f8`; 249 unit + 102 instrumented passing),
 > plus `5372bbe`, which fixed an inverted play/pause icon the wave surfaced but did not cause.
-> **Wave 5 is complete bar task 31** (5 commits, `2095aa7`…`25e6988`; 255 unit + 127 instrumented).
-> The design doc (task 31) and all of Wave 5's visual checks are outstanding.
+> **Wave 5 is complete bar task 31** (5 commits, `2095aa7`…`25e6988`; 255 unit + 127 instrumented,
+> the latter verified on a phone 2026-08-26). The design doc (task 31) is outstanding.
+> **Wave 6 is specified and not started** — added 2026-08-26 after the restyle was seen running on a
+> phone for the first time. It is the only wave written from a screenshot rather than from the code,
+> and it exists because the design was specified for a library in use and never asked what it looks
+> like on the first run.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
 > implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
 > before implementation, and carry three ⚑ decisions.** **Wave 4 has since had it too** (2026-08-25,
@@ -2740,6 +2744,226 @@ to distinguish an empty collection from a filter that matched nothing.
 
     **Then update `CLAUDE.md`'s Current Status**, which still reads "Waves 0 and 1 complete, Wave 2
     in progress" and has been wrong since 2026-08-24.
+
+### Wave 6 — What the empty library looks like
+
+> **Written and design-reviewed 2026-08-26 — and unlike every wave before it, from a screenshot
+> rather than from a description.** Waves 0–5 were specified against the code and reviewed against
+> the code. This one starts from the app running on a phone, which is why it finds a different class
+> of problem: not an instruction that cannot be implemented, but **a design that was specified for a
+> library in use and never asked what it looks like on the first run.**
+>
+> **The evidence.** Samsung Galaxy S22 Ultra (SM-S908B), Android 16, density override 512 →
+> **450dp × 965dp viewport** — a phone, and the first time in this plan anything has been measured
+> at phone width. Library: ~1,300 songs, freshly scanned. Screenshot `10_songs_tab.png`.
+>
+> **Finding 1 — Direction E's defining feature renders as nothing.**
+>
+> | | |
+> |---|---|
+> | E as drawn (see the *Merge or Commit* artifact) | `Know About Me` / `NMIXX · ★★★★☆` / `247` `3:12` |
+> | On the device | `01h47 - Change De Pote` / `Casseurs Flowters` / `3:10` |
+>
+> No rating, no play count — **not on one row, on every row in the library.** Both are working
+> exactly as specified: Decision 2 says rating `0` omits the segment entirely, 13e says `playCount`
+> `0` renders an empty string so an unplayed library shows "a clean column of durations rather than
+> a column of zeros". Both rules are right about a row and wrong about a library, because a freshly
+> scanned library has `playCount = 0` and `rating = 0` on **every** song.
+> So the metadata layer — Direction C's whole contribution, "the differentiator, finally visible" —
+> is invisible until the user has played and rated enough to populate it.
+> **And task 13d removed the album from the subtitle**, on the reasoning that it is "reachable from
+> the overflow menu's `GoToAlbum`". The net effect is that a fresh library's row now carries **less
+> than the old design did**: the pre-restyle row read `Fe3O4: FORWARD • NMIXX`, and today's reads
+> `Casseurs Flowters`. Resolved in task 33.
+>
+> **Finding 2 — the chrome went the wrong way.** The *Merge or Commit* artifact's stated claim for E
+> was "**100dp of chrome before content, down from ~180**", and §Context opens by complaining about
+> "~180dp of a ~640dp viewport". Measured on the device: the first song's artwork begins at
+> **271dp**, of which ~36dp is the system status bar.
+>
+> | Element | Height | Driven by |
+> |---|---|---|
+> | Sync status line | **64dp** | a 48dp `IconButton` + `Spacing.sm` padding (`LibraryStatusLine:62,87`) |
+> | Pivot header | **60dp** | `displaySmall` at 36sp + `Spacing.sm` vertical — a real design choice |
+> | Filter strip | **64dp** | **M3 `TextField`'s 56dp minimum height** + `Spacing.xs` (`LibraryStrip:87,90`) |
+> | *App chrome* | ***188dp*** | |
+> | Letter header | 48dp | arguably content, not chrome |
+>
+> **Two of the three are Material framework minimums nobody chose**, and together they are 128dp of
+> the 188. Neither the plan nor the mockup ever asked for a 56dp text field or a 48dp-tall status
+> row. Resolved in tasks 34 and 35, which take chrome to ~140dp without touching a single design
+> decision.
+>
+> **Finding 3 — the 16dp spine is broken in three places, and one of them is arithmetic.**
+> Measured at 3.2px/dp: row artwork, grid tiles and the mini player (artwork *and* text) all land on
+> **16.0dp exactly** — tasks 24a and 27e are confirmed. But:
+>
+> | Element | Measured | Cause |
+> |---|---|---|
+> | Pivot label | **26dp** | `Row` is correctly at `Spacing.lg`, but each tab `Text` adds `padding(horizontal = Spacing.sm)` (`TopBarComponents:95`) |
+> | Filter search icon | **32dp** | the icon is in `TextField`'s `leadingIcon` slot, which carries Material's own ~16dp on top of the Row's 16dp |
+> | Sync status line | **~8dp** | `Row(Modifier.padding(Spacing.sm))` (`LibraryStatusLine:62`) — 8dp, never 16 |
+>
+> **The pivot's is worse than a padding error.** The scroll-pinning at `:114-121` computes
+> `targetScroll = bounds.x - spinePx` with `spinePx = Spacing.lg`, and `bounds.x` is the *Text's*
+> `positionInParent()`, which includes both the Row's 16dp and the item's 8dp. So the maths is 8dp
+> out on every pinning pass, not just on the first tab. Fixing the padding fixes the pinning for
+> free — see 36a.
+>
+> **Four ⚑ points were raised and all four decided 2026-08-26.** Do not re-open them:
+> 1. **The subtitle is adaptive** — album when unrated, rating when rated (33).
+> 2. **Cut the two Material minimums, keep the pivot at 36sp** (34, 35). The oversized single-size
+>    pivot is Direction A's contribution and E's most identifiable element, and shrinking it would
+>    undo task 27d four commits after it landed.
+> 3. **The search magnifier is dropped, not relocated** (34c) — E's mockup has none.
+> 4. **The mini player's play button is squared** (37).
+>
+> **What this wave does NOT do, deliberately.** It does not revisit **13e** (`playCount 0` renders
+> blank). Task 33 gives the row substance through the subtitle, which was the actual complaint; a
+> column of `0`s is what 13e rejected and no new evidence contradicts it. It also does not touch
+> **Decision 2's `★4` vs the mockup's `★★★★☆`** — ⚑ raised and **declined for now**: the adaptive
+> subtitle means the rating segment is no longer competing with an empty row for attention, so the
+> five-star question should be re-asked *after* task 33 is on a screen, not before.
+>
+> **Order: 33 → 34 → 35 → 36 → 37 → 38**, one file and one commit each. Task 33 first because it is
+> the finding that prompted the wave and the only one a user would notice unprompted; the chrome and
+> spine tasks are independent of it and of each other.
+
+33. **The row subtitle carries the album when there is no rating.**
+    ⛑ DECIDED 2026-08-26. `SongSubtitle` (`SongItem.kt`) renders `song.artist` alone whenever
+    `rating == 0`, which on a fresh library is every row. Make the subtitle always carry two
+    segments: **`artist · album` when unrated, `artist · ★4` once rated.**
+
+    **33a · Why this shape and not "always show the album".** The album is the one field that always
+    exists and is never empty, so it fills the slot the rating will occupy later — a fresh library
+    reads like the old app did, a used library reads like the mockup. Showing *both* album and rating
+    would put three variable segments on a 191dp text column (13b's budget), and 13b's worst case is
+    already close.
+
+    **33b · The width trap — do not add the album as a third weighted child.**
+    13d built the subtitle as a `Row` specifically so the **fixed-width trailing segments** (the star
+    and digit, and `· now playing`) survive while only the artist flexes. Adding the album as a second
+    weighted child breaks that: two children with `weight(1f, fill = false)` each cap at half the
+    remaining space, so a short artist wastes its half instead of giving it to the album.
+    **Build the leading segment as one `Text`** — `artist` or `artist · album` — carrying the single
+    `weight(1f, fill = false)`, and leave the trailing segments exactly as 13d has them. One flexible
+    unit, ellipsised from the right, with the fixed segments protected. That also keeps the
+    now-playing case correct, since an unrated song *can* be the current track:
+    `artist · album · now playing`.
+
+    **33c · Use a two-argument string resource, not Kotlin concatenation.** `"%1$s · %2$s"` as e.g.
+    `song_subtitle_artist_album`, so the order is translatable. `R.string.song_separator` already
+    exists for the trailing joins and stays as it is. This is 21h's lesson: a format built in Kotlin
+    is not reorderable, and this one joins two pieces of user data.
+
+    **33d · The right-hand numerals column stays as it is.** `playCount == 0` still renders an empty
+    first line (13e). That was a considered decision and the complaint it appeared to support was
+    really about the subtitle; a column of zeros is worse. **Do not change 13e** — but note that with
+    33 landed, the row's blank numeral line is the only remaining trace of the empty-library problem,
+    which is the right size for it.
+
+    **33e · `SongItemTest` covers this and must gain a case.** The suite has 9 tests including
+    "rating `0` renders no star segment". Add: **an unrated song renders the album**, and **a rated
+    song renders the rating and not the album**. This is the wave's only unit-testable-ish surface and
+    it is instrumented, so it runs.
+
+    **33f · Seven call sites inherit this**, per §Approach — Songs, Faves, History, Album detail,
+    Artist detail, Playlist detail, Queue sheet. **Album detail is the one to look at**: every row
+    there has the same album, so the subtitle becomes `artist · <the album you are already in>`,
+    repeated down the screen. ⚑ **If that reads badly on the device, the fix is a parameter on
+    `SongItem` suppressing the album for that screen — not abandoning 33.** Decide it with the
+    screen in front of you, not now.
+
+34. **Filter strip: `BasicTextField`, and drop the magnifier.**
+    ⛑ DECIDED 2026-08-26. The strip is **64dp** for one line of type because M3 `TextField` has a
+    56dp minimum height. `BasicTextField` with a custom decoration box takes it to **~32dp** — the
+    single largest chrome saving available, and it changes no design decision, because 56dp was never
+    a decision.
+
+    **34a · The `n of N` count has to move.** It currently lives in the `TextField`'s `trailingIcon`
+    slot (`LibraryStrip:102-115`), which does not exist on `BasicTextField`. Re-place it inside the
+    decoration box, still only when `query.isNotEmpty()`, still `MonoTabularNumerals` /
+    `onSurfaceVariant` per 14e.
+
+    **34b · The placeholder has to be drawn by hand.** `BasicTextField` does not render one. The
+    decoration box shows `R.string.library_strip_filter_placeholder` when `query.isEmpty()`.
+
+    **34c · The magnifier is deleted, not moved.** ⛑ DECIDED. E's mockup has no search icon — its
+    strip reads `filter 1,284…` — and the placeholder already says "Filter", so the icon restates the
+    field's own label. Deleting it also **dissolves the 32dp spine defect** rather than repairing it,
+    which is the same move task 25a made with the alphabet rail. The placeholder text then starts on
+    the 16dp spine.
+
+    **34d · `LibraryStripTest`'s 6 tests must keep passing** and two of them couple to this layout:
+    `onNodeWithTag(LIBRARY_STRIP_FILTER_FIELD_TEST_TAG).performTextInput(...)` (`:53`) and
+    `onNodeWithText("12 of 100")` (`:63,69`). **Keep the test tag on the `BasicTextField`** and keep
+    the count a plain `Text`, and both survive. Check rather than assume — this is the only automated
+    coverage the strip has.
+
+    **34e · Keep the strip opaque and keep the `Column` arrangement.** 16f is unaffected by this
+    change and must not be disturbed: the strip stays a sibling above the list, never an overlay.
+
+35. **Status line: 64dp → 48dp, and onto the spine.**
+    ⛑ DECIDED 2026-08-26. Two defects in one file, so one commit.
+    - **Height.** `LibraryStatusLine:62` is `Row(Modifier.padding(Spacing.sm))` wrapping a 48dp
+      `IconButton` (`:87`), so the row is 64dp to display ~14sp of text. Drop the *vertical* padding
+      and let the row's height be the touch target's 48dp.
+    - **Spine.** The same line sets 8dp horizontal, so the status dot sits at ~8dp while everything
+      else sits at 16dp. Use `padding(horizontal = Spacing.lg, vertical = 0.dp)`.
+    - **Do not shrink the `IconButton`.** Its 48dp is the accessibility touch-target minimum that
+      tasks 20b and 25e both defended, and 27c deliberately left 48dp literals alone for this reason.
+      The saving comes from the padding, not the target.
+
+36. **Pivot: put the label on the spine, which also fixes the scroll maths.**
+
+    **36a · The two are the same bug.** `TopBarComponents:64` sets the `Row` to
+    `padding(start = Spacing.lg)` — correct — and then `:95` gives every tab `Text` a
+    `padding(horizontal = Spacing.sm)`, so the first label's glyphs start at **24dp**. The same 8dp
+    then corrupts the pinning at `:114-121`: `targetScroll = bounds.x - spinePx` uses
+    `spinePx = Spacing.lg`, while `bounds.x` is the `Text`'s `positionInParent()` and therefore
+    includes *both* paddings. Every pinning pass lands 8dp off, not only the first.
+
+    **36b · Remove the item padding; put the gap in the arrangement.** Drop
+    `padding(horizontal = Spacing.sm)` from the label and give the `Row` an
+    `Arrangement.spacedBy(...)` for the inter-tab gap, so the gap between labels is stated once and
+    the first label's position is the spine exactly. **Keep the vertical padding** — it is what gives
+    the 36sp label its breathing room and it is not part of this defect.
+    After this, `bounds.x` for the first tab equals the spine and `targetScroll` is 0, which is the
+    behaviour the comment at `:109-113` describes and the code has never actually produced.
+
+    **36c · The tap target shrinks to the glyphs.** Acceptable: the label is 36sp tall, so the
+    vertical target is far above 48dp, and horizontally a whole word is a large target. Note it for
+    Wave 5 task 29's rule rather than adding padding back.
+
+37. **Square the mini player's play/pause button.** ⛑ DECIDED 2026-08-26. It carries an 8dp
+    `RoundedCornerShape` background — the literal task 27 flagged as genuinely ambiguous and left
+    alone. §Visual specification's first rule names the mini player explicitly in the square-by-default
+    list and admits only the player-sheet drag radius and a 4dp option as survivors. It is the last
+    rounded element in the library chrome, so it reads as an oversight rather than an accent.
+    Use `AppShapes.none`.
+
+38. **Build + ktlint + unit + instrumented + look.**
+    Baselines: **unit 255 / 0**, **instrumented 127 / 0**. Task 33e raises the instrumented count.
+    Run `connectedDebugAndroidTest` after each commit, not once at the end.
+
+    **On the device — this wave is entirely visual and all of it is measurable:**
+    1. **A fresh-library row shows `artist · album`.** The whole point of the wave.
+    2. **Re-measure the spine at 3.2px/dp.** Pivot label, filter placeholder and status dot should
+       now all read 16.0dp, joining the row artwork, tiles and mini player that already do.
+    3. **Re-measure chrome to the first song.** Expect ~223dp total (~188 → ~140 app chrome, plus the
+       36dp system bar and the 48dp letter header), down from the measured 271dp.
+    4. **Swipe between tabs** and confirm the active label pins flush to the spine — 36a changes the
+       scroll target, so this is the check that it changed it correctly.
+    5. **Album detail**, per 33f: is a repeated album name in every subtitle acceptable or noise?
+    6. **Rate a song 4 stars and play one**, then look at both rows. This is the first time in the
+       plan anyone will have seen the populated state the whole design was drawn against — and it is
+       the state in which to re-ask Decision 2's `★4` vs `★★★★☆`.
+
+    **Two device notes, both learned the expensive way on 2026-08-26.** A paired Bose headset
+    auto-issues AVRCP pause within ~0.5s of every play command — `svc bluetooth disable` first. And
+    the screen-off timeout kills `connectedDebugAndroidTest` mid-suite with 56 spurious
+    `No compose hierarchies found` failures — set `svc power stayon true` and raise
+    `screen_off_timeout`, then restore both.
 
 ---
 
