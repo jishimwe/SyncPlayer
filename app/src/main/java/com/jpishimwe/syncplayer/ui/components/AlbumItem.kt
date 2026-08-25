@@ -144,8 +144,8 @@ fun AlbumGridItem(
 
             val icon =
                 when (playbackState) {
-                    AlbumPlaybackState.Playing -> Icons.Default.PlayArrow
-                    AlbumPlaybackState.Paused -> Icons.Default.Pause
+                    AlbumPlaybackState.Playing -> Icons.Default.Pause
+                    AlbumPlaybackState.Paused -> Icons.Default.PlayArrow
                     // Default is reachable -- the button always renders, and starts playback.
                     AlbumPlaybackState.Default -> Icons.Default.PlayArrow
                 }
