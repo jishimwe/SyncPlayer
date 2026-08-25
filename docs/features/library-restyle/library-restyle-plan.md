@@ -262,7 +262,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > device bar two, both recorded in task 23.
 > **Wave 4 is complete** (5 commits, `5c57a6c`…`0f0a6f8`; 249 unit + 102 instrumented passing),
 > plus `5372bbe`, which fixed an inverted play/pause icon the wave surfaced but did not cause.
-> **Wave 5 is specified and not started.**
+> **Wave 5 is complete bar task 31** (5 commits, `2095aa7`…`25e6988`; 255 unit + 127 instrumented).
+> The design doc (task 31) and all of Wave 5's visual checks are outstanding.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
 > implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
 > before implementation, and carry three ⚑ decisions.** **Wave 4 has since had it too** (2026-08-25,
@@ -2323,7 +2324,69 @@ to distinguish an empty collection from a filter that matched nothing.
        25f's neutral tints, which are the kind of change that reads fine dark and inverts badly.
        the 20dp collage cells, and Wave 1's every-tab-both-themes sweep.
 
-### Wave 5 — Consolidation
+### Wave 5 — Consolidation — **TASKS 32, 30, 27, 28, 29 COMPLETE; TASK 31 OUTSTANDING**
+
+> **Progress — 2026-08-25.** Five commits, in the reviewed order, implemented from the spec below by
+> a delegated agent: **32** (`2095aa7`), **30** (`c146baf`), **27** (`27e5e0d`), **28** (`1a9e692`),
+> **29** (`25e6988`). **Task 31, the design doc, is deliberately not done here** — it is being
+> written separately, since it has to carry the reasoning behind twenty ⚑ decisions across five
+> waves, much of which lives in the review passes rather than in the code.
+>
+> **Unit 249 → 255** (+6, all from `SortComparatorsTest`, task 32). **Instrumented 102 → 127** (+25,
+> all from `AlbumGridItemTest` 11 and `ArtistItemTest` 14, task 30). Both counts held flat through
+> tasks 27 and 28, which is what the spec predicted and what confirms the migration changed no
+> behaviour.
+>
+> **The spec held, including its highest-risk instruction.** 27b warned that `Spacing` and
+> `IconSize` collide at 24 and 32 and that the migration therefore had to be done by reading rather
+> than by replacing. Audited afterwards: **every collision case is correctly role-assigned** —
+> `Spacing.xl` appears once, on a `.padding()`; every `IconSize.md` and `IconSize.lg` is on a
+> `.size()` of an icon. The two things the spec told the wave *not* to do were also left alone —
+> `SongItemVariant.Checkable` and `FrostedGlassPill`'s preview `brandAccent` are untouched — and no
+> `FrostedActionBar` was built.
+>
+> **Task 27, measured.** ~79 literals found against the spec's 77 (recount drift, not a scope
+> disagreement). **~49 migrated** to `Spacing`/`IconSize`; **9 became named private vals** for
+> component geometry with no matching token (`DefaultArtistImageSize`, `MiniPlayerArtSize`,
+> `PlayPauseButtonSize`, `EmptyStateIconSize`, and others), which is 27c's convention working; the
+> rest were correctly left as literals. **Three files needed no change at all** — `SongItem.kt`,
+> `PlaylistItem.kt` and `OverlayIconButton.kt` were already fully tokenised, which is what Waves 2
+> and 4 building to the tokens was supposed to achieve.
+>
+> **Three genuinely ambiguous cases**, decided and commented in code rather than guessed silently:
+> a 42dp→8dp `RoundedCornerShape` radius on the mini player's play/pause background (a *shape*
+> argument — neither spacing nor icon size, left a literal); the syncing-dot diameter in
+> `LibraryStatusLine` (component geometry that happens to equal `Spacing.sm`); and a preview-only
+> `navigationBarInset` in `MiniPlayerPreviews` simulating an OS inset rather than app spacing. The
+> last two went to tokens on a value match. **A stricter reading of 27c would make both named vals**,
+> since 27c's rule is that geometry belongs to the component; worth revisiting if either is ever
+> changed for a reason unrelated to spacing.
+>
+> **One finding materially larger than the spec.** 29c cited a single dead `@OptIn` in `NavGraph`,
+> from task 15. That one was already gone — but testing each annotation by removing it and
+> compiling (the only reliable method, since nothing in the toolchain flags this) found
+> **`@OptIn(ExperimentalSharedTransitionApi::class)` dead in six in-scope files** (`HomeScreen` ×2,
+> `AlbumsTabScreen`, `ArtistsTabScreen`, `NavGraph`, `AlbumItem`, `ArtistItem`) and
+> **`ExperimentalMaterial3Api` dead in two more** (`HomeScreen`'s `HomeScreenContent`,
+> `LibraryStrip`). The shared-transition API has **graduated to stable** in this project's Compose
+> BOM (2026.01.01). All nine in-scope instances removed. Verified afterwards that this removed dead
+> annotations and not real usage: `sharedElement` and `SharedTransitionScope` are still called in
+> `AlbumItem.kt` with the annotation gone and the build green. `Type.kt`'s `ExperimentalTextApi` was
+> confirmed the opposite way — removing it breaks the build — and stays.
+> **The same dead annotations exist on the excluded detail screens** (`AlbumDetailScreen`,
+> `ArtistDetailScreen`, `QueueSheet`), confirmed and then reverted as out of scope. **Hand this to
+> 28d's follow-up.**
+>
+> **⚑ Outstanding, and not to be recorded as done:**
+> 1. **Task 29's instrumented run.** The device physically disconnected during task 29 — Windows
+>    reports the USB ADB interface as `CM_PROB_PHANTOM`, which is a cable or hardware fault, not an
+>    adb daemon problem — and has not returned (re-checked: `adb devices` is empty). Build, ktlint
+>    and 255 unit tests pass for `25e6988`; **the instrumented suite has not run against that commit
+>    specifically.** Run it when a device is back.
+> 2. **Every visual check this wave called for is outstanding.** Task 32 changes list order on every
+>    library screen; 27d retargets `displaySmall` with *no visual change intended*, which is exactly
+>    how a type regression ships; 27e moves the mini player 8dp; 28c relabels six sort chips. None
+>    has been seen. The automated suite cannot see any of them — see 30b, which is the whole point.
 
 > **Design-reviewed 2026-08-25 — the last wave, and the first one reviewed with the whole plan
 > behind it.** Same question as every review before it: is each instruction implementable and
@@ -2598,7 +2661,10 @@ to distinguish an empty collection from a filter that matched nothing.
       cover the full width including the count and both buttons. Consider a background tint instead.
 
     **29c · Two sweeps are filed against this task and neither is in its title.**
-    1. **Dead `@OptIn` annotations.** Task 15 found `NavGraph` carrying an
+    1. **Dead `@OptIn` annotations.** *Corrected 2026-08-25 after implementation: this is **nine**
+       in-scope instances, not the one named below, and the biggest is
+       `ExperimentalSharedTransitionApi`, which has graduated to stable in Compose BOM 2026.01.01.
+       See the progress block.* Task 15 found `NavGraph` carrying an
        `@OptIn(ExperimentalMaterial3Api::class)` for a deleted search bar. **ktlint cannot see it** —
        the import *is* referenced, by an annotation that no longer means anything, which is the same
        invisible-to-lint shape as 20g's unused `AnimatedVisibility`. Sweep every `@OptIn` in the
@@ -2732,7 +2798,11 @@ and 32** and 32 of its 77 literals have no token at all. **Every wave has now be
 > failures.** Instrumented: **101 passing, 0 failures, 0 skipped — the first time they have ever
 > executed.** `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. The manual checks
 > in tasks 18 and 23 were worked through on the device; results are recorded against each task.
-> **Updated after Wave 4 (2026-08-25): unit 249, instrumented 102** — task 25b's `searchArtists`
+> **Updated after Wave 5 (2026-08-25): unit 255, instrumented 127** — `SortComparatorsTest` (+6,
+> task 32) and the two grid-tile classes (+25, task 30). **Task 29's commit `25e6988` has not had an
+> instrumented run**, because the device disconnected during that task; see the Wave 5 progress
+> block.
+> **After Wave 4 (2026-08-25): unit 249, instrumented 102** — task 25b's `searchArtists`
 > parity case is the added one, and it is the first test in this plan written to pin a *data*
 > claim rather than a UI one. Wave 4 ran the instrumented suite after every screen-touching commit
 > rather than once at the end, which is the shape later waves should keep now that a baseline
