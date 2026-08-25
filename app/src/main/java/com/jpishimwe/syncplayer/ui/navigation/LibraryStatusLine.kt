@@ -26,10 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.formatRelativeTime
 
@@ -59,7 +59,7 @@ fun LibraryStatusLineContent(
                 ),
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -72,12 +72,12 @@ fun LibraryStatusLineContent(
                 Box(
                     modifier =
                         Modifier
-                            .size(8.dp)
+                            .size(Spacing.sm)
                             .clip(CircleShape)
                             .background(status.dotColor())
                             .semantics { contentDescription = dotDescription },
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.sm))
                 Text(
                     text = label,
                     style = MonoTabularNumerals,

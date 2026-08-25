@@ -19,13 +19,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+
+/** Default portrait diameter -- component geometry, not a spacing gap (task 27c). */
+private val DefaultImageSize = 56.dp
 
 /**
  * Circular artist image. Falls back to a Person icon on a surface-variant
  * background when [imageUri] is null or fails to load.
  *
- * [size] defaults to 56.dp — callers can override for list vs. detail contexts.
+ * [size] defaults to 56dp — callers can override for list vs. detail contexts.
  *
  * The playing ring and shadow this component used to draw itself (a
  * `gradientBorderStroke` plus `.shadow`) were the last in-scope
@@ -39,7 +43,7 @@ fun CircularArtistImage(
     imageUri: String?,
     artistName: String,
     modifier: Modifier = Modifier,
-    size: Dp = 56.dp,
+    size: Dp = DefaultImageSize,
 ) {
     SubcomposeAsyncImage(
         model = imageUri,
@@ -75,6 +79,9 @@ fun CircularArtistImage(
     )
 }
 
+/** Preview-only override, larger than the default so detail-style usage is visible. */
+private val PreviewImageSize = 96.dp
+
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
 @Composable
 private fun CircularArtistImagePreview() {
@@ -82,8 +89,8 @@ private fun CircularArtistImagePreview() {
         CircularArtistImage(
             imageUri = "android.resource://com.jpishimwe.syncplayer/${R.drawable.artist_art}",
             artistName = "The Weeknd",
-            size = 96.dp,
-            modifier = Modifier.padding(16.dp),
+            size = PreviewImageSize,
+            modifier = Modifier.padding(Spacing.lg),
         )
     }
 }

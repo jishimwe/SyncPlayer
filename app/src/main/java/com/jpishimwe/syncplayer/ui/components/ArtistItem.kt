@@ -40,6 +40,9 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
+/** Portrait diameter -- 152dp is component geometry, not a spacing gap (task 27c). */
+private val DefaultArtistImageSize = 152.dp
+
 sealed interface ArtistPlaybackState {
     // Name + overflow menu only
     data object Default : ArtistPlaybackState
@@ -87,7 +90,7 @@ fun ArtistItem(
     onPlayPause: () -> Unit,
     onMenuAction: (ArtistMenuAction) -> Unit,
     modifier: Modifier = Modifier,
-    imageSize: Dp = 152.dp,
+    imageSize: Dp = DefaultArtistImageSize,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -231,7 +234,7 @@ private fun ArtistItemPreview() {
             ArtistPlaybackState.Paused,
         )
     SyncPlayerTheme(darkTheme = true) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(Spacing.lg)) {
             states.forEach { state ->
                 ArtistItem(
                     artistName = "NMIXX",
@@ -243,7 +246,7 @@ private fun ArtistItemPreview() {
                     onClick = {},
                     onPlayPause = {},
                     onMenuAction = {},
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(Spacing.sm),
                 )
             }
         }

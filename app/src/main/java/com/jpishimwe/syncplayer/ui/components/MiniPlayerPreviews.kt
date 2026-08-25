@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
@@ -40,7 +40,7 @@ private fun MiniPlayerPreview() {
                 onClick = {},
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             // Paused, mid-queue
             MiniPlayer(
                 uiState =
@@ -55,7 +55,7 @@ private fun MiniPlayerPreview() {
                 onEvent = {},
                 onClick = {},
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             // Playing, last track — up-next segment omitted
             MiniPlayer(
                 uiState =
@@ -69,7 +69,7 @@ private fun MiniPlayerPreview() {
                     ),
                 onEvent = {},
                 onClick = {},
-                navigationBarInset = 16.dp,
+                navigationBarInset = Spacing.lg,
             )
         }
     }

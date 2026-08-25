@@ -98,10 +98,14 @@ val AppTypography =
                 fontWeight = FontWeight.ExtraBold,
             ),
         displayMedium = baseline.displayMedium.copy(fontFamily = fontFamily),
+        // ExtraLight, not ExtraBold: its only consumer (CustomTabRow's pivot label) has always
+        // overridden the weight to ExtraLight, so the role's own definition never actually
+        // rendered. Folded in here now that Wave 4 removed the role's other two consumers
+        // (task 27d) -- no visual change, since the override was doing this already.
         displaySmall =
             baseline.displaySmall.copy(
                 fontFamily = fontFamily,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.ExtraLight,
             ),
         headlineLarge =
             baseline.headlineLarge.copy(

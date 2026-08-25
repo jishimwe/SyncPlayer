@@ -41,8 +41,10 @@ import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.theme.AppShapes
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
 
 // Referenced by other files for bottom padding calculations.
@@ -53,6 +55,12 @@ val MiniPlayerPeek = MiniPlayerHeight
 
 private val HairlineWidth = 1.dp
 private val ProgressUnderlineHeight = 2.dp
+
+/** Album art -- component geometry, not IconSize (56dp is not one of its four steps). */
+private val MiniPlayerArtSize = 56.dp
+
+/** Outer tap target for the play/pause button -- matches the 54dp in 27c's named-literal list. */
+private val PlayPauseButtonSize = 54.dp
 
 @Composable
 fun MiniPlayer(
@@ -109,7 +117,10 @@ fun MiniPlayer(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 0.dp),
+                        // Spacing.lg, not the 8dp this used to be (task 27e): the mini player
+                        // was the last element off the shared 16dp spine -- pivot, rows, strip
+                        // and tiles all sit at Spacing.lg already.
+                        .padding(horizontal = Spacing.lg, vertical = 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Album art — 56x56 with rounded corners
@@ -118,11 +129,11 @@ fun MiniPlayer(
                     contentDescription = null,
                     modifier =
                         Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(4.dp)),
+                            .size(MiniPlayerArtSize)
+                            .clip(AppShapes.subtle),
                 )
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Spacing.md))
 
                 // Track info — title / remaining time · up next count
                 Column(
@@ -152,12 +163,12 @@ fun MiniPlayer(
                     // Skip previous
                     IconButton(
                         onClick = { onEvent(PlayerEvent.SkipToPrevious) },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(IconSize.xl),
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
                             contentDescription = "Previous",
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(IconSize.md),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -165,12 +176,14 @@ fun MiniPlayer(
                     // Play/Pause — accent-tinted background when active
                     IconButton(
                         onClick = { onEvent(PlayerEvent.PlayPause) },
-                        modifier = Modifier.size(54.dp),
+                        modifier = Modifier.size(PlayPauseButtonSize),
                     ) {
                         Box(
                             modifier =
                                 Modifier
-                                    .size(40.dp)
+                                    .size(IconSize.xl)
+                                    // 8dp corner: not on the Spacing/IconSize scales and no
+                                    // AppShapes entry matches it either -- left as a literal.
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(
                                         if (isActive) {
@@ -188,7 +201,7 @@ fun MiniPlayer(
                                 imageVector =
                                     if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(IconSize.lg),
                                 tint =
                                     if (isActive) {
                                         LocalExtendedColorScheme.current.accentColor.color
@@ -202,12 +215,12 @@ fun MiniPlayer(
                     // Skip next
                     IconButton(
                         onClick = { onEvent(PlayerEvent.SkipToNext) },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(IconSize.xl),
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = "Next",
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(IconSize.md),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

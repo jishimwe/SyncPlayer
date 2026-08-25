@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
@@ -93,14 +92,13 @@ fun CustomTabRow(
                             val pos = coordinates.positionInParent()
                             tabBounds[tab] = TabBounds(pos.x.toInt(), coordinates.size.width)
                         }.noRippleClickable { onSelectedTabChanged(tab) }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                 // One size for active and inactive alike — opacity marks selection instead.
                 // Identical line boxes under Alignment.Bottom align by construction, so no
                 // baseline hack is needed here any more.
-                style =
-                    MaterialTheme.typography.displaySmall.copy(
-                        fontWeight = FontWeight.ExtraLight,
-                    ),
+                // displaySmall is ExtraLight by definition now (task 27d) -- CustomTabRow was
+                // the role's only consumer and always overrode it to this weight anyway.
+                style = MaterialTheme.typography.displaySmall,
                 color = labelColor.copy(alpha = labelAlpha),
             )
         }

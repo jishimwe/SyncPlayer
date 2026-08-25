@@ -31,6 +31,15 @@ import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
+/** Shuffle/Play-all glyph size -- component geometry, not IconSize (no 18dp step exists). */
+private val ActionIconSize = 18.dp
+
+/**
+ * Collapse chevron size. Stays fixed rather than growing to a 48dp target: the whole header
+ * row already carries the click (task 20b), so this is decorative, not an independent target.
+ */
+private val ChevronIconSize = 36.dp
+
 /**
  * A section header with Shuffle + Play All actions and an animated
  * expand/collapse chevron. This composable renders only the header —
@@ -58,7 +67,12 @@ fun CollapsibleSectionHeader(
             Modifier
                 .fillMaxWidth()
                 .noRippleClickable { onToggle() }
-                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                .padding(
+                    start = Spacing.lg,
+                    end = Spacing.xs,
+                    top = Spacing.sm,
+                    bottom = Spacing.sm,
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Section header takes the Letter header role exactly (⛑ DECIDED 2026-08-25, task 20c):
@@ -80,23 +94,23 @@ fun CollapsibleSectionHeader(
             Spacer(Modifier.width(Spacing.sm))
         }
 
-        // Shuffle
+        // Shuffle -- 48dp is the accessibility touch-target minimum, not spacing (task 27c).
         IconButton(onClick = onShuffle, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Default.Shuffle,
                 contentDescription = "Shuffle $title",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(ActionIconSize),
             )
         }
 
-        // Play all
+        // Play all -- same 48dp touch target as Shuffle above.
         IconButton(onClick = onPlayAll, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Play $title",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(ActionIconSize),
             )
         }
 
@@ -109,8 +123,8 @@ fun CollapsibleSectionHeader(
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier =
                 Modifier
-                    .size(36.dp)
-                    .padding(8.dp)
+                    .size(ChevronIconSize)
+                    .padding(Spacing.sm)
                     .rotate(chevronRotation),
         )
     }
@@ -135,7 +149,7 @@ private fun CollapsibleSectionHeaderExpandedPreview() {
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 )
             }
         }

@@ -137,7 +137,7 @@ fun AlbumGridItem(
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .padding(24.dp),
+                                .padding(Spacing.xl),
                     )
                 },
             )
@@ -251,7 +251,7 @@ private fun AlbumGridItemPreview() {
                 songCount = 6,
                 albumArtUri = null,
             )
-        Row(modifier = Modifier.padding(8.dp)) {
+        Row(modifier = Modifier.padding(Spacing.sm)) {
             AlbumGridItem(
                 album = album,
                 onClick = {},
@@ -259,7 +259,7 @@ private fun AlbumGridItemPreview() {
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Default,
-                modifier = Modifier.weight(1f).padding(4.dp),
+                modifier = Modifier.weight(1f).padding(Spacing.xs),
             )
             AlbumGridItem(
                 album = album,
@@ -268,7 +268,7 @@ private fun AlbumGridItemPreview() {
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Playing,
-                modifier = Modifier.weight(1f).padding(4.dp),
+                modifier = Modifier.weight(1f).padding(Spacing.xs),
             )
             AlbumGridItem(
                 album = album,
@@ -277,7 +277,7 @@ private fun AlbumGridItemPreview() {
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Paused,
-                modifier = Modifier.weight(1f).padding(4.dp),
+                modifier = Modifier.weight(1f).padding(Spacing.xs),
             )
         }
     }

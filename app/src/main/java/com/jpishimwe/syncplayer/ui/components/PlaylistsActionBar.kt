@@ -21,9 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
@@ -73,7 +73,7 @@ fun PlaylistsActionBar(
                     imageVector = Icons.Default.FileDownload,
                     contentDescription = stringResource(R.string.m3u_import),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(IconSize.md),
                 )
             }
         }
@@ -83,7 +83,7 @@ fun PlaylistsActionBar(
                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
                 contentDescription = "New playlist",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(IconSize.md),
             )
         }
     }

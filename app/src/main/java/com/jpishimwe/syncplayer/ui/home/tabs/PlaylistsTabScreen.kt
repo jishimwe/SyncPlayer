@@ -47,6 +47,7 @@ import com.jpishimwe.syncplayer.ui.playlists.M3uResult
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 private val M3U_IMPORT_MIME_TYPES =
@@ -217,6 +218,9 @@ fun PlaylistsTabScreenContent(
     }
 }
 
+/** Empty-state illustration size -- component geometry, not IconSize (task 27c). */
+private val EmptyStateIconSize = 64.dp
+
 /**
  * Was a lazy `item` using `fillParentMaxHeight(0.7f)`, measured against the lazy viewport
  * (task 21g). Moving the bar out of the `LazyColumn` into a `Column` means this is no longer a
@@ -236,10 +240,10 @@ private fun ColumnScope.EmptyPlaylistsState() {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(EmptyStateIconSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Spacing.md))
         Text(
             text = stringResource(R.string.empty_playlists),
             style = MaterialTheme.typography.bodyLarge,
@@ -267,7 +271,7 @@ private fun M3uImportResultDialog(
                     ),
                 )
                 if (result.unresolvedCount > 0) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Spacing.sm))
                     Text(
                         stringResource(
                             R.string.m3u_import_result_message_unresolved,
@@ -316,7 +320,7 @@ private fun CreatePlaylistDialog(
         title = { Text(stringResource(R.string.create_playlist_title)) },
         text = {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -354,7 +358,7 @@ private fun RenamePlaylistDialog(
         title = { Text(stringResource(R.string.rename_playlist_title)) },
         text = {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
