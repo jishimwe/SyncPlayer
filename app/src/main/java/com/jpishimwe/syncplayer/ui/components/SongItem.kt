@@ -228,11 +228,20 @@ private fun SongArtwork(
 }
 
 /**
- * `artist · ★4 · now playing`, built as a Row rather than one formatted string.
+ * `artist · album · now playing` when unrated, `artist · ★4 · now playing` once rated — built
+ * as a Row rather than one formatted string.
  *
- * Only the artist flexes. A single Text would ellipsise from the right and cut the state
- * segments off exactly the row where they matter — a 27-character artist alone is ~151dp
- * of a ~191dp column on a 360dp phone.
+ * The leading segment (artist alone, or `artist · album`) is the Row's ONLY weighted child
+ * (task 33b). Two weighted children would each cap at half the remaining space, so a short
+ * artist would waste its half instead of giving it to the album. The trailing segments — the
+ * rating and "now playing" — stay fixed-width and never truncate. A single Text for the whole
+ * subtitle would ellipsise from the right and cut those segments off exactly the row where
+ * they matter — a 27-character artist alone is ~151dp of a ~191dp column on a 360dp phone.
+ *
+ * The album fills the slot the rating will occupy once the song is rated (task 33): a fresh,
+ * unplayed library reads `artist · album` instead of the artist alone, and a used one reads
+ * `artist · ★4` per Decision 2. `13e` is unaffected — the numeral column's blank-for-zero rule
+ * stays as it is.
  */
 @Composable
 private fun SongSubtitle(
@@ -243,10 +252,16 @@ private fun SongSubtitle(
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val separator = stringResource(R.string.song_separator)
     val ratingDesc = stringResource(R.string.cd_rating, song.rating)
+    val leadingText =
+        if (song.rating > 0) {
+            song.artist
+        } else {
+            stringResource(R.string.song_subtitle_artist_album, song.artist, song.album)
+        }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = song.artist,
+            text = leadingText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = style,

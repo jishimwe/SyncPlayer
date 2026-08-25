@@ -81,6 +81,20 @@ class SongItemTest {
         composeTestRule.onNodeWithContentDescription("Rating: 0 out of 5").assertDoesNotExist()
     }
 
+    // ── subtitle album/rating (33) ──────────────────────────────────────────────
+
+    @Test
+    fun unrated_rendersAlbumInSubtitle() {
+        setContent(song = song.copy(rating = 0))
+        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertIsDisplayed()
+    }
+
+    @Test
+    fun rated_rendersRatingAndNotAlbum() {
+        setContent()
+        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
+    }
+
     // ── numeral column (13e) ────────────────────────────────────────────────────
 
     @Test

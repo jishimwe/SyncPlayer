@@ -110,6 +110,7 @@
     <!-- Song row -->
     <string name="song_now_playing">now playing</string>
     <string name="song_separator"> · </string>
+    <string name="song_subtitle_artist_album">%1$s · %2$s</string>
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>
