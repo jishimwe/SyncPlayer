@@ -1,6 +1,8 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +18,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
-import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.matchesFilter
 
 private val faveSortOptions =
     listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
@@ -32,9 +35,10 @@ private val faveSortOptions =
 fun FavoriteTabScreen(
     metadataUiState: MetadataUiState.Loaded,
     currentSongId: Long?,
-    isPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -43,85 +47,97 @@ fun FavoriteTabScreen(
     onNavigateToAlbum: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val songs = metadataUiState.favorites
+    val favorites = metadataUiState.favorites
 
-    if (songs.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.empty_favorites),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.titleLarge,
-            )
+    // Filtered before sorted, so the sort only ever orders what will actually be shown.
+    // Nothing upstream filters this list: LibraryViewModel's searchSongs covers the Songs tab
+    // only, and favourites arrive from MetadataUiState unfiltered.
+    val visible =
+        remember(favorites, sortOrder, query) {
+            favorites
+                .filter { it.matchesFilter(query) }
+                .let { matched ->
+                    when (sortOrder) {
+                        SortOrder.BY_ARTIST -> matched.sortedBy { it.artist }
+                        SortOrder.BY_PLAY_COUNT -> matched.sortedByDescending { it.playCount }
+                        else -> matched.sortedBy { it.title }
+                    }
+                }
         }
-        return
-    }
 
-    val sorted =
-        remember(songs, sortOrder) {
-            when (sortOrder) {
-                SortOrder.BY_ARTIST -> songs.sortedBy { it.artist }
-                SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.rating }
-                else -> songs.sortedBy { it.title }
+    // The strip stays mounted whatever the list does — filtering to zero results must not take
+    // away the only control able to clear the filter. Same rule as the Songs tab (task 16e).
+    Column(modifier = modifier.fillMaxSize()) {
+        LibraryStrip(
+            query = query,
+            onQueryChange = onQueryChange,
+            filteredCount = visible.size,
+            totalCount = favorites.size,
+            selectedSort = sortOrder,
+            onSortClick = onSortOrderChanged,
+            onShuffle = { onSongClick(visible.shuffled(), 0) },
+            sortOptions = faveSortOptions,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (visible.isEmpty()) {
+            EmptyState(isFiltered = favorites.isNotEmpty())
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+            ) {
+                itemsIndexed(visible, key = { _, song -> song.id }) { index, song ->
+                    SongItem(
+                        song = song,
+                        onClick = { onSongClick(visible, index) },
+                        // The row marks the current track; the mini player carries transport state.
+                        isPlaying = song.id == currentSongId,
+                        variant = SongItemVariant.Default,
+                        menuActions =
+                            listOf(
+                                SongMenuAction.PlayNext,
+                                SongMenuAction.AddToQueue,
+                                SongMenuAction.AddToPlaylist,
+                                SongMenuAction.GoToArtist,
+                                SongMenuAction.GoToAlbum,
+                            ),
+                        onMenuAction = { action ->
+                            when (action) {
+                                SongMenuAction.PlayNext -> onPlayNext(song)
+                                SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
+                                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
+                                SongMenuAction.GoToAlbum ->
+                                    onNavigateToAlbum(song.albumId, song.album)
+                                else -> {}
+                            }
+                        },
+                    )
+                }
             }
         }
+    }
+}
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+/**
+ * "No favourites yet" and "nothing matched your filter" are different situations, and the first
+ * one's message is instructional — it tells you how to make a favourite. Showing that to someone
+ * who simply mistyped a filter would be misleading.
+ */
+@Composable
+private fun ColumnScope.EmptyState(isFiltered: Boolean) {
+    Box(
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentAlignment = Alignment.Center,
     ) {
-        stickyHeader {
-            SortFilterBar(
-                selectedSort = sortOrder,
-                sortOptions = faveSortOptions,
-                onSortClick = onSortOrderChanged,
-                onShuffle = { onSongClick(sorted.shuffled(), 0) },
-                onPlayAll = { onSongClick(sorted, 0) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        itemsIndexed(sorted, key = { _, song -> song.id }) { index, song ->
-            SongItem(
-                song = song,
-                onClick = { onSongClick(sorted, index) },
-                // The row marks the current track; the mini player carries transport state.
-                isPlaying = song.id == currentSongId,
-                variant = SongItemVariant.Default,
-                menuActions =
-                    listOf(
-                        SongMenuAction.PlayNext,
-                        SongMenuAction.AddToQueue,
-                        SongMenuAction.AddToPlaylist,
-                        SongMenuAction.GoToArtist,
-                        SongMenuAction.GoToAlbum,
-                    ),
-                onMenuAction = { action ->
-                    when (action) {
-                        SongMenuAction.PlayNext -> {
-                            onPlayNext(song)
-                        }
-
-                        SongMenuAction.AddToQueue -> {
-                            onAddToQueue(song)
-                        }
-
-                        SongMenuAction.AddToPlaylist -> {
-                            onAddToPlaylist(listOf(song.id))
-                        }
-
-                        SongMenuAction.GoToArtist -> {
-                            onNavigateToArtist(song.artist)
-                        }
-
-                        SongMenuAction.GoToAlbum -> {
-                            onNavigateToAlbum(song.albumId, song.album)
-                        }
-
-                        else -> {}
-                    }
-                },
-            )
-        }
+        Text(
+            stringResource(
+                if (isFiltered) R.string.empty_favorites_filtered else R.string.empty_favorites,
+            ),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.titleLarge,
+        )
     }
 }
 
@@ -156,9 +172,10 @@ private fun FavoriteTabScreenPreview() {
                     recentlyPlayedArtists = emptyList(),
                 ),
             currentSongId = null,
-            isPlaying = false,
             sortOrder = SortOrder.BY_TITLE,
             onSortOrderChanged = {},
+            query = "",
+            onQueryChange = {},
             onSongClick = { _, _ -> },
             onPlayNext = {},
             onAddToQueue = {},

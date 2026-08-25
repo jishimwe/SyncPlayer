@@ -415,9 +415,10 @@ fun HomeScreenContent(
                             FavoriteTabScreen(
                                 metadataUiState = metadataUiState,
                                 currentSongId = currentSongId,
-                                isPlaying = isCurrentlyPlaying,
                                 sortOrder = favoriteSortOrder,
                                 onSortOrderChanged = onFavoriteSortOrderChanged,
+                                query = searchQuery,
+                                onQueryChange = onSearchQueryChanged,
                                 onSongClick = onSongClick,
                                 onPlayNext = onPlayNext,
                                 onAddToQueue = onAddToQueue,

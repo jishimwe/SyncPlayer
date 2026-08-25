@@ -8,6 +8,7 @@
     <string name="empty_albums">No albums found</string>
     <string name="empty_artists">No artists found</string>
     <string name="empty_favorites">No favourites yet — rate a song 4 stars or higher</string>
+    <string name="empty_favorites_filtered">No favourites match that filter</string>
     <string name="empty_history">No listening history yet</string>
 
     <!-- History section headers -->
