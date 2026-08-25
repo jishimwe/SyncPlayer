@@ -60,11 +60,13 @@ shell. It also surfaces the play-count and rating data the app already stores bu
 - Replacing `SortFilterBar` with a merged filter + sort + shuffle strip
 - Replacing `AlphabeticalIndexSidebar` with sticky letter headers
 - Retiring the `DockedSearchBar` search mode in favour of the inline filter
-- **Two** data-layer changes: seeding `SyncOrchestrator._syncStatus` from prefs (see Decision 1),
-  and three `COUNT(*)` queries on `SongDao` to give the filter strip its `n of N` denominator
+- **Three** data-layer changes: seeding `SyncOrchestrator._syncStatus` from prefs (see Decision 1);
+  three `COUNT(*)` queries on `SongDao` to give the filter strip its `n of N` denominator
   (**added 2026-08-24** by Wave 2's design review — the earlier "one data-layer change" was written
   before anyone checked where `N` comes from; it is not derivable from what the screens receive.
-  See task 14c)
+  See task 14c); and correcting `SongDao.searchArtists` to group by `albumArtist` like
+  `getAllArtists` does (**added 2026-08-25** by Wave 4's design review — the two queries select
+  different populations, so filtering the Artists tab changes what an artist *is*. See task 25b)
 
 **Excluded** — *composition* is untouched, but note these screens all render `SongItem` and will
 therefore inherit the new row. That is intended:
@@ -192,13 +194,24 @@ become square.
 **No borders.** Every `gradientBorderStroke` call site in scope is deleted. Separation is carried by
 ground colour and space.
 
-**Left spine at 18dp.** Header, pivot, strip, artwork and mini-player art all align to it. Nothing in
-the app currently shares a margin.
+**Left spine at ~~18dp~~ 16dp (`Spacing.lg`).** Header, pivot, strip, artwork and mini-player art all
+align to it. Nothing in the app currently shares a margin.
 **⚑ Contested 2026-08-24 — recommend 16dp.** 18dp is off the 4dp grid and absent from the `Spacing`
 scale Wave 0 shipped (4/8/12/16/24/32, `ui/theme/Dimens.kt`), so every use of it is a literal that
 Wave 5 task 27 then has to migrate to a token that does not exist. `Spacing.lg` (16dp) is on-grid, is
 already a token, and matches Material's default list-item margin. Reasoning in task 9a. If 18dp wins
 on looks, add `Spacing.spine = 18.dp` and reference the token everywhere — do not scatter the literal.
+**⛑ DECIDED — 16dp**, and every wave since has built to it (`SongItem`, `LibraryStrip`, `PlaylistItem`,
+the pivot header all use `Spacing.lg`).
+**⚑ CORRECTED 2026-08-25 — the rule was still not true, and no task owned the reason.** Wave 4's
+review measured the actual left edges after three waves: mini-player art **8dp**, pivot label
+**16dp**, album tile **16dp**, song row and strip **24dp**. The cause is a single line nothing
+accounts for — `HomeScreen:359` wraps the `HorizontalPager` in `padding(horizontal = 8.dp)`, so
+everything on a tab is offset by 8dp while the pivot and mini player, which are siblings in
+`NavGraph`'s overlay, are not. Building each item to `Spacing.lg` was necessary and never sufficient.
+**Resolved in task 24a**, in its own commit: the pager padding goes, and the two grids take
+`contentPadding` of `Spacing.lg`. The mini player stays at 8dp — it is Wave 1's, complete, and noted
+for Wave 5.
 
 **Type**
 
@@ -249,7 +262,11 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > outstanding for the same reason Wave 2's are.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
 > implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
-> before implementation, and carry three ⚑ decisions.** **Waves 4–5 still have not been reviewed.**
+> before implementation, and carry three ⚑ decisions.** **Wave 4 has since had it too** (2026-08-25,
+> before any code) — six wrong line numbers, two instructions that would have deleted a playing
+> indicator, one component the type system rejects, a whole file nothing was deleting, and a
+> cross-wave instruction inherited from Wave 3 that is false on these screens. Six ⚑ points, all
+> decided. See its own review block. **Wave 5 still has not been reviewed.**
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -266,9 +283,13 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > rewritten in place with the answer. Two findings escape Wave 1 and are applied to the shared
 > sections above — the **24% inactive opacity** in §Visual specification fails contrast (see task 9e)
 > and the **18dp left spine** is not expressible in the `Spacing` scale Wave 0 shipped (task 9a).
-> **Wave 2 has since had this treatment** (2026-08-24) and produced the same class of finding three
-> times over — see its own review block. **Waves 3–5 have not**; only their facts have been checked.
-> Expect the same class of gap in them — a correct instruction that is not yet a specification.
+> **Wave 2 has since had this treatment** (2026-08-24), then **Wave 3's tasks 20/21** and
+> **Wave 4** (both 2026-08-25) — each producing the same class of finding, four waves running. Only
+> **Wave 5** has not; its facts are checked and its design is not. Expect the same gap there — a
+> correct instruction that is not yet a specification.
+> **The pattern is now strong enough to state as a rule:** every wave reviewed *before* code landed
+> near-mechanically; every wave reviewed *during* code (tasks 16, 19) had to be rewritten mid-flight.
+> Review Wave 5 before starting it.
 
 ### Wave 0 — Foundation — **COMPLETE**
 
@@ -1670,30 +1691,562 @@ to distinguish an empty collection from a filter that matched nothing.
 
 ### Wave 4 — Grids
 
+> **Design-reviewed 2026-08-25 — tasks 24, 25 and 25a.** This pass did for Wave 4 what `346ed05`
+> did for Wave 1 and the 2026-08-25 pass did for tasks 20/21: it asks whether each instruction is
+> *implementable and well-designed as written*, before a line is written, rather than discovering it
+> with the file open the way tasks 16 and 19 did. All three tasks are rewritten below. Six line
+> numbers were wrong, two instructions would have deleted a signal, one names a component the type
+> system will not accept, and one cross-wave instruction inherited from Wave 3 is simply false here.
+>
+> **What the fact-check found:**
+>
+> | Claim | Reality |
+> |---|---|
+> | `SortFilterBar` at `AlbumsTabScreen:205` / `ArtistsTabScreen:214` | **`:196`** and **`:205`**. In both files the cited line is the `.onSizeChanged` modifier, not the call |
+> | `AlphabeticalIndexSidebar` at `AlbumsTabScreen:158` / `ArtistsTabScreen:164` | **`:149`** and **`:155`** |
+> | 18dp overflow target at `ArtistItem.kt:190`, "not 191" | The *correction* is the wrong one — `.size(18.dp)` is at **`:191`**. And see 25e: this is the value-grep defect, because there are **two** undersized targets and the task names one |
+> | `AlbumItem.kt:86-88`, `albumArtShape` / `albumInfoShape` | ✅ exact (the declarations run `:85-88`) |
+> | "remove the **gradient** border" (task 24) | **There is no gradient border in this file.** `AlbumItem.kt:290-299` is a solid `BorderStroke(1.5.dp, brandAccent)`, and it is the **playing indicator** — see 24e |
+> | `OverlayIconButton` duplicated at `AlbumItem.kt:164-215` — "confirmed" | Two stacks exist, at `:164-193` and `:203-230`, but they are **not identical**: the icons are 20dp and 16dp, and the menu one wraps an extra `Box` to anchor its `DropdownMenu`. A parameterless extraction does not fit either — see 24h |
+> | "reuse the equaliser glyph built in task 13f" | ✅ it exists, but not where the task implies: it is `NowPlayingGlyph` in its own file `ui/components/NowPlayingGlyph.kt`, `internal`, alongside `internal val NowPlayingScrim`. Task 24 should reuse **both** |
+> | 25a: sidebar's last callers are removed by 24 and 25 | ✅ exactly two remain, `AlbumsTabScreen:149` and `ArtistsTabScreen:155`, plus the file's own preview. The deletion is clean after 24 and 25, and orphans `R.string.cd_jump_to_letter` — its only consumer |
+>
+> **Five findings that change the work:**
+>
+> 1. **`SortFilterBar.kt` has no task that deletes it.** It has exactly the same two callers as the
+>    sidebar plus its own preview at `:167`, so it dies in this wave too — but 25a covers only the
+>    sidebar, and the component is named nowhere except task 22's note and §Open items. **Folded into
+>    25a**, which now deletes both files.
+> 2. **19c is wrong for Wave 4.** It says "Tasks 24 and 25 need this same predicate for Albums and
+>    Artists; use it, do not re-roll it", meaning `Song.matchesFilter`. They do not. Both lists are
+>    **already filtered in SQL** — `LibraryViewModel.albumsFlow` and `artistsFlow` swap
+>    `getAllAlbums()`/`getAllArtists()` for `searchAlbums(query)`/`searchArtists(query)`
+>    (`:133-153`, `:155-176`), exactly as `songsFlow` does. There is no in-memory filtering on these
+>    screens and `matchesFilter` must not be introduced to them. 19c was written from the Faves
+>    screen, where the list genuinely arrives unfiltered; it generalised without checking.
+> 3. **`n of N` costs nothing here either, but for the opposite reason to 19d.** 14c already built
+>    `LibraryViewModel.totalCounts: StateFlow<LibraryCounts>` with `albumCount` and `artistCount`
+>    (`:201-209`), and `HomeScreenContent` already collects `searchQuery` and `totalCounts`
+>    (`HomeScreen:93-94`) and hands the trio to Songs (`:368-370`) and Faves (`:420-421`). Tasks 24
+>    and 25 add the same three parameters to their screens and pass `totalCounts.albumCount` /
+>    `.artistCount`. **No DAO, repository or ViewModel change** — 14c did that work a wave early.
+> 4. **The artist denominator does not describe the artist list.** `getAllArtists()` groups by
+>    `albumArtist AS name` (`SongDao.kt:51,57`) and `getArtistCount()` is
+>    `COUNT(DISTINCT albumArtist)` (`:37`) — but `searchArtists()` groups by `artist` and filters on
+>    `artist` (`:230,236,237`). Typing a filter therefore changes *what an artist is*, `n` can exceed
+>    `N`, and the mismatch is already a half-broken navigation. Resolved in 25b.
+> 5. **`LazyGridScope.stickyHeader` exists**, so §Scope's "replacing `AlphabeticalIndexSidebar` with
+>    sticky letter headers" is achievable on the grids and is not a promise the tasks quietly drop.
+>    See 24k. This is the one place where checking the platform produced good news rather than a
+>    correction.
+>
+> **Six ⚑ points were raised and all six decided 2026-08-25.** Applied in place below; do **not**
+> re-open them:
+>
+> 1. **The artist tile becomes a circle with plain type under it** — `FrostedGlassPill` leaves the
+>    tile, the play control becomes an overlay button on the circle and the overflow sits beside it
+>    (25c). Task 25's "square the pill *or* plain type under the circle" was an unstated either/or,
+>    and neither branch was complete: the pill is glass, which §Visual specification kills, and it
+>    holds two controls, not just the name.
+> 2. **Both grids get sticky letter headers** (24k, 25h), reusing `letterRuns` unchanged.
+> 3. **The playing tile is marked by a 32dp corner badge**, not by `NowPlayingGlyph`'s
+>    fill-the-parent scrim (24f).
+> 4. **The left spine is fixed in this wave, in its own commit first** (24a).
+> 5. **`searchArtists` is corrected to mirror `getAllArtists`**, in its own commit before task 25
+>    (25b).
+> 6. **Three adjacent fixes are folded in**: the hardcoded dropdown strings in both files, the album
+>    tile menu's duplicate Play all, and a song count on the album subtitle (24j, 25i).
+>
+> **Wave 4 is the first wave that can be verified as it is written.** Waves 1–3 were all specified
+> and landed with no device in existence; the device arrived at the end of Wave 3 and §Verification
+> records the result — 101 instrumented tests passing on their first ever run, and tasks 18 and 23's
+> manual checklists worked through. So Wave 4 neither inherits a backlog of unrun automation nor
+> gets to defer its own: `connectedDebugAndroidTest` is a **regression baseline** now, and a failure
+> in it belongs to Wave 4. Task 26 is written on that basis.
+> **What Wave 4 does inherit is the ⛑ 1056dp caveat.** The device is a tablet and the plan is
+> designed against ~640dp, so every proportional claim the tablet run made is still open — and Wave
+> 4 is the most proportional wave in the plan. Judge 24a, 24f, 25c and 24k under
+> `adb shell wm size 1080x2400` + `wm density 420`, not at 1056dp.
+>
+> **Order: 24a → 24 → 25b → 25 → 25a → 26**, one commit each. 24a is a geometry-only change across
+> every tab and goes first, where it can be looked at on its own rather than being mistaken for part
+> of a restyle. 25b is a data-layer change and goes immediately before the screen that exposes it,
+> for the same reason. 25a deletes two files and can only run after both screens are off them.
+>
+> **Sub-task lettering is out of sequence in task 25 and that is deliberate.** `25a` was already
+> taken by the sidebar deletion, which task 22 and Wave 5 cross-reference by that ID, so task 25's
+> own sub-tasks start at **25b**. Do not renumber to tidy it.
+
 24. **Albums** — square corners throughout (including the asymmetric shapes at
     **`AlbumItem.kt:86-88`** — `albumArtShape` / `albumInfoShape`; earlier drafts said 81-83, which
-    drifted when Wave 0 edited this file), remove the gradient border, restyle the info block to match
+    drifted when Wave 0 edited this file), ~~remove the gradient border~~ **remove the playing
+    border and re-code what it signalled — see 24e**, restyle the info block to match
     the row's type, add the equaliser glyph to the playing album, widen the gutter to `Spacing.md`.
-    Extract the duplicated `OverlayIconButton` (**`AlbumItem.kt:164-215`** builds the same
-    `Box` + `Color.Black.copy(alpha = 0.45f)` + `CircleShape` stack twice — confirmed).
+    Extract the duplicated `OverlayIconButton` (~~**`AlbumItem.kt:164-215`** builds the same
+    `Box` + `Color.Black.copy(alpha = 0.45f)` + `CircleShape` stack twice — confirmed~~ — **twice,
+    but not identically; see 24h**).
     **The equaliser glyph is built in task 13f** (noted 2026-08-24) — reuse that composable rather
     than inventing a second one; it existed nowhere when this task was drafted. It uses the same
     `Color.Black.copy(alpha = 0.45f)` scrim this file already builds, so the two should match.
-    **Also swap `SortFilterBar` (`AlbumsTabScreen:205`) for `LibraryStrip`, and remove
-    `AlphabeticalIndexSidebar` (`AlbumsTabScreen:158`).** Added 2026-08-23 — earlier drafts left both
-    in place here while assuming task 14 and task 22 had already handled them.
-25. **Artists** — square the name pill or replace it with plain type under the circle; give the 18dp
-    overflow tap target its 48dp hit area (**`ArtistItem.kt:190`**, not 191).
-    **Also swap `SortFilterBar` (`ArtistsTabScreen:214`) for `LibraryStrip`, and remove
-    `AlphabeticalIndexSidebar` (`ArtistsTabScreen:164`).** Added 2026-08-23, same reason as task 24.
+    *It landed as `NowPlayingGlyph` in its own file, with the scrim extracted as `NowPlayingScrim` —
+    reuse both, and see 24f for the size problem it has on a tile.*
+    **Also swap `SortFilterBar` (~~`AlbumsTabScreen:205`~~ **`:196`**) for `LibraryStrip`, and remove
+    `AlphabeticalIndexSidebar` (~~`AlbumsTabScreen:158`~~ **`:149`**).** Added 2026-08-23 — earlier
+    drafts left both in place here while assuming task 14 and task 22 had already handled them.
 
-    **25a. Delete `AlphabeticalIndexSidebar.kt`** — moved here from task 22 on 2026-08-23. Only now
-    is nothing referencing it: tasks 16, 24 and 25 remove its three callers, in that order. Confirm
+    **EXPANDED 2026-08-25.** The paragraph above is right about what to touch and silent about every
+    decision that determines what the tile ends up looking like. All line numbers verified
+    2026-08-25 against `ui/components/AlbumItem.kt` and `ui/home/tabs/AlbumsTabScreen.kt`.
+
+    **24a · The spine fix — first, its own commit, and not really an Albums change.**
+    ⛑ DECIDED 2026-08-25. §Visual specification's headline claim is a single left spine that
+    "header, pivot, strip, artwork and mini-player art all align to it", justified by "nothing in
+    the app currently shares a margin". After three waves that is still true, and the reason is one
+    line nothing accounts for: `HomeScreen:359` wraps the `HorizontalPager` in
+    `padding(start = 8.dp, end = 8.dp)`. Everything inside it is offset by 8dp; the pivot and the
+    mini player are siblings in `NavGraph`'s overlay (`:251-255`, `:349`) and are not. Measured from
+    the screen edge today:
+
+    | Element | Inset | Built from |
+    |---|---|---|
+    | Mini-player art | **8dp** | `MiniPlayer:112` |
+    | Pivot label | **16dp** | `TopBarComponents:65`, `Spacing.lg` |
+    | Album / artist tile | **16dp** | 8dp pager + 8dp grid `contentPadding` |
+    | Song row artwork, `LibraryStrip` field, History's headers, playlist rows | **24dp** | 8dp pager + `Spacing.lg` on the item |
+
+    **Delete the pager's horizontal padding and give the two grids `start`/`end = Spacing.lg`.**
+    Every list screen already relies on its item's own `Spacing.lg` and sets no horizontal
+    `contentPadding` — verified across all six tab screens — so removing the 8dp is what makes the
+    16dp spine real rather than something each item has to add 8dp of nothing to. The mini player
+    stays at 8dp: it is Wave 1's, it is marked complete, and it is the one component whose contrast
+    repair was the plan's headline. **Note it for Wave 5** rather than reopening it here.
+
+    This touches every tab, so it goes in **its own commit before any restyle**, where a regression
+    is attributable. It is also the one Wave 4 change worth looking at on the device first, because
+    it moves every row in the app by 8dp and nothing else about them.
+
+    **24b · Squaring is four shapes, not two.** The task names `albumArtShape` and `albumInfoShape`
+    (`:85-88`). There are two more, and missing them leaves rounded corners on the two paths that
+    matter most:
+    - `:93` — `Modifier.clip(RoundedCornerShape(8.dp))` on the tile root.
+    - `:124` — `OverlayClip(RoundedCornerShape(8.dp))` inside the `sharedElement` block. This is the
+      clip used **during the shared-element transition into Album detail**. Left rounded, the cover
+      squares off on the grid and then visibly re-rounds itself for the length of every navigation.
+
+    All four become `AppShapes.none`. `albumInfoShape` disappears entirely with the glass — see 24g.
+
+    **24c · The info block loses its background, not just its rounding.** `:260` wraps the name and
+    artist in `FrostedGlassPill` — glass, in the library, which §Visual specification removes and
+    Wave 3 task 21f already removed from the one action bar that had it. The block becomes a plain
+    `Column` on the list ground, with `padding(horizontal = 0.dp, vertical = Spacing.sm)`: the tile's
+    own edge is the spine, so the pill's built-in 16dp of horizontal content padding was indenting
+    the name away from the artwork above it.
+
+    **`FrostedGlassPill` itself must NOT be deleted.** This is the mirror image of the 25a hazard.
+    Tasks 24 and 25 remove its last two *in-scope* callers, but it has seven more on excluded detail
+    screens — `PlaylistDetailScreen:249,269,299,318` and `DetailTopBar:74,95,130`. Grep before
+    assuming glass is gone.
+    *Related, and the reason the "square the pill" branch of task 25 could not have worked: the
+    component's `shape` parameter is typed `RoundedCornerShape` (`FrostedGlassPill.kt:46`), so
+    `AppShapes.none` — a `RectangleShape` — **will not compile**. Anyone squaring a pill in place
+    would have had to widen the parameter to `Shape` first. Since both in-scope callers are dropping
+    the component instead, leave the signature alone.*
+
+    **24d · Type and content of the info block.** Per §Visual specification, and matching `SongItem`:
+
+    | Line | Style | Weight | Content |
+    |---|---|---|---|
+    | Name | `titleMedium` | 400 | `album.name`, 1 line, ellipsis |
+    | Subtitle | `bodySmall` | 300 | `album.artist` · song count |
+
+    Today they are `bodyMedium`/SemiBold and `bodySmall`/Light (`:265,275`) — the name is both the
+    wrong role and heavier than the song titles one tab away.
+    **⛑ DECIDED 2026-08-25 — the subtitle gains the song count.** `Album.songCount` already exists
+    and the tile never shows it; the chosen artist tile reads `30 songs · 5 albums`, so the album
+    tile reads `NMIXX · 6 songs`. **A plurals resource, not a format string** — "1 Songs" shipped
+    once already in task 21h and the review that caught it is three sub-tasks up this file.
+
+    **24e · The border is the playing indicator, and the task calls it decoration.**
+    `:290-299` draws a `BorderStroke(1.5.dp, brandAccent)` over `matchParentSize()` whenever
+    `isActive`. Two things about the task's wording are wrong: it is **not a gradient** (there is no
+    `gradientBorderStroke` in this file at all), and it is **not decoration** — it is the only
+    full-tile signal that this album is the one playing. "No borders" deletes it; something has to
+    take over, exactly as 21d found for `PlaylistItem`.
+    Re-coded the way task 13 and task 21d re-coded their rows: **name in the semantic accent, plus
+    the badge from 24f.** Two of §Visual specification's four channels, and a playing album tile then
+    looks like a playing song row and a playing playlist row, which today it does not.
+
+    **24f · The badge — `NowPlayingGlyph` needs a parameter before it fits here.**
+    ⛑ DECIDED 2026-08-25. `NowPlayingGlyph` fills its parent with a 45% black scrim and a 20dp
+    `GraphicEq` (`NowPlayingGlyph.kt:33,40`). On `SongItem`'s and `PlaylistItem`'s 40dp artwork the
+    scrim *is* the badge. On a ~152dp tile the same code washes the entire cover at 45% around a
+    small mark — which reads as *dimmed* or *disabled*, the opposite of what the playing tile should
+    say, and makes the glyph the weakest of the four channels at exactly the size where it has the
+    most room to be the strongest.
+    **Use a 32dp `NowPlayingScrim` circle holding the `GraphicEq`, aligned top-start on the artwork.**
+    That is the chip idiom this file already builds twice for its play and menu buttons (`:174-192`,
+    `:211-229`), so the tile gains no new visual vocabulary, and the cover stays bright. Top-start is
+    the only free corner: play is bottom-start (`:169`) and the menu is top-end (`:200`).
+    *Implementation:* give `NowPlayingGlyph` a way to render as a fixed-size chip rather than filling
+    its parent — the simplest form is a `size: Dp? = null` parameter where `null` keeps today's
+    `fillMaxSize()` behaviour, so the two 40dp callers are untouched and need no edit. Keep the
+    `internal` visibility and the "no content description" contract; the artwork's own description
+    already announces the playing state, and 25c reuses the same chip.
+    **Playing only, not Paused** — the same rule `PlaylistItem` follows (`:115`, and 21d): a paused
+    album keeps the accent name and drops the badge, so the two states stay distinguishable without
+    a third colour.
+
+    **24g · Accent scope — five sites, all of them wrong.** This is the defect Wave 3's task 21
+    shipped, and the review block above predicted this file would have it. It has it worse:
+    `AlbumGridItem` uses **`brandAccent`**, which the Wave 1 carry-forward forbids outright, in five
+    places — the name (`:80`), the artist subtitle at 75% alpha (`:282`), the play icon tint
+    (`:186`), the menu icon tint (`:223`) and the border (`:295`). §Visual specification names five
+    places the accent may appear and says "nowhere else"; a grid tile's subtitle and its two chrome
+    icons are not among them. Pin the colours the way 13c pinned `SongItem`'s:
+
+    | Element | Not playing | Playing |
+    |---|---|---|
+    | Name | `onSurface` | `accentColor.color` |
+    | Subtitle | `onSurfaceVariant` | `onSurfaceVariant` — **unchanged** |
+    | Play / menu icon | `onSurfaceVariant` | `onSurfaceVariant` — **unchanged** |
+    | Badge glyph | — | `accentColor.color`, via `NowPlayingGlyph` |
+
+    After this the file has **no `brandAccent` reference left**, and `LocalExtendedColorScheme` is
+    imported only for `accentColor`.
+
+    **24h · `OverlayIconButton` — the two stacks are not the same stack.** The task says the file
+    "builds the same `Box` + `Color.Black.copy(alpha = 0.45f)` + `CircleShape` stack twice —
+    confirmed". It builds a *similar* stack twice, and a parameterless extraction fits neither:
+
+    | | Play (`:164-193`) | Menu (`:197-230`) |
+    |---|---|---|
+    | Outer | `.padding(4.dp).size(48.dp).align(BottomStart)` | `.align(TopEnd).padding(4.dp)` wrapping a second `Box` that carries `.size(48.dp)` |
+    | Scrim | 32dp circle | 32dp circle |
+    | **Icon** | **20dp** | **16dp** |
+    | Extra | — | anchors a `DropdownMenu`, which is why the outer `Box` cannot be collapsed |
+
+    Extract `OverlayIconButton(icon, contentDescription, onClick, modifier)` with the **32dp scrim and
+    a 20dp icon fixed** — the 16dp menu icon is not a considered size, it is the smaller of two
+    values that were never compared, and both are the same class of control. The menu keeps its own
+    outer `Box` at the call site as the `DropdownMenu` anchor; the extraction replaces only what is
+    inside it. Use `NowPlayingScrim` for the fill rather than re-writing the literal — its KDoc
+    already says it matches these buttons, so today the constant and its stated referent are
+    maintained separately.
+
+    **24i · The screen: strip, empty state, and the third instance of a known defect.**
+    - **`AlbumsTabScreen` early-returns on `albums.isEmpty()` (`:73-82`)** — the identical defect
+      task 14 fixed on Songs and 19b fixed on Faves, still here because neither task touched this
+      file. Since `albums` is the *filtered* list, mounting `LibraryStrip` inside that branch would
+      let a zero-match filter unmount the only control able to clear it. Restructure exactly as
+      `SongsTabScreenContent` now is: `Column` at the root, strip outside the conditional, only the
+      list body swapped. **Do not reinstate the early return.**
+    - **`R.string.empty_albums` splits in two.** `empty_albums` keeps the genuinely empty library;
+      add `empty_albums_filtered` ("No albums match that filter") for `query.isNotEmpty()`, matching
+      `empty_songs` / `empty_songs_filtered` and `empty_favorites` / `empty_favorites_filtered`.
+    - **`LibraryStrip` mounts as a sibling above the grid in a `Column`** (16f), never as the overlay
+      `SortFilterBar` is today. Delete `barHeightPx`/`barHeightDp` and the `onSizeChanged`
+      (`:86,89,205`) with it — under the `Column` there is nothing to self-measure.
+    - **New parameters:** `query: String`, `onQueryChange: (String) -> Unit`, `totalCount: Int`,
+      passed from `HomeScreen:382` as `searchQuery`, `onSearchQueryChanged` and
+      `totalCounts.albumCount`. `filteredCount` is `albums.size`. `sortOptions` stays
+      `listOf(BY_ALBUM, BY_ARTIST)`, passed through as 14d and 19e established.
+    - **Play All goes, per 14b** — `onPlayAll = { onPlaySongs(libraryUiState.songs, 0) }` (`:201`) is
+      the call 14b described as "closer to a bug than a feature": it plays the whole library in
+      alphabetical order, ignoring the filter. Shuffle stays and shuffles `libraryUiState.songs`.
+    - **Do not introduce `Song.matchesFilter` here.** See finding 2 in the review block: this list
+      arrives filtered from SQL.
+
+    **24j · The menu, and one item that does nothing new.**
+    ⛑ DECIDED 2026-08-25, both parts.
+    - **The three labels become string resources.** `"Play all"`, `"Add all to queue"` and
+      `"Add all to playlist"` are hardcoded English in Kotlin (`:236,243,250`) — the defect 21h fixed
+      in `PlaylistItem`, and CLAUDE.md's checklist forbids it outright.
+    - **Drop the menu's Play all.** `AlbumsTabScreen:138-139` wires `onPlayClick` and `onPlayAll` to
+      the *same lambda*, `onAlbumPlayPause(album.id)`, so the menu's first item is byte-identical to
+      the play button overlaid on the artwork beside it — 14b's argument, applied to the tile menu
+      rather than the bar. Remove the item and the `onPlayAll` parameter from `AlbumGridItem`.
+      **This edits an excluded screen:** `ArtistDetailScreen:433` passes `onPlayAll` too. Dropping a
+      parameter is a compile error there, not a silent change — expected, but name it.
+
+    **24k · Letter headers on a grid — the platform does support this.**
+    ⛑ DECIDED 2026-08-25. §Scope promises "Replacing `AlphabeticalIndexSidebar` with sticky letter
+    headers"; task 16 delivered that on Songs and tasks 24/25 said only "remove". Verified against
+    foundation **1.10.6** (`androidx/compose/foundation/lazy/grid/LazyGridDsl.kt:480-503` in the
+    sources jar): `LazyGridScope.stickyHeader(key, contentType, content)` exists, carries **no
+    experimental annotation** — so no `@OptIn`, same as the list overload in 16c — and its KDoc
+    states "Sticky Headers are full span items, that is, they will occupy
+    `LazyGridItemSpanScope.maxLineSpan`". There is no `span` parameter because there is nothing to
+    decide.
+
+    Build it from what task 16 already shipped, unchanged:
+    - `List<T>.letterRuns(keySelector)` from `util/LetterKey.kt`, **never `groupBy`** (16g).
+    - `String.toLetterKey()`, the empty-safe form. Note `AlbumsTabScreen:103-104` currently calls
+      `album.artist.first().toLetterKey()`, and `String.first()` **throws** on an empty string — the
+      pre-existing hazard 16a flagged. The rewrite drops it rather than carrying it over.
+    - The key selector follows the active sort, as `:102-105` already does: `BY_ARTIST` keys on
+      `album.artist`, everything else on `album.name`.
+    - Headers keyed `"letter_${run.startIndex}"`, **not** on the letter — a letter can head two runs
+      under the case-sensitive comparators, and duplicate keys in a lazy grid are a crash (16g).
+    - Their own `contentType`, or they land in the tiles' reuse pool.
+    - Header style is §Visual specification's Letter header row, identical to Songs':
+      `headlineSmall`, weight 200, `onSurface` at `Opacity.inactivePivot`, on an opaque `surface`
+      background, left-aligned on the spine.
+
+    **16g's index hazard does not apply here** and nobody should engineer against it: the grid
+    addresses albums by `album.id` (`:136`), not by list position, so a run that reorders nothing
+    cannot mis-target a tap. Runs still tile the list in its own order, which is what keeps the
+    headers honest.
+    *Consequence worth expecting rather than fixing:* because headers are full-span, every letter
+    group starts a fresh row and the last row of each group can be half-empty. That is the correct
+    behaviour and it is what the layout looks like.
+
+    **24l · Deleting the rail frees the right gutter and one more `displaySmall` consumer.**
+    Delete the `AlphabeticalIndexSidebar` call (`:149-170`), `scrollBarWidthPx`/`scrollBarWidthDp`
+    (`:87,90`), the `end = scrollBarWidthDp + 8.dp` content padding (`:120`), the
+    `hintVisible`/`hintLetter` state (`:92-93`) and the hint overlay (`:173-193`) — the overlay
+    exists only to preview the letter the rail is scrubbing to, and with no rail there is nothing to
+    preview. `rememberCoroutineScope`, `gridState` and `albumLetterIndexMap`/`letters` go with them
+    unless the header work still needs the state.
+    **The hint overlay is one of `displaySmall`'s three remaining consumers** (`:189`); 25g removes
+    the second, after which `CustomTabRow` is the only one left and retargeting the role becomes
+    safe. Note for Wave 5 — this is the condition §Open items is waiting on.
+
+    **24m · Three callers, and two of them are not this screen.** `AlbumGridItem` is called from
+    `AlbumsTabScreen:134`, **`HistoryTabScreen:188`** (in scope, and the tile 20h deliberately left
+    rounded under Wave 3's new headers) and **`ArtistDetailScreen:423`** (excluded, inherits — the
+    same arrangement §Scope's table makes for `SongItem`, and 13k's instruction applies verbatim).
+    Look at all three before calling the task done; the gutter and geometry changes alter History's
+    two-up rows and Artist detail's album grid as well.
+
+25. **Artists** — ~~square the name pill or replace it with plain type under the circle~~ **see
+    25c**; give the 18dp overflow tap target its 48dp hit area (~~**`ArtistItem.kt:190`**, not
+    191~~ — **`:191`, and it is not the only one; see 25e**).
+    **Also swap `SortFilterBar` (~~`ArtistsTabScreen:214`~~ **`:205`**) for `LibraryStrip`, and remove
+    `AlphabeticalIndexSidebar` (~~`ArtistsTabScreen:164`~~ **`:155`**).** Added 2026-08-23, same
+    reason as task 24.
+
+    **EXPANDED 2026-08-25.** Sub-tasks start at **25b**; `25a` below is the sidebar deletion and
+    keeps its ID — see the review block.
+
+    **25b · `searchArtists` does not select the same population as `getAllArtists`. Fix it first,
+    in its own commit.** ⛑ DECIDED 2026-08-25.
+
+    | Query | Groups by | Filters on | Joins art on |
+    |---|---|---|---|
+    | `getAllArtists()` (`:49-61`) | `albumArtist AS name` | — | `songs.albumArtist` |
+    | `getArtistCount()` (`:35-37`) | `COUNT(DISTINCT albumArtist)` | — | — |
+    | **`searchArtists()` (`:228-241`)** | **`artist`** | **`artist`** | **`songs.artist`** |
+
+    So the Artists tab lists album-artists until you type, and track-artists afterwards. Three
+    consequences, in ascending order of how bad they are:
+    1. `n of N` compares counts from two different populations — `n` can exceed `N`, and "7 of 5" in
+       a brand-new strip reads as a bug in the strip.
+    2. Featured and compilation artists appear *only* while a filter is active, so the tab's contents
+       change identity rather than merely narrowing.
+    3. Tapping one is a half-broken navigation **today**: `getSongsByArtist` matches `artist OR
+       albumArtist` (`:80-83`) so the songs load, but `getArtistByName` is `WHERE albumArtist = :name`
+       (`:63-76`), so the detail header resolves to `null`.
+
+    Change `searchArtists` to mirror `getAllArtists` exactly — `SELECT albumArtist AS name`,
+    `LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist`,
+    `WHERE albumArtist LIKE '%' || :query || '%'`, `GROUP BY name` — and pin the parity with a
+    `SongDaoTest` case, the way `SongFilterTest` pins `matchesFilter` against `searchSongs`. That
+    test is instrumented, so it runs with the rest of the suite rather than merely compiling — which
+    is the difference between this wave and the three before it.
+
+    **It changes visible behaviour**, so it goes in its own commit ahead of the restyle, on the same
+    reasoning the plan uses to keep the collator fix out of a restyle wave — with the difference that
+    the collator can wait and this cannot, because task 25 is what puts the number on screen.
+
+    **25c · The tile: circle, then plain type under it.** ⛑ DECIDED 2026-08-25.
+    Task 25 offered "square the name pill **or** replace it with plain type under the circle" as if
+    either were a complete instruction. Neither was. The pill is `FrostedGlassPill` (`:141`) — glass,
+    which §Visual specification removes from the library — and it is not a name label: it holds the
+    **play/pause control** (`:153-166`) and the **overflow menu** (`:184-213`) as well. "Square the
+    pill" would have kept the glass and squared it; "plain type under the circle" would have deleted
+    the home of two controls without saying where they go.
+
+    It also does not fit. At the default `imageSize = 152.dp` the pill is 144dp wide, of which
+    `FrostedGlassPill`'s own content padding takes 32dp, leaving 112dp; in the playing state the
+    icon, overflow and two spacers take 48dp of that, so the name gets **~64dp** — about ten
+    characters of `labelMedium`/SemiBold. "The Beatles" already ellipsises on the Artists tab today.
+
+    The tile becomes:
+
+    ```
+    ╭───────────╮
+    │    ███    │   CircularArtistImage, unchanged shape
+    │   █████   │
+    │  ███████  │   ● overlay play/pause, bottom-start
+    │ ●▶█████   │   (24h's OverlayIconButton, same 32dp chip)
+    ╰───────────╯
+    The Beatles       titleMedium / 400
+    30 songs · 5 albums   bodySmall / 300, plurals
+    ```
+
+    - `FrostedGlassPill` leaves this file. **Do not delete the component** — see 24c.
+    - The play/pause control becomes an `OverlayIconButton` on the circle, bottom-start, reusing 24h's
+      extraction. That is what buys it a 48dp target for free (25e).
+    - The overflow moves beside it — bottom-end on the circle, so both controls are chips on the
+      portrait and the type below stays uninterrupted.
+    - Name and subtitle are plain `Text` under the circle, left-aligned on the tile's own edge, using
+      the same two roles as the album tile in 24d. `Artist.songCount` and `Artist.albumCount` both
+      already exist. **Two plurals resources**, not a concatenation.
+    - **The circle stays a circle.** §Visual specification's "square is the default" governs artwork,
+      rows, bars and the mini player; a portrait of a person is the one place the Zune vocabulary this
+      plan is preserving deliberately used a round mark, and squaring it would make artists and albums
+      indistinguishable at a glance. State it here so a later sweep does not "fix" it.
+
+    **25d · The pill's departure removes the tile's second playing signal too, in another file.**
+    `CircularArtistImage:50-56` draws `gradientBorderStroke(CircleShape, 1.5.dp).shadow(4.dp)` when
+    `isPlaying`, and `ArtistItem:116` passes `isActive` into it. That ring is a border and an
+    elevation, both of which §Visual specification removes, and it is **the last in-scope
+    `gradientBorderStroke` call site** — every other survivor listed in 13g is on an excluded detail
+    screen, the player, or the widget preview (verified 2026-08-25).
+    Delete the ring, the shadow and the `isPlaying` parameter. What replaces it is 24f's badge,
+    top-start on the circle — so this tile ends up coded exactly like the album tile: **accent name +
+    badge for Playing, accent name alone for Paused, neither for Default/Playable.**
+    `CircularArtistImage` has exactly one production caller, so this is contained; its own preview
+    (`:102-108`) passes `isPlaying = true` and needs updating with it.
+
+    **25e · Two undersized tap targets, and the task names one.** This is the plan's own
+    "grepped a value rather than a role" defect in mirror image — the grep found `18.dp` and stopped:
+    - **Overflow** — `Icon(...).size(18.dp).noRippleClickable { }` at `:191-192`. Named by the task.
+    - **Play/pause** — `Icon(...).size(20.dp).noRippleClickable { }` at `:164-165`. **Not named**, and
+      it is the *more* used of the two.
+
+    Both are icons carrying their own click, so both are exactly as large as their glyph. 25c fixes
+    them by construction rather than by padding: each becomes an `OverlayIconButton`, whose 48dp
+    outer `Box` is the target and whose 20dp icon is the mark. Nothing needs a bare `.size(48.dp)`
+    bolted on.
+
+    **25f · Accent scope.** Better than `AlbumGridItem` and still wrong. This file correctly uses
+    `accentColor.color` and not `brandAccent` (`:92,99`), but applies it via `iconTint` to **both**
+    the play/pause icon (`:161`) and the overflow icon (`:188`) as well as the name. §Visual
+    specification allows the accent on a playing row's title and nowhere else. Pin it as 24g does:
+    name takes `accentColor.color` when active and `onSurface` otherwise; **both icons take
+    `onSurfaceVariant` in every state** — note that the inactive branch is currently `onSurface`
+    (`:94`), which is also not the neutral `SongItem` and `PlaylistItem` settled on. After this,
+    `iconTint` is a constant and should stop being a `val` computed from state.
+
+    **25g · The screen.** Identical in shape to 24i; the differences are worth stating rather than
+    leaving to inference:
+    - **Early return on `artists.isEmpty()` (`:73-82`)** — restructure as 24i does. Fourth instance.
+    - **`R.string.empty_artists` splits in two**, gaining `empty_artists_filtered`.
+    - **`LibraryStrip` as a `Column` sibling** (16f); delete `barHeightPx`/`barHeightDp` and the
+      `onSizeChanged` (`:86-87,214`).
+    - **New parameters** `query`, `onQueryChange`, `totalCount`, wired at `HomeScreen:399` from
+      `searchQuery`, `onSearchQueryChanged`, `totalCounts.artistCount`. `filteredCount` is
+      `artists.size`.
+    - **`sortOptions` is `listOf(BY_ARTIST, BY_PLAY_COUNT)`** (`:207`) — note this screen is the only
+      grid with a **numeric** sort, which 25h turns on.
+    - **Play All goes** (`:210`), Shuffle stays.
+    - Delete the rail (`:155-179`), the hint state and overlay (`:92-93,182-201`) and
+      `scrollBarWidthPx`/`scrollBarWidthDp` (`:89-90`). **The overlay at `:198` is `displaySmall`'s
+      last consumer outside `CustomTabRow`** — after this task, Wave 5 can retarget the role.
+
+    **25h · Letter headers, and the sort that must not have them.** As 24k, keyed on `artist.name`
+    via `String.toLetterKey()`. **Under `BY_PLAY_COUNT`, emit no headers at all** — 16b's rule, and
+    `SongsTabScreen.rememberLetterRuns` already encodes it as a `null` key selector for the numeric
+    sorts. Note the rail this replaces got this **wrong**: `:97-103` builds its letters from
+    `name.first()` regardless of `sortOrder`, so today the Artists tab shows an A–Z rail over a list
+    ordered by play count. Removing the rail fixes that by accident; the headers must not
+    reintroduce it.
+    As on Albums, the 16g index hazard does not apply — the grid addresses artists by `artist.name`
+    (`:120`), not position.
+
+    **25i · The menu's four labels are hardcoded English** (`:199-202`, in a `listOf(action to
+    "label")`). ⛑ DECIDED 2026-08-25 — resource them, as 24j does. The `listOf` pairing has to become
+    a `when` or carry string ids, since `stringResource` is `@Composable` and cannot be called while
+    building a plain list outside composition.
+
+    **25j · Two callers, one of them History's.** `ArtistItem` is called from `ArtistsTabScreen:132`
+    and **`HistoryTabScreen:261`**, both at the default `imageSize`. 25c changes the tile's height —
+    type moves from *over* the circle to *under* it — so History's horizontally scrolling artist row
+    grows. In scope, expected, and the completion of what 20h deliberately deferred; look at it.
+
+    **25a. Delete `AlphabeticalIndexSidebar.kt` — and `SortFilterBar.kt` with it** — moved here from
+    task 22 on 2026-08-23. Only now is nothing referencing it: tasks 16, 24 and 25 remove its three
+    callers, in that order. Confirm
     with a grep before deleting. This resolves the 9sp finding (`AlphabeticalIndexSidebar.kt:110`)
     by removal rather than repair. (Kept as “25a” rather than renumbered, so the task IDs in Wave 5
     and the cross-reference in task 22 stay stable.)
 
-26. **Build + ktlint + manual.**
+    **EXPANDED 2026-08-25 — the wave's one irreversible step, and it was covering half the ground.**
+
+    **Verified 2026-08-25, before trusting the deletion.** `AlphabeticalIndexSidebar` has exactly two
+    production callers left — `AlbumsTabScreen:149` and `ArtistsTabScreen:155` — plus its own preview
+    at `:126`. Task 16 removed the third. So the claim holds, and the ordering constraint is real:
+    **this task cannot run until 24 and 25 have both landed.**
+
+    **`SortFilterBar.kt` dies in this wave too, and no task said so.** It has the *same* two callers
+    (`AlbumsTabScreen:196`, `ArtistsTabScreen:205`) plus its own preview at `:167`. The component is
+    named in task 22's note and in §Open items, but 25a covered only the sidebar, so the wave would
+    have ended with a dead 180-line file that `ktlintCheck` and the compiler are both happy about.
+    **Delete both files here.** `SortFilterBar` also carries the library's last
+    `frostedGlassRendered` call (`:79`), so its deletion is what finally makes "no glass in the
+    library" true — `FrostedGlassPill` survives only on excluded detail screens (24c).
+
+    **Grep for orphaned resources after both files go.** `R.string.cd_jump_to_letter` is used by the
+    sidebar and **nothing else** (verified 2026-08-25) — drop it, the way task 15 dropped
+    `R.string.cd_search`. Check `SortFilterBar`'s strings the same way rather than assuming.
+
+    **Nothing else imports either file** — both are `ui/components/`, and their only non-caller
+    references are the two screens' `import` lines, which 24 and 25 remove as part of their own work.
+
+26. ~~**Build + ktlint + manual.**~~ **Build + ktlint + unit + instrumented + manual.**
+
+    **REWRITTEN 2026-08-25**, after the device arrived and §Verification's blocked state was
+    resolved. Wave 4 is the first wave that can be verified *as it is written* rather than
+    retrospectively, so this task is a real gate rather than a deferred checklist. Two things it
+    inherits rather than starts: the **two checks task 23 could not complete**, and the
+    **⚑ 1056dp caveat**, which the tablet run left open for every proportional claim in the plan.
+
+    **Automated, at every commit:**
+    `.\gradlew.bat --offline assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`.
+    Unit tests are at **249 / 0 failures** and must not drop. 25b adds at least one, so the number
+    should *rise*.
+
+    **Instrumented — now a regression baseline, not an unknown.**
+    `.\gradlew.bat --offline connectedDebugAndroidTest`. The suite is **101 passing / 0 failures**
+    as of Wave 3's run, so unlike every prior wave a failure here is Wave 4's own and should be
+    treated as one. Tasks 24 and 25 restructure two screens that `LibraryScreenTest` drives through
+    `HomeScreenContent` (`tabSwitching_showsAlbums` among them); re-run after each commit rather
+    than once at the end, or a failure will be expensive to attribute.
+
+    **The device is a 1056dp-wide tablet and the plan is designed against ~640dp** — the ⚑ in
+    §Verification. Logic verifies fine at that width; proportions do not, and Wave 4 is the most
+    proportional wave in the plan: 24a's spine, 24f's badge on a full-size tile, 25c's type under
+    the circle and 24k's half-empty group rows are all judgements about a phone. **Force a phone
+    viewport before judging any of them** — `adb shell wm size 1080x2400` + `wm density 420`, reset
+    with `wm size reset` + `wm density reset`. This is also the run that can finally close §Context's
+    density-sensitive findings, which task 18 explicitly could not.
+
+    **What to look at, in priority order:**
+    1. **24a's spine, on every tab.** It moves every row in the app by 8dp and is the one change
+       that can be judged entirely on its own. Pivot, song row, tile and strip should share one left
+       edge. Do this at 640dp — at 1056dp an 8dp error is invisible.
+    2. **A playing album tile and a playing artist tile.** The badge should read as a marker on
+       bright artwork, not as a dimmed tile — that is the whole reason 24f rejected the fill-scrim,
+       and it is the judgement most likely to be wrong. Check Paused too: accent name, no badge.
+    3. **Letter headers on a two-column grid.** Full-span, pinned and visible below the strip, each
+       group starting a fresh row. Then switch Artists to Plays: **no headers at all** (25h).
+    4. **Filter the Artists tab after 25b** — the count is sane, and an entry that appears while
+       filtering still resolves to a detail screen with a header. The fix is invisible unless you
+       go looking for what it removed.
+    5. **The two grids filtered to zero matches**: the strip stays mounted, the wording distinguishes
+       an empty library from an unmatched filter, and clearing restores the list.
+    6. **History's album and artist sections** — 20h deliberately left them rounded and bordered
+       under Wave 3's new headers, and this is the wave that finishes them — and **Artist detail's
+       album grid** (`ArtistDetailScreen:423`), which inherits 24 without being worked on.
+    7. **The two checks task 23 could not run**, both of which need library state Wave 4 does not
+       otherwise create: the **20dp collage cells** with a playlist of four or more distinct covers,
+       and **Paused vs Default on a playlist row**. Neither is Wave 4's work, but both are cheap
+       while a device is in hand and 21b's legibility question is still open.
+    8. **Light theme**, unchecked in every run so far because the device is in night mode. §Scope
+       excludes it, so this is confirming Wave 4 does not make it *worse* — particularly 24g's and
+       25f's neutral tints, which are the kind of change that reads fine dark and inverts badly.
+       the 20dp collage cells, and Wave 1's every-tab-both-themes sweep.
 
 ### Wave 5 — Consolidation
 
@@ -1742,7 +2295,17 @@ design review found the same class of gap as task 11, one wave later:
 | Unfiltered total `N` (task 14) | **Not derivable.** `LibraryUiState.Loaded.songs` is already filtered (`LibraryViewModel:103-107`). | **Build it** — three `COUNT(*)` queries, task 14c. Second data-layer change; §Scope amended. |
 | Shared letter-key helper (task 16) | Exists three times, all `private`, none callable across files. | **Extract it** — task 16a, a hard prerequisite. |
 
-Waves 3–5 have **not** had this treatment; only their facts have been checked. Expect the same class
+**Wave 4's review (2026-08-25) found the same shape a third time**, and in the opposite direction
+from the two above — not a missing component, but two *existing* ones the plan had already built and
+then forgot it had:
+
+| Element | Status | Resolution |
+|---|---|---|
+| In-memory filter for Albums/Artists (19c) | **Not needed.** 19c told tasks 24/25 to reuse `Song.matchesFilter`. Both lists arrive **already filtered from SQL** via `searchAlbums`/`searchArtists`. 19c generalised from Faves, where the list genuinely arrives unfiltered. | **Do not build it.** See Wave 4's review block, finding 2. |
+| Unfiltered `N` for Albums/Artists | **Already built.** 14c's `LibraryViewModel.totalCounts` carries `albumCount` and `artistCount`, and `HomeScreenContent` already collects it. | **Wire it** — no DAO, repository or ViewModel change. |
+| `searchArtists` grouping | **Inconsistent with `getAllArtists`** — groups by `artist`, not `albumArtist`, so filtering changes what an artist *is* and `n` can exceed `N`. | **Fix the query** — task 25b, its own commit, with a `SongDaoTest` pinning the parity. |
+
+**Wave 5 has not had this treatment**; only its facts have been checked. Expect the same class
 of gap.
 
 ---
