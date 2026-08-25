@@ -1719,16 +1719,34 @@ to distinguish an empty collection from a filter that matched nothing.
 > 2. **`AlbumGridItem`'s play/pause glyph is inverted, and disagrees with its own accessibility
 >    label.** See the carry-forward below. Correctly left alone as out of scope and reported instead.
 >
-> **Carried forward — `AlbumGridItem`'s play/pause icon is backwards.** `AlbumItem.kt:145-151` maps
+> **~~Carried forward~~ — FIXED 2026-08-25 in `5372bbe`, and the audit it prompted found nothing
+> else.** `AlbumGridItem`'s play/pause icon was backwards.** `AlbumItem.kt:145-151` maps
 > `Playing → Icons.Default.PlayArrow` and `Paused → Icons.Default.Pause`, which is the wrong way
 > round: a button that pauses should show a pause glyph. Worse, `playDesc` immediately below
 > (`:152-157`) is **correct** — `Playing` gets `cd_pause_album` — so the icon and its own content
 > description contradict each other in both states, and a screen reader announces "Pause <album>"
 > over a play triangle. **Pre-existing**, not introduced here: `git log -S` puts this mapping in
 > `b1fbb84`, long before the restyle. No Wave 4 sub-task touches it and the agent left it rather
-> than folding a behaviour fix into a restyle commit, which is right. **It wants its own `fix(ui):`
-> commit** — small, no design decision, and now visible on a tile whose other states were just
-> corrected. Confirmed on-device: playing shows a triangle, paused shows bars.
+> than folding a behaviour fix into a restyle commit, which is right. Confirmed on-device before the
+> fix: playing showed a triangle, paused showed bars.
+> **Fixed in `5372bbe`** as a two-line change to the icon mapping alone — `playDesc` was already
+> correct and was deliberately left untouched, since making the two agree by changing the
+> *description* would have looked like a fix and preserved the bug.
+> **The four sibling play/pause controls were audited and are all correct** — `ArtistItem`,
+> `PlaylistItem`, `MiniPlayer` and `PlayerControls` each map Playing to a pause glyph with the
+> description agreeing. So this was a one-off, not a pattern, and no sweep is owed.
+>
+> **⚑ It is also not testable as this suite is currently built, which is worth knowing before
+> trusting the instrumented count to protect icon choices.** `OverlayIconButton` renders its `Icon`
+> with `contentDescription = null` (`OverlayIconButton.kt:55`) and puts the real description on the
+> outer `Box`, so the icon *vector* never reaches the semantics tree — and the description was
+> already correct in both states. An `onNodeWithContentDescription` assertion, which is what all 20
+> semantic assertions in `androidTest` use, passes identically on the buggy and the fixed code.
+> There is **no `captureToImage` or screenshot-test precedent anywhere in `androidTest`** (verified
+> 2026-08-25), so there was nothing to reuse. No test was added, deliberately, rather than adding
+> one that asserts nothing. **The general point for Wave 5:** 102 green instrumented tests say
+> nothing about which glyph is drawn, and this plan is a restyle. Consider whether a screenshot
+> harness is worth establishing — note it against task 30.
 >
 > **Not verified, and named so it is not assumed:** History's album and artist sections with live
 > data — the library's listening history was empty and play counts cannot be forced cheaply — and
