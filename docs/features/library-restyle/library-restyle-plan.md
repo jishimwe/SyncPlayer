@@ -258,6 +258,7 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
 > passes. **249 unit + 101 instrumented tests pass, the latter for the first time ever (2026-08-25,
 > on a Galaxy Tab S11 Ultra).** Tasks 18 and 23's manual checks are done bar two, noted in task 23.
+> **Wave 4 is complete** (5 commits, `5c57a6c`…`0f0a6f8`; 249 unit + 102 instrumented passing).
 > **Wave 3's code is complete** — tasks 19, 20 and 21 all landed 2026-08-25; its manual checks are
 > outstanding for the same reason Wave 2's are.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
@@ -1689,7 +1690,50 @@ to distinguish an empty collection from a filter that matched nothing.
     playlists. Playing a song to test the row did increment its play count and add a history entry —
     unavoidable, and the only lasting change this pass made.*
 
-### Wave 4 — Grids
+### Wave 4 — Grids — **COMPLETE**
+
+> **Progress — 2026-08-25.** All five commits landed in the specified order, implemented from the
+> spec below by a delegated agent: **24a** (`5c57a6c`), **24** (`59f2220`), **25b** (`2426410`),
+> **25** (`a53fa2d`), **25a** (`0f0a6f8`). Task 26 is a verification task and produces no commit.
+> `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` and `testDebugUnitTest` pass at every
+> commit. Unit **249 / 0**, unchanged — see finding 1. Instrumented **101 → 102 / 0**, run after
+> every screen-touching commit. All touched files are under the 300-line ceiling (`AlbumItem` 284,
+> `ArtistItem` 251, `AlbumsTabScreen` 273, `ArtistsTabScreen` 288).
+>
+> **The spec held.** All twenty-three sub-tasks were implementable as written, including the four
+> the review was written to defuse: the non-gradient playing border (24e), the two overlay stacks
+> that are not the same stack (24h), `NowPlayingGlyph`'s fill-the-parent scrim (24f) and the second
+> undersized tap target task 25 never named (25e). **The accent-scope defect Wave 3 shipped did not
+> recur** — `brandAccent` is gone from all four files and `accentColor.color` appears exactly once
+> per item file, on the name alone (verified 2026-08-25). That is the payoff for restating a global
+> rule at the sub-task level rather than trusting §Visual specification to be consulted, which is
+> the lesson Wave 3 wrote down.
+>
+> **Two findings, one of them a defect in this plan:**
+> 1. **Task 26 contradicted task 25b about which test count rises**, and 25b was the correct one.
+>    26 said "25b adds at least one, so the number should rise" under the *unit* heading, while 25b
+>    says the new test "is instrumented, so it runs with the rest of the suite". `SongDaoTest` has
+>    always lived in `androidTest`. Unit stayed at 249 and instrumented rose to 102. **Corrected in
+>    task 26 below.** Worth noting as a class: the review wrote each sub-task carefully and then
+>    summarised them in 26 from memory rather than from the sub-tasks.
+> 2. **`AlbumGridItem`'s play/pause glyph is inverted, and disagrees with its own accessibility
+>    label.** See the carry-forward below. Correctly left alone as out of scope and reported instead.
+>
+> **Carried forward — `AlbumGridItem`'s play/pause icon is backwards.** `AlbumItem.kt:145-151` maps
+> `Playing → Icons.Default.PlayArrow` and `Paused → Icons.Default.Pause`, which is the wrong way
+> round: a button that pauses should show a pause glyph. Worse, `playDesc` immediately below
+> (`:152-157`) is **correct** — `Playing` gets `cd_pause_album` — so the icon and its own content
+> description contradict each other in both states, and a screen reader announces "Pause <album>"
+> over a play triangle. **Pre-existing**, not introduced here: `git log -S` puts this mapping in
+> `b1fbb84`, long before the restyle. No Wave 4 sub-task touches it and the agent left it rather
+> than folding a behaviour fix into a restyle commit, which is right. **It wants its own `fix(ui):`
+> commit** — small, no design decision, and now visible on a tile whose other states were just
+> corrected. Confirmed on-device: playing shows a triangle, paused shows bars.
+>
+> **Not verified, and named so it is not assumed:** History's album and artist sections with live
+> data — the library's listening history was empty and play counts cannot be forced cheaply — and
+> the two checks task 23 already had outstanding (the 20dp collage cells with four distinct covers,
+> and Paused vs Default on a playlist row). None is Wave 4's work.
 
 > **Design-reviewed 2026-08-25 — tasks 24, 25 and 25a.** This pass did for Wave 4 what `346ed05`
 > did for Wave 1 and the 2026-08-25 pass did for tasks 20/21: it asks whether each instruction is
@@ -1777,7 +1821,7 @@ to distinguish an empty collection from a filter that matched nothing.
 > taken by the sidebar deletion, which task 22 and Wave 5 cross-reference by that ID, so task 25's
 > own sub-tasks start at **25b**. Do not renumber to tidy it.
 
-24. **Albums** — square corners throughout (including the asymmetric shapes at
+24. **DONE — `59f2220`** (24a landed first as `5c57a6c`). **Albums** — square corners throughout (including the asymmetric shapes at
     **`AlbumItem.kt:86-88`** — `albumArtShape` / `albumInfoShape`; earlier drafts said 81-83, which
     drifted when Wave 0 edited this file), ~~remove the gradient border~~ **remove the playing
     border and re-code what it signalled — see 24e**, restyle the info block to match
@@ -2018,7 +2062,7 @@ to distinguish an empty collection from a filter that matched nothing.
     Look at all three before calling the task done; the gutter and geometry changes alter History's
     two-up rows and Artist detail's album grid as well.
 
-25. **Artists** — ~~square the name pill or replace it with plain type under the circle~~ **see
+25. **DONE — `a53fa2d`** (25b landed first as `2426410`). **Artists** — ~~square the name pill or replace it with plain type under the circle~~ **see
     25c**; give the 18dp overflow tap target its 48dp hit area (~~**`ArtistItem.kt:190`**, not
     191~~ — **`:191`, and it is not the only one; see 25e**).
     **Also swap `SortFilterBar` (~~`ArtistsTabScreen:214`~~ **`:205`**) for `LibraryStrip`, and remove
@@ -2165,7 +2209,7 @@ to distinguish an empty collection from a filter that matched nothing.
     type moves from *over* the circle to *under* it — so History's horizontally scrolling artist row
     grows. In scope, expected, and the completion of what 20h deliberately deferred; look at it.
 
-    **25a. Delete `AlphabeticalIndexSidebar.kt` — and `SortFilterBar.kt` with it** — moved here from
+    **25a. DONE — `0f0a6f8`. Delete `AlphabeticalIndexSidebar.kt` — and `SortFilterBar.kt` with it** — moved here from
     task 22 on 2026-08-23. Only now is nothing referencing it: tasks 16, 24 and 25 remove its three
     callers, in that order. Confirm
     with a grep before deleting. This resolves the 9sp finding (`AlphabeticalIndexSidebar.kt:110`)
@@ -2194,7 +2238,7 @@ to distinguish an empty collection from a filter that matched nothing.
     **Nothing else imports either file** — both are `ui/components/`, and their only non-caller
     references are the two screens' `import` lines, which 24 and 25 remove as part of their own work.
 
-26. ~~**Build + ktlint + manual.**~~ **Build + ktlint + unit + instrumented + manual.**
+26. **DONE — 2026-08-25, no commit (verification task).** ~~**Build + ktlint + manual.**~~ **Build + ktlint + unit + instrumented + manual.**
 
     **REWRITTEN 2026-08-25**, after the device arrived and §Verification's blocked state was
     resolved. Wave 4 is the first wave that can be verified *as it is written* rather than
@@ -2204,8 +2248,11 @@ to distinguish an empty collection from a filter that matched nothing.
 
     **Automated, at every commit:**
     `.\gradlew.bat --offline assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`.
-    Unit tests are at **249 / 0 failures** and must not drop. 25b adds at least one, so the number
-    should *rise*.
+    Unit tests are at **249 / 0 failures** and must not drop.
+    ~~25b adds at least one, so the number should *rise*.~~ **WRONG, corrected 2026-08-25 — 25b's
+    test is instrumented.** `SongDaoTest` lives in `androidTest` and always has, which 25b's own
+    text says and this summary contradicted. The unit count stays at **249**; the *instrumented*
+    count is the one that rises, 101 → **102**.
 
     **Instrumented — now a regression baseline, not an unknown.**
     `.\gradlew.bat --offline connectedDebugAndroidTest`. The suite is **101 passing / 0 failures**
@@ -2316,6 +2363,11 @@ of gap.
 > failures.** Instrumented: **101 passing, 0 failures, 0 skipped — the first time they have ever
 > executed.** `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. The manual checks
 > in tasks 18 and 23 were worked through on the device; results are recorded against each task.
+> **Updated after Wave 4 (2026-08-25): unit 249, instrumented 102** — task 25b's `searchArtists`
+> parity case is the added one, and it is the first test in this plan written to pin a *data*
+> claim rather than a UI one. Wave 4 ran the instrumented suite after every screen-touching commit
+> rather than once at the end, which is the shape later waves should keep now that a baseline
+> exists to regress against.
 >
 > **Nothing failed.** Every instrumented test written blind across Waves 1–3 passed on first run,
 > including the 9 in `SongItemTest` and the 6 in `LibraryStripTest` that were the wave's largest
