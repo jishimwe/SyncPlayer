@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.navigation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +64,9 @@ fun CustomTabRow(
                 .horizontalScroll(scrollState)
                 .padding(start = Spacing.lg, end = 0.dp),
         verticalAlignment = Alignment.Bottom,
+        // The inter-tab gap is stated once here rather than as padding on each label (36b) --
+        // see the Text's own modifier comment for why that also fixes the scroll-pinning maths.
+        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         LibraryTab.entries.forEach { tab ->
             val isSelected = selectedTab == tab
@@ -88,11 +92,16 @@ fun CustomTabRow(
                         .onGloballyPositioned { coordinates ->
                             // positionInParent() is relative to the Row, which is the
                             // scrollable content itself — this already includes the Row's
-                            // own start padding (the spine).
+                            // own start padding (the spine). It used to also include this
+                            // Text's own horizontal padding, which put the first label 8dp
+                            // past the spine and corrupted the pinning maths below by the
+                            // same 8dp on every tab (36a). The horizontal gap now lives on
+                            // the Row's Arrangement.spacedBy instead (36b), so the first
+                            // label's glyphs start exactly on the spine.
                             val pos = coordinates.positionInParent()
                             tabBounds[tab] = TabBounds(pos.x.toInt(), coordinates.size.width)
                         }.noRippleClickable { onSelectedTabChanged(tab) }
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                        .padding(vertical = Spacing.sm),
                 // One size for active and inactive alike — opacity marks selection instead.
                 // Identical line boxes under Alignment.Bottom align by construction, so no
                 // baseline hack is needed here any more.
