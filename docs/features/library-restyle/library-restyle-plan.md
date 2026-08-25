@@ -242,8 +242,10 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > **Wave 1 is complete** (4 commits, `7e54a0d`…`db1edff`; 227 unit + 86 instrumented tests passing).
 > **Wave 2's code is complete** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
-> passes. 243 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
-> Waves 3–5 are specified but **not** design-reviewed.
+> passes. 249 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
+> **Wave 3 is one-third done** — task 19 landed 2026-08-25; 20 and 21 remain.
+> Waves 3–5 were specified but **not** design-reviewed; task 19 has since had that treatment as it
+> was implemented, and needed six corrections. **Tasks 20, 21 and Waves 4–5 still have not.**
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -1327,7 +1329,25 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
        arithmetic, not an observation.
     6. Wave 1's carried-over checks, still unseen: every tab and both detail screens, both themes.
 
-### Wave 3 — Screens that mostly inherit
+### Wave 3 — Screens that mostly inherit — **IN PROGRESS (1 of 3)**
+
+> **Progress — 2026-08-25.** **19** landed. **20 and 21 remain.** Unit tests 243 → 249. Faves is off
+> `SortFilterBar`, leaving `AlbumsTabScreen:196` and `ArtistsTabScreen:205` as its only callers,
+> exactly as task 22 predicts. `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` pass.
+>
+> **Facts re-verified 2026-08-25 for the two tasks not yet started**, since Wave 3 was never
+> design-reviewed and line numbers drift:
+> - **Task 20's references are all exact.** `CollapsibleSection.kt` — borderBrush `:56`, `.border`
+>   `:70`, and 36dp `IconButton`s at `:84`, `:94`, `:110`.
+> - **Task 21's `PlaylistsActionBar:73` is correct, and is a trap worth naming.** There are two
+>   components one letter apart: `ui/components/PlaylistsActionBar.kt` (the **Playlists tab** strip,
+>   in scope, `Spacer(Modifier.weight(1f))` at `:73`) and `ui/playlists/PlaylistActionBar.kt` (the
+>   **playlist detail** bar, **excluded**, its own spacer at `:64`, and it already has the left label
+>   task 21 wants to add). Edit the first; leave the second alone. `PlaylistItem:121` (collage) and
+>   `:133` (the `titleMedium` → `Medium` override) are also exact.
+>
+> **Task 19 needed six things its one-line spec did not have** — the same "correct instruction, not
+> yet a specification" gap the plan predicted for un-reviewed waves. Written up under task 19.
 
 Each is small; do them in this order and stop between each.
 
@@ -1338,9 +1358,65 @@ list, never as an overlay with self-measured content padding; and letter groupin
 also needs its `empty_*` string split in two, the way task 16 split `empty_songs` — the message has
 to distinguish an empty collection from a filter that matched nothing.
 
-19. **Faves** — swap `SortFilterBar` (`FavoriteTabScreen:73`) for `LibraryStrip`; the rows are
-    already new. **There is no sidebar on this screen** — earlier drafts said to remove one.
-    `AlphabeticalIndexSidebar` has exactly three callers and Faves is not among them (see task 22).
+19. **DONE — 2026-08-25.** **Faves** — swap `SortFilterBar` (`FavoriteTabScreen:73`) for
+    `LibraryStrip`; the rows are already new. **There is no sidebar on this screen** — earlier drafts
+    said to remove one. `AlphabeticalIndexSidebar` has exactly three callers and Faves is not among
+    them (see task 22). *Both facts held: the call was at `:73`, and there was no sidebar.*
+
+    **EXPANDED 2026-08-25 — the swap is not a swap.** Six things the one-line spec did not say:
+
+    **19a · The bar was a `stickyHeader`, not an overlay.** Faves put `SortFilterBar` inside
+    `stickyHeader { }` as item 0 of its `LazyColumn` (`:72-81`) — a third arrangement, different from
+    both the Songs overlay and the `Column` that replaced it. It happened to work, because this
+    screen sets no top `contentPadding` for a pinned header to hide behind. It still moves to the
+    `Column` of 16f: one arrangement across all the strip's screens, and the field no longer lives
+    inside a scrolling container.
+
+    **19b · The screen early-returned on empty before the bar was ever mounted** (`:48-56`) —
+    the identical defect task 14 found on Songs, still present here because task 14 only touched
+    Songs. Left alone, the first filter matching nothing would have unmounted the field that was
+    holding the filter. Restructured the same way: the strip renders outside the conditional and
+    only the list body swaps.
+
+    **19c · Nothing filters this screen's list, so the filter had to be built.**
+    `MetadataUiState.favorites` never passes through `LibraryViewModel`'s `searchSongs`, which is
+    Songs-only. Filtering in memory is right here — the list is small and already loaded — but it
+    must mean the same thing as the SQL, or a query would match different rows depending on which
+    tab you typed it into. `SongDao.searchSongs` (`:207-213`) is
+    `title|artist|album LIKE '%q%'`, case-insensitive. New `Song.matchesFilter(query)` in
+    `util/SongFilter.kt` mirrors exactly that, with `SongFilterTest` pinning the parity — including
+    that `albumArtist` is **not** matched, because the SQL does not match it either.
+    **Tasks 24 and 25 need this same predicate** for Albums and Artists; use it, do not re-roll it.
+
+    **19d · `n of N` costs nothing here — do not follow 14c.** 14c had to add `COUNT(*)` queries
+    because `LibraryUiState.Loaded.songs` arrives already filtered. Faves is the opposite: the
+    screen holds the unfiltered list, so `N` is `favorites.size` and `n` is the filtered size. No
+    DAO, repository or ViewModel change at all.
+
+    **19e · Faves has its own sort set**, `faveSortOptions` = title / artist / plays (`:28-29`).
+    `LibraryStrip`'s `sortOptions` parameter (14d) already covers this; pass it through.
+
+    **19f · Play All goes, per 14b** — `onPlayAll` was wired at `:78`. Shuffle stays, and shuffles
+    the filtered list, not the whole of Faves.
+
+    **19g · Fixed a live bug: the "Plays" sort did not sort by plays.** `:63` read
+    `SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.rating }`, while
+    `SortOrder.BY_PLAY_COUNT.label` is `"Plays"` (`LibraryViewModel:40`). Sorting favourites by
+    rating is defensible in itself, but it is not what the control says, and **Wave 2 task 13 put the
+    play count on every row** — so the numerals column now visibly fails to descend when you sort by
+    Plays. Changed to `it.playCount`. Rating is still on the row as `★N`, and every favourite is
+    rated ≥ 4 anyway, so rating order was distinguishing very little.
+
+    **19h · Removed the dead `isPlaying` parameter.** `FavoriteTabScreen` took `isPlaying: Boolean`
+    (`:35`) and never read it; the row's playing state comes from `currentSongId`, as the comment at
+    `:87` says. `HomeScreen:418` was passing `isCurrentlyPlaying` into it. Same class as the dead
+    `@OptIn` task 15 removed — invisible to ktlint, because the parameter *is* referenced, by the
+    call site handing it a value nothing consumes.
+
+    **Not fixed here — the case-sensitivity carry-forward applies to this screen too.** Faves sorts
+    `sortedBy { it.title }` with no `.lowercase()`, while Songs' `BY_TITLE` has one
+    (`LibraryViewModel:122`), so the two tabs order the same songs differently. It belongs with the
+    collator fix, not with a restyle commit.
 20. **History** — `CollapsibleSection` headers to the new type and square corners; fix the 36dp
     `IconButton`s to 48dp (`CollapsibleSection.kt:84,94,110` — all three verified exact 2026-08-23);
     remove the section gradient borders (`:56-57` brush, `:70` border).
@@ -1437,7 +1513,7 @@ of gap.
 
 ## Verification
 
-> **State as of 2026-08-25, after Wave 2 task 16.** Unit: **243 passing, 0 failures.**
+> **State as of 2026-08-25, after Wave 3 task 19.** Unit: **249 passing, 0 failures.**
 > `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. Instrumented: **101 tests
 > compile, 0 have ever run** — no device or emulator has been attached during Waves 1 or 2, and
 > re-checking on 2026-08-25 found **no AVD defined on this machine at all**, so running them is not
@@ -1506,6 +1582,11 @@ New tests:
   through. Three copies collapse into one, so this is the first time the behaviour is tested at all.
   **Task 16 added 2 more** for the `String` overload, including the empty string that the `Char`
   form's callers can still throw on.
+- `SongFilterTest` — **DONE and passing** (task 19, 6 tests; unit). `Song.matchesFilter` matches on
+  title, artist and album, on interior substrings, ignoring case; a blank query matches everything;
+  and it does **not** match `albumArtist` or the year. The point of the last one is parity with
+  `SongDao.searchSongs` — if the in-memory predicate drifts from the SQL, the same filter text
+  quietly selects different rows on Faves than on Songs, which no test on either screen would catch.
 - `LetterRunsTest` — **DONE and passing** (task 16, 6 tests; unit). Runs tile the list with no gap
   or overlap; a change of letter starts a new run; **a letter occurring twice yields two runs and is
   not merged** — the 16g case, and the one that would silently play the wrong song if it regressed;
