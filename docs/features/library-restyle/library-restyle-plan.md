@@ -244,7 +244,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > **Wave 2's code is complete** — tasks 13, 16a, 14 and 15 landed 2026-08-24 in `914ca04`,
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
 > passes. 249 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
-> **Wave 3 is one-third done** — task 19 landed 2026-08-25; 20 and 21 remain.
+> **Wave 3's code is complete** — tasks 19, 20 and 21 all landed 2026-08-25; its manual checks are
+> outstanding for the same reason Wave 2's are.
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
 > implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
 > before implementation, and carry three ⚑ decisions.** **Waves 4–5 still have not been reviewed.**
@@ -1331,11 +1332,39 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
        arithmetic, not an observation.
     6. Wave 1's carried-over checks, still unseen: every tab and both detail screens, both themes.
 
-### Wave 3 — Screens that mostly inherit — **IN PROGRESS (1 of 3)**
+### Wave 3 — Screens that mostly inherit — **CODE COMPLETE, UNVERIFIED ON DEVICE**
 
-> **Progress — 2026-08-25.** **19** landed. **20 and 21 remain.** Unit tests 243 → 249. Faves is off
-> `SortFilterBar`, leaving `AlbumsTabScreen:196` and `ArtistsTabScreen:205` as its only callers,
-> exactly as task 22 predicts. `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` pass.
+> **Progress — 2026-08-25.** All three tasks landed: **19**, then **20** (`b837fa6`) and **21**
+> (`305d6da`), with a follow-up fix in `2644f25`. Unit tests 243 → 249, then flat: **tasks 20 and 21
+> added no unit coverage at all**, because everything they changed lives inside `@Composable`
+> functions. Faves is off `SortFilterBar`, leaving `AlbumsTabScreen:196` and `ArtistsTabScreen:205`
+> as its only callers, exactly as task 22 predicts. `assembleDebug`, `assembleDebugAndroidTest`,
+> `ktlintCheck` pass at every commit.
+>
+> **Tasks 20 and 21 were implemented from the spec below by a delegated agent, then reviewed.**
+> The spec held up — all sixteen sub-tasks were implementable as written, including the three traps
+> it was written to defuse (the `CollapsibleSectionHeader` naming, the two action bars one letter
+> apart, and `PlaylistCollage`'s size-overriding modifier). That is the payoff for reviewing before
+> implementing rather than during, as tasks 16 and 19 did.
+>
+> **Two defects still got through, both in task 21, and both are the same kind of gap:**
+> **a rule stated globally that the task-level spec did not restate.**
+> 1. **`PlaylistItem` kept the accent on its subtitle and both icons**, and used
+>    `colorScheme.primary`/`secondary` — not a neutral — when inactive. §Visual specification's
+>    Colour rule names five places accent may appear and says "nowhere else", and **task 13's review
+>    found and fixed this exact shape in `SongItem`** (its commit is titled "accent on the title
+>    alone"). 21d said what to *add* for the playing state and never said the accent goes nowhere
+>    else, so task 21 produced a row that disagreed with the sibling row the wave exists to align it
+>    with. Fixed in `2644f25`.
+> 2. **The row subtitle read "1 Songs".** 21h asked for a string resource and got one, but a plain
+>    string cannot count, while 21e's action-bar label right above it *was* a plural — so the two
+>    disagreed. Now a plurals resource.
+>
+> **The lesson for Waves 4 and 5:** a sub-task that says "restyle X" needs to restate which global
+> rules bite, because §Visual specification is far enough away that neither a reader nor an
+> implementer applies it by default. **Task 24 and 25 restyle `AlbumItem`/`AlbumGridItem` and
+> `ArtistItem`, which carry exactly the same accent-scope and pluralisation risks** — check both
+> explicitly rather than assuming §Visual specification will be consulted.
 >
 > **Tasks 20 and 21 have since been design-reviewed** (2026-08-25) — see the block below. Their
 > facts were re-verified first, and that pass alone found the following:
@@ -1463,7 +1492,7 @@ to distinguish an empty collection from a filter that matched nothing.
     `sortedBy { it.title }` with no `.lowercase()`, while Songs' `BY_TITLE` has one
     (`LibraryViewModel:122`), so the two tabs order the same songs differently. It belongs with the
     collator fix, not with a restyle commit.
-20. **History** — ~~`CollapsibleSection` headers~~ **`CollapsibleSectionHeader`** to the new type and
+20. **DONE — `b837fa6`.** **History** — ~~`CollapsibleSection` headers~~ **`CollapsibleSectionHeader`** to the new type and
     square corners; fix the 36dp `IconButton`s to 48dp
     (~~`CollapsibleSection.kt:84,94,110` — all three verified exact 2026-08-23~~ — **two of those
     three, see 20b**); remove the section gradient borders (`:56-64` brush — not `:56-57` — `:70`
@@ -1525,7 +1554,7 @@ to distinguish an empty collection from a filter that matched nothing.
     sections render `AlbumGridItem` and `ArtistItem`, which are Wave 4's to square (tasks 24, 25). So
     task 20 leaves new headers above rounded tiles. That is the wave order working as intended
     (§Approach 2), not an omission.
-21. **Playlists** — restyle `PlaylistItem`, square the 2×2 collage (~~`PlaylistItem:121`~~ — **wrong
+21. **DONE — `305d6da`, plus `2644f25`.** **Playlists** — restyle `PlaylistItem`, square the 2×2 collage (~~`PlaylistItem:121`~~ — **wrong
     file, see 21a**), give the header strip a left label instead of the current empty spacer
     (`PlaylistsActionBar:73`, `Spacer(Modifier.weight(1f))` — **correct, and a trap; see the Wave 3
     progress note**). Note `PlaylistItem:133` keeps its `titleMedium` → `Medium` (500) override by
@@ -1601,7 +1630,23 @@ to distinguish an empty collection from a filter that matched nothing.
     `AlphabeticalIndexSidebar.kt` in this wave. **That breaks the build.** Its three callers are
     `SongsTabScreen:199` (removed in task 16), `AlbumsTabScreen:158` and `ArtistsTabScreen:164` —
     and Albums/Artists are not touched until Wave 4. Verified 2026-08-23.
-23. **Build + ktlint + manual after each.**
+23. **Build + ktlint + manual after each — AUTOMATED HALF DONE 2026-08-25, MANUAL HALF BLOCKED.**
+    Same position as task 18: `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` and 249
+    unit tests pass at each of the wave's four commits, and **no manual check has run**, because
+    there is still no device and no AVD on this machine.
+
+    **What needs eyes on Wave 3, beyond task 18's list:**
+    1. **A History section header is legible at 50% opacity.** It is now 24sp `headlineSmall` at
+       weight 200, a much lighter mark than the `titleSmall`/SemiBold it replaced, and the contrast
+       working behind that alpha (task 9e) was done for the Songs letter header — a single
+       character — not for a header carrying a count and two buttons.
+    2. **The 20dp collage cells.** 21b took the playlist collage from 56dp to 40dp, leaving each of
+       the four cells 20dp. If that is unreadable the fix is a fallback in `PlaylistCollage`, not the
+       row height — the geometry is decided.
+    3. **Paused vs Default on a playlist row.** `2644f25` removed the icon-tint difference that used
+       to separate them; the name's colour now carries that distinction alone.
+    4. **The Playlists tab holding exactly one playlist**, to see the two plurals agree — "1
+       playlist" in the bar, "1 song" in the row.
 
 ### Wave 4 — Grids
 
@@ -1684,7 +1729,7 @@ of gap.
 
 ## Verification
 
-> **State as of 2026-08-25, after Wave 3 task 19.** Unit: **249 passing, 0 failures.**
+> **State as of 2026-08-25, after Wave 3 task 21.** Unit: **249 passing, 0 failures.**
 > `assembleDebug`, `assembleDebugAndroidTest` and `ktlintCheck` pass. Instrumented: **101 tests
 > compile, 0 have ever run** — no device or emulator has been attached during Waves 1 or 2, and
 > re-checking on 2026-08-25 found **no AVD defined on this machine at all**, so running them is not
