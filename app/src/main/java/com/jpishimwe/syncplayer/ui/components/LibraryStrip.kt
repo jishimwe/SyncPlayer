@@ -57,8 +57,13 @@ const val LIBRARY_STRIP_FILTER_FIELD_TEST_TAG = "library_strip_filter_field"
  * - **No Play All.** On Songs/Faves it was identical to tapping the first row; on Albums/Artists
  *   it played the whole library ignoring the active filter. Shuffle stays as the one "play
  *   everything" action.
- * - **No glass, no gradient border.** Square, opaque `surface` — task 16's sticky letter headers
- *   scroll *under* this strip, so a translucent background would let them show through it.
+ * - **No glass, no gradient border.** Square, opaque `surface`.
+ *
+ * **Mount this above the list, not over it.** Task 16 took it out of the overlay it inherited from
+ * `SortFilterBar`: Compose pins a sticky header at the top of the viewport *behind* the top content
+ * padding, so an overlaid strip hides every letter header for exactly as long as it is stuck. As a
+ * plain sibling in a `Column` it also needs no self-measured height fed back into `contentPadding`,
+ * and so no first frame laid out at zero height.
  *
  * The `n of N` count (14e) renders as trailing content inside the filter field itself, only while
  * [query] is non-empty — it costs no extra horizontal room.

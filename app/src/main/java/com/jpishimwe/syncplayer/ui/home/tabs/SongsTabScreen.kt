@@ -1,40 +1,26 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.AlphabeticalIndexSidebar
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
@@ -42,9 +28,12 @@ import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.theme.Opacity
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.LetterRun
+import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
-import kotlinx.coroutines.launch
 
 @Composable
 fun SongsTabScreen(
@@ -101,150 +90,12 @@ fun SongsTabScreenContent(
     onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    var stripHeightPx by remember { mutableIntStateOf(0) }
-    var scrollBarWidthPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val stripHeightDp = with(density) { stripHeightPx.toDp() }
-    val scrollBarWidthDp = with(density) { scrollBarWidthPx.toDp() }
+    val runs = rememberLetterRuns(songs, sortOrder)
 
-    var hintVisible by remember { mutableStateOf(false) }
-    var hintLetter by remember { mutableStateOf('A') }
-
-    // Build letter index based on active sort field.
-    // Non-letter first chars (digits, symbols) are grouped under '#', which
-    // sorts before 'A' naturally (ASCII 35 < 65).
-    // Numeric sorts (duration, date, play count) produce an empty map → sidebar hidden.
-    val letterIndexMap: Map<Char, Int> =
-        remember(songs, sortOrder) {
-            val keySelector: ((Song) -> Char)? =
-                when (sortOrder) {
-                    SortOrder.BY_TITLE -> { song -> song.title.first().toLetterKey() }
-                    SortOrder.BY_ARTIST -> { song -> song.artist.first().toLetterKey() }
-                    SortOrder.BY_ALBUM -> { song -> song.album.first().toLetterKey() }
-                    SortOrder.BY_DURATION,
-                    SortOrder.BY_DATE_ADDED,
-                    SortOrder.BY_PLAY_COUNT,
-                    -> null
-                }
-            if (keySelector == null) {
-                emptyMap()
-            } else {
-                buildMap {
-                    songs.forEachIndexed { index, song ->
-                        val letter = keySelector(song)
-                        if (!containsKey(letter)) put(letter, index)
-                    }
-                }
-            }
-        }
-    val letters = remember(letterIndexMap) { letterIndexMap.keys.sorted() }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        if (songs.isEmpty()) {
-            // Filtering to zero results must not strand the user without a way to clear the
-            // filter, so the strip below stays mounted — only the list area is replaced.
-            Box(
-                modifier = Modifier.fillMaxSize().padding(top = stripHeightDp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(R.string.empty_songs),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = stripHeightDp,
-                        end = scrollBarWidthDp,
-                        bottom = MiniPlayerPeek,
-                    ),
-            ) {
-                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-                    SongItem(
-                        song = song,
-                        onClick = { onSongClick(songs, index) },
-                        isPlaying = song.id == currentSongId,
-                        variant = SongItemVariant.Default,
-                        menuActions =
-                            listOf(
-                                SongMenuAction.PlayNext,
-                                SongMenuAction.PlayNow,
-                                SongMenuAction.AddToQueue,
-                                SongMenuAction.AddToPlaylist,
-                                SongMenuAction.GoToArtist,
-                                SongMenuAction.GoToAlbum,
-                            ),
-                        onMenuAction = { action ->
-                            when (action) {
-                                SongMenuAction.PlayNext -> onPlayNext(song)
-                                SongMenuAction.PlayNow -> onPlayNow(song)
-                                SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                                SongMenuAction.GoToAlbum ->
-                                    onNavigateToAlbum(song.albumId, song.album)
-                            }
-                        },
-                    )
-                }
-            }
-
-            // A–Z (+ #) sidebar sized to fill exactly the content area
-            AlphabeticalIndexSidebar(
-                letters = letters,
-                onLetterSelected = { letter ->
-                    val targetIndex = letterIndexMap[letter]
-                    if (targetIndex != null) {
-                        scope.launch { listState.scrollToItem(targetIndex) }
-                    }
-                },
-                onScrollStateChanged = { letter ->
-                    if (letter != null) {
-                        hintLetter = letter
-                        hintVisible = true
-                    } else {
-                        hintVisible = false
-                    }
-                },
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = stripHeightDp, bottom = MiniPlayerPeek)
-                        .onSizeChanged { scrollBarWidthPx = it.width },
-            )
-
-            // Large letter hint shown while finger is dragging the sidebar
-            AnimatedVisibility(
-                visible = hintVisible,
-                modifier = Modifier.align(Alignment.Center),
-                enter = EnterTransition.None,
-                exit = fadeOut(tween(200)),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = hintLetter.toString(),
-                        style = MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-            }
-        }
-
-        // Overlay the strip on top so its dropdown popup is not clipped by LazyColumn bounds
+    // The strip is a sibling above the list, not an overlay on top of it. Sticky headers pin to
+    // the top of the LazyColumn viewport, which under an overlay is behind the opaque strip,
+    // where nobody can see them. As a sibling it also needs no self-measured content padding.
+    Column(modifier = modifier.fillMaxSize()) {
         LibraryStrip(
             query = query,
             onQueryChange = onQueryChange,
@@ -253,11 +104,189 @@ fun SongsTabScreenContent(
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
             onShuffle = { onSongClick(songs.shuffled(), 0) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopStart)
-                    .onSizeChanged { stripHeightPx = it.height },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (songs.isEmpty()) {
+            // Filtering to zero results must not strand the user without a way to clear the
+            // filter, so the strip above stays mounted — only the list area is replaced.
+            EmptyState(isFiltered = query.isNotEmpty())
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+            ) {
+                songRows(
+                    songs = songs,
+                    runs = runs,
+                    currentSongId = currentSongId,
+                    onSongClick = onSongClick,
+                    onNavigateToArtist = onNavigateToArtist,
+                    onNavigateToAlbum = onNavigateToAlbum,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onPlayNow = onPlayNow,
+                    onAddToPlaylist = onAddToPlaylist,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The letter runs the sticky headers are built from, or an empty list when the active sort has no
+ * letter to group by.
+ *
+ * Duration, date added and play count are numeric sorts: a header reading "A" over a list in
+ * play-count order would be a lie, so those stay flat. That is the rule the deleted alphabet rail
+ * already used — it hid itself under exactly the same three sorts.
+ */
+@Composable
+private fun rememberLetterRuns(
+    songs: List<Song>,
+    sortOrder: SortOrder,
+): List<LetterRun> =
+    remember(songs, sortOrder) {
+        val keySelector: ((Song) -> Char)? =
+            when (sortOrder) {
+                SortOrder.BY_TITLE -> { song -> song.title.toLetterKey() }
+                SortOrder.BY_ARTIST -> { song -> song.artist.toLetterKey() }
+                SortOrder.BY_ALBUM -> { song -> song.album.toLetterKey() }
+                SortOrder.BY_DURATION,
+                SortOrder.BY_DATE_ADDED,
+                SortOrder.BY_PLAY_COUNT,
+                -> null
+            }
+        if (keySelector == null) emptyList() else songs.letterRuns(keySelector)
+    }
+
+/** Keeps a header out of a row's reuse pool; without it both sides share the null content type. */
+private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
+
+/**
+ * Emits the rows, headed by sticky letter headers when [runs] is non-empty. Both branches walk
+ * [songs] in its own order, so the index handed to onSongClick always addresses the row tapped.
+ */
+private fun LazyListScope.songRows(
+    songs: List<Song>,
+    runs: List<LetterRun>,
+    currentSongId: Long?,
+    onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    onNavigateToArtist: (String) -> Unit,
+    onNavigateToAlbum: (Long, String) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+    onPlayNow: (Song) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+) {
+    // Both branches address songs by position, so the row itself is written once.
+    val row: @Composable (Int) -> Unit = { index ->
+        val song = songs[index]
+        SongRow(
+            song = song,
+            isPlaying = song.id == currentSongId,
+            onClick = { onSongClick(songs, index) },
+            onNavigateToArtist = onNavigateToArtist,
+            onNavigateToAlbum = onNavigateToAlbum,
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onPlayNow = onPlayNow,
+            onAddToPlaylist = onAddToPlaylist,
+        )
+    }
+
+    if (runs.isEmpty()) {
+        items(count = songs.size, key = { songs[it].id }) { index -> row(index) }
+        return
+    }
+
+    runs.forEach { run ->
+        // Keyed on the start index, not the letter: a letter can legitimately head two runs, and
+        // duplicate keys are a crash rather than a cosmetic problem.
+        stickyHeader(
+            key = "letter_${run.startIndex}",
+            contentType = LETTER_HEADER_CONTENT_TYPE,
+        ) { LetterHeader(run.letter) }
+        items(
+            count = run.size,
+            key = { songs[run.startIndex + it].id },
+        ) { offset -> row(run.startIndex + offset) }
+    }
+}
+
+@Composable
+private fun SongRow(
+    song: Song,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    onNavigateToArtist: (String) -> Unit,
+    onNavigateToAlbum: (Long, String) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+    onPlayNow: (Song) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+) {
+    SongItem(
+        song = song,
+        onClick = onClick,
+        isPlaying = isPlaying,
+        variant = SongItemVariant.Default,
+        menuActions =
+            listOf(
+                SongMenuAction.PlayNext,
+                SongMenuAction.PlayNow,
+                SongMenuAction.AddToQueue,
+                SongMenuAction.AddToPlaylist,
+                SongMenuAction.GoToArtist,
+                SongMenuAction.GoToAlbum,
+            ),
+        onMenuAction = { action ->
+            when (action) {
+                SongMenuAction.PlayNext -> onPlayNext(song)
+                SongMenuAction.PlayNow -> onPlayNow(song)
+                SongMenuAction.AddToQueue -> onAddToQueue(song)
+                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
+                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
+                SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumId, song.album)
+            }
+        },
+    )
+}
+
+/**
+ * headlineSmall at weight 200, onSurface at [Opacity.inactivePivot], on the same 16dp spine the
+ * rows use. The opaque fill is what stops rows showing through while it is pinned — surface and
+ * background are the same colour in all six scheme variants, so it reads as a letter sitting on
+ * the list ground rather than as a band across it.
+ */
+@Composable
+private fun LetterHeader(letter: Char) {
+    Text(
+        text = letter.toString(),
+        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+    )
+}
+
+/**
+ * An empty library and a filter that matched nothing are different situations that read as one
+ * another under a single message, so each gets its own wording.
+ */
+@Composable
+private fun ColumnScope.EmptyState(isFiltered: Boolean) {
+    Box(
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(if (isFiltered) R.string.empty_songs_filtered else R.string.empty_songs),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.titleLarge,
         )
     }
 }
