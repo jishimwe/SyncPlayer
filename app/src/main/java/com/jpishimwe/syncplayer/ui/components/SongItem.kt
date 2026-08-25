@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
@@ -112,7 +112,9 @@ fun SongItem(
                 .fillMaxWidth()
                 .height(SongItemHeight)
                 .background(bgColor)
-                .noRippleClickable { onClick() }
+                // Ripple restored (task 29a/29b) -- the row drew no pressed state of its own;
+                // isDragging/isSelected above is swipe/drag feedback, not a press indicator.
+                .clickable { onClick() }
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -167,7 +169,8 @@ fun SongItem(
                         modifier =
                             Modifier
                                 .size(48.dp)
-                                .noRippleClickable { onDelete() }
+                                // Ripple restored (task 29a/29b).
+                                .clickable { onDelete() }
                                 .padding(Spacing.md),
                     )
                 }

@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 @Composable
@@ -38,7 +38,8 @@ fun SongMenuOverflow(
             modifier =
                 Modifier
                     .size(48.dp) // Accessibility touch-target minimum, not spacing (task 27c).
-                    .noRippleClickable { expanded = true }
+                    // Ripple restored (task 29a/29b) -- this icon drew no pressed state of its own.
+                    .clickable { expanded = true }
                     .padding(Spacing.md),
         )
 

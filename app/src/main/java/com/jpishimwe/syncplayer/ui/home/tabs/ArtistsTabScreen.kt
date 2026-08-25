@@ -1,7 +1,6 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +41,6 @@ import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ArtistsTabScreen(
     libraryUiState: LibraryUiState.Loaded,

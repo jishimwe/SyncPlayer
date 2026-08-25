@@ -1,6 +1,10 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,13 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -62,12 +66,23 @@ fun CollapsibleSectionHeader(
         label = "chevron_rotation",
     )
 
+    // A ripple here would cover the whole row -- title, count and both action buttons --
+    // rather than reading as one control, so a flat pressed tint stands in for it instead
+    // (task 29b). indication stays null; the tint is drawn from the same interaction source.
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressedTint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isPressed) 0.08f else 0f)
+
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .noRippleClickable { onToggle() }
-                .padding(
+                .background(pressedTint)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onToggle,
+                ).padding(
                     start = Spacing.lg,
                     end = Spacing.xs,
                     top = Spacing.sm,
@@ -115,8 +130,8 @@ fun CollapsibleSectionHeader(
         }
 
         // Collapse chevron — decorative only. The whole Row already carries the click handler
-        // (noRippleClickable above), so this is not an independent touch target and stays at
-        // 36dp rather than growing to 48dp (20b): growing it would add dead space, not access.
+        // (the Row's own clickable above), so this is not an independent touch target and stays
+        // at 36dp rather than growing to 48dp (20b): growing it would add dead space, not access.
         Icon(
             imageVector = Icons.Default.ExpandMore,
             contentDescription = if (isExpanded) "Collapse" else "Expand",

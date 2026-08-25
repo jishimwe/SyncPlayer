@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -9,11 +10,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 
 /**
@@ -27,6 +28,10 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
  *
  * Both icons are always [MaterialTheme.colorScheme.onSurfaceVariant] -- the accent is reserved
  * for the row/tile title alone (tasks 24g, 25f), so tint is not a parameter here.
+ *
+ * Clipped to a circle before its own default ripple is attached (task 29a/29b), so every
+ * overlay control on both grids gets one bounded, circular tap indication instead of none --
+ * this component was the reason all four former call sites carried no press feedback at all.
  */
 @Composable
 internal fun OverlayIconButton(
@@ -39,7 +44,8 @@ internal fun OverlayIconButton(
         modifier =
             modifier
                 .size(48.dp)
-                .noRippleClickable(onClick = onClick)
+                .clip(CircleShape)
+                .clickable(onClick = onClick)
                 .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {

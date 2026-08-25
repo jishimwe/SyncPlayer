@@ -1,8 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +33,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -78,7 +77,6 @@ sealed interface ArtistMenuAction {
  * [NowPlayingGlyph] badge over the artwork, Playing only -- Paused keeps the accent name and
  * drops the badge, the same rule [PlaylistItem] follows.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ArtistItem(
     artistName: String,
@@ -109,7 +107,8 @@ fun ArtistItem(
         modifier =
             modifier
                 .width(imageSize)
-                .noRippleClickable { onClick() },
+                // Ripple restored (task 29a/29b) -- the tile drew no pressed state of its own.
+                .clickable { onClick() },
     ) {
         Box(modifier = Modifier.size(imageSize)) {
             CircularArtistImage(

@@ -1,9 +1,9 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
@@ -63,7 +62,6 @@ sealed interface AlbumPlaybackState {
  * while [AlbumPlaybackState.Playing] only, not [AlbumPlaybackState.Paused], which keeps the
  * accent name but drops the badge (task 24f).
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AlbumGridItem(
     album: Album,
@@ -89,7 +87,8 @@ fun AlbumGridItem(
         modifier =
             modifier
                 .clip(AppShapes.none)
-                .noRippleClickable(onClick = onClick),
+                // Ripple restored (task 29a/29b) -- the tile drew no pressed state of its own.
+                .clickable(onClick = onClick),
     ) {
         Box(
             Modifier

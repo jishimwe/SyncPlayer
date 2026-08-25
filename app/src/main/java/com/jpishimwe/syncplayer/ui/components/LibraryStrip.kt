@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +67,6 @@ const val LIBRARY_STRIP_FILTER_FIELD_TEST_TAG = "library_strip_filter_field"
  * The `n of N` count (14e) renders as trailing content inside the filter field itself, only while
  * [query] is non-empty — it costs no extra horizontal room.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryStrip(
     query: String,
