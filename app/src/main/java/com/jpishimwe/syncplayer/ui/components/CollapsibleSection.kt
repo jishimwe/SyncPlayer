@@ -1,15 +1,13 @@
 package com.jpishimwe.syncplayer.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayArrow
@@ -24,17 +22,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Opacity
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
  * A section header with Shuffle + Play All actions and an animated
- * expand/collapse chevron. Content is shown/hidden via [AnimatedVisibility].
+ * expand/collapse chevron. This composable renders only the header —
+ * the caller swaps the content beneath it based on [isExpanded].
  *
  * Caller controls state via [isExpanded] / [onToggle] for full hoisting.
  */
@@ -53,35 +53,35 @@ fun CollapsibleSectionHeader(
         label = "chevron_rotation",
     )
 
-    val borderBrush =
-        Brush.linearGradient(
-            colors =
-                listOf(
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
-                ),
-        )
-    val barShape = RoundedCornerShape(8.dp)
-
     Row(
         modifier =
             Modifier
-                .border(BorderStroke(1.dp, borderBrush), barShape)
                 .fillMaxWidth()
                 .noRippleClickable { onToggle() }
                 .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Section header takes the Letter header role exactly (⛑ DECIDED 2026-08-25, task 20c):
+        // headlineSmall at weight 200, onSurface at Opacity.inactivePivot — the same object as a
+        // Songs letter header, a sticky bar naming the group beneath it.
         Text(
-            text = if (count != null) "$title ($count)" else title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
             modifier = Modifier.weight(1f),
         )
 
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                style = MonoTabularNumerals,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(Spacing.sm))
+        }
+
         // Shuffle
-        IconButton(onClick = onShuffle, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onShuffle, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Default.Shuffle,
                 contentDescription = "Shuffle $title",
@@ -91,7 +91,7 @@ fun CollapsibleSectionHeader(
         }
 
         // Play all
-        IconButton(onClick = onPlayAll, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onPlayAll, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Play $title",
@@ -100,7 +100,9 @@ fun CollapsibleSectionHeader(
             )
         }
 
-        // Collapse chevron
+        // Collapse chevron — decorative only. The whole Row already carries the click handler
+        // (noRippleClickable above), so this is not an independent touch target and stays at
+        // 36dp rather than growing to 48dp (20b): growing it would add dead space, not access.
         Icon(
             imageVector = Icons.Default.ExpandMore,
             contentDescription = if (isExpanded) "Collapse" else "Expand",
@@ -112,15 +114,6 @@ fun CollapsibleSectionHeader(
                     .rotate(chevronRotation),
         )
     }
-
-/*    // Animated content
-    AnimatedVisibility(
-        visible = isExpanded,
-        enter = expandVertically(),
-        exit = shrinkVertically(),
-    ) {
-        content()
-    }*/
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)

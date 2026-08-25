@@ -313,9 +313,9 @@ private fun ShowMoreItem(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(R.string.history_show_more, remaining) + " →",
+            text = stringResource(R.string.history_show_more, remaining),
             style = MaterialTheme.typography.labelLarge,
-            color = LocalExtendedColorScheme.current.brandAccent,
+            color = LocalExtendedColorScheme.current.accentColor.color,
         )
     }
 }
