@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -182,9 +181,10 @@ fun MiniPlayer(
                             modifier =
                                 Modifier
                                     .size(IconSize.xl)
-                                    // 8dp corner: not on the Spacing/IconSize scales and no
-                                    // AppShapes entry matches it either -- left as a literal.
-                                    .clip(RoundedCornerShape(8.dp))
+                                    // Square by default (task 37) -- this was the last rounded
+                                    // element left in the library chrome, reading as an
+                                    // oversight rather than an accent.
+                                    .clip(AppShapes.none)
                                     .background(
                                         if (isActive) {
                                             LocalExtendedColorScheme.current.accentColor.color
