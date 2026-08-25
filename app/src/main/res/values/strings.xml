@@ -24,6 +24,15 @@
     <string name="playlist_picker_name_hint">Playlist name</string>
     <string name="playlist_song_count">%d songs</string>
 
+    <!-- Playlist row (ui/components/PlaylistItem.kt) -->
+    <string name="playlist_item_subtitle">%1$d Songs • %2$s</string>
+
+    <!-- Playlists tab action bar (ui/components/PlaylistsActionBar.kt) -->
+    <plurals name="playlists_count_label">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+
     <!-- Playlist dialogs -->
     <string name="create_playlist_title">Create playlist</string>
     <string name="create_playlist_confirm">Create</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,32 +28,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
-import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
- * Mirrors AlbumPlaybackState — three visual states for a playlist row.
+ * Mirrors AlbumPlaybackState -- three visual states for a playlist row.
  *
- * Default  → no border, white/grey text and icons
- * Playing  → accent border on entire item, accent text, pause icon
- * Paused   → accent border on entire item, accent text, play icon
+ * Default  -> white/grey text and icons
+ * Playing  -> accent text and icons, pause icon, static equaliser glyph on the collage
+ * Paused   -> accent text and icons, play icon
  */
 enum class PlaylistPlaybackState { Default, Playing, Paused }
 
+/** 40dp collage plus [Spacing.md] above and below it -- matches SongItem's 64dp row (task 21b). */
+private val PlaylistItemHeight = 64.dp
+
 /**
- * A 72dp playlist row matching the visual design spec.
+ * A playlist row matching SongItem's geometry (DECIDED 2026-08-25, task 21b) so the Songs and
+ * Playlists tabs read as one list style: 64dp row, 40dp collage, [Spacing.md] gap, [Spacing.lg]
+ * spine.
  *
- * Layout: [56×56 collage] [name / #songs · duration] [play/pause] [overflow ⋮]
+ * Layout: [40x40 collage] [name / #songs . duration] [play/pause] [overflow]
  *
- * The border wraps the entire row (not just the collage) when [playbackState] is
- * anything other than Default. This differs from SongItem where only the album art
- * thumbnail gets the border — playlists are larger visual units so the full-row
- * border reads more clearly.
+ * The gradient border that "no borders" removed was the only signal a playlist was the one
+ * playing. Re-coded (task 21d) the way SongItem marks its playing row: the name in the semantic
+ * accent, plus a static [NowPlayingGlyph] overlaid on the collage -- only while
+ * [PlaylistPlaybackState.Playing], not [PlaylistPlaybackState.Paused].
  *
  * @param artUris Up to 4 album art URIs forwarded to [PlaylistCollage]. Pass an
  *   empty list to show the music-note fallback until per-playlist art URIs are
@@ -93,61 +102,55 @@ fun PlaylistItem(
 
     var menuExpanded by remember { mutableStateOf(false) }
 
-    // The border wraps the entire row; absent in Default state so no layout shift
-    val borderModifier =
-        if (isActive) {
-            Modifier.gradientBorderStroke(
-                colors =
-                    listOf(
-                        iconTint.copy(alpha = 0.24f),
-                        iconTint.copy(alpha = 0.75f),
-                        iconTint.copy(alpha = .24f),
-                    ),
-            )
-        } else {
-            Modifier
-        }
-
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(72.dp)
-                .then(borderModifier)
+                .height(PlaylistItemHeight)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // ── Leading: 2×2 collage ──────────────────────────────────────────
-        PlaylistCollage(
-            artUris = artUris,
-            modifier = Modifier.size(56.dp),
-        )
+        // Leading: 2x2 collage, overlaid with the playing glyph while this playlist plays
+        Box(modifier = Modifier.size(IconSize.xl)) {
+            PlaylistCollage(
+                artUris = artUris,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (playbackState == PlaylistPlaybackState.Playing) {
+                NowPlayingGlyph()
+            }
+        }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(Spacing.md))
 
-        // ── Text block — expands to fill available space ──────────────────
+        // Text block -- expands to fill available space
         Column(modifier = Modifier.weight(1f)) {
+            // 400, like every other row title (task 21c). The Medium (500) override task 3 kept
+            // so playlist names stayed lighter than song titles now runs backwards, since task 13
+            // set song titles to 400 too -- dropped rather than left inverted.
             Text(
                 text = playlist.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.titleMedium,
                 color = primaryTextColor,
                 maxLines = 1,
             )
             Text(
-                // Bullet separator matches the Figma spec: "#Songs • 00:00:00"
-                text = "${playlist.songCount} Songs \u2022 ${formatPlaylistDuration(
-                    playlist.totalDuration,
-                )}",
-                style = MaterialTheme.typography.labelSmall,
+                text =
+                    stringResource(
+                        R.string.playlist_item_subtitle,
+                        playlist.songCount,
+                        formatPlaylistDuration(playlist.totalDuration),
+                    ),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
                 color = secondaryTextColor,
                 maxLines = 1,
             )
         }
 
-        // ── Play / Pause control ──────────────────────────────────────────
+        // Play / Pause control
         // Shows Pause when actively playing; Play in every other state (Default
-        // and Paused both show the play arrow — tint difference conveys state).
+        // and Paused both show the play arrow -- tint difference conveys state).
         IconButton(onClick = onPlayClick) {
             Icon(
                 imageVector =
@@ -166,7 +169,7 @@ fun PlaylistItem(
             )
         }
 
-        // ── Overflow menu ─────────────────────────────────────────────────
+        // Overflow menu
         // Box anchors the DropdownMenu so it appears below the icon, not at the
         // top of the screen (a common Compose gotcha with floating menus).
         Box {
@@ -200,12 +203,12 @@ fun PlaylistItem(
     }
 }
 
-// ── Duration formatting ───────────────────────────────────────────────────────
+// -- Duration formatting -----------------------------------------------------
 
 /**
- * Formats a duration in milliseconds as "m:ss" (< 1 hr) or "h:mm:ss" (≥ 1 hr).
+ * Formats a duration in milliseconds as "m:ss" (< 1 hr) or "h:mm:ss" (>= 1 hr).
  *
- * Examples: 185_000 ms → "3:05", 4_200_000 ms → "1:10:00"
+ * Examples: 185_000 ms -> "3:05", 4_200_000 ms -> "1:10:00"
  */
 private fun formatPlaylistDuration(ms: Long): String {
     val totalSeconds = ms / 1_000
@@ -219,7 +222,7 @@ private fun formatPlaylistDuration(ms: Long): String {
     }
 }
 
-// ── Previews — one per playback state ────────────────────────────────────────
+// -- Previews -- one per playback state --------------------------------------
 
 // Shared sample data so all three previews show the same content
 private val samplePlaylist =
@@ -228,10 +231,10 @@ private val samplePlaylist =
         name = "Playlist Name",
         createdAt = 0L,
         songCount = 12,
-        totalDuration = 2_940_000L, // 49 minutes → "49:00"
+        totalDuration = 2_940_000L, // 49 minutes -> "49:00"
     )
 
-/** Default state: white text, grey icons, no border. */
+/** Default state: white text, grey icons. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Default")
 @Composable
 private fun PlaylistItemDefaultPreview() {
@@ -247,7 +250,7 @@ private fun PlaylistItemDefaultPreview() {
     }
 }
 
-/** Playing state: accent border, accent text, pause icon. */
+/** Playing state: accent text, pause icon, equaliser glyph on the collage. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Playing")
 @Composable
 private fun PlaylistItemPlayingPreview() {
@@ -263,7 +266,7 @@ private fun PlaylistItemPlayingPreview() {
     }
 }
 
-/** Paused state: accent border, accent text, play icon (not pause). */
+/** Paused state: accent text, play icon (not pause), no equaliser glyph. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Paused")
 @Composable
 private fun PlaylistItemPausedPreview() {

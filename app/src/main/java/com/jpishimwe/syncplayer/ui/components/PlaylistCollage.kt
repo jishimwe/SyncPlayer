@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
@@ -14,13 +12,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 
 /**
- * 2×2 grid of album art thumbnails at 56×56dp total (28×28dp per cell).
+ * 2×2 grid of album art thumbnails, square, sized entirely by the caller's [modifier]
+ * (task 21a — the size used to be hardcoded here, silently overriding whatever the caller
+ * passed). [PlaylistItem] sizes it to match `SongItem`'s 40dp artwork, which leaves each
+ * cell 20dp; if that proves illegible on a device the fix is a fallback here, not the row
+ * height (task 21b).
  *
  * Accepts up to 4 album art URIs. Any missing slots show a grey background.
  * If [artUris] is empty the entire box shows a centred music note icon instead,
@@ -32,7 +32,7 @@ fun PlaylistCollage(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(56.dp).clip(RoundedCornerShape(4.dp)),
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         if (artUris.isEmpty()) {

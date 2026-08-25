@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,7 +63,7 @@ private val M3U_IMPORT_MIME_TYPES =
  * Playlists tab — wraps [PlaylistViewModel] and renders each playlist as a
  * [PlaylistItem] row with collage thumbnail, play/pause control, and overflow menu.
  *
- * [currentPlaylistId] drives the playing/paused border highlight. It defaults to
+ * [currentPlaylistId] drives the playing/paused highlight. It defaults to
  * null (no highlight) until PlayerViewModel is wired through HomeScreen — at that
  * point, pass `playerUiState.currentPlaylistId` here. The [isPlaying] flag
  * differentiates Playing vs Paused so the correct icon is shown.
@@ -153,60 +154,44 @@ fun PlaylistsTabScreenContent(
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
-    ) {
-        stickyHeader {
-            PlaylistsActionBar(
-                onCreatePlaylist = { showCreateDialog = true },
-                onImportPlaylist = onImportPlaylist,
-            )
-        }
+    // The bar was a stickyHeader, like Faves' was (task 21g) -- moved to a Column above the
+    // list per task 16f, for the same reason: a sticky header pins behind the lazy list's own
+    // top content padding, hiding whatever sits under it for exactly as long as it is stuck.
+    Column(modifier = modifier.fillMaxSize()) {
+        PlaylistsActionBar(
+            playlistCount = playlists.size,
+            onCreatePlaylist = { showCreateDialog = true },
+            onImportPlaylist = onImportPlaylist,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         if (playlists.isEmpty()) {
-            item {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillParentMaxHeight(0.7f)
-                            .fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.empty_playlists),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            EmptyPlaylistsState()
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+            ) {
+                items(playlists, key = { it.id }) { playlist ->
+                    val playbackState =
+                        when {
+                            playlist.id == currentPlaylistId && isPlaying ->
+                                PlaylistPlaybackState.Playing
+                            playlist.id == currentPlaylistId -> PlaylistPlaybackState.Paused
+                            else -> PlaylistPlaybackState.Default
+                        }
+
+                    PlaylistItem(
+                        playlist = playlist,
+                        playbackState = playbackState,
+                        onClick = { onPlaylistClick(playlist.id, playlist.name) },
+                        onPlayClick = { onPlayPlaylist(playlist.id, playlist.name) },
+                        onRename = { renameTarget = playlist.id to playlist.name },
+                        onDelete = { onDeletePlaylist(playlist.id) },
+                        artUris = playlistArtUris[playlist.id] ?: emptyList(),
                     )
                 }
             }
-        }
-
-        items(playlists, key = { it.id }) { playlist ->
-            val playbackState =
-                when {
-                    playlist.id == currentPlaylistId && isPlaying -> PlaylistPlaybackState.Playing
-                    playlist.id == currentPlaylistId -> PlaylistPlaybackState.Paused
-                    else -> PlaylistPlaybackState.Default
-                }
-
-            PlaylistItem(
-                playlist = playlist,
-                playbackState = playbackState,
-                onClick = { onPlaylistClick(playlist.id, playlist.name) },
-                onPlayClick = { onPlayPlaylist(playlist.id, playlist.name) },
-                onRename = { renameTarget = playlist.id to playlist.name },
-                onDelete = { onDeletePlaylist(playlist.id) },
-                artUris = playlistArtUris[playlist.id] ?: emptyList(),
-            )
         }
     }
 
@@ -228,6 +213,37 @@ fun PlaylistsTabScreenContent(
                 renameTarget = null
             },
             onDismiss = { renameTarget = null },
+        )
+    }
+}
+
+/**
+ * Was a lazy `item` using `fillParentMaxHeight(0.7f)`, measured against the lazy viewport
+ * (task 21g). Moving the bar out of the `LazyColumn` into a `Column` means this is no longer a
+ * lazy item, so the fraction becomes a plain [ColumnScope] `weight`, matching how Faves'
+ * `EmptyState` does the same thing after its own task-19a move.
+ */
+@Composable
+private fun ColumnScope.EmptyPlaylistsState() {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.empty_playlists),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
