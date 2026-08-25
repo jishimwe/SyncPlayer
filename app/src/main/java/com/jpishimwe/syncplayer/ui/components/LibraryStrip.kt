@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -20,8 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -39,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.em
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
@@ -87,44 +84,47 @@ fun LibraryStrip(
                 .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextField(
+        val fieldTextStyle =
+            MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+
+        BasicTextField(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.weight(1f).testTag(LIBRARY_STRIP_FILTER_FIELD_TEST_TAG),
-            placeholder = { Text(stringResource(R.string.library_strip_filter_placeholder)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(IconSize.sm),
-                )
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.library_strip_filtered_count,
-                                filteredCount,
-                                totalCount,
-                            ),
-                        style = MonoTabularNumerals,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+            textStyle = fieldTextStyle,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            shape = AppShapes.none,
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            // BasicTextField renders no placeholder and has no trailingIcon slot (34a/34b),
+            // so both the placeholder and the n of N count are drawn here by hand. The
+            // magnifier is not: E's mockup has none, and the placeholder already says
+            // "Filter", so the icon only restated the field's own label (34c).
+            decorationBox = { innerTextField ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.library_strip_filter_placeholder),
+                                style = fieldTextStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        innerTextField()
+                    }
+                    if (query.isNotEmpty()) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.library_strip_filtered_count,
+                                    filteredCount,
+                                    totalCount,
+                                ),
+                            style = MonoTabularNumerals,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
         )
 
         Spacer(Modifier.width(Spacing.sm))
