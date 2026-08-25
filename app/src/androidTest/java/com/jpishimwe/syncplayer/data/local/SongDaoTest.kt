@@ -404,12 +404,50 @@ class SongDaoTest {
             assertEquals(2, result[0].songCount)
         }
 
+    // Task 25b: searchArtists used to group and filter on `artist`, while getAllArtists groups
+    // on `albumArtist` -- two different populations. A compilation/featured-artist song (track
+    // artist differs from album artist) is what tells the two queries apart.
+    @Test
+    fun searchArtists_groupsByAlbumArtistLikeGetAllArtists() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(
+                        1,
+                        "S1",
+                        artist = "Feat Artist",
+                        albumArtist = "Various Artists",
+                        albumId = 1,
+                    ),
+                    testSong(
+                        2,
+                        "S2",
+                        artist = "Various Artists",
+                        albumArtist = "Various Artists",
+                        albumId = 2,
+                    ),
+                ),
+            )
+
+            val allArtists = dao.getAllArtists().first()
+            val searched = dao.searchArtists("Various").first()
+
+            // Under the old artist-grouped query this would have matched only song 2 (whose
+            // `artist` column contains "Various"), giving songCount 1 -- not the 2 both queries
+            // agree on once both group by albumArtist.
+            assertEquals(1, searched.size)
+            assertEquals(allArtists.single().name, searched[0].name)
+            assertEquals(allArtists.single().songCount, searched[0].songCount)
+            assertEquals(2, searched[0].songCount)
+        }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun testSong(
         id: Long,
         title: String,
         artist: String = "Artist",
+        albumArtist: String = artist,
         album: String = "Album",
         albumId: Long = 1,
         trackNumber: Int = 1,
@@ -417,7 +455,7 @@ class SongDaoTest {
         id = id,
         title = title,
         artist = artist,
-        albumArtist = artist,
+        albumArtist = albumArtist,
         album = album,
         albumId = albumId,
         duration = 200_000,

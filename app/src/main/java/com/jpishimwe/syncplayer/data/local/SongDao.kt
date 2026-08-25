@@ -225,16 +225,24 @@ interface SongDao {
     )
     fun searchAlbums(query: String): Flow<List<Album>>
 
+    /**
+     * Mirrors [getAllArtists]'s population exactly -- grouped by `albumArtist`, not `artist`
+     * (task 25b). The two used to disagree: `getAllArtists` groups album-artists while this
+     * grouped and filtered on the unrelated `artist` column, so filtering the Artists tab
+     * silently changed what an artist *was* -- `n` could exceed `N`, compilation/featured
+     * artists appeared only while a filter was active, and a result could resolve to a
+     * `getArtistByName` lookup (`WHERE albumArtist = :name`) that returned null.
+     */
     @Query(
         """
-        SELECT artist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
+        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT albumArtUri FROM songs s2 WHERE s2.artist = songs.artist AND s2.albumArtUri IS NOT NULL ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.artist
-        WHERE artist LIKE '%' || :query || '%'
-        GROUP BY artist
+        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+        WHERE albumArtist LIKE '%' || :query || '%'
+        GROUP BY name
         ORDER BY artist ASC
     """,
     )
