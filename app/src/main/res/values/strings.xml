@@ -6,7 +6,9 @@
     <string name="empty_songs">No songs found</string>
     <string name="empty_songs_filtered">No songs match that filter</string>
     <string name="empty_albums">No albums found</string>
+    <string name="empty_albums_filtered">No albums match that filter</string>
     <string name="empty_artists">No artists found</string>
+    <string name="empty_artists_filtered">No artists match that filter</string>
     <string name="empty_favorites">No favourites yet — rate a song 4 stars or higher</string>
     <string name="empty_favorites_filtered">No favourites match that filter</string>
     <string name="empty_history">No listening history yet</string>
@@ -35,6 +37,26 @@
         <item quantity="one">%d playlist</item>
         <item quantity="other">%d playlists</item>
     </plurals>
+
+    <!-- Album / artist tile subtitles (ui/components/AlbumItem.kt, ArtistItem.kt; tasks 24d, 25c) -->
+    <plurals name="song_count_label">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="album_count_label">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+
+    <!-- Album tile menu (ui/components/AlbumItem.kt; task 24j) -->
+    <string name="album_menu_add_to_queue">Add all to queue</string>
+    <string name="album_menu_add_to_playlist">Add all to playlist</string>
+
+    <!-- Artist tile menu (ui/components/ArtistItem.kt; task 25i) -->
+    <string name="artist_menu_play_all">Play all</string>
+    <string name="artist_menu_shuffle">Shuffle</string>
+    <string name="artist_menu_add_to_playlist">Add to playlist</string>
+    <string name="artist_menu_go_to_artist">Go to artist</string>
 
     <!-- Playlist dialogs -->
     <string name="create_playlist_title">Create playlist</string>

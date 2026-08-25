@@ -1,56 +1,45 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
 import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
-import com.jpishimwe.syncplayer.ui.components.AlphabeticalIndexSidebar
+import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
-import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.LetterRun
+import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -60,6 +49,9 @@ fun AlbumsTabScreen(
     isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    totalCount: Int,
     onAlbumClick: (Long, String) -> Unit,
     onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
     onAlbumPlayPause: (albumId: Long) -> Unit,
@@ -70,140 +62,169 @@ fun AlbumsTabScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val albums = libraryUiState.albums
+    val runs = rememberAlbumLetterRuns(albums, sortOrder)
 
-    if (albums.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.empty_albums),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
-        return
-    }
-    val gridState = rememberLazyGridState()
-    val scope = rememberCoroutineScope()
+    // The strip is a sibling above the grid, not an overlay on top of it. A sticky header pins
+    // to the top of the viewport behind an overlay's own content padding, which would hide it
+    // for as long as it is stuck (task 16f) -- Waves 3 and 4 both follow the arrangement task 16
+    // corrected Songs to.
+    Column(modifier = modifier.fillMaxSize()) {
+        LibraryStrip(
+            query = query,
+            onQueryChange = onQueryChange,
+            filteredCount = albums.size,
+            totalCount = totalCount,
+            selectedSort = sortOrder,
+            onSortClick = onSortOrderChanged,
+            onShuffle = { onPlaySongs(libraryUiState.songs.shuffled(), 0) },
+            modifier = Modifier.fillMaxWidth(),
+            sortOptions = listOf(SortOrder.BY_ALBUM, SortOrder.BY_ARTIST),
+        )
 
-    var barHeightPx by remember { mutableIntStateOf(0) }
-    var scrollBarWidthPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val barHeightDp = with(density) { barHeightPx.toDp() }
-    val scrollBarWidthDp = with(density) { scrollBarWidthPx.toDp() }
-
-    var hintVisible by remember { mutableStateOf(false) }
-    var hintLetter by remember { mutableStateOf('A') }
-
-    // Non-letter first chars (digits, symbols) are grouped under '#'.
-    // Sort key follows the active sort field so the index matches the displayed order.
-    val albumLetterIndexMap: Map<Char, Int> =
-        remember(albums, sortOrder) {
-            buildMap {
-                albums.forEachIndexed { index, album ->
-                    val letter =
-                        when (sortOrder) {
-                            SortOrder.BY_ARTIST -> album.artist.first().toLetterKey()
-                            else -> album.name.first().toLetterKey()
-                        }
-                    if (!containsKey(letter)) put(letter, index)
-                }
-            }
-        }
-    val letters = remember(albumLetterIndexMap) { albumLetterIndexMap.keys.sorted() }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = Spacing.lg,
-                    end = scrollBarWidthDp + Spacing.lg,
-                    top = barHeightDp + 8.dp,
-                    bottom = MiniPlayerPeek,
-                ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(albums, key = { it.id }) { album ->
-                val playbackState =
-                    when {
-                        album.id != currentAlbumId -> AlbumPlaybackState.Default
-                        isCurrentlyPlaying -> AlbumPlaybackState.Playing
-                        else -> AlbumPlaybackState.Paused
-                    }
-                AlbumGridItem(
-                    album = album,
-                    onClick = { onAlbumClick(album.id, album.name) },
-                    playbackState = playbackState,
-                    onPlayClick = { onAlbumPlayPause(album.id) },
-                    onPlayAll = { onAlbumPlayPause(album.id) },
-                    onAddToQueue = { onAlbumAddToQueue(album.id) },
-                    onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
+        if (albums.isEmpty()) {
+            // Filtering to zero results must not strand the user without a way to clear the
+            // filter, so the strip above stays mounted -- only the grid area is replaced.
+            EmptyState(isFiltered = query.isNotEmpty())
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding =
+                    PaddingValues(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        bottom = MiniPlayerPeek,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                albumTiles(
+                    albums = albums,
+                    runs = runs,
+                    currentAlbumId = currentAlbumId,
+                    isCurrentlyPlaying = isCurrentlyPlaying,
+                    onAlbumClick = onAlbumClick,
+                    onAlbumPlayPause = onAlbumPlayPause,
+                    onAlbumAddToQueue = onAlbumAddToQueue,
+                    onAlbumAddToPlaylist = onAlbumAddToPlaylist,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
         }
+    }
+}
 
-        // A–Z (+ #) sidebar sized to fill exactly the content area
-        AlphabeticalIndexSidebar(
-            letters = letters,
-            onLetterSelected = { letter ->
-                val targetIndex = albumLetterIndexMap[letter]
-                if (targetIndex != null) {
-                    scope.launch { gridState.scrollToItem(targetIndex) }
-                }
-            },
-            onScrollStateChanged = { letter ->
-                if (letter != null) {
-                    hintLetter = letter
-                    hintVisible = true
-                } else {
-                    hintVisible = false
-                }
-            },
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = barHeightDp + 8.dp, bottom = MiniPlayerPeek)
-                    .onSizeChanged { scrollBarWidthPx = it.width },
-        )
-
-        // Large letter hint shown while finger is dragging the sidebar
-        AnimatedVisibility(
-            visible = hintVisible,
-            modifier = Modifier.align(Alignment.Center),
-            enter = EnterTransition.None,
-            exit = fadeOut(tween(200)),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = hintLetter.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
+/**
+ * The letter runs the sticky headers are built from. Both of this screen's sort options
+ * ([SortOrder.BY_ALBUM], [SortOrder.BY_ARTIST]) are alphabetic, so unlike Songs and Artists there
+ * is no numeric sort to hide headers under -- they always render.
+ */
+@Composable
+private fun rememberAlbumLetterRuns(
+    albums: List<Album>,
+    sortOrder: SortOrder,
+): List<LetterRun> =
+    remember(albums, sortOrder) {
+        val keySelector: (Album) -> Char =
+            when (sortOrder) {
+                SortOrder.BY_ARTIST -> { album -> album.artist.toLetterKey() }
+                else -> { album -> album.name.toLetterKey() }
             }
-        }
+        albums.letterRuns(keySelector)
+    }
 
-        // Sticky sort bar spanning full width
-        SortFilterBar(
-            selectedSort = sortOrder,
-            sortOptions = listOf(SortOrder.BY_ALBUM, SortOrder.BY_ARTIST),
-            onSortClick = onSortOrderChanged,
-            onShuffle = { onPlaySongs(libraryUiState.songs.shuffled(), 0) },
-            onPlayAll = { onPlaySongs(libraryUiState.songs, 0) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { barHeightPx = it.height },
+/** Keeps a header out of a tile's reuse pool; without it both sides share the null content type. */
+private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
+
+/**
+ * Emits the tiles, headed by sticky letter headers when [runs] is non-empty.
+ * `LazyGridScope.stickyHeader` is full-span (task 24k), so each letter starts a fresh row. The
+ * grid addresses albums by [Album.id] rather than list position, so 16g's index hazard -- a
+ * `groupBy` reordering rows out from under their own indices -- does not apply here.
+ */
+private fun LazyGridScope.albumTiles(
+    albums: List<Album>,
+    runs: List<LetterRun>,
+    currentAlbumId: Long?,
+    isCurrentlyPlaying: Boolean,
+    onAlbumClick: (Long, String) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+) {
+    val tile: @Composable (Int) -> Unit = { index ->
+        val album = albums[index]
+        val playbackState =
+            when {
+                album.id != currentAlbumId -> AlbumPlaybackState.Default
+                isCurrentlyPlaying -> AlbumPlaybackState.Playing
+                else -> AlbumPlaybackState.Paused
+            }
+        AlbumGridItem(
+            album = album,
+            onClick = { onAlbumClick(album.id, album.name) },
+            playbackState = playbackState,
+            onPlayClick = { onAlbumPlayPause(album.id) },
+            onAddToQueue = { onAlbumAddToQueue(album.id) },
+            onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+        )
+    }
+
+    if (runs.isEmpty()) {
+        items(count = albums.size, key = { albums[it].id }) { index -> tile(index) }
+        return
+    }
+
+    runs.forEach { run ->
+        // Keyed on the start index, not the letter: a letter can legitimately head two runs, and
+        // duplicate keys are a crash rather than a cosmetic problem.
+        stickyHeader(
+            key = "letter_${run.startIndex}",
+            contentType = LETTER_HEADER_CONTENT_TYPE,
+        ) { LetterHeader(run.letter) }
+        items(
+            count = run.size,
+            key = { albums[run.startIndex + it].id },
+        ) { offset -> tile(run.startIndex + offset) }
+    }
+}
+
+/** Identical to `SongsTabScreen`'s letter header (task 24k): headlineSmall/200 at 50% onSurface. */
+@Composable
+private fun LetterHeader(letter: Char) {
+    Text(
+        text = letter.toString(),
+        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+    )
+}
+
+/**
+ * An empty library and a filter that matched nothing are different situations that read as one
+ * another under a single message, so each gets its own wording.
+ */
+@Composable
+private fun ColumnScope.EmptyState(isFiltered: Boolean) {
+    Box(
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(
+                if (isFiltered) R.string.empty_albums_filtered else R.string.empty_albums,
+            ),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.titleLarge,
         )
     }
 }
@@ -239,6 +260,9 @@ private fun AlbumsTabScreenPreview() {
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ALBUM,
             onSortOrderChanged = {},
+            query = "",
+            onQueryChange = {},
+            totalCount = 2,
             onAlbumClick = { _, _ -> },
             onPlaySongs = { _, _ -> },
             onAlbumPlayPause = {},

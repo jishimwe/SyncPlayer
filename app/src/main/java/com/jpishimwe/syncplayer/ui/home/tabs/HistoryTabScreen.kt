@@ -190,7 +190,6 @@ fun HistoryTabScreen(
                             playbackState = albumPlaybackState,
                             onClick = { onAlbumClick(album.id, album.name) },
                             onPlayClick = { onAlbumPlayPause(album.id) },
-                            onPlayAll = { onAlbumPlayPause(album.id) },
                             onAddToQueue = { onAlbumAddToQueue(album.id) },
                             onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
                             modifier = Modifier.weight(1f),

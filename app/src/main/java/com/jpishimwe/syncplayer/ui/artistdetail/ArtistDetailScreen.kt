@@ -430,7 +430,6 @@ fun ArtistDetailScreenContent(
                                             },
                                         onClick = { onAlbumClick(album.id, album.name) },
                                         onPlayClick = { onAlbumClick(album.id, album.name) },
-                                        onPlayAll = { onAlbumClick(album.id, album.name) },
                                         onAddToQueue = {
                                             songs
                                                 .filter { it.albumId == album.id }

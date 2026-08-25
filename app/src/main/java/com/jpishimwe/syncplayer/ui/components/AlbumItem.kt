@@ -3,19 +3,14 @@ package com.jpishimwe.syncplayer.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.MoreVert
@@ -34,11 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,8 +40,11 @@ import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.theme.AppShapes
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 sealed interface AlbumPlaybackState {
@@ -59,13 +55,20 @@ sealed interface AlbumPlaybackState {
     data object Paused : AlbumPlaybackState
 }
 
+/**
+ * Square album tile: artwork with overlaid play/pause and overflow chips, plain type below.
+ *
+ * The playing album is marked the way [SongItem] and [PlaylistItem] mark their rows (tasks 13,
+ * 21d): the name takes the semantic accent, plus a [NowPlayingGlyph] badge over the artwork --
+ * while [AlbumPlaybackState.Playing] only, not [AlbumPlaybackState.Paused], which keeps the
+ * accent name but drops the badge (task 24f).
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AlbumGridItem(
     album: Album,
     onClick: () -> Unit,
     onPlayClick: () -> Unit,
-    onPlayAll: () -> Unit,
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,224 +80,160 @@ fun AlbumGridItem(
     val isActive = playbackState != AlbumPlaybackState.Default
     val textColor =
         if (isActive) {
-            LocalExtendedColorScheme.current.brandAccent
+            LocalExtendedColorScheme.current.accentColor.color
         } else {
             MaterialTheme.colorScheme.onSurface
         }
 
-    val albumArtShape =
-        RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    val albumInfoShape =
-        RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-
-    Box(
+    Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(8.dp))
-                .noRippleClickable(
-                    onClick = onClick,
-                ),
+                .clip(AppShapes.none)
+                .noRippleClickable(onClick = onClick),
     ) {
-        Column {
-            Box(
-                Modifier
-                    .clip(albumArtShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .wrapContentSize(),
-            ) {
-                SubcomposeAsyncImage(
-                    model = album.albumArtUri,
-                    contentDescription = stringResource(R.string.cd_album_art, album.name),
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .let { mod ->
-                                if (sharedTransitionScope != null &&
-                                    animatedVisibilityScope != null
-                                ) {
-                                    with(sharedTransitionScope) {
-                                        mod.sharedElement(
-                                            rememberSharedContentState(
-                                                key = "album_art_${album.id}",
-                                            ),
-                                            clipInOverlayDuringTransition =
-                                                OverlayClip(
-                                                    RoundedCornerShape(8.dp),
-                                                ),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            boundsTransform = {
-                                                _,
-                                                _,
-                                                ->
-                                                MotionTokens.SharedElementBoundsSpec
-                                            },
-                                        )
-                                    }
-                                } else {
-                                    mod
+        Box(
+            Modifier
+                .clip(AppShapes.none)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .wrapContentSize(),
+        ) {
+            SubcomposeAsyncImage(
+                model = album.albumArtUri,
+                contentDescription = stringResource(R.string.cd_album_art, album.name),
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .let { mod ->
+                            if (sharedTransitionScope != null &&
+                                animatedVisibilityScope != null
+                            ) {
+                                with(sharedTransitionScope) {
+                                    mod.sharedElement(
+                                        rememberSharedContentState(
+                                            key = "album_art_${album.id}",
+                                        ),
+                                        clipInOverlayDuringTransition =
+                                            OverlayClip(AppShapes.none),
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        boundsTransform = {
+                                            _,
+                                            _,
+                                            ->
+                                            MotionTokens.SharedElementBoundsSpec
+                                        },
+                                    )
                                 }
-                            },
-                    error = {
-                        Icon(
-                            Icons.Default.Album,
-                            contentDescription = null,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .padding(24.dp),
-                        )
-                    },
+                            } else {
+                                mod
+                            }
+                        },
+                error = {
+                    Icon(
+                        Icons.Default.Album,
+                        contentDescription = null,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .padding(24.dp),
+                    )
+                },
+            )
+
+            val icon =
+                when (playbackState) {
+                    AlbumPlaybackState.Playing -> Icons.Default.PlayArrow
+                    AlbumPlaybackState.Paused -> Icons.Default.Pause
+                    // Default is reachable -- the button always renders, and starts playback.
+                    AlbumPlaybackState.Default -> Icons.Default.PlayArrow
+                }
+            val playDesc =
+                if (playbackState is AlbumPlaybackState.Playing) {
+                    stringResource(R.string.cd_pause_album, album.name)
+                } else {
+                    stringResource(R.string.cd_play_album, album.name)
+                }
+            OverlayIconButton(
+                icon = icon,
+                contentDescription = playDesc,
+                onClick = onPlayClick,
+                modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.xs),
+            )
+
+            // Badge -- the only free corner (play is bottom-start, menu is top-end). Playing
+            // only, not Paused: a paused album keeps the accent name and drops the badge, so
+            // the two states stay distinguishable without a third colour (task 24f).
+            if (playbackState == AlbumPlaybackState.Playing) {
+                NowPlayingGlyph(
+                    size = IconSize.lg,
+                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.md),
                 )
-
-                val icon =
-                    when (playbackState) {
-                        AlbumPlaybackState.Playing -> Icons.Default.PlayArrow
-                        AlbumPlaybackState.Paused -> Icons.Default.Pause
-                        AlbumPlaybackState.Default -> Icons.Default.PlayArrow // unreachable
-                    }
-                val playDesc =
-                    if (playbackState is AlbumPlaybackState.Playing) {
-                        stringResource(R.string.cd_pause_album, album.name)
-                    } else {
-                        stringResource(R.string.cd_play_album, album.name)
-                    }
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(4.dp)
-                            .size(48.dp)
-                            .align(Alignment.BottomStart)
-                            .noRippleClickable { onPlayClick() }
-                            .semantics { contentDescription = playDesc },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(32.dp)
-                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint =
-                                if (isActive) {
-                                    LocalExtendedColorScheme.current.brandAccent
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-
-                // Menu — top-right, always visible
-                val menuDesc = stringResource(R.string.cd_album_options, album.name)
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp),
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(48.dp)
-                                .noRippleClickable { menuExpanded = true }
-                                .semantics { contentDescription = menuDesc },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(32.dp)
-                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = null,
-                                tint =
-                                    if (isActive) {
-                                        LocalExtendedColorScheme.current.brandAccent
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Play all") },
-                            onClick = {
-                                menuExpanded = false
-                                onPlayAll()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Add all to queue") },
-                            onClick = {
-                                menuExpanded = false
-                                onAddToQueue()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Add all to playlist") },
-                            onClick = {
-                                menuExpanded = false
-                                onAddToPlaylist()
-                            },
-                        )
-                    }
-                }
             }
 
-            FrostedGlassPill(modifier = Modifier.fillMaxWidth(), shape = albumInfoShape) {
-                Column {
-                    Text(
-                        text = album.name,
-                        style =
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = textColor,
+            // Menu -- top-right, always visible
+            val menuDesc = stringResource(R.string.cd_album_options, album.name)
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Spacing.xs),
+            ) {
+                OverlayIconButton(
+                    icon = Icons.Default.MoreVert,
+                    contentDescription = menuDesc,
+                    onClick = { menuExpanded = true },
+                )
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.album_menu_add_to_queue)) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToQueue()
+                        },
                     )
-                    Text(
-                        text = album.artist,
-                        style =
-                            MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Light,
-                            ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color =
-                            if (isActive) {
-                                LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.album_menu_add_to_playlist)) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToPlaylist()
+                        },
                     )
                 }
             }
         }
-        if (isActive) {
-            Box(
+
+        // Plain type block on the list ground -- the pill's departure (task 24c) also drops
+        // its 16dp of horizontal content padding, since the tile's own edge is the spine now.
+        Column(
+            modifier =
                 Modifier
-                    .matchParentSize()
-                    .border(
-                        BorderStroke(1.5.dp, LocalExtendedColorScheme.current.brandAccent),
-                        RoundedCornerShape(8.dp),
-                    ),
+                    .fillMaxWidth()
+                    .padding(horizontal = 0.dp, vertical = Spacing.sm),
+        ) {
+            Text(
+                text = album.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = textColor,
+            )
+            Text(
+                text =
+                    album.artist + stringResource(R.string.song_separator) +
+                        pluralStringResource(
+                            R.plurals.song_count_label,
+                            album.songCount,
+                            album.songCount,
+                        ),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -317,7 +256,6 @@ private fun AlbumGridItemPreview() {
                 album = album,
                 onClick = {},
                 onPlayClick = {},
-                onPlayAll = {},
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Default,
@@ -327,7 +265,6 @@ private fun AlbumGridItemPreview() {
                 album = album,
                 onClick = {},
                 onPlayClick = {},
-                onPlayAll = {},
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Playing,
@@ -337,7 +274,6 @@ private fun AlbumGridItemPreview() {
                 album = album,
                 onClick = {},
                 onPlayClick = {},
-                onPlayAll = {},
                 onAddToQueue = {},
                 onAddToPlaylist = {},
                 playbackState = AlbumPlaybackState.Paused,
