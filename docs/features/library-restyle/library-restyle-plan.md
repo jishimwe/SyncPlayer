@@ -210,6 +210,7 @@ on looks, add `Spacing.spine = 18.dp` and reference the token everywhere — do 
 | Row subtitle | `bodySmall` | 300 | `artist · ★4` |
 | Numerals | `labelMedium`, mono | 500 | `fontFeatureSettings = "tnum"` |
 | Letter header | `headlineSmall` | 200 | `onSurface` at **50%** (`Opacity.inactivePivot`) — *corrected 2026-08-24; 24% is the value the ⚑ note below rejects* |
+| Section header | `headlineSmall` | 200 | *Added 2026-08-25 (task 20c) — the same role as the letter header: a sticky bar naming the group under it. History's three sections are the only users. Count alongside it in the Numerals style, not concatenated into the title.* |
 | Strip labels | `labelSmall`, mono | 600 | `.13em` tracking, uppercase |
 
 **Colour** — active pivot is accent, inactive is `onSurface` at 24% opacity. Accent appears on: the
@@ -244,8 +245,9 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
 > passes. 249 unit tests pass. **Task 18's manual check has not run and cannot** — see task 18.
 > **Wave 3 is one-third done** — task 19 landed 2026-08-25; 20 and 21 remain.
-> Waves 3–5 were specified but **not** design-reviewed; task 19 has since had that treatment as it
-> was implemented, and needed six corrections. **Tasks 20, 21 and Waves 4–5 still have not.**
+> Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
+> implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
+> before implementation, and carry three ⚑ decisions.** **Waves 4–5 still have not been reviewed.**
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -1335,19 +1337,63 @@ Fixes both critical contrast findings. Every screen changes at once, by necessit
 > `SortFilterBar`, leaving `AlbumsTabScreen:196` and `ArtistsTabScreen:205` as its only callers,
 > exactly as task 22 predicts. `assembleDebug`, `assembleDebugAndroidTest`, `ktlintCheck` pass.
 >
-> **Facts re-verified 2026-08-25 for the two tasks not yet started**, since Wave 3 was never
-> design-reviewed and line numbers drift:
-> - **Task 20's references are all exact.** `CollapsibleSection.kt` — borderBrush `:56`, `.border`
->   `:70`, and 36dp `IconButton`s at `:84`, `:94`, `:110`.
+> **Tasks 20 and 21 have since been design-reviewed** (2026-08-25) — see the block below. Their
+> facts were re-verified first, and that pass alone found the following:
+> - **Task 20's line numbers are exact, but two of its claims about them are not.** In
+>   `CollapsibleSection.kt` the borderBrush is `:56-64` (the plan said `:56-57`) and `.border` is
+>   `:70`. Of the three 36dp sites, `:84` and `:94` are `IconButton`s but **`:110` is a decorative
+>   `Icon`** — see 20b, which is why "fix all three to 48dp" is the wrong instruction.
 > - **Task 21's `PlaylistsActionBar:73` is correct, and is a trap worth naming.** There are two
 >   components one letter apart: `ui/components/PlaylistsActionBar.kt` (the **Playlists tab** strip,
 >   in scope, `Spacer(Modifier.weight(1f))` at `:73`) and `ui/playlists/PlaylistActionBar.kt` (the
 >   **playlist detail** bar, **excluded**, its own spacer at `:64`, and it already has the left label
->   task 21 wants to add). Edit the first; leave the second alone. `PlaylistItem:121` (collage) and
->   `:133` (the `titleMedium` → `Medium` override) are also exact.
+>   task 21 wants to add). Edit the first; leave the second alone.
+> - **`PlaylistItem:133`** (the `titleMedium` → `Medium` override) is exact. **`PlaylistItem:121` is
+>   not** — the collage's rounding lives in `PlaylistCollage.kt:35`. See 21a.
 >
 > **Task 19 needed six things its one-line spec did not have** — the same "correct instruction, not
 > yet a specification" gap the plan predicted for un-reviewed waves. Written up under task 19.
+
+> **Design-reviewed 2026-08-25 — tasks 20 and 21.** Task 19 was reviewed while being implemented,
+> which is the expensive way round; this pass does 20 and 21 the way `346ed05` did Wave 1, before a
+> line is written. It asks whether each task is *implementable and well-designed as written*, not
+> merely whether its line numbers are right. Both are rewritten below. What it found:
+>
+> 1. **Two of the three components named do not exist under those names.** There is no
+>    `CollapsibleSection` composable (it is `CollapsibleSectionHeader`), and the collage's rounding
+>    is not in `PlaylistItem` at all (it is `PlaylistCollage.kt:35`). Third time in this plan for
+>    this exact shape — after `CustomTabRow.kt` in Wave 0 and the equaliser glyph in Wave 2.
+> 2. **A "fix the 36dp buttons" instruction that would damage one of the three sites.** The third is
+>    a decorative chevron inside an already-clickable row; 48dp there is dead space, not access.
+> 3. **Four unstated design decisions**, marked ⚑ below and all four now decided: what type a
+>    section header takes (§Visual specification has no such role), what geometry a playlist row
+>    takes (finding 5), what the Playlists label says, and what replaces the gradient border as the
+>    playing-playlist indicator once "no borders" removes it.
+> 4. **A Wave 0 decision that task 13 silently inverted.** Task 3 kept `PlaylistItem`'s weight
+>    override so playlist names would be *lighter* than song titles; task 13 then made song titles
+>    lighter still, so the override now does the opposite of what it was kept for. Neither task was
+>    wrong when written. **Worth a sweep in Wave 5: which other Wave 0 "keep it" decisions were
+>    reasoned against values that later waves changed?**
+> 5. **Task 21 never mentions the geometry**, so a playlist row would stay 72dp/56dp under a Songs
+>    tab that task 13 moved to 64dp/40dp.
+>
+> Neither task changes any shared component that another wave still uses, so there is no sequencing
+> hazard of the `AlphabeticalIndexSidebar` kind. `CollapsibleSectionHeader` and `PlaylistCollage`
+> each have callers only on the screen being edited.
+>
+> **All four ⚑ points were decided 2026-08-25.** Applied in place below; do **not** re-open them:
+>
+> 1. **Section headers take the Letter header role** — `headlineSmall`, 200, `onSurface` at 50%.
+>    They are the same object as a Songs letter header, so they get the same style, and
+>    §Visual specification gains the row (20c).
+> 2. **`PlaylistItem` matches `SongItem`: 64dp row, 40dp collage** (21b).
+> 3. **The playing playlist is marked by an accent name plus a static `GraphicEq` on the collage** —
+>    the same treatment ⚑ DECIDED #4 gave the song row, not a squared-off border (21d).
+> 4. **The Playlists bar's left label is the count**, `12 PLAYLISTS`, in the Strip labels idiom (21e).
+>
+> **Order: 20 → 21, and commit separately.** They share no code, so the order is only about keeping
+> each diff reviewable. Task 21 is the larger of the two — it touches three files and changes row
+> geometry — so it goes second, where a problem in it cannot hold up task 20.
 
 Each is small; do them in this order and stop between each.
 
@@ -1417,15 +1463,140 @@ to distinguish an empty collection from a filter that matched nothing.
     `sortedBy { it.title }` with no `.lowercase()`, while Songs' `BY_TITLE` has one
     (`LibraryViewModel:122`), so the two tabs order the same songs differently. It belongs with the
     collator fix, not with a restyle commit.
-20. **History** — `CollapsibleSection` headers to the new type and square corners; fix the 36dp
-    `IconButton`s to 48dp (`CollapsibleSection.kt:84,94,110` — all three verified exact 2026-08-23);
-    remove the section gradient borders (`:56-57` brush, `:70` border).
-21. **Playlists** — restyle `PlaylistItem`, square the 2×2 collage (`PlaylistItem:121`), give the
-    header strip a left label instead of the current empty spacer
-    (`PlaylistsActionBar:73`, `Spacer(Modifier.weight(1f))`). Both verified 2026-08-23.
-    Note `PlaylistItem:133` keeps its `titleMedium` → `Medium` (500) override by decision in task 3;
-    if this restyle sets the name's weight explicitly, that override becomes redundant — remove it
-    then rather than leaving two competing weights.
+20. **History** — ~~`CollapsibleSection` headers~~ **`CollapsibleSectionHeader`** to the new type and
+    square corners; fix the 36dp `IconButton`s to 48dp
+    (~~`CollapsibleSection.kt:84,94,110` — all three verified exact 2026-08-23~~ — **two of those
+    three, see 20b**); remove the section gradient borders (`:56-64` brush — not `:56-57` — `:70`
+    border).
+
+    **EXPANDED 2026-08-25.**
+
+    **20a · The composable is `CollapsibleSectionHeader`; there is no `CollapsibleSection`.** The
+    *file* is `CollapsibleSection.kt`, which is what the old wording was reading. Same shape as Wave
+    0's "`CustomTabRow` lives in `TopBarComponents.kt`" correction: right file, wrong symbol. Three
+    callers, all in `HistoryTabScreen` (`:93`, `:144`, `:216`), all inside `stickyHeader`.
+
+    **20b · Only two of the three 36dp sites are touch targets — the third must NOT become 48dp.**
+    `:84` and `:94` are real `IconButton`s (Shuffle, Play All) and are genuinely under the 48dp
+    minimum; raise those. **`:110` is a plain `Icon`** — the collapse chevron, `.size(36.dp)
+    .padding(8.dp)` — and it is **not clickable at all**: the whole `Row` carries
+    `noRippleClickable { onToggle() }` (`:72`), so the chevron is decorative and the touch target is
+    already the full-width row. Growing it to 48dp buys no accessibility and adds 12dp of dead space
+    to every header. This is the plan's own "grepped a value rather than a role" defect: `36.dp`
+    matches three times, two of which mean *button*. Leave the chevron's box alone.
+
+    **20c · There is no "section header" role in §Visual specification.** "the new type" was not a
+    specification; the type table has Pivot, Row title, Row subtitle, Numerals, Letter header and
+    Strip labels, and none of them is this. Today it is `titleSmall` + `SemiBold` (`:78`).
+    **⛑ DECIDED 2026-08-25 — it takes the Letter header role exactly**: `headlineSmall`, weight 200,
+    `onSurface` at `Opacity.inactivePivot`. A History section header and a Songs letter header are
+    the same object — a sticky bar naming the group beneath it — so they get one style, and the
+    contrast working from task 9e carries over unchanged. **Added to §Visual specification** as its
+    own row rather than left implicit here.
+
+    **20d · The count should stop being string-concatenated into the title.** `:77` builds
+    `"$title ($count)"` in Kotlin — a hardcoded format that no translator can reorder, and it puts a
+    number in a text style while Wave 2 established `MonoTabularNumerals` for exactly this. Render
+    the count as its own `Text` in the numerals style, on the trailing side of the title.
+
+    **20e · Play All stays on these headers, unlike 14b.** 14b removed Play All from the four
+    strip screens because it was identical to tapping the first row. **That argument does not
+    transfer**: two of History's three sections are grids of albums and artists with no first row to
+    tap, so `onPlayAll` there (`:157`, `:229`) is the only way to play the section. Removing it would
+    delete a real action to satisfy a consistency rule that was never about grids. History therefore
+    keeps Play All while Songs and Faves do not — deliberate, and worth a line in the design doc.
+
+    **20f · `ShowMoreItem` uses the wrong accent.** `HistoryTabScreen:318` tints "Show N more →" with
+    `brandAccent`. The Wave 1 carry-forward decided the semantic accent is `accentColor.color`, and
+    this is a semantic accent on an interactive affordance. Switch it. (The gradient border's
+    `brandAccent` at `:60-62` disappears with the border, so after this the file has none left.)
+    Also note `:316` appends `" →"` outside the string resource — fold the arrow into the resource or
+    drop it.
+
+    **20g · Removing the border makes two more things dead.** `barShape` (`:65`) is used only by the
+    `.border(...)` call, and the commented-out `AnimatedVisibility` block (`:116-123`) is dead code
+    whose only effect today is to keep the KDoc's "[Content is shown/hidden via AnimatedVisibility]"
+    claim (`:37`) looking true — the component takes no `content` parameter at all. **ktlint cannot
+    see the unused `AnimatedVisibility` import (`:3`), because the KDoc link counts as a usage** —
+    the same invisible-to-lint shape as task 15's dead `@OptIn`. Delete the block, fix the KDoc, and
+    the import goes with them.
+
+    **20h · Expect History to still look half-done after this task, and do not "fix" it.** The
+    sections render `AlbumGridItem` and `ArtistItem`, which are Wave 4's to square (tasks 24, 25). So
+    task 20 leaves new headers above rounded tiles. That is the wave order working as intended
+    (§Approach 2), not an omission.
+21. **Playlists** — restyle `PlaylistItem`, square the 2×2 collage (~~`PlaylistItem:121`~~ — **wrong
+    file, see 21a**), give the header strip a left label instead of the current empty spacer
+    (`PlaylistsActionBar:73`, `Spacer(Modifier.weight(1f))` — **correct, and a trap; see the Wave 3
+    progress note**). Note `PlaylistItem:133` keeps its `titleMedium` → `Medium` (500) override by
+    decision in task 3; if this restyle sets the name's weight explicitly, that override becomes
+    redundant — remove it then rather than leaving two competing weights. **That decision has since
+    been invalidated by task 13 — see 21c.**
+
+    **EXPANDED 2026-08-25.**
+
+    **21a · The collage's rounding is in another file.** `PlaylistItem:121` is a section comment and
+    `:122` is the call; the shape is `PlaylistCollage.kt:35`,
+    `modifier.size(56.dp).clip(RoundedCornerShape(4.dp))`. Square it there. `PlaylistCollage` has
+    exactly one caller, so this is safe.
+    **The same line is a trap for 21b:** `.size(56.dp)` is applied *after* the incoming `modifier`,
+    so it **overrides whatever size the caller passes**. `PlaylistItem` passing
+    `Modifier.size(40.dp)` would silently keep rendering at 56dp. Take the hardcoded size out and let
+    the caller own it.
+
+    **21b · The row is still the old geometry — 72dp tall, 56dp artwork.** Task 13 moved `SongItem`
+    to **64dp / 40dp** (⚑ DECIDED #1), and §Approach 1 says Songs "defines the shared row". A
+    playlist row at 72/56 sits one swipe from song rows at 64/40.
+    **⛑ DECIDED 2026-08-25 — match `SongItem`: 64dp row, 40dp collage**, `Spacing.md` gap,
+    `Spacing.lg` spine, the same numbers `SongItem` uses, so the two tabs read as one list style.
+    Note this leaves each collage cell 20dp; if that proves illegible on a device, the fix is the
+    collage's fallback, not the row height — do not reopen the geometry.
+
+    **21c · The `Medium` (500) override is now backwards, and task 3's reasoning no longer holds.**
+    Task 3 kept it so that "playlist names stay **lighter** than song titles", which was true when
+    `titleMedium` resolved to `SemiBold` (600) — 500 < 600. **Task 13 then set the song row title to
+    an explicit `FontWeight.Normal` (400) at the `SongItem` call site.** So today a playlist name
+    (500) renders *heavier* than a song title (400): the relationship task 3 protected has inverted,
+    silently, without either task being wrong at the time. Drop the override; the name takes 400,
+    like every other row title.
+
+    **21d · The gradient border is the playing indicator, and §Visual specification deletes it.**
+    Unmentioned by the old task. `PlaylistItem:96-108` builds a `borderModifier` that wraps the whole
+    row in a gradient when the playlist is playing, applied at `:115`. "No borders" removes it — and
+    with it the only signal that a playlist is the one playing.
+    **⛑ DECIDED 2026-08-25 — re-code it the way task 13 re-coded the song row**: name in
+    `accentColor.color` (never `brandAccent`), plus `Icons.Default.GraphicEq` overlaid on the
+    collage, static and not animated, exactly as ⚑ DECIDED #4 specified it for `SongItem`. Two of
+    §Visual specification's four channels (colour, glyph), and a playing playlist row then looks like
+    a playing song row, which today it does not. Reuse `SongItem`'s glyph treatment rather than
+    inventing a second one.
+
+    **21e · What does the left label say?** "A left label" was not a specification. The pivot header
+    directly above already reads "playlists", so repeating the word is dead weight.
+    **⛑ DECIDED 2026-08-25 — the count**, in the §Visual specification "Strip labels" idiom:
+    `labelSmall` mono, weight 600, `.13em` tracking, uppercase, reading e.g. `12 PLAYLISTS`. It fills
+    the spine the spacer wastes, it is the one fact the screen does not already state, and it matches
+    how `LibraryStrip` labels its own controls. **Make it a plurals resource**, not a concatenation —
+    21h is about not repeating that mistake.
+
+    **21f · The action bar keeps its glass and border, and both must go.**
+    `ui/components/PlaylistsActionBar.kt` still has `frostedGlassRendered` (`:64`) and a
+    `brandAccent` gradient `.border` (`:60`), with `barShape = RoundedCornerShape(8.dp)` (`:53`).
+    Wave 0 task 5 already lists this as the one `frostedGlassRendered` call site Wave 3 retires.
+    Square, opaque, borderless — the same treatment `LibraryStrip` got in task 14a. `barShape` dies
+    with the border, as in 20g.
+
+    **21g · The bar is a `stickyHeader`, like Faves' was.** `PlaylistsTabScreenContent:160-165`.
+    Move it to a `Column` above the `LazyColumn` per 16f, for the same reasons. **Check the empty
+    state when you do**: `:167-190` is a `LazyColumn` `item` using `fillParentMaxHeight(0.7f)`, which
+    is measured against the lazy viewport — it survives the move, but it is the kind of thing that
+    silently collapses if the container changes, so look at it.
+
+    **21h · The subtitle is hardcoded English.** `:137-139` builds
+    `"${playlist.songCount} Songs • ${formatPlaylistDuration(...)}"` in Kotlin — "Songs" is not a
+    resource and the format is not reorderable. It is also `labelSmall`, while §Visual specification
+    puts row subtitles at `bodySmall`/300. Fix both while the row is open.
+    **This is not `SongItem`'s subtitle** — do not try to share the composable; the fields differ.
 22. **MOVED TO WAVE 4 (task 25a) — do not delete the sidebar here.** Earlier drafts deleted
     `AlphabeticalIndexSidebar.kt` in this wave. **That breaks the build.** Its three callers are
     `SongsTabScreen:199` (removed in task 16), `AlbumsTabScreen:158` and `ArtistsTabScreen:164` —
