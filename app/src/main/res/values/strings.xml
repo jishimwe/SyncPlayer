@@ -79,7 +79,6 @@
     <string name="cd_m3u_overflow">More playlist actions</string>
 
     <!-- Accessibility -->
-    <string name="cd_jump_to_letter">Jump to %1$s</string>
     <string name="cd_play_album">Play %1$s</string>
     <string name="cd_pause_album">Pause %1$s</string>
     <string name="cd_album_options">Options for %1$s</string>
