@@ -258,16 +258,23 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > `3481291`, `fea5e08` and `dc48f14`; **task 16 landed 2026-08-25**, and task 18's automated half
 > passes. **249 unit + 101 instrumented tests pass, the latter for the first time ever (2026-08-25,
 > on a Galaxy Tab S11 Ultra).** Tasks 18 and 23's manual checks are done bar two, noted in task 23.
-> **Wave 4 is complete** (5 commits, `5c57a6c`…`0f0a6f8`; 249 unit + 102 instrumented passing).
-> **Wave 3's code is complete** — tasks 19, 20 and 21 all landed 2026-08-25; its manual checks are
-> outstanding for the same reason Wave 2's are.
+> **Wave 3 is complete** — tasks 19, 20 and 21 all landed 2026-08-25; its manual checks ran on the
+> device bar two, both recorded in task 23.
+> **Wave 4 is complete** (5 commits, `5c57a6c`…`0f0a6f8`; 249 unit + 102 instrumented passing),
+> plus `5372bbe`, which fixed an inverted play/pause icon the wave surfaced but did not cause.
+> **Wave 5 is specified and not started.**
 > Waves 3–5 were specified but **not** design-reviewed. Task 19 got that treatment while being
 > implemented and needed six corrections; **tasks 20 and 21 were reviewed properly on 2026-08-25,
 > before implementation, and carry three ⚑ decisions.** **Wave 4 has since had it too** (2026-08-25,
 > before any code) — six wrong line numbers, two instructions that would have deleted a playing
 > indicator, one component the type system rejects, a whole file nothing was deleting, and a
 > cross-wave instruction inherited from Wave 3 that is false on these screens. Six ⚑ points, all
-> decided. See its own review block. **Wave 5 still has not been reviewed.**
+> decided. See its own review block. **Wave 5 was reviewed last** (2026-08-25, after Wave 4 landed)
+> and found a different failure mode: not wrong claims, but tasks that had gone **stale** while later
+> waves worked underneath them — a count Wave 4 invalidated, an extraction whose premise dissolved,
+> and thirteen carry-forwards filed against the wave that its five task lines never mentioned. Five
+> ⚑ points, all decided.
+> **Every wave in this plan has now been design-reviewed before its code.**
 >
 > Two recurring defects were found and fixed, worth knowing before trusting any remaining detail:
 > 1. **Claims derived by grepping a value rather than a role** — e.g. the old task 3 listed six
@@ -284,13 +291,16 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > rewritten in place with the answer. Two findings escape Wave 1 and are applied to the shared
 > sections above — the **24% inactive opacity** in §Visual specification fails contrast (see task 9e)
 > and the **18dp left spine** is not expressible in the `Spacing` scale Wave 0 shipped (task 9a).
-> **Wave 2 has since had this treatment** (2026-08-24), then **Wave 3's tasks 20/21** and
-> **Wave 4** (both 2026-08-25) — each producing the same class of finding, four waves running. Only
-> **Wave 5** has not; its facts are checked and its design is not. Expect the same gap there — a
-> correct instruction that is not yet a specification.
-> **The pattern is now strong enough to state as a rule:** every wave reviewed *before* code landed
-> near-mechanically; every wave reviewed *during* code (tasks 16, 19) had to be rewritten mid-flight.
-> Review Wave 5 before starting it.
+> **Wave 2 has since had this treatment** (2026-08-24), then **Wave 3's tasks 20/21**, **Wave 4**
+> and **Wave 5** (all 2026-08-25) — each producing the same class of finding, five waves running.
+> **The whole plan has now been design-reviewed before its code**, which was true of no wave when it
+> was first written.
+> **The pattern is strong enough to state as a rule:** every wave reviewed *before* code landed
+> near-mechanically; both reviewed *during* code (tasks 16, 19) had to be rewritten mid-flight.
+> **Wave 5 added a second rule.** Its tasks were not wrong when written — they went stale while later
+> waves worked underneath them, and a follow-up filed as "note it for Wave 5" at the point of
+> discovery is invisible to anyone reading that wave's task list. **File follow-ups in the target
+> wave's task list, not only where they are found.**
 
 ### Wave 0 — Foundation — **COMPLETE**
 
@@ -2315,16 +2325,355 @@ to distinguish an empty collection from a filter that matched nothing.
 
 ### Wave 5 — Consolidation
 
+> **Design-reviewed 2026-08-25 — the last wave, and the first one reviewed with the whole plan
+> behind it.** Same question as every review before it: is each instruction implementable and
+> well-designed *as written*? Tasks 27–31 are rewritten below and one new task is added. Wave 5 was
+> the only wave whose facts had been checked but whose design had not, and the check found a
+> different failure mode from the earlier waves: not wrong claims about components, but **tasks that
+> had quietly gone stale while other waves worked underneath them**.
+>
+> **What the fact-check found:**
+>
+> | Claim | Reality |
+> |---|---|
+> | Task 29: "the **12** `noRippleClickable` sites — count verified exact 2026-08-23", `ArtistItem ×3, AlbumItem ×3, SongItem ×2, …` | **9 sites, and every entry in the breakdown is wrong.** `SongItem ×2`; ×1 each in `ArtistSubTabHeader`, `AlbumItem`, `ArtistItem`, `CollapsibleSection`, **`OverlayIconButton`**, `SongOverflowMenu`, `TopBarComponents`. The count was exact when written and Wave 4 invalidated it — see 29a |
+> | Task 28: "the five action bars" | One **deleted** (`SortFilterBar`, task 25a), one **de-glassed and kept** (`PlaylistsActionBar`, task 21f), and **three untouched on excluded screens** — see 28a |
+> | Task 28: the `FrostedActionBar` extraction | `FrostedActionBar` **does not exist**. It is a proposal at `docs/ui-audit.md:207`, never built. The task is right to call itself a re-evaluation; it reads as though the component were real |
+> | Task 27: "touched files" | **52 files, 201 literals** — including `PlayerControls` (27), `NowPlayingWidgetPreview` (24), `ArtistDetailScreen` (14) and `AlbumDetailScreen` (10), every one of them **excluded by §Scope** and touched only incidentally. In-scope is **24 files, 77 literals** — see 27a |
+> | "`displaySmall` is down to three consumers" (task 16d) | **One**: `TopBarComponents.kt:101`. Tasks 24l and 25g removed the other two. The condition the plan has been waiting on is met — see 27d |
+> | "`LibraryViewModel.kt` sits at exactly 300 lines" (Wave 2 carry-forward) | **296.** Four lines of slack. Task 32 adds to it, so it is worth re-checking, but it is not at the ceiling |
+> | The collator fix is "three text sorts" (Wave 2 carry-forward) | **Eleven text comparators across three files** — and favourites are sorted **twice**. See task 32 |
+>
+> **Three findings that change the work:**
+>
+> 1. **Task 27 cannot be executed as written, for two independent reasons.** `Spacing`
+>    (4/8/12/16/24/32) and `IconSize` (20/24/32/40) **collide at 24 and 32**, so no value-driven
+>    migration can tell `Spacing.xl` from `IconSize.md` — this plan's own recurring defect, in its
+>    purest form, sitting inside the task that exists to tidy up. And **32 of the 77 in-scope
+>    literals have no token at all**. Resolved in 27b and 27c.
+> 2. **Task 28's extraction would cement exactly what this plan removed.** The three surviving bars
+>    are all on excluded screens and all still carry glass and a gradient border, so the surface they
+>    share *is* the two effects Waves 0–4 spent five waves deleting. The audit's proposal predates the
+>    design direction it would now be built against. ⛑ DECLINED — see 28b.
+> 3. **Favourites are sorted twice, by two rules that disagree.** `MetadataViewModel:55-60` sorts
+>    `favorites`, then `FavoriteTabScreen:61-63` sorts the result again — and the two differ, because
+>    the ViewModel lowercases the title (`:55`) and the screen does not (`:63`). The screen sorts
+>    last, so it wins, which is precisely the "Faves orders the same songs differently from Songs"
+>    symptom the Wave 2 carry-forward describes. **The carry-forward named the symptom and missed the
+>    cause**, because it looked at the comparators and not at how many of them run. See task 32.
+>
+> **The structural finding, and the reason this wave needed a review more than its task lines
+> suggest.** Wave 5's five one-line tasks are a small fraction of Wave 5's actual work.
+> **Thirteen carry-forwards are filed against it from other waves; the task lines mention three.**
+> The rest — the collator fix, the `displaySmall` retarget, the dead-`@OptIn` sweep, the mini
+> player's spine, the "which Wave 0 keep-it decisions went stale" sweep, the surviving `brandAccent`
+> sites, the screenshot-harness question — exist only as sentences ending "note it for Wave 5",
+> scattered across 2,400 lines and discoverable only by grepping. That worked while waves were
+> landing and someone was reading the whole document; it does not survive a handoff. **Every one of
+> them is now named in a task below.** If a future wave files something against a later wave, file it
+> in that wave's task list, not only at the point of discovery.
+>
+> **Five ⚑ points were raised and all five decided 2026-08-25.** Applied in place; do **not**
+> re-open them:
+>
+> 1. **Task 27 migrates by role, in-scope files only** (27a–27c). 48dp touch targets stay literals;
+>    no `TouchTarget` token.
+> 2. **Task 28 is DECLINED**, with a written verdict and a handoff rather than code (28b).
+> 3. **The collator fix lands, and takes the double-sort with it** — new task 32, first in the wave.
+> 4. **Task 30 writes the two missing grid-tile test classes** and **proposes** the screenshot harness
+>    rather than building it, so the plan ends dependency-free (30a, 30b).
+> 5. **Three of the four small carry-forwards are done**: `displaySmall` retarget (27d), the mini
+>    player's spine (27e), the `SortOrder` label rewording (28c). **The dead-code pair is
+>    deliberately NOT done** — `SongItemVariant.Checkable` and `FrostedGlassPill`'s preview
+>    `brandAccent` stay, on 13j's original reasoning. See 29c.
+>
+> **Order: 32 → 30 → 27 → 28 → 29 → 31.** Two departures from the numbering, both deliberate:
+> **32 goes first** because it is the only behaviour change in the wave and wants to be attributable
+> on its own, the same reasoning that put 24a and 25b ahead of their screens. **30 goes before 27**
+> because the tile tests it writes are the regression net for the migration 27 performs — writing
+> them afterwards protects nothing. **31 is last** because it documents what the others did.
+
+32. **NEW 2026-08-25 — Sort with a locale collator, and sort favourites once.**
+    Promoted from the Wave 2 carry-forward, which recommended it and deferred it three times
+    ("Wave 5, or a bug fix ahead of it"). Wave 5 is the last wave, so deferring again means it leaves
+    the plan with no owner. ⛑ DECIDED — it lands here.
+
+    **32a · The bug.** All the text sorts compare raw `String`s, i.e. UTF-16 code units, so every
+    uppercase initial precedes every lowercase one: `"deadmau5"` sorts after `"ZZ Top"`. Accented
+    initials sort past `z` under all of them. Since task 16g, the letter headers render this
+    honestly, which means **a letter can head two runs** — a second **D** near the bottom of the
+    list. It reads as a bug in the headers and is a bug in the comparators.
+
+    **32b · It is eleven comparators, not three.** The carry-forward counted `LibraryViewModel`'s
+    song sorts only. Verified 2026-08-25:
+
+    | File | Text comparators |
+    |---|---|
+    | `LibraryViewModel` | `:122` title (**has** `.lowercase()`), `:123` artist, `:124` album, `:148` album name, `:149` album artist, `:171` artist name |
+    | `MetadataViewModel` | `:55` title (**has** `.lowercase()`), `:56` artist, `:57` album |
+    | `FavoriteTabScreen` | `:61` artist, `:63` title (**no** `.lowercase()`) |
+
+    The numeric sorts (`duration`, `dateAdded`, `playCount`, `songCount`) are unaffected and must be
+    left alone.
+
+    **32c · Favourites are sorted twice, and the two rules disagree.** `MetadataViewModel` sorts
+    `favorites` (`:55-60`); `FavoriteTabScreen` then sorts what it receives (`:61-63`). The screen
+    runs last and wins, so `MetadataViewModel`'s sort is dead work for this screen — and because the
+    screen's title branch lacks the `.lowercase()` the ViewModel's has, the Faves tab orders titles
+    differently from the Songs tab. **Delete the screen's re-sort** and let `MetadataViewModel` own
+    it, so favourites are sorted once by the same rule as everything else. Check whether anything
+    else consumes `MetadataUiState.favorites` before assuming the ViewModel's sort is only for this
+    screen.
+
+    **32d · Extract the comparator; do not inline `Collator` eleven times.** A new
+    `util/SortComparators.kt` holding a shared, locale-aware `Comparator<String>` built on
+    `java.text.Collator.getInstance()`. `Collator` instances are **not thread-safe** — do not hoist a
+    single mutable instance into a shared `val` that concurrent flows touch; either construct per
+    call site or wrap it so each use gets its own. Set the strength explicitly rather than relying on
+    the default, and say in a comment which one and why: `SECONDARY` treats case as insignificant
+    while keeping accents distinct, which is the behaviour this task wants.
+
+    **32e · This is the shape the plan has learned to prefer.** A pure comparator in `util/` is
+    unit-testable without a device, exactly as `letterRuns` and `matchesFilter` are — and those are
+    the only two pieces of Waves 2–3 that had real coverage before a device existed. **Unit tests
+    are part of this commit, not task 30's:** case-insensitivity (`deadmau5` before `ZZ Top`),
+    accents (`É` sorting with `E`, not past `z`), a stable result for equal keys, and the empty
+    string. This is the one Wave 5 task that raises the unit count.
+
+    **32f · It changes visible list order on every library screen.** Its own commit, and it needs a
+    look on the device — sort Songs by Artist and confirm a lowercase-initial artist now falls in its
+    letter's run rather than in a second one at the bottom.
+
 27. **Migrate remaining `.dp` literals** in touched files to `Spacing` / `IconSize`.
+
+    **EXPANDED 2026-08-25 — as written this task is not executable, and its scope is four times what
+    it should be.**
+
+    **27a · Scope: the 24 in-scope files, not the 52 touched ones.** ⛑ DECIDED. "Touched files"
+    resolves to every file the restyle edited since `be06af7` — 52 files holding **201** literals —
+    and that set includes `PlayerControls.kt` (27 literals), `NowPlayingWidgetPreview.kt` (24),
+    `ArtistDetailScreen.kt` (14) and `AlbumDetailScreen.kt` (10). All four are **excluded by §Scope**
+    and were touched incidentally, by a token import or a shared-component signature. Migrating 75
+    literals across the player and the widget is scope creep wearing consolidation's clothes.
+    **In scope: `ui/home/tabs/*`, `ui/navigation/*`, and the library components in `ui/components/`
+    that Waves 2–4 restyled — 24 files, 77 literals.**
+    **`ui/theme/Dimens.kt`'s own 11 literals are the token definitions.** They are not call sites. Do
+    not migrate them, and do not let a mechanical pass try.
+
+    **27b · Migrate by role, never by value — the two scales collide.** ⛑ DECIDED.
+    `Spacing` is 4/8/12/16/24/32 and `IconSize` is 20/24/32/40. **They overlap at 24 and 32**, so
+    `24.dp` is `Spacing.xl` when it is a gap and `IconSize.md` when it is an icon, and no
+    search-and-replace can tell which. This is the plan's own documented defect — "claims derived by
+    grepping a value rather than a role", which has now bitten in Wave 0's task 3, Wave 3's task 20b
+    and Wave 4's task 25e. **Read what each literal styles before replacing it.** A `24.dp` migrated
+    to the wrong token is invisible in review, compiles, and passes all 102 tests.
+
+    **27c · What has no token — and the second convention this task never mentions.**
+    Of the 77 in-scope literals, **32 have no token and must not be forced into one**:
+
+    | Literal | Count | Treatment |
+    |---|---|---|
+    | `0.dp` | 8 | **Leave.** There is no `Spacing.none` and adding one is worse than the literal |
+    | `48.dp` | 6 | **Leave.** This is the accessibility touch-target minimum, not spacing — putting it in a *spacing* scale is a category error, and task 20b's chevron finding was exactly this confusion. ⛑ DECIDED: no `TouchTarget` token either; leave the literal and comment it where it is not obvious |
+    | `1.dp`, `2.dp`, `1.5.dp` | 3 | **Leave.** Border and divider widths |
+    | `64`, `56`, `152`, `96`, `80`, `54`, `36`, `18` | 15 | **Name them** — see below |
+
+    **The convention already exists and Waves 2–4 used it throughout**: a named private `val` per
+    component — `SongItemHeight = 64.dp` (`SongItem.kt:47`), `PlaylistItemHeight = 64.dp`
+    (`PlaylistItem.kt:52`), `MiniPlayerHeight`, `MiniPlayerPeek`, `RatingStarSize`,
+    `ProgressUnderlineHeight`, `HairlineWidth`. Component *geometry* — a row height, an artwork size,
+    an artist portrait diameter — is not spacing and does not belong in a shared scale; it belongs to
+    the component, named, at the top of its file. Task 27 says only "to `Spacing` / `IconSize`",
+    which is half the answer and the half that does not fit the 15 hardest cases.
+
+    That leaves roughly **45 of 77** genuinely migrating to a token. Expect that number, not 201, and
+    do not treat a low count as the task failing.
+
+    **27d · Retarget `displaySmall` — the condition is finally met.** ⛑ DECIDED.
+    Wave 0 task 2 kept `displaySmall`'s definition alone because it had four consumers; task 16d took
+    it to three, and tasks 24l and 25g removed the last two. **Verified 2026-08-25: exactly one
+    consumer remains, `TopBarComponents.kt:101`**, and it immediately overrides the role with
+    `.copy(fontWeight = FontWeight.W200)`. Fold the weight into the role in `Type.kt` and drop the
+    call-site override, so the type scale stops defining a role that its only caller corrects.
+    **No visual change is intended** — which is exactly why it needs an eye on the pivot afterwards,
+    since "no change intended" is how a type regression ships.
+
+    **27e · Put the mini player on the spine.** ⛑ DECIDED. Task 24a fixed the spine everywhere
+    except here and said so, deliberately: the mini player is Wave 1's, marked complete, and its
+    contrast repair was the plan's headline, so Wave 4 declined to reopen it on its own initiative
+    and filed the call here. It is now **the only element in the app still off the shared margin** —
+    8dp at `MiniPlayer.kt:112` while the pivot, rows, strip and tiles all sit at 16dp. Move it to
+    `Spacing.lg`. This is what makes §Visual specification's one-spine claim literally true for the
+    first time.
+    **Look at it on the device.** The mini player is the most-seen chrome in the app and this shifts
+    its artwork and both text lines by 8dp.
+
 28. **Re-evaluate the `FrostedActionBar` extraction.** With borders and glass gone from the library,
     the five action bars may already have collapsed into `LibraryStrip` plus the detail-screen bars.
     Decide here rather than assuming the extraction is still worth it.
-29. **Audit the 12 `noRippleClickable` sites** — count verified exact 2026-08-23
-    (`ArtistItem` ×3, `AlbumItem` ×3, `SongItem` ×2, `TopBarComponents`, `SongOverflowMenu`,
-    `CollapsibleSection`, `ArtistSubTabHeader`); keep it only where a custom pressed state is drawn,
-    and add press states where it is removed.
-30. **Tests** — see Verification.
+
+    **⛑ DECIDED 2026-08-25 — DECLINED. This task produces a written verdict and a handoff, not code**
+    (beyond 28c). The task asked for a decision; this is the decision.
+
+    **28a · What actually became of the audit's five bars.** `docs/ui-audit.md:190-207` listed five
+    near-identical implementations. Verified 2026-08-25:
+
+    | Bar | Scope | State |
+    |---|---|---|
+    | `SortFilterBar.kt` | library | **Deleted** — task 25a |
+    | `PlaylistsActionBar.kt` | library (Playlists tab) | **Kept, de-glassed and squared** — task 21f. The only in-scope survivor |
+    | `AlbumActionBar.kt` | Album detail — **excluded** | Untouched. Glass + border, 98 lines |
+    | `PlaylistActionBar.kt` | Playlist detail — **excluded** | Untouched. Glass + border, 99 lines |
+    | `ArtistSubTabHeader.kt` | Artist detail — **excluded** | Untouched. Glass + border, 120 lines |
+
+    So the task's premise is half right. The library side *did* collapse into `LibraryStrip`. What it
+    did not anticipate is that **100% of the remaining duplication is on screens §Scope excludes** —
+    including the `AlbumActionBar`/`PlaylistActionBar` pair the audit called "90% duplicated".
+
+    **28b · Why the extraction is declined rather than deferred.** Two reasons, and the second is the
+    real one:
+    1. **It is entirely out of scope.** Every remaining caller is on an excluded detail screen.
+       Extracting now means pulling three excluded screens into a plan that is ending.
+    2. **The surface they share is glass and a gradient border** — the two effects Waves 0–4 exist to
+       remove. A component named `FrostedActionBar`, built around `frostedGlassRendered` and
+       `gradientBorderStroke`, would take the design direction this plan replaced and make it a
+       shared, reusable, harder-to-remove abstraction. The audit's proposal is from before Direction
+       E was chosen; it optimises for the duplication without noticing the duplicated thing is on its
+       way out. **Extracting a component is a bet that its shape is stable, and this shape is not.**
+
+    The right sequence is the reverse of the audit's: **decide the detail screens' visual direction
+    first, then extract whatever they turn out to share.** Doing it in that order also means the
+    extraction is against three de-glassed bars, which is a much smaller and more obvious component
+    than one that has to carry a glass flag.
+
+    **28c · What task 28 does still do: the `SortOrder` labels.** ⛑ DECIDED, filed here by 14g.
+    The labels are hardcoded English in the ViewModel (`LibraryViewModel:36-41`) and read as nouns,
+    not sorts: `BY_TITLE` is `"Songs"` and `BY_ALBUM` is `"Albums"`, so `LibraryStrip`'s active-sort
+    chip can read **"SORT: SONGS"**, which is close to meaningless. 14g used them as-is rather than
+    doing a drive-by rewording mid-wave, and filed it here. Reword `BY_TITLE → "Title"` and
+    `BY_ALBUM → "Album"`; `"Artist"`, `"Duration"`, `"Date"` and `"Plays"` already read correctly.
+    **Six visible labels change**, on every sort control in the app, so look at it.
+    *While the file is open:* these are hardcoded strings on a user-visible enum, which CLAUDE.md
+    forbids. Moving them to resources is a larger change than a rewording — the enum would need
+    string ids rather than `String`s, and `stringResource` is `@Composable`. **Note it; do not do it
+    here.** Hand it to the same follow-up as 28b.
+
+    **28d · What this task hands off.** Record for whoever takes the detail screens: three action
+    bars totalling ~317 lines, ~90% duplicated between two of them, all still on glass and gradient
+    borders, plus `FrostedGlassPill`'s seven remaining callers on the same screens. That is a
+    coherent piece of work and it is the natural successor to this plan.
+
+29. **Audit the ~~12~~ 9 `noRippleClickable` sites** — ~~count verified exact 2026-08-23~~
+    (~~`ArtistItem` ×3, `AlbumItem` ×3, `SongItem` ×2, `TopBarComponents`, `SongOverflowMenu`,
+    `CollapsibleSection`, `ArtistSubTabHeader`~~); keep it only where a custom pressed state is
+    drawn, and add press states where it is removed.
+
+    **EXPANDED 2026-08-25.**
+
+    **29a · The count was exact when written and Wave 4 invalidated it.** Re-verified 2026-08-25 —
+    **9 call sites**, and not one line of the old breakdown is still right:
+
+    | File | Sites | Line |
+    |---|---|---|
+    | `SongItem.kt` | 2 | `:115` row, `:170` delete |
+    | `AlbumItem.kt` | **1** (was 3) | `:92` tile |
+    | `ArtistItem.kt` | **1** (was 3) | `:109` tile |
+    | `OverlayIconButton.kt` | **1 — new** | `:42` |
+    | `CollapsibleSection.kt` | 1 | `:60` |
+    | `SongOverflowMenu.kt` | 1 | `:37` |
+    | `TopBarComponents.kt` | 1 | `:95` |
+    | `ArtistSubTabHeader.kt` | 1 | `:91` |
+
+    **`OverlayIconButton` is why**, and it changes the shape of the audit: Wave 4 replaced both grid
+    tiles' overlay play and menu controls with the shared `OverlayIconButton` (task 24h), so four
+    former call sites became one. **Deciding the press state there decides it for every overlay
+    button on both grids at once** — do that one first, and the rest are genuinely independent.
+
+    **29b · The rule, restated so it is applied by role.** Keep `noRippleClickable` **only** where the
+    component draws its own pressed state. Where it does not, either restore the ripple or add a
+    visible press state. Two the audit should expect to argue about:
+    - `TopBarComponents:95` — the pivot label. It codes selection by colour and opacity, not by
+      press; a ripple on a `displaySmall` label at the screen edge is likely wrong. Probably keeps it.
+    - `CollapsibleSection:60` — the whole header row is the target (task 20b), so a ripple would
+      cover the full width including the count and both buttons. Consider a background tint instead.
+
+    **29c · Two sweeps are filed against this task and neither is in its title.**
+    1. **Dead `@OptIn` annotations.** Task 15 found `NavGraph` carrying an
+       `@OptIn(ExperimentalMaterial3Api::class)` for a deleted search bar. **ktlint cannot see it** —
+       the import *is* referenced, by an annotation that no longer means anything, which is the same
+       invisible-to-lint shape as 20g's unused `AnimatedVisibility`. Sweep every `@OptIn` in the
+       touched files and confirm each still covers something.
+    2. **Wave 0 "keep it" decisions that later waves invalidated.** Wave 3's review found task 3 kept
+       `PlaylistItem`'s weight override so playlist names would stay *lighter* than song titles — and
+       task 13 then made song titles lighter still, inverting the relationship silently, with neither
+       task wrong when written (21c). **That is a class, not an incident.** Re-read Wave 0's tasks 2
+       and 3 and ask of each "keep it" whether the value it was reasoned against still holds.
+    **Deliberately NOT in this task**, and both were reconsidered on 2026-08-25:
+    `SongItemVariant.Checkable` (13j) and `FrostedGlassPill`'s preview `brandAccent` references stay
+    as they are. 13j's reasoning holds — removing `Checkable` is a public-API change to a sealed
+    interface for no visual gain — and the preview's four `brandAccent` uses ship to nobody.
+
+30. ~~**Tests** — see Verification.~~ **Tests — the two grid tiles have none, and the suite cannot
+    see a glyph.**
+
+    **EXPANDED 2026-08-25. "See Verification" was not a specification** — that section is largely a
+    *record* of tests already written across Waves 0–4, not a statement of what Wave 5 owes.
+
+    **30a · Write `AlbumGridItemTest` and `ArtistItemTest`.** ⛑ DECIDED.
+    **Wave 4 added zero UI tests.** `SongItemTest` (9) and `LibraryStripTest` (6) cover Wave 2's two
+    components; `AlbumGridItem` and `ArtistItem` — restyled top to bottom in Wave 4 — have **no
+    coverage of any kind**, and the inverted play/pause icon fixed in `5372bbe` survived in exactly
+    that gap. Write them in `SongItemTest`'s shape, instrumented, covering: the three/four playback
+    states render the right name colour and the badge only while Playing; the count subtitle uses its
+    plurals resource and reads correctly at 1; the overlay controls carry their content descriptions;
+    the tile click and the menu actions fire.
+    **Be honest about the ceiling** — see 30b. These tests can assert text, semantics and structure.
+    They cannot assert which glyph was drawn.
+
+    **30b · The screenshot harness is PROPOSED, not built.** ⛑ DECIDED — write the case up, hand it
+    on, and let this plan end dependency-free.
+    **The gap is real and this session demonstrated it twice.** `OverlayIconButton:55` renders its
+    `Icon` with `contentDescription = null` and puts the description on the outer `Box`, so the icon
+    *vector* never reaches the semantics tree. All 20 semantic assertions in `androidTest` go through
+    `onNodeWithContentDescription`, which passed identically on the inverted and the corrected icon.
+    There is **no `captureToImage` or screenshot test anywhere in the repo** (verified 2026-08-25).
+    **So 102 green instrumented tests say nothing about which glyph is drawn, in a plan whose entire
+    subject is which glyph is drawn** — nor about colour, spacing or shape.
+    **Why it is not built here:** establishing golden-image testing is a testing-infrastructure
+    project, not consolidation of a restyle, and it costs a version-catalog change — §Dependencies
+    calls "no version-catalog change" a large part of why Direction E was chosen over the
+    alternatives, and it would be an odd thing for the final task to spend.
+    **What to record for the follow-up**, so it does not start from zero: Roborazzi **1.70.0 and
+    1.71.0** and Robolectric are already in the Gradle cache on this machine, so the work is feasible
+    offline. *That is where the verification stops* — the artifacts being cached is **not** evidence
+    they resolve against AGP 9.0.1 and Kotlin 2.2.10, and nobody has tried. Say so in the proposal.
+
+    **30c · The collator's unit tests belong to task 32, not here.** See 32e. They are the only unit
+    tests Wave 5 adds, and they go in that commit so the fix and its proof land together.
+
 31. **Design doc** at `docs/features/library-restyle/library-restyle-design.md`.
+
+    **EXPANDED 2026-08-25 — and it goes last, after every other task.**
+    "Design doc" with no outline gets written from memory, and this plan's whole history is a record
+    of memory being wrong. Write it from the plan and the commits. Per CLAUDE.md it takes
+    `type: design`, `status: complete` frontmatter.
+
+    **What it must contain, at minimum:**
+    - **What shipped, per screen**, against what §Visual specification asked for — including the
+      places they differ and why.
+    - **The decisions and their reasoning**, which is the part that does not survive in code: the
+      five ⚑ points of Wave 2, four of Wave 3, six of Wave 4, five of Wave 5. A reader wondering why
+      the row is 64dp, why the accent is on the title alone, or why artists kept a circle while
+      albums went square should find the answer here rather than in a 2,400-line plan.
+    - **Task 28's verdict**, in full. A declined extraction with its reasoning is more useful to the
+      next person than a done one, because the question will be asked again.
+    - **The known limitations**, stated plainly: no light theme (§Scope), no visual regression
+      coverage (30b), the ⛑ 1056dp caveat on every proportional claim, and the two checks task 23
+      never completed.
+    - **What this plan hands to Phase 8 and to a detail-screen pass** (28d).
+
+    **Then update `CLAUDE.md`'s Current Status**, which still reads "Waves 0 and 1 complete, Wave 2
+    in progress" and has been wrong since 2026-08-24.
 
 ---
 
@@ -2370,8 +2719,10 @@ then forgot it had:
 | Unfiltered `N` for Albums/Artists | **Already built.** 14c's `LibraryViewModel.totalCounts` carries `albumCount` and `artistCount`, and `HomeScreenContent` already collects it. | **Wire it** — no DAO, repository or ViewModel change. |
 | `searchArtists` grouping | **Inconsistent with `getAllArtists`** — groups by `artist`, not `albumArtist`, so filtering changes what an artist *is* and `n` can exceed `N`. | **Fix the query** — task 25b, its own commit, with a `SongDaoTest` pinning the parity. |
 
-**Wave 5 has not had this treatment**; only its facts have been checked. Expect the same class
-of gap.
+**Wave 5 has since had it too** (2026-08-25). By then the plan had built everything it needed, so
+this pass found no missing component — but it found the same shape once more, inside the tasks meant
+to tidy up: task 27 cannot be executed as written, because `Spacing` and `IconSize` **collide at 24
+and 32** and 32 of its 77 literals have no token at all. **Every wave has now been reviewed.**
 
 ---
 
