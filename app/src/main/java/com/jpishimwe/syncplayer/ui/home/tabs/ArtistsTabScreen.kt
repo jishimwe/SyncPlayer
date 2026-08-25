@@ -48,6 +48,7 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SortFilterBar
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.toLetterKey
 import kotlinx.coroutines.launch
@@ -109,8 +110,8 @@ fun ArtistsTabScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
-                    start = 8.dp,
-                    end = scrollBarWidthDp + 8.dp,
+                    start = Spacing.lg,
+                    end = scrollBarWidthDp + Spacing.lg,
                     top = barHeightDp + 8.dp,
                     bottom = MiniPlayerPeek,
                 ),
