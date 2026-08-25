@@ -31,12 +31,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+// Task 28c: BY_TITLE/BY_ALBUM used to read as nouns ("Songs", "Albums"), so the strip's active
+// sort chip could read "SORT: SONGS". The other four already read correctly.
 enum class SortOrder(
     val label: String,
 ) {
-    BY_TITLE("Songs"),
+    BY_TITLE("Title"),
     BY_ARTIST("Artist"),
-    BY_ALBUM("Albums"),
+    BY_ALBUM("Album"),
     BY_DURATION("Duration"),
     BY_DATE_ADDED("Date"),
     BY_PLAY_COUNT("Plays"),

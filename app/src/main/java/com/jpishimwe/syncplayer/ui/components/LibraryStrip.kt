@@ -153,8 +153,9 @@ fun LibraryStrip(
  * §Visual specification's "Strip labels" row. Tinted with the semantic accent
  * (`accentColor.color`, never `brandAccent` — decided in the plan's Wave 1 carry-forward note).
  *
- * [SortOrder.label] is reused as-is (14g) — the labels read as nouns ("Songs", "Albums") rather
- * than sorts, which is a known mismatch logged for Wave 5, not fixed here.
+ * [SortOrder.label] is reused as-is. `BY_TITLE`/`BY_ALBUM` used to read as nouns ("Songs",
+ * "Albums") rather than sorts — the mismatch 14g logged for Wave 5 — reworded to "Title"/"Album"
+ * in task 28c; the other four labels already read correctly.
  */
 @Composable
 private fun SortControl(
