@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .arow { display: flex; align-items: center; gap: 14px; padding: 0 16px; height: 60px; }
+    .acov { width: 44px; height: 44px; flex: none; }
+    .t { font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .asub { font-size: 12px; font-weight: 300; color: #8f8e92; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; color: #78777b; flex: none; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
+
+  <!-- the SAME fixed photo. it has not moved: only the panel has risen over it. -->
+  <div style="position: absolute; inset: 0; background: linear-gradient(160deg,#c9a87c 0%,#8a6a52 45%,#3a2e28 100%);"></div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div style="position: absolute; top: 0; right: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+  </div>
+
+  <!-- the seam has travelled up. a band of photo stays, always. -->
+  <div style="position: absolute; left: 0; right: 0; top: 168px; height: 2px; background: #FFB2B8; z-index: 3;"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 170px; bottom: 0; background: #141313;">
+    <!-- the huge title scrolled away with the panel header's other size. what pins is one
+         compact line -- and what's dropped to make room is the META FACT ("6 albums · 40
+         songs"), not the facet CONTROL. you cannot act on a fact but you can act on which list
+         you're looking at, so the switch survives pinning inline with the name, at a smaller
+         size, exactly where Album detail put the artist tag it kept. -->
+    <div style="display: flex; align-items: baseline; gap: 14px; padding: 14px 16px 0 16px;">
+      <div style="font-size: 17px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">(g)i-dle</div>
+      <div style="display: flex; align-items: baseline; gap: 14px; flex: none;">
+        <div style="font-size: 13px; font-weight: 600; color: #FFB2B8;">albums</div>
+        <div style="font-size: 13px; font-weight: 400; color: #78777b;">songs</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 10px;">
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+        <div style="flex:1; min-width:0;"><div class="t">I burn</div><div class="asub">8 songs</div></div>
+        <div class="num">28:14</div>
+      </div>
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#e8d5c0,#c9a2b8);"></div>
+        <div style="flex:1; min-width:0;"><div class="t" style="color:#FFB2B8; font-weight:700;">I made</div><div class="asub">6 songs</div></div>
+        <div class="num">19:47</div>
+      </div>
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#c9c2b6,#8f8478);"></div>
+        <div style="flex:1; min-width:0;"><div class="t">I Trust</div><div class="asub">6 songs</div></div>
+        <div class="num">21:03</div>
+      </div>
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#f0c9d4,#b8869c);"></div>
+        <div style="flex:1; min-width:0;"><div class="t">I am</div><div class="asub">5 songs</div></div>
+        <div class="num">17:02</div>
+      </div>
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#d94f2b,#8a2f1f);"></div>
+        <div style="flex:1; min-width:0;"><div class="t">HEAT</div><div class="asub">5 songs</div></div>
+        <div class="num">16:40</div>
+      </div>
+      <div class="arow">
+        <div class="acov" style="background: linear-gradient(135deg,#3a3550,#1c1830);"></div>
+        <div style="flex:1; min-width:0;"><div class="t">I NEVER DIE</div><div class="asub">10 songs</div></div>
+        <div class="num">34:12</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- the accent block travelled with the seam and is now flush against it -->
+  <div style="position: absolute; right: 16px; top: 128px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 40px; background: #2B2A2A; display: flex; align-items: center; justify-content: center;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 40px; background: #FFB2B8; display: flex; align-items: center; justify-content: center;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="#3d0d18"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 72px; z-index: 4;">
+    <div class="lbl" style="font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 8px;">scrolled · the switch, not the fact, survives pinning</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5;">
+    <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 · UP NEXT 1295</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
+    <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFB2B8"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

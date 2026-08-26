@@ -69,6 +69,33 @@
       "title": "Album · I — Type at album scale"
     },
     {
+      "file": "ArtistIH1.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 1840,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · I+H — Arrival"
+    },
+    {
+      "file": "ArtistIH2.dc.html",
+      "page": "page-1",
+      "x": 480,
+      "y": 1840,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · I+H — Scrolled"
+    },
+    {
+      "file": "ArtistIHEmpty.dc.html",
+      "page": "page-1",
+      "x": 960,
+      "y": 1840,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · I+H — No photo, songs facet"
+    },
+    {
       "file": "AlbumCurrent.dc.html",
       "page": "page-2",
       "x": 0,
@@ -215,6 +242,14 @@
       "y": 560,
       "w": 340,
       "text": "NO COVER\n\nThe build found the direction's failure mode: with no artwork the ground is 596dp -- 62% of the screen -- of flat grey with one small disc icon floating in it, and on a short album the seam can never travel, so it never goes away.\n\nChosen 2026-08-26: the name becomes the ground. Set at a scale nothing else in the app reaches, as a TONAL shift in the field rather than as a second title -- texture, not a heading -- and allowed to run off the right edge as the pivot's labels do.\n\nOne layout and one behaviour for both states. The seam, the panel and the straddle are all unchanged; only what the ground is made of changes.\n\nThe watermark is cleared from the semantics tree: the same string is already in the panel header at full contrast, and two nodes would make it ambiguous to TalkBack and to the tests."
+    },
+    {
+      "id": "artist-ih-note",
+      "page": "page-1",
+      "x": 1440,
+      "y": 1840,
+      "w": 340,
+      "text": "ARTIST -- I+H, with albums leading\n\nSame ground/panel/seam as Album detail, adapted to a screen with two facets instead of one. The artist photo is the ground -- never the circular avatar the library draws elsewhere -- and the numeral I gave album tracks does not survive the trip: there is no ordinal across an artist's catalogue, so the 44px slot it used to fill becomes an album cover (albums facet) or the song's own album art (songs facet) -- whichever varies row to row, the same logic that dropped row art from Album detail because it did NOT vary there.\n\nAlbums lead, taking E's position: this is a screen about a body of work, and today's tab-behind-songs ordering is backwards for that. The facet switch lives in the header itself, in the title's own type system (19px, weight 200, accent for active) rather than as a bordered pill -- and because the header is the part of I+H that already persists and rescales through scroll, the switch survives pinning for free: what's dropped at the compact size is the '6 albums 40 songs' meta line, not the control, because you can act on a facet and not on a fact.\n\nNo photo (ArtistIHEmpty) reuses Album's fix exactly -- the name becomes the ground, texture not heading -- and pairs it with the songs facet so one drawing covers two problems at once. It also surfaces something worth noticing: artist photo and album art are fetched independently, so an artist with no portrait can still show real, varying covers on every row underneath it.\n\nOpen: does forcing a stylised name like '(G)I-DLE' through the same lowercase transform read as a mistake rather than a style. Untested: whether the header's already-continuous title-scale animation can carry a THIRD line (the facet switch) through the same trade without a jump cut -- that's a build question, not a drawing one."
     }
   ],
   "launch": {
