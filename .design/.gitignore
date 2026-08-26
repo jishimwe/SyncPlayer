@@ -1,0 +1,4 @@
+# The seeded canvas is a ~2.5MB payload rebuilt from the .dc.html sources beside it.
+# Re-seed with the design skill's seed-canvas.mjs rather than committing the output.
+*-detail-screens.html
+_shared.txt

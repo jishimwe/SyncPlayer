@@ -1,0 +1,207 @@
+{
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Bolder"
+    },
+    {
+      "id": "page-2",
+      "name": "Artwork-first"
+    },
+    {
+      "id": "page-3",
+      "name": "First pass"
+    }
+  ],
+  "artboards": [
+    {
+      "file": "AlbumIH1.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · I+H — Arrival"
+    },
+    {
+      "file": "AlbumIH2.dc.html",
+      "page": "page-1",
+      "x": 480,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · I+H — Scrolled"
+    },
+    {
+      "file": "AlbumG.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Album · G — Bleed right"
+    },
+    {
+      "file": "AlbumH.dc.html",
+      "page": "page-1",
+      "x": 480,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Album · H — Fixed ground"
+    },
+    {
+      "file": "AlbumI.dc.html",
+      "page": "page-1",
+      "x": 960,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Album · I — Type at album scale"
+    },
+    {
+      "file": "AlbumCurrent.dc.html",
+      "page": "page-2",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · today"
+    },
+    {
+      "file": "Main.dc.html",
+      "page": "page-2",
+      "x": 480,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · C — Full bleed"
+    },
+    {
+      "file": "AlbumD1.dc.html",
+      "page": "page-2",
+      "x": 960,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · D — Arrival"
+    },
+    {
+      "file": "AlbumD2.dc.html",
+      "page": "page-2",
+      "x": 1440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · D — Scrolled"
+    },
+    {
+      "file": "ArtistCurrent.dc.html",
+      "page": "page-2",
+      "x": 0,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · today"
+    },
+    {
+      "file": "ArtistE.dc.html",
+      "page": "page-2",
+      "x": 480,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · E — Mosaic"
+    },
+    {
+      "file": "PlaylistEmpty.dc.html",
+      "page": "page-2",
+      "x": 960,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · empty state"
+    },
+    {
+      "file": "AlbumA.dc.html",
+      "page": "page-3",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · A — Tracklist"
+    },
+    {
+      "file": "AlbumB.dc.html",
+      "page": "page-3",
+      "x": 480,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · B — Cover as ground"
+    },
+    {
+      "file": "ArtistA.dc.html",
+      "page": "page-3",
+      "x": 960,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Artist · A applied"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "reframe",
+      "x": 1920,
+      "y": 0,
+      "w": 320,
+      "text": "THE REFRAME\n\nA and B both treated the artwork as a problem: A shrank it to 96dp, B blurred it into atmosphere. Neither is artwork-first.\n\nThe audit's '456dp of chrome' complaint lumped the cover in with the chrome. But a full-bleed cover is not chrome, it is content. Today's 456dp is 268dp of hero PLUS 190dp of pills, glass and a bordered action bar.\n\nC and D spend that same budget on the artwork and delete the containers instead.\n\nThe rule all three keep: type never sits on an image. That is what makes today's artist screen unreadable, not the size of the picture.",
+      "page": "page-2"
+    },
+    {
+      "id": "c-vs-d",
+      "x": 1920,
+      "y": 340,
+      "w": 320,
+      "text": "C vs D\n\nC — Full bleed. 360dp square cover, hard edge, then type on solid ground. The cover is a fixed part of the page and scrolls away with it. Simple to build, nothing new in the layout.\n\nD — Arrival. The cover takes the whole viewport once, with the title on a hard bottom gradient and the list as a sheet whose lip peeks above the player. Scrolling raises the sheet; the cover stays pinned behind it (second artboard).\n\nD gives the artwork a real moment and costs a collapsing-header implementation -- a nested scroll that has to cooperate with the player sheet's own drag.\n\nBoth drop row thumbnails on album detail: the cover above IS this album's artwork, at full size, so 11 copies of it at 40dp add nothing.",
+      "page": "page-2"
+    },
+    {
+      "id": "e-note",
+      "x": 900,
+      "y": 1760,
+      "w": 340,
+      "text": "E — Artist as mosaic\n\nArtwork at both levels: the photo full bleed and sharp, then the covers as the primary content at a size you can actually see.\n\nIt also flips the default facet: albums lead, songs are secondary. Today songs lead and the albums grid is behind a tab -- which is the wrong way round for a screen about a body of work.\n\nOpen question if you like E: does the songs facet keep the album subtitle, or does reaching songs through an album make that redundant too?",
+      "page": "page-2"
+    },
+    {
+      "id": "superseded",
+      "x": 1440,
+      "y": 0,
+      "w": 300,
+      "page": "page-3",
+      "text": "Kept for reference, not proposed. A shrank the cover to a 96dp header thumbnail; B blurred it behind the header. Both fixed the legibility problem by demoting the artwork, which is the opposite of the brief."
+    },
+    {
+      "id": "ih-note",
+      "page": "page-1",
+      "x": 960,
+      "y": 0,
+      "w": 340,
+      "text": "I + H\n\nH gives the structure: the cover is the screen's GROUND, fixed and full bleed. It never scrolls away -- what moves is the opaque panel over it, and a band of artwork is present at every scroll position.\n\nI gives the treatment: the album name at the pivot's own scale in lowercase, hard-edged Metro blocks instead of discs, and the track numeral promoted to each row's graphic element.\n\nThe joint between them is the seam -- a 2dp accent rule where panel meets ground -- and the one deliberate overlap: the play control is a hard accent block that STRADDLES that seam, half on artwork, half on panel. That overlap is what stops it reading as two stacked rectangles.\n\nThe two artboards are one screen at two scroll positions. The second is the one that matters: the ground is still there.\n\nCOSTS\n\nThe collapsing-header scroll has to cooperate with the player sheet's own vertical drag -- the most delicate code in any direction here.\n\nThe title exists at two sizes and has to trade between them as the seam travels.\n\nAnd the panel is opaque over a photograph, so the seam is the only place they touch -- if the accent rule is dropped, this collapses back into H."
+    },
+    {
+      "id": "bolder-note",
+      "page": "page-1",
+      "x": 1440,
+      "y": 920,
+      "w": 330,
+      "text": "WHY C READ AS GENERIC\n\nC is artwork-first and still looks like every music app: cover on top, title under it, tracklist below. The rule that made it safe -- type never sits on an image -- is exactly what pushed it to the template.\n\nThe failure on today's artist screen was never type-on-image. It was type on a soft gradient with no committed ground. Metro's own move is type and hard-edged blocks OVER imagery, which is legible and is not the template.\n\nG -- the cover is bigger than the frame and pinned to the spine, so it runs off the right edge as the pivot's labels do. Cheapest; nothing new in the layout.\n\nH -- the cover is fixed ground, an opaque panel rises over it.\n\nI -- the album name at pivot scale, the cover cropped by the right edge, the track numeral as the graphic element."
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "page-1"
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .cover { width: 100%; aspect-ratio: 1; }
+    .cname { font-size: 13px; font-weight: 400; color: #E5E2E1; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cyear { font-size: 11px; font-weight: 300; color: #8f8e92; margin-top: 2px; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
+
+  <!-- the artist photo, full bleed and sharp. nothing written on it. -->
+  <div style="width: 360px; height: 260px; background: linear-gradient(160deg,#d8cf9e 0%,#c9a87c 38%,#9c6f52 70%,#5c4436 100%); position: relative;">
+    <div style="position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </div>
+    <div style="position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </div>
+  </div>
+
+  <!-- hard edge, then the name on solid ground -->
+  <div style="padding: 16px 16px 0 16px; display: flex; align-items: flex-end; gap: 12px;">
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 24px; font-weight: 200; color: #E5E2E1; line-height: 1.1;">(G)I-DLE</div>
+    </div>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg>
+  </div>
+
+  <!-- albums lead. songs are the secondary facet, not the default. -->
+  <div style="display: flex; align-items: baseline; gap: 20px; padding: 14px 16px 0 16px;">
+    <div style="font-size: 19px; font-weight: 200; color: #FFB2B8;">albums</div>
+    <div style="font-size: 19px; font-weight: 200; color: #E5E2E1; opacity: .5;">songs</div>
+    <div style="flex: 1;"></div>
+    <div class="lbl" style="color: #78777b; font-size: 10px;">12</div>
+  </div>
+
+  <!-- the work, as work: covers at a size you can actually see -->
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 0 16px;">
+    <div>
+      <div class="cover" style="background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+      <div class="cname">I burn</div><div class="cyear">2021 · 8 songs</div>
+    </div>
+    <div>
+      <div class="cover" style="background: linear-gradient(135deg,#f0c9d4,#b8869c);"></div>
+      <div class="cname">I made</div><div class="cyear">2019 · 6 songs</div>
+    </div>
+    <div>
+      <div class="cover" style="background: linear-gradient(135deg,#c9c2b6,#8f8478);"></div>
+      <div class="cname">I Trust</div><div class="cyear">2020 · 6 songs</div>
+    </div>
+    <div>
+      <div class="cover" style="background: linear-gradient(135deg,#e8d5c0,#c9a2b8);"></div>
+      <div class="cname">I am</div><div class="cyear">2018 · 5 songs</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 266px; pointer-events: none;">
+    <div class="lbl" style="font-size: 9px; color: #FFB2B8;">artwork at both levels — photo, then the covers</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px;">
+    <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 · UP NEXT 1295</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
+    <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFB2B8"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
