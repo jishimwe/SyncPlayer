@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -50,9 +49,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +70,7 @@ import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import java.util.Locale
 import kotlin.math.roundToInt
 
 // -- Proportions -------------------------------------------------------------
@@ -92,8 +95,9 @@ private val CornerBlockHeight: Dp = 48.dp
 /** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
 private const val BLOCK_SCRIM_ALPHA = 0.86f
 
-/** The straddling shuffle block, which has to hold up over artwork and over the panel alike. */
-private const val BLOCK_BODY_ALPHA = 0.92f
+/** The coverless ground's type: a tonal shift in the field, not a second title. */
+private val EmptyGroundTypeSize = 96.sp
+private const val EMPTY_GROUND_TYPE_ALPHA = 0.17f
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -306,16 +310,17 @@ fun AlbumDetailScreenContent(
                                 (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
                         },
             ) {
-                // surfaceVariant, not the corner blocks' near-black scrim. This block straddles
-                // the seam, so its lower half lands on the panel -- and the drawn scrim is the
-                // panel's own colour, which made that half vanish and left the pair looking
-                // mismatched in height. It has to read against BOTH grounds.
+                // Opaque surfaceContainerHigh, not the corner blocks' near-black scrim. This
+                // block straddles the seam, so it has to read against THREE grounds and it is the
+                // only element that does: arbitrary artwork above, the near-black panel below,
+                // and -- on a coverless album -- the surfaceVariant field. The scrim as drawn was
+                // the panel's own colour and vanished the moment it crossed; surfaceVariant then
+                // vanished into the coverless field instead. This tone clears all three.
                 ActionBlock(
                     onClick = { onSongClick(songs.shuffled(), 0) },
                     icon = Icons.Default.Shuffle,
                     contentDescription = stringResource(R.string.cd_library_shuffle),
-                    container =
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = BLOCK_BODY_ALPHA),
+                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
                 ActionBlock(
@@ -363,25 +368,50 @@ private fun AlbumGround(
                 .height(height)
                 .clipToBounds()
                 .then(shared),
-        error = { AlbumGroundFallback() },
+        error = { AlbumGroundFallback(albumName) },
     )
 }
 
 /**
- * No artwork. The ground still has to be a committed opaque block, not a gradient -- a soft
- * fallback here is precisely what made the artist screen unreadable.
+ * No artwork -- the direction's failure mode, and the one thing the drawings could not show.
+ *
+ * Drawn with a full-bleed gradient, the artboards hid the question entirely. Built literally, a
+ * coverless album gave 596dp -- 62% of the screen -- of flat grey with one small disc icon
+ * floating in it, and on a short album the seam can never travel, so it never went away.
+ *
+ * The answer chosen (2026-08-26) is that the name becomes the ground: set at a scale nothing else
+ * in the app reaches, as a TONAL shift in the field rather than as a second title. It is texture,
+ * not a heading, and it runs off the right edge the way the pivot's labels do. The seam, the
+ * panel and the straddle are all unchanged -- only what the ground is made of changes, so there is
+ * still one layout and one behaviour.
+ *
+ * The field is surfaceVariant, the same one the library's own no-art tiles use, so the two agree.
  */
 @Composable
-private fun AlbumGroundFallback() {
+private fun AlbumGroundFallback(albumName: String) {
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clipToBounds(),
     ) {
-        Icon(
-            imageVector = Icons.Default.Album,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(IconSize.xl),
+        Text(
+            text = albumName.lowercase(Locale.getDefault()),
+            style = MaterialTheme.typography.displayLarge,
+            fontSize = EmptyGroundTypeSize,
+            fontWeight = FontWeight.ExtraLight,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
+            maxLines = 1,
+            softWrap = false,
+            modifier =
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = Spacing.lg)
+                    // Texture, not a heading. The same string is already in the panel header at
+                    // full contrast, and leaving this one in the tree would give TalkBack -- and
+                    // onNodeWithText -- two matches for one album name.
+                    .clearAndSetSemantics {},
         )
     }
 }
