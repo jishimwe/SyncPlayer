@@ -230,6 +230,9 @@ fun AlbumDetailScreenContent(
                         onClick = { onSongClick(songs, index) },
                         isPlaying = song.id == currentSongId,
                         variant = SongItemVariant.Default,
+                        // Every row on this screen already shares the header's album -- task
+                        // 33's unrated fallback would repeat it, truncated, down the list (40).
+                        showAlbumFallback = false,
                         menuActions =
                             listOf(
                                 SongMenuAction.PlayNext,

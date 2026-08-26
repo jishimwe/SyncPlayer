@@ -38,10 +38,16 @@ class SongItemTest {
     private fun setContent(
         song: Song = this.song,
         isPlaying: Boolean = false,
+        showAlbumFallback: Boolean = true,
     ) {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
-                SongItem(song = song, onClick = {}, isPlaying = isPlaying)
+                SongItem(
+                    song = song,
+                    onClick = {},
+                    isPlaying = isPlaying,
+                    showAlbumFallback = showAlbumFallback,
+                )
             }
         }
     }
@@ -92,6 +98,19 @@ class SongItemTest {
     @Test
     fun rated_rendersRatingAndNotAlbum() {
         setContent()
+        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
+    }
+
+    // ---- album fallback suppression (40) -----------------------------------
+    //
+    // Album detail already names the album in its header, so every row repeating it is
+    // noise rather than the signal 33 intended. showAlbumFallback = false falls back to
+    // the artist alone -- exactly what an unrated row rendered before Wave 6.
+
+    @Test
+    fun unrated_withAlbumFallbackSuppressed_rendersArtistAlone() {
+        setContent(song = song.copy(rating = 0), showAlbumFallback = false)
+        composeTestRule.onNodeWithText("Queen").assertIsDisplayed()
         composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
     }
 

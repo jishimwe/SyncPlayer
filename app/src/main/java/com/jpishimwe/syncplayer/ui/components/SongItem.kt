@@ -97,6 +97,9 @@ fun SongItem(
     onMenuAction: (SongMenuAction) -> Unit = {},
     onDelete: () -> Unit = {},
     reorderableScope: ReorderableCollectionItemScope? = null,
+    // Task 33's unrated-song fallback repeats the same album on every row of a screen that
+    // already names it (album detail) -- off there, on everywhere else (task 40).
+    showAlbumFallback: Boolean = true,
 ) {
     // isSelected is swipe feedback on the queue sheet, not a selection — its only caller
     // passes isSwiping. It shares dragging's tint rather than carrying a border of its own.
@@ -141,7 +144,7 @@ fun SongItem(
                     },
             )
 
-            SongSubtitle(song = song, isPlaying = isPlaying)
+            SongSubtitle(song = song, isPlaying = isPlaying, showAlbumFallback = showAlbumFallback)
         }
 
         Spacer(Modifier.width(Spacing.sm))
@@ -242,11 +245,16 @@ private fun SongArtwork(
  * unplayed library reads `artist · album` instead of the artist alone, and a used one reads
  * `artist · ★4` per Decision 2. `13e` is unaffected — the numeral column's blank-for-zero rule
  * stays as it is.
+ *
+ * [showAlbumFallback] suppresses the album half of that fallback for screens that already name
+ * the album on-screen (album detail, task 40) — an unrated row there shows the artist alone,
+ * exactly as it did before task 33. It never affects the rated case.
  */
 @Composable
 private fun SongSubtitle(
     song: Song,
     isPlaying: Boolean,
+    showAlbumFallback: Boolean = true,
 ) {
     val style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light)
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -255,8 +263,10 @@ private fun SongSubtitle(
     val leadingText =
         if (song.rating > 0) {
             song.artist
-        } else {
+        } else if (showAlbumFallback) {
             stringResource(R.string.song_subtitle_artist_album, song.artist, song.album)
+        } else {
+            song.artist
         }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
