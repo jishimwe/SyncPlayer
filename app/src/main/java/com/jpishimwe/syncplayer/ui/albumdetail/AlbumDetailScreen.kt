@@ -5,22 +5,24 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.ArrowBack
@@ -30,7 +32,6 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +41,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
@@ -61,13 +66,34 @@ import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.theme.IconSize
-import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import kotlin.math.roundToInt
 
-/** The scrim disc the two controls sit on, so nothing is ever written directly on the artwork. */
-private val ControlScrim = Color.Black.copy(alpha = 0.45f)
-private val ControlSize: Dp = 40.dp
-private val StripHeight: Dp = 48.dp
+// -- Proportions -------------------------------------------------------------
+//
+// Seam positions are fractions of viewport height, not fixed dp: the drawing is 360x760 (2.11)
+// and the device is 450x965 (2.14), close enough that a fraction preserves the composition where
+// fixed dp would not. Both come straight off the artboards -- 470/760 and 168/760.
+
+private const val ARRIVAL_SEAM_FRACTION = 0.618f
+private const val PINNED_SEAM_FRACTION = 0.221f
+
+/** The action block's top edge is locked this far above the seam at every scroll position. */
+private val BlockTopAboveSeam: Dp = 40.dp
+private val BlockWidth: Dp = 56.dp
+private val BlockHeightArrival: Dp = 56.dp
+private val BlockHeightPinned: Dp = 40.dp
+
+private val SeamThickness: Dp = 2.dp
+private val CornerBlockWidth: Dp = 52.dp
+private val CornerBlockHeight: Dp = 48.dp
+
+/** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
+private const val BLOCK_SCRIM_ALPHA = 0.86f
+
+/** The straddling shuffle block, which has to hold up over artwork and over the panel alike. */
+private const val BLOCK_BODY_ALPHA = 0.92f
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -107,17 +133,19 @@ fun AlbumDetailScreen(
 }
 
 /**
- * Direction C -- artwork first.
+ * Direction I+H -- fixed ground, travelling seam.
  *
- * The cover is full width, square and sharp, and NOTHING is written on it: the two controls sit
- * on their own scrim discs. Below it is a hard edge onto solid ground, and every piece of type
- * lives there. That is the whole idea -- the pre-spike screen was unreadable in places not
- * because the picture was big but because text sat on top of it.
+ * The cover is the GROUND of the screen: it does not scroll, and a band of it survives every
+ * scroll position. What moves is the opaque square panel over it, and the 2dp accent seam where
+ * they meet is the line the whole page hangs off. The play control straddles that seam -- half on
+ * artwork, half on panel -- which is the one deliberate overlap holding the two grounds together.
+ * Without it the composition collapses back into plain H.
  *
- * What this deletes: the glass panel that slid over the art, its two rounded lips, the blurred
- * backdrop of the previous screen, the pill top bar, the accent-bordered action bar, and the
- * parallax with its content-padding arithmetic. The art is simply the first item of the list
- * now, so it scrolls with the page.
+ * Type is at album scale: the name lowercase at the pivot's own size, trading down to a compact
+ * line as the seam travels, and the track numeral promoted to each row's graphic element.
+ *
+ * Deletes, on top of what the C spike already removed: the scrim discs (square corner blocks now)
+ * and the full-width cover-then-title stack that made C read as generic.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -139,96 +167,114 @@ fun AlbumDetailScreenContent(
     val albumArtUri = songs.firstOrNull { it.albumArtUri != null }?.albumArtUri
     val artist = songs.firstOrNull()?.artist.orEmpty()
     val year = songs.firstOrNull()?.year ?: 0
+    val showTrackNumbers = songs.any { it.trackNumber % 1000 > 0 }
+    val extended = LocalExtendedColorScheme.current
+    val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(
-            state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) {
+        val density = LocalDensity.current
+        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
+        val seam =
+            rememberAlbumSeamState(
+                maxSeamPx = with(density) { arrivalSeam.toPx() },
+                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
+            )
+
+        // -- The ground ------------------------------------------------------
+        // Exactly the arrival seam's height, not the full viewport: cropping real square artwork
+        // to a 2.14 viewport would show only 47% of a cover's width. Below this line the panel
+        // always covers, so nothing is lost and the crop falls to ~25%.
+        AlbumGround(
+            albumArtUri = albumArtUri,
+            albumName = albumName,
+            albumId = albumId,
+            height = arrivalSeam,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+        )
+
+        // -- The panel -------------------------------------------------------
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .panelBelowSeam { seam.seamPx }
+                    .background(MaterialTheme.colorScheme.background)
+                    .nestedScroll(seam.nestedScrollConnection),
         ) {
-            item(key = "cover") {
-                AlbumCover(
-                    albumArtUri = albumArtUri,
-                    albumName = albumName,
-                    albumId = albumId,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                )
-            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(SeamThickness)
+                    .background(accent, RectangleShape),
+            )
 
-            item(key = "title") {
-                AlbumTitleBlock(albumName = albumName, artist = artist, year = year)
-            }
+            AlbumSeamHeader(
+                albumName = albumName,
+                artist = artist,
+                year = year,
+                trackCount = songs.size,
+                totalDurationMs = songs.sumOf { it.duration },
+                collapseFraction = { seam.collapseFraction },
+            )
 
-            item(key = "strip") {
-                AlbumStrip(
-                    albumName = albumName,
-                    songs = songs,
-                    onShuffle = { onSongClick(songs.shuffled(), 0) },
-                    onPlay = { onSongClick(songs, 0) },
-                )
-            }
-
-            itemsIndexed(songs, key = { _, s -> "song_${s.id}" }) { index, song ->
-                AlbumTrackRow(
-                    song = song,
-                    isPlaying = song.id == currentSongId,
-                    onClick = { onSongClick(songs, index) },
-                    trailing = {
-                        SongMenuOverflow(
-                            actions =
-                                listOf(
-                                    SongMenuAction.PlayNext,
-                                    SongMenuAction.AddToQueue,
-                                    SongMenuAction.AddToPlaylist,
-                                    SongMenuAction.GoToArtist,
-                                ),
-                            onAction = { action ->
-                                when (action) {
-                                    SongMenuAction.PlayNext -> onPlayNext(song)
-                                    SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                    SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                                    SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                                    else -> {}
-                                }
-                            },
-                        )
-                    },
-                )
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+            ) {
+                itemsIndexed(songs, key = { _, s -> "song_" + s.id }) { index, song ->
+                    AlbumTrackRow(
+                        song = song,
+                        isPlaying = song.id == currentSongId,
+                        onClick = { onSongClick(songs, index) },
+                        showTrackNumber = showTrackNumbers,
+                        trailing = {
+                            SongMenuOverflow(
+                                actions =
+                                    listOf(
+                                        SongMenuAction.PlayNext,
+                                        SongMenuAction.AddToQueue,
+                                        SongMenuAction.AddToPlaylist,
+                                        SongMenuAction.GoToArtist,
+                                    ),
+                                onAction = { action ->
+                                    when (action) {
+                                        SongMenuAction.PlayNext -> onPlayNext(song)
+                                        SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                        SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
+                                        SongMenuAction.AddToPlaylist ->
+                                            onAddToPlaylist(listOf(song.id))
+                                        else -> {}
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
             }
         }
 
-        // Pinned so they survive the cover scrolling away. Whether a floating disc over a plain
-        // list reads well is exactly the sort of thing the spike exists to answer.
-        Row(
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .fillMaxWidth()
-                    .padding(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ScrimControl(onClick = onNavigateBack) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = stringResource(R.string.cd_back),
-                    tint = Color.White,
-                    modifier = Modifier.size(IconSize.sm),
-                )
-            }
-            Spacer(Modifier.weight(1f))
+        // -- Corner blocks ---------------------------------------------------
+        // Hard-edged and anchored to the screen edge, Metro-style. The block is 52dp wide with a
+        // centred 20dp glyph, so the glyph's centre lands within 2dp of the 16dp spine's.
+        Row(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().statusBarsPadding()) {
+            CornerBlock(
+                onClick = onNavigateBack,
+                icon = Icons.Default.ArrowBack,
+                contentDescription = stringResource(R.string.cd_back),
+            )
+            Box(Modifier.weight(1f))
             Box {
-                ScrimControl(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.cd_album_options, albumName),
-                        tint = Color.White,
-                        modifier = Modifier.size(IconSize.sm),
-                    )
-                }
+                CornerBlock(
+                    onClick = { menuExpanded = true },
+                    icon = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.cd_album_options, albumName),
+                )
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_add_all_to_playlist)) },
@@ -240,16 +286,58 @@ fun AlbumDetailScreenContent(
                 }
             }
         }
+
+        // -- The straddling play block ---------------------------------------
+        // Its top edge is locked BlockTopAboveSeam above the seam, so only its height changes and
+        // its overhang below the seam shrinks to zero as it pins -- which is what stops it
+        // covering the first track row once collapsed.
+        if (songs.isNotEmpty()) {
+            val blockTopPx = with(density) { BlockTopAboveSeam.toPx() }
+            val arrivalHeightPx = with(density) { BlockHeightArrival.toPx() }
+            val pinnedHeightPx = with(density) { BlockHeightPinned.toPx() }
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = Spacing.lg)
+                        .offset { IntOffset(0, (seam.seamPx - blockTopPx).roundToInt()) }
+                        .seamHeight {
+                            arrivalHeightPx +
+                                (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
+                        },
+            ) {
+                // surfaceVariant, not the corner blocks' near-black scrim. This block straddles
+                // the seam, so its lower half lands on the panel -- and the drawn scrim is the
+                // panel's own colour, which made that half vanish and left the pair looking
+                // mismatched in height. It has to read against BOTH grounds.
+                ActionBlock(
+                    onClick = { onSongClick(songs.shuffled(), 0) },
+                    icon = Icons.Default.Shuffle,
+                    contentDescription = stringResource(R.string.cd_library_shuffle),
+                    container =
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = BLOCK_BODY_ALPHA),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                ActionBlock(
+                    onClick = { onSongClick(songs, 0) },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.cd_play_album, albumName),
+                    container = accent,
+                    tint = extended.accentColor.onColor,
+                )
+            }
+        }
     }
 }
 
-/** Full width, square, sharp. Nothing is drawn on it. */
+/** Full width, square, fixed. Nothing is written on it -- every glyph gets its own hard block. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun AlbumCover(
+private fun AlbumGround(
     albumArtUri: String?,
     albumName: String,
     albumId: Long,
+    height: Dp,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
@@ -257,7 +345,7 @@ private fun AlbumCover(
         if (sharedTransitionScope != null && animatedVisibilityScope != null && albumId != 0L) {
             with(sharedTransitionScope) {
                 Modifier.sharedElement(
-                    rememberSharedContentState(key = "album_art_$albumId"),
+                    rememberSharedContentState(key = "album_art_" + albumId),
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
@@ -269,117 +357,91 @@ private fun AlbumCover(
         model = albumArtUri,
         contentDescription = stringResource(R.string.cd_album_art, albumName),
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().aspectRatio(1f).then(shared),
-        error = {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Album,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(IconSize.xl),
-                )
-            }
-        },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clipToBounds()
+                .then(shared),
+        error = { AlbumGroundFallback() },
     )
 }
 
-/** Type on solid ground, on the 16dp spine. */
+/**
+ * No artwork. The ground still has to be a committed opaque block, not a gradient -- a soft
+ * fallback here is precisely what made the artist screen unreadable.
+ */
 @Composable
-private fun AlbumTitleBlock(
-    albumName: String,
-    artist: String,
-    year: Int,
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg),
-    ) {
-        Text(
-            text = albumName,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraLight,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(Spacing.sm))
-        Text(
-            text = if (year > 0) artist + " · " + year else artist,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Light,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Flat, square, borderless -- the library strip idiom rather than a glass bar. */
-@Composable
-private fun AlbumStrip(
-    albumName: String,
-    songs: List<Song>,
-    onShuffle: () -> Unit,
-    onPlay: () -> Unit,
-) {
-    val totalMinutes = (songs.sumOf { it.duration } / 60_000L).toInt()
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(StripHeight)
-                .padding(horizontal = Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text =
-                pluralStringResource(
-                    R.plurals.album_track_summary,
-                    songs.size,
-                    songs.size,
-                    totalMinutes,
-                ),
-            style = MonoTabularNumerals,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onShuffle) {
-            Icon(
-                imageVector = Icons.Default.Shuffle,
-                contentDescription = stringResource(R.string.cd_library_shuffle),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSize.sm),
-            )
-        }
-        IconButton(onClick = onPlay) {
-            Icon(
-                imageVector = Icons.Default.PlayArrow,
-                contentDescription = stringResource(R.string.cd_play_album, albumName),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSize.sm),
-            )
-        }
-    }
-}
-
-/** A control on the artwork always gets its own scrim, never a bare glyph. */
-@Composable
-private fun ScrimControl(
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
+private fun AlbumGroundFallback() {
     Box(
-        modifier = Modifier.size(ControlSize).background(ControlScrim, CircleShape),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(ControlSize)) { content() }
+        Icon(
+            imageVector = Icons.Default.Album,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(IconSize.xl),
+        )
+    }
+}
+
+@Composable
+private fun CornerBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = MaterialTheme.colorScheme.background.copy(alpha = BLOCK_SCRIM_ALPHA),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.width(CornerBlockWidth).height(CornerBlockHeight),
+    )
+}
+
+/** Height comes from the parent Row, which travels with the seam. */
+@Composable
+private fun ActionBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = container,
+        tint = tint,
+        modifier = Modifier.width(BlockWidth).fillMaxHeight(),
+    )
+}
+
+@Composable
+private fun HardBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .background(container, RectangleShape)
+                .clickable(onClick = onClick, role = Role.Button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(IconSize.sm),
+        )
     }
 }

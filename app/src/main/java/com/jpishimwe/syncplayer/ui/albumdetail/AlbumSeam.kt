@@ -1,0 +1,118 @@
+package com.jpishimwe.syncplayer.ui.albumdetail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
+
+/**
+ * Drives the seam: the line where the opaque panel meets the artwork ground.
+ *
+ * [seamPx] is the panel's top edge, measured from the top of the screen. Scroll first travels the
+ * seam from [maxSeamPx] up to [minSeamPx] and only then reaches the tracklist, so the ground is
+ * never fully covered -- a band of artwork survives every scroll position. That is the whole idea
+ * of the direction, and it is claim #2 the spike exists to test.
+ *
+ * Nothing here talks to `PlayerSheetState`. The player sheet's drag is confined to the MiniPlayer
+ * strip's own `pointerInput` bounds (`NavGraph.kt`), and the only other `NestedScrollConnection`
+ * in the app lives inside the expanded player's content (`NowPlayingScreenContent.kt`), so this
+ * connection has no way to compete with it.
+ */
+@Stable
+class AlbumSeamState(
+    private val maxSeamPx: Float,
+    private val minSeamPx: Float,
+) {
+    var seamPx: Float by mutableFloatStateOf(maxSeamPx)
+        private set
+
+    /** 0f on arrival (panel low, ground showing); 1f once the seam is pinned. */
+    val collapseFraction: Float
+        get() {
+            val travel = maxSeamPx - minSeamPx
+            return if (travel <= 0f) 1f else ((maxSeamPx - seamPx) / travel).coerceIn(0f, 1f)
+        }
+
+    val nestedScrollConnection: NestedScrollConnection =
+        object : NestedScrollConnection {
+            // Scrolling up: the seam rises first, and only what it cannot absorb reaches the list.
+            override fun onPreScroll(
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = if (available.y >= 0f) Offset.Zero else Offset(0f, travel(available.y))
+
+            // Scrolling down: the list unwinds first, then the seam falls back to arrival.
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = if (available.y <= 0f) Offset.Zero else Offset(0f, travel(available.y))
+        }
+
+    private fun travel(delta: Float): Float {
+        val before = seamPx
+        seamPx = (before + delta).coerceIn(minSeamPx, maxSeamPx)
+        return seamPx - before
+    }
+}
+
+@Composable
+fun rememberAlbumSeamState(
+    maxSeamPx: Float,
+    minSeamPx: Float,
+): AlbumSeamState = remember(maxSeamPx, minSeamPx) { AlbumSeamState(maxSeamPx, minSeamPx) }
+
+// ── Modifiers ────────────────────────────────────────────────────────────────
+//
+// All three read the seam inside a measure or draw lambda rather than in composition. That keeps
+// seam travel to the layout and draw phases -- no recomposition per frame -- which matters here
+// because smoothness is one of the things being judged.
+
+/** Places the panel with its top edge on the seam, shrinking it to fit below. */
+fun Modifier.panelBelowSeam(seamPx: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val top = seamPx().roundToInt().coerceIn(0, constraints.maxHeight)
+        val height = constraints.maxHeight - top
+        val placeable =
+            measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
+    }
+
+/** Fixes a node's height in pixels, for values that travel with the seam. */
+fun Modifier.seamHeight(heightPx: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val height = heightPx().roundToInt().coerceAtLeast(0)
+        val placeable =
+            measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(placeable.width, height) { placeable.place(0, 0) }
+    }
+
+/**
+ * Scales a node about its top-left corner and reports the scaled height to its parent.
+ *
+ * This is how the album title trades between its two sizes. Scaling rather than re-laying-out the
+ * text means the trade costs a transform per frame instead of a text measure per frame, and
+ * because the reported height shrinks with it, whatever sits underneath follows the title up.
+ */
+fun Modifier.scaledFromTopStart(scale: () -> Float): Modifier =
+    graphicsLayer {
+        val s = scale()
+        scaleX = s
+        scaleY = s
+        transformOrigin = TransformOrigin(0f, 0f)
+    }.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, (placeable.height * scale()).roundToInt().coerceAtLeast(0)) {
+            placeable.place(0, 0)
+        }
+    }

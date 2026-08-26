@@ -16,8 +16,10 @@ class AlbumDetailScreenContentTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    // Direction I+H sets the album name lowercase, at the pivot's own scale -- the same transform
+    // CustomTabRow applies to its labels. That is a real text change, so it reaches semantics.
     @Test
-    fun displaysAlbumNameInToolbar() {
+    fun displaysAlbumNameLowercased() {
         composeTestRule.setContent {
             AlbumDetailScreenContent(
                 albumName = "Abbey Road",
@@ -31,7 +33,7 @@ class AlbumDetailScreenContentTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Abbey Road").assertIsDisplayed()
+        composeTestRule.onNodeWithText("abbey road").assertIsDisplayed()
     }
 
     @Test
