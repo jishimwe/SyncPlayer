@@ -264,8 +264,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > plus `5372bbe`, which fixed an inverted play/pause icon the wave surfaced but did not cause.
 > **Wave 5 is complete bar task 31** (5 commits, `2095aa7`…`25e6988`; 255 unit + 127 instrumented,
 > the latter verified on a phone 2026-08-26). The design doc (task 31) is outstanding.
-> **Wave 6 is code-complete** (5 commits, `c9c93cd`…`0486ecc`; 255 unit + 129 instrumented, verified
-> on a phone) **with tasks 39 and 40 outstanding**, both raised by its own verification pass — added 2026-08-26 after the restyle was seen running on a
+> **Wave 6 is complete** (7 commits, `c9c93cd`…`abc8dd3`; 255 unit + 130 instrumented, verified on a
+> phone). Tasks 39 and 40 were raised by its own verification pass and closed the same day — added 2026-08-26 after the restyle was seen running on a
 > phone for the first time. It is the only wave written from a screenshot rather than from the code,
 > and it exists because the design was specified for a library in use and never asked what it looks
 > like on the first run.
@@ -2746,7 +2746,38 @@ to distinguish an empty collection from a filter that matched nothing.
     **Then update `CLAUDE.md`'s Current Status**, which still reads "Waves 0 and 1 complete, Wave 2
     in progress" and has been wrong since 2026-08-24.
 
-### Wave 6 — What the empty library looks like — **CODE COMPLETE; TASKS 39 AND 40 OUTSTANDING**
+### Wave 6 — What the empty library looks like — **COMPLETE**
+
+> **Tasks 39 and 40 landed 2026-08-26** — `5ebc04a` and `abc8dd3`. Unit **255 / 0** unchanged;
+> instrumented **129 → 130 / 0**, the one case 40d added.
+>
+> **The spine claim is now true for every tab.** Task 39's fix was verified by measurement rather
+> than by eye, which was the whole point of the task: all six tabs pin at **51px ÷ 3.2 = 16.0dp**,
+> by tap and again by pager swipe. Before the fix five of the six sat at 32.0dp. The false comment
+> was deleted rather than softened, and `spinePx` went with it.
+>
+> **A third spec error, mine, caught at the compiler.** Task 39a gave the fix literally as
+> `targetScroll = bounds.x.roundToInt()`. **That does not compile:** `TabBounds.x` (`Screens.kt:45`)
+> is already `Int`, and `roundToInt()` exists only on `Float`/`Double`. The correct line is
+> `targetScroll = bounds.x`, which is what the derivation actually calls for — the spurious
+> `roundToInt` was carried over from the code being replaced without checking the type. Harmless
+> because the compiler catches it; recorded because it is the third Wave 6 claim written from
+> reading rather than from verifying, after 34's strip height and 36's `positionInParent()`.
+>
+> **Task 40's reasoning for `ArtistDetailScreen` is better than the spec's and supersedes it.**
+> 40b guessed "an artist detail screen's song list spans albums too". On the device that turned out
+> not to be the reason it should keep the fallback: the Songs sub-tab is grouped by album, so the
+> same album text does repeat for runs of 5–8 tracks, which looks like Album detail's defect. It
+> stays on because **the field it would fall back to is `artist`, which on that screen is the page's
+> own header and identical on all 28 rows** — suppressing would make every row read the same string,
+> while the album at least varies as you scroll. **Do not "fix" this in a later sweep on the
+> symmetry argument.** `PlaylistDetailScreen` keeps it for the reason the spec did guess: rows there
+> genuinely span albums, and the album is the only thing distinguishing them.
+>
+> **Device left dirty, deliberately and otherwise:** the populated state from task 38 remains (one
+> song rated 4★, some play counts), plus a **`Wave6Test` playlist of 4 songs** created to exercise
+> Playlist detail, and the **Albums tab filter left set to "Casseurs"**. Clear the filter before
+> judging any screen on the next run. Device guards were restored.
 
 > **Progress — 2026-08-26.** Five commits, in the specified order, implemented from the spec below by
 > a delegated agent: **33** (`c9c93cd`), **34** (`3201fd2`), **35** (`57122b3`), **36** (`e7a9d33`),
