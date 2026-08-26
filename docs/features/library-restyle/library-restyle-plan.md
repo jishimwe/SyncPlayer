@@ -144,6 +144,33 @@ a third the width. Rating `0` omits the segment entirely rather than showing `�
 `AnnotatedString` — one icon per row, and it sidesteps the near-certain Nunito Sans fallback for
 U+2605. Content description from the existing `R.string.cd_rating`.
 
+**⛑ RE-EXAMINED AND CONFIRMED 2026-08-26, with the populated row finally on a screen.** This
+decision was the plan's largest divergence from the *Merge or Commit* artifact, whose Direction E
+mockup draws `★★★★☆` — and which cut Direction C's heat bar specifically *because* five stars were
+already carrying the row's graphic load. So removing them left the row with no graphic element at
+all, and that was worth re-opening once there was something to look at. It was re-opened, and the
+compact form **stands**, now on measured grounds rather than the estimate above:
+
+1. **Ratings cluster at 0, 4 and 5 in this app**, because the only threshold anything acts on is
+   `getSongsByMinRating(minRating = 4)` (`SongDao:177-180`). The `Rating` enum does define
+   `POOR`/`FAIR`/`GOOD` (1–3), but nothing surfaces them. So the two *visible* rated states would be
+   `★★★★☆` and `★★★★★` — **one glyph out of five apart, which has to be counted**, where `★4` and
+   `★5` differ by the whole character. Five stars would be *less* scannable here, not more. Neither
+   this plan nor the artifact made this argument; it depends on the data model, not on taste.
+2. **The width estimate above was right.** On the 360dp design target (13b's 191dp text column),
+   `Casseurs Flowters` is ~100dp, so `★4 · now playing` lands at ~189dp and just fits, while five
+   stars in the same row needs ~234dp and **truncates the artist by ~43dp**. Rated-and-playing is a
+   real state — it is in `shots6/16_songs_tab_populated.png`.
+3. **The drawn star and the rendered star are not the same object.** The artifact's mockup controls
+   its own glyph weight; `Icons.Default.Star` at `RatingStarSize` (12dp) is a solid filled shape that
+   already reads heavier than the 12sp Light text beside it. Five would be a block of texture, which
+   is exactly what this decision predicted.
+
+**Do not re-open this again on the grounds that the mockup drew five stars.** That is now a known,
+deliberate divergence with the reasoning recorded. *(One refinement was raised and not taken: the
+star's optical weight slightly exceeds the text. If it ever bothers anyone, the fix is
+`RatingStarSize` or an outlined glyph — not the count.)*
+
 **3 · Filter persists across tabs. `LibraryViewModel` unchanged.**
 The single `_searchQuery` already combines into the songs, albums and artists flows. The original
 worry — a filter silently following you to another tab — dissolves because E puts the field in every
