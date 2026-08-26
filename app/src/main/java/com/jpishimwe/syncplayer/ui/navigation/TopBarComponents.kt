@@ -32,7 +32,6 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import kotlin.math.roundToInt
 
 @Composable
 fun CustomTabRow(
@@ -90,14 +89,13 @@ fun CustomTabRow(
                 modifier =
                     Modifier
                         .onGloballyPositioned { coordinates ->
-                            // positionInParent() is relative to the Row, which is the
-                            // scrollable content itself — this already includes the Row's
-                            // own start padding (the spine). It used to also include this
-                            // Text's own horizontal padding, which put the first label 8dp
-                            // past the spine and corrupted the pinning maths below by the
-                            // same 8dp on every tab (36a). The horizontal gap now lives on
-                            // the Row's Arrangement.spacedBy instead (36b), so the first
-                            // label's glyphs start exactly on the spine.
+                            // positionInParent() is measured inside the Row's content box,
+                            // i.e. inside the padding(start = Spacing.lg) modifier — it does
+                            // NOT include that start padding. On screen a tab sits at
+                            // paddingStart + bounds.x - scroll; pinning it to the spine means
+                            // paddingStart + bounds.x - scroll = paddingStart, so
+                            // scroll = bounds.x (39a). Subtracting the spine here subtracted
+                            // it a second time.
                             val pos = coordinates.positionInParent()
                             tabBounds[tab] = TabBounds(pos.x.toInt(), coordinates.size.width)
                         }.noRippleClickable { onSelectedTabChanged(tab) }
@@ -124,8 +122,7 @@ fun CustomTabRow(
         val bounds = tabBounds[selectedTab] ?: return@LaunchedEffect
         if (viewPortWidth == 0) return@LaunchedEffect
 
-        val spinePx = with(density) { Spacing.lg.toPx() }
-        val targetScroll = (bounds.x - spinePx).roundToInt()
+        val targetScroll = bounds.x
         scrollState.animateScrollTo(targetScroll.coerceIn(0, scrollState.maxValue))
     }
 }
