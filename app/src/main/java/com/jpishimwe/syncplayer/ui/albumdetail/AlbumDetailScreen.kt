@@ -6,53 +6,68 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.SubcomposeAsyncImage
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
-import com.jpishimwe.syncplayer.ui.components.SongItem
-import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
-import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
-import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
-import com.jpishimwe.syncplayer.ui.effect.rememberContentFadeIn
+import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.shared.DetailHeroImage
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 
-/** Album art height — square-ish, matches ArtistDetailScreen portrait. */
-private val AlbumArtHeight = 360.dp
-
-/** How much the glass panel overlaps the album art bottom (the rounded lip). */
-private val PanelOverlap = 24.dp
-
-private val PanelTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-private val TopBarHeight = 64.dp
+/** The scrim disc the two controls sit on, so nothing is ever written directly on the artwork. */
+private val ControlScrim = Color.Black.copy(alpha = 0.45f)
+private val ControlSize: Dp = 40.dp
+private val StripHeight: Dp = 48.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -91,6 +106,19 @@ fun AlbumDetailScreen(
     )
 }
 
+/**
+ * Direction C -- artwork first.
+ *
+ * The cover is full width, square and sharp, and NOTHING is written on it: the two controls sit
+ * on their own scrim discs. Below it is a hard edge onto solid ground, and every piece of type
+ * lives there. That is the whole idea -- the pre-spike screen was unreadable in places not
+ * because the picture was big but because text sat on top of it.
+ *
+ * What this deletes: the glass panel that slid over the art, its two rounded lips, the blurred
+ * backdrop of the previous screen, the pill top bar, the accent-bordered action bar, and the
+ * parallax with its content-padding arithmetic. The art is simply the first item of the list
+ * now, so it scrolls with the page.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AlbumDetailScreenContent(
@@ -108,188 +136,250 @@ fun AlbumDetailScreenContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    // Album art URI — all songs share the same album art; use the first non-null
     val albumArtUri = songs.firstOrNull { it.albumArtUri != null }?.albumArtUri
     val artist = songs.firstOrNull()?.artist.orEmpty()
-    val songCount = songs.size
+    val year = songs.firstOrNull()?.year ?: 0
     val lazyListState = rememberLazyListState()
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    // Parallax: compute how far the LazyColumn has scrolled from its rest position.
-    // The first item (panel_lip) starts at contentPadding.top = 336dp.
-    // As the user scrolls, firstItem.offset goes from 0 → negative.
-    // Total scroll ≈ -firstItem.offset (when index 0) or beyond hero once index > 0.
-    val parallaxOffset by remember {
-        derivedStateOf {
-            val firstItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull()
-            if (firstItem == null) {
-                0f
-            } else {
-                // firstItem.offset starts at the contentPadding top edge and goes negative
-                // as the user scrolls down. The magnitude is how far we've scrolled.
-                (-firstItem.offset.toFloat()).coerceAtLeast(0f)
-            }
-        }
-    }
-
-    // Content fade: layers 0/2/3 fade in independently, hero (layer 1) handled by shared element
-    val contentAlpha = rememberContentFadeIn()
-
-    val accentBorderBrush =
-        Brush.linearGradient(
-            colors =
-                listOf(
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.75f),
-                    LocalExtendedColorScheme.current.brandAccent.copy(alpha = 0.24f),
-                ),
-        )
-
-    // ── Root ─────────────────────────────────────────────────────────────
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // Layer 0 — blurred screenshot of previous screen
-        Box(modifier = Modifier.alpha(contentAlpha.value)) { BlurredBackground() }
-
-        // Layer 1 — fixed album art pinned to top (parallax: scrolls at half speed)
-        DetailHeroImage(
-            imageModel = albumArtUri,
-            contentDescription = albumName,
-            heroHeight = AlbumArtHeight,
-            parallaxOffset = parallaxOffset,
-            sharedElementModifier =
-                if (sharedTransitionScope != null &&
-                    animatedVisibilityScope != null &&
-                    albumId != 0L
-                ) {
-                    { mod ->
-                        with(sharedTransitionScope) {
-                            mod.sharedElement(
-                                rememberSharedContentState(key = "album_art_$albumId"),
-                                clipInOverlayDuringTransition =
-                                    OverlayClip(
-                                        RoundedCornerShape(8.dp),
-                                    ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
-        )
-
-        // Layer 2 — scrollable content: glass panel slides over album art
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+        ) {
+            item(key = "cover") {
+                AlbumCover(
+                    albumArtUri = albumArtUri,
+                    albumName = albumName,
+                    albumId = albumId,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            }
+
+            item(key = "title") {
+                AlbumTitleBlock(albumName = albumName, artist = artist, year = year)
+            }
+
+            item(key = "strip") {
+                AlbumStrip(
+                    albumName = albumName,
+                    songs = songs,
+                    onShuffle = { onSongClick(songs.shuffled(), 0) },
+                    onPlay = { onSongClick(songs, 0) },
+                )
+            }
+
+            itemsIndexed(songs, key = { _, s -> "song_${s.id}" }) { index, song ->
+                AlbumTrackRow(
+                    song = song,
+                    isPlaying = song.id == currentSongId,
+                    onClick = { onSongClick(songs, index) },
+                    trailing = {
+                        SongMenuOverflow(
+                            actions =
+                                listOf(
+                                    SongMenuAction.PlayNext,
+                                    SongMenuAction.AddToQueue,
+                                    SongMenuAction.AddToPlaylist,
+                                    SongMenuAction.GoToArtist,
+                                ),
+                            onAction = { action ->
+                                when (action) {
+                                    SongMenuAction.PlayNext -> onPlayNext(song)
+                                    SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                    SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
+                                    SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
+                                    else -> {}
+                                }
+                            },
+                        )
+                    },
+                )
+            }
+        }
+
+        // Pinned so they survive the cover scrolling away. Whether a floating disc over a plain
+        // list reads well is exactly the sort of thing the spike exists to answer.
+        Row(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(top = TopBarHeight)
-                    .alpha(contentAlpha.value)
-                    .clip(PanelTopShape),
-            contentPadding =
-                PaddingValues(
-                    top = AlbumArtHeight - PanelOverlap - TopBarHeight,
-                    start = 8.dp,
-                    end = 8.dp,
-                    bottom = MiniPlayerPeek,
-                ),
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .padding(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // ── Glass panel lip: rounded top edge (sticky) ──────────────
-            stickyHeader(key = "panel_lip") {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(PanelOverlap)
-                            .clip(PanelTopShape)
-                            .frostedGlassRendered(),
+            ScrimControl(onClick = onNavigateBack) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = Color.White,
+                    modifier = Modifier.size(IconSize.sm),
                 )
             }
-
-            // ── Sticky bar: shuffle + play (no tabs needed for album) ────
-            stickyHeader(key = "action_bar") {
-                AlbumActionBar(
-                    songCount = songCount,
-                    songs = songs,
-                    accentBorderBrush = accentBorderBrush,
-                    onSongClick = onSongClick,
-                )
-            }
-
-            // ── Song list ────────────────────────────────────────────────
-            itemsIndexed(songs, key = { _, s -> "song_${s.id}" }) { index, song ->
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background),
-                ) {
-                    SongItem(
-                        song = song,
-                        onClick = { onSongClick(songs, index) },
-                        isPlaying = song.id == currentSongId,
-                        variant = SongItemVariant.Default,
-                        // Every row on this screen already shares the header's album -- task
-                        // 33's unrated fallback would repeat it, truncated, down the list (40).
-                        showAlbumFallback = false,
-                        menuActions =
-                            listOf(
-                                SongMenuAction.PlayNext,
-                                SongMenuAction.AddToQueue,
-                                SongMenuAction.AddToPlaylist,
-                                SongMenuAction.GoToArtist,
-                            ),
-                        onMenuAction = { action ->
-                            when (action) {
-                                SongMenuAction.PlayNext -> {
-                                    onPlayNext(song)
-                                }
-
-                                SongMenuAction.AddToQueue -> {
-                                    onAddToQueue(song)
-                                }
-
-                                SongMenuAction.GoToArtist -> {
-                                    onNavigateToArtist(song.artist)
-                                }
-
-                                SongMenuAction.AddToPlaylist -> {
-                                    onAddToPlaylist(listOf(song.id))
-                                }
-
-                                else -> {}
-                            }
+            Spacer(Modifier.weight(1f))
+            Box {
+                ScrimControl(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.cd_album_options, albumName),
+                        tint = Color.White,
+                        modifier = Modifier.size(IconSize.sm),
+                    )
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_add_all_to_playlist)) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToPlaylist(songs.map { it.id })
                         },
                     )
                 }
             }
+        }
+    }
+}
 
-            // ── Glass panel lip: rounded bottom edge ─────────────────────
-            item(key = "panel_lip_bottom") {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(PanelOverlap)
-                            .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
-                            .frostedGlassRendered(),
+/** Full width, square, sharp. Nothing is drawn on it. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun AlbumCover(
+    albumArtUri: String?,
+    albumName: String,
+    albumId: Long,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+) {
+    val shared =
+        if (sharedTransitionScope != null && animatedVisibilityScope != null && albumId != 0L) {
+            with(sharedTransitionScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = "album_art_$albumId"),
+                    animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
+        } else {
+            Modifier
         }
 
-        // Layer 3 — pinned top buttons: back + album info + overflow
-        Box(modifier = Modifier.align(Alignment.TopStart)) {
-            AlbumDetailTopBar(
-                albumName = albumName,
-                artist = artist,
-                songCount = songCount,
-                onNavigateBack = onNavigateBack,
-                onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
-                contentAlpha = contentAlpha.value,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
+    SubcomposeAsyncImage(
+        model = albumArtUri,
+        contentDescription = stringResource(R.string.cd_album_art, albumName),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxWidth().aspectRatio(1f).then(shared),
+        error = {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Album,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(IconSize.xl),
+                )
+            }
+        },
+    )
+}
+
+/** Type on solid ground, on the 16dp spine. */
+@Composable
+private fun AlbumTitleBlock(
+    albumName: String,
+    artist: String,
+    year: Int,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg),
+    ) {
+        Text(
+            text = albumName,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraLight,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        Text(
+            text = if (year > 0) artist + " · " + year else artist,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Light,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Flat, square, borderless -- the library strip idiom rather than a glass bar. */
+@Composable
+private fun AlbumStrip(
+    albumName: String,
+    songs: List<Song>,
+    onShuffle: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    val totalMinutes = (songs.sumOf { it.duration } / 60_000L).toInt()
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(StripHeight)
+                .padding(horizontal = Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text =
+                pluralStringResource(
+                    R.plurals.album_track_summary,
+                    songs.size,
+                    songs.size,
+                    totalMinutes,
+                ),
+            style = MonoTabularNumerals,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onShuffle) {
+            Icon(
+                imageVector = Icons.Default.Shuffle,
+                contentDescription = stringResource(R.string.cd_library_shuffle),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSize.sm),
             )
         }
+        IconButton(onClick = onPlay) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = stringResource(R.string.cd_play_album, albumName),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSize.sm),
+            )
+        }
+    }
+}
+
+/** A control on the artwork always gets its own scrim, never a bare glyph. */
+@Composable
+private fun ScrimControl(
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(ControlSize).background(ControlScrim, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        IconButton(onClick = onClick, modifier = Modifier.size(ControlSize)) { content() }
     }
 }
