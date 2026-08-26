@@ -19,7 +19,7 @@ follow-up visual audit measured the user-visible consequences:
 |---|---|
 | Mini-player subtitle over a mid-tone cover | **1.73:1** — AA needs 4.5:1, and it swings with every cover scrolled past |
 | Tab labels sliced mid-word at both edges | Visible in all 12 exports in `docs/figma-design/` |
-| Header chrome before any content | ~180dp of a ~640dp viewport — **re-measured 2026-08-26 after Waves 0–5: 188dp of app chrome, so this finding is not yet fixed.** Tasks 34 and 35 take it to ~140dp |
+| Header chrome before any content | ~180dp of a ~640dp viewport — **re-measured 2026-08-26 after Waves 0–5: 188dp of app chrome, so this finding was not yet fixed.** After Wave 6: **246dp to the first song**, down from 271dp. Tasks 34/35 predicted ~223dp; the strip stops at 56dp, not 32dp, because a 48dp `IconButton` sets its height — see the Wave 6 progress block |
 | `titleMedium` default weight | `Thin` — patched back to `SemiBold` at 6 call sites |
 | Hard-coded `.dp` literals | 364, across 41 files |
 
@@ -264,7 +264,8 @@ accent colour, an equaliser glyph, and the words "now playing" appended to the s
 > plus `5372bbe`, which fixed an inverted play/pause icon the wave surfaced but did not cause.
 > **Wave 5 is complete bar task 31** (5 commits, `2095aa7`…`25e6988`; 255 unit + 127 instrumented,
 > the latter verified on a phone 2026-08-26). The design doc (task 31) is outstanding.
-> **Wave 6 is specified and not started** — added 2026-08-26 after the restyle was seen running on a
+> **Wave 6 is code-complete** (5 commits, `c9c93cd`…`0486ecc`; 255 unit + 129 instrumented, verified
+> on a phone) **with tasks 39 and 40 outstanding**, both raised by its own verification pass — added 2026-08-26 after the restyle was seen running on a
 > phone for the first time. It is the only wave written from a screenshot rather than from the code,
 > and it exists because the design was specified for a library in use and never asked what it looks
 > like on the first run.
@@ -2745,7 +2746,63 @@ to distinguish an empty collection from a filter that matched nothing.
     **Then update `CLAUDE.md`'s Current Status**, which still reads "Waves 0 and 1 complete, Wave 2
     in progress" and has been wrong since 2026-08-24.
 
-### Wave 6 — What the empty library looks like
+### Wave 6 — What the empty library looks like — **CODE COMPLETE; TASKS 39 AND 40 OUTSTANDING**
+
+> **Progress — 2026-08-26.** Five commits, in the specified order, implemented from the spec below by
+> a delegated agent: **33** (`c9c93cd`), **34** (`3201fd2`), **35** (`57122b3`), **36** (`e7a9d33`),
+> **37** (`0486ecc`). Unit **255 / 0**, unchanged. Instrumented **127 → 129 / 0** — exactly the two
+> cases 33e added, nothing else moved. Task 38 ran on the phone.
+>
+> **All three implementation traps the review named were handled** — the subtitle is one `Text`
+> carrying the single weight (33b), `BasicTextField` draws placeholder and count by hand with the
+> test tag preserved (34a/b/d), and the pivot's item padding moved to `Arrangement.spacedBy` (36b).
+> The two deliberately-declined items were left alone: 13e still blanks a zero play count, and
+> Decision 2's compact `★4` stands.
+>
+> **What task 38 confirmed:**
+> - **The row subtitle carries the album** on a fresh library — the finding the wave exists for.
+> - **All three spine defects are fixed.** Pivot label, filter placeholder and status dot each
+>   measure **16.0dp**, joining the row artwork, tiles and mini player that already did.
+> - **The populated row is right.** `Casseurs Flowters · ★4` with a play count above the duration,
+>   and a playing row showing all four channels at once. **This is the first time anyone on this
+>   project has seen the state the design was drawn against** — screenshot
+>   `shots6/16_songs_tab_populated.png`.
+> - **The mini player's play button is square**, with its progress underline intact.
+>
+> **Two of this wave's own spec claims were wrong, and both are the same mistake: a contributor was
+> measured and assumed to be the only one.** Recorded here rather than quietly corrected, because
+> the class matters more than the instances.
+>
+> 1. **34's "64dp → ~32dp" was wrong; the strip is 56dp.** `BasicTextField` did shrink the *field*,
+>    but the Row's height is `max(field, IconButton)` and the **shuffle `IconButton` beside it is an
+>    unmodified 48dp** (`LibraryStrip:138`), which the spec never looked at. Chrome landed at
+>    **246dp**, not the ~223dp predicted — still a real 25dp improvement on the 271dp measured
+>    2026-08-26, but the estimate was over-promised.
+>    **⛑ DECIDED 2026-08-26 — accept 56dp.** The 48dp is the accessibility touch-target minimum that
+>    tasks 20b, 25e and 27c all defended; trading it for ~16dp of chrome is the wrong way round.
+>    Relocating shuffle out of the strip would reclaim the height but moves a control 14b
+>    deliberately kept when Play All was dropped. **§Context's chrome finding is amended to 246dp.**
+> 2. **36's verification claim was wrong, and it was wrong because it restated code rather than
+>    testing it.** `TopBarComponents:89-91` comments that `positionInParent()` "already includes the
+>    Row's own start padding (the spine)". **It does not.** Measured on the device: every tab except
+>    the first pins at **32.0dp, exactly double the spine**, because
+>    `targetScroll = bounds.x - spinePx` subtracts a spine-width that `bounds.x` never contained. The
+>    first tab appears correct only because its target goes negative and clamps to 0.
+>    The arithmetic predicts 32dp, the device measured 32dp, and it is visible in
+>    `shots6/16_songs_tab_populated.png` — the filter text sits at 16dp while the active tab sits at
+>    32dp. **Pre-existing since Wave 1 task 9**; task 36 propagated the comment instead of checking
+>    it, which is this plan's most-documented defect class committed by its own review. Fixed in
+>    **task 39**.
+>
+> **33f resolved: the album fallback is wrong on detail screens.** On an 11-track album every row
+> read the identical, identically-truncated `Casseurs Flowters · Orelsan Et Gringe Sont Les Casseurs
+> Fl…`, under a header already naming both. Not a filter artifact — inherent to the screen.
+> **⛑ DECIDED 2026-08-26 — suppress it there.** Task **40**.
+>
+> **Not verified:** greyscale and light theme (out of §Scope, no attempt made); pinning on the Faves
+> and Playlists tabs specifically, though the cause is tab-independent so it certainly reproduces.
+> **The device was left with a song rated 4★, a few nonzero play counts and the filter set to
+> "Casseurs"** — deliberate, to produce the populated state, and worth knowing before the next run.
 
 > **Written and design-reviewed 2026-08-26 — and unlike every wave before it, from a screenshot
 > rather than from a description.** Waves 0–5 were specified against the code and reviewed against
@@ -2964,6 +3021,50 @@ to distinguish an empty collection from a filter that matched nothing.
     the screen-off timeout kills `connectedDebugAndroidTest` mid-suite with 56 spurious
     `No compose hierarchies found` failures — set `svc power stayon true` and raise
     `screen_off_timeout`, then restore both.
+
+39. **Fix the pivot pinning arithmetic, and delete the comment that caused it.**
+    ⛑ DECIDED 2026-08-26. `TopBarComponents:114-129` computes
+    `targetScroll = (bounds.x - spinePx).roundToInt()` where `spinePx = Spacing.lg`. `bounds.x` is
+    the label's `positionInParent()`, which is measured **inside** the Row's content box and
+    therefore does **not** include the Row's `padding(start = Spacing.lg)`. Subtracting the spine is
+    subtracting it twice.
+
+    **39a · The fix is one line.** `targetScroll = bounds.x.roundToInt()`. Derivation, so nobody has
+    to re-derive it: content begins at `paddingStart`; a tab's on-screen x is
+    `paddingStart + bounds.x − scroll`; pinning it to the spine means
+    `paddingStart + bounds.x − scroll = paddingStart`, so `scroll = bounds.x`. The first tab then
+    targets 0 honestly rather than by clamping a negative.
+
+    **39b · Delete the comment at `:89-91`, do not amend it.** It asserts the opposite of the truth
+    and it is what task 36 trusted. A comment that has been wrong since Wave 1 and has now caused one
+    defect should not survive in a softened form. Replace it with the derivation in 39a if anything.
+
+    **39c · Verify by measurement, not by eye.** Tap and swipe to each of the six tabs and measure
+    the active label's left edge; every one must read 16.0dp. Before the fix, five of six read
+    32.0dp. `spinePx` and the `density` capture become unused — remove them if so, and let ktlint
+    confirm.
+
+40. **Suppress the album fallback on detail screens.**
+    ⛑ DECIDED 2026-08-26, resolving 33f. Task 33's fallback is right where the empty-library problem
+    lives — the library tabs — and wrong where the screen has already named the album.
+
+    **40a · A parameter on `SongItem`, defaulting to on.** e.g. `showAlbumFallback: Boolean = true`,
+    consumed only by 33's `leadingText` branch. Defaulting to `true` means the four library call
+    sites need no edit and the change is legible as "detail screens opt out".
+
+    **40b · Which callers pass `false`.** **`AlbumDetailScreen` certainly** — every row shares the
+    screen's own album. **Check `PlaylistDetailScreen` and `ArtistDetailScreen` on the device before
+    deciding**: a playlist spans albums, so the fallback is probably useful there, and an artist
+    detail screen's song list spans albums too. Do not switch them off on symmetry; look first.
+    The Queue sheet spans everything — leave it on.
+
+    **40c · What the suppressed row shows.** Just `artist`, as before Wave 6 — which is correct here,
+    because the album is on the screen and the artist is the only varying field. Do **not** substitute
+    the track number: that is a second fallback rule for one screen, and 33's whole point was that the
+    subtitle should carry one predictable thing.
+
+    **40d · `SongItemTest` gains a case** — with `showAlbumFallback = false` and `rating == 0`, the
+    subtitle renders the artist alone. That pins the parameter rather than the caller.
 
 ---
 
