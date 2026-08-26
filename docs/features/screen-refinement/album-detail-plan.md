@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: in-progress
+status: complete
 tags:
   - type/plan
-  - status/in-progress
+  - status/complete
   - feature/screen-refinement
 ---
 
@@ -53,6 +53,19 @@ feels cheap in the hand, the parts are stripped back to I rather than thrown awa
 - **I — type at album scale** is the fallback, not the target: a static page that gives up the
   fixed ground entirely.
 
+## Outcome
+
+**Spiked, verified and accepted as a direction** on `spike/album-detail-ih` (`2bb7648`, `54c3597`),
+branched from the C spike. Three of the four questions below were answered yes; the fourth was
+answered by a decision, recorded under §The coverless ground. The comparison against the
+artboards is at <https://claude.ai/code/artifact/e32448c3-aab6-437b-a364-d79ff3bc9e3c>.
+
+**Still not merged.** What the spike proves is that the direction works. What it has not had is a
+review pass over the code, or any judgement about whether `AlbumTrackRow`, the seam machinery and
+the hard-block vocabulary should be shared with Artist and Playlist detail. That order -- decide the
+visual direction for all three, then decide what is worth extracting -- is the point of doing the
+three detail screens together, and it is why this stays on a branch.
+
 ## What the spike must answer
 
 1. **Does the title trade feel right in motion?** It is implemented as a continuous scale from the
@@ -64,6 +77,33 @@ feels cheap in the hand, the parts are stripped back to I rather than thrown awa
    that without it the composition "collapses back into H".
 4. **How badly is the cover cropped?** The drawings use a full-bleed gradient, which hides the
    question completely. See the deviation below.
+
+## The coverless ground
+
+Question 4 turned out to be the direction's real weakness, and the drawings hid it completely by
+using a full-bleed gradient for the artwork. Built literally, a coverless album gave **596dp --
+62% of the screen -- of flat grey with one small disc icon floating in it**, and on a short album
+the seam can never travel, so it never went away.
+
+**Decided 2026-08-26: the name becomes the ground.** Set at a scale nothing else in the app reaches,
+as a *tonal shift in the field* rather than as a second title -- texture, not a heading -- and
+allowed to run off the right edge the way the pivot's labels do. The seam, the panel and the
+straddle are all unchanged; only what the ground is made of changes, so there is still one layout
+and one behaviour. The field is `surfaceVariant`, the same one the library's own no-art tiles use,
+so the two states agree. Drawn as `AlbumIHEmpty.dc.html` on the canvas's Bolder page.
+
+Two consequences worth carrying forward:
+
+- The watermark is **cleared from the semantics tree**. The same string is already in the panel
+  header at full contrast, and two nodes would make it ambiguous to TalkBack and to
+  `onNodeWithText`.
+- The straddling shuffle block is **the only element that has to read against three grounds** --
+  arbitrary artwork, the near-black panel, and the `surfaceVariant` field. Each of the first two
+  fixes broke the third. `surfaceContainerHigh`, opaque, clears all three.
+
+> The canvas's seeded `syncplayer-detail-screens.html` is gitignored and does **not** yet contain
+> the new artboard. Re-seed with the `design` skill's `seed-canvas.mjs` to see it there; the
+> `.dc.html` source and the `canvas.json` entry are committed.
 
 ## Deviations from the drawing, and why
 
@@ -121,6 +161,53 @@ direction**: the glass panel and its two rounded lips, the blurred backdrop, the
 accent-bordered action bar, and the parallax with its content-padding arithmetic. I+H branches from
 it and additionally deletes `AlbumDetailTopBar.kt` and `AlbumActionBar.kt`, which C orphaned but
 left on disk.
+
+## What the build exposed that no drawing could
+
+Three defects, all fixed in the spike, one of them also reported upstream.
+
+1. **The tracklist read `1001, 1002, 1003`.** MediaStore's `TRACK` column is disc-encoded --
+   `disc * 1000 + track` -- and `MediaStoreScanner.kt:100` stores it raw. Stripped at the display
+   site, because in this direction the numeral is the row's graphic element and a wrong one wrecks
+   the row. **The scanner still stores the raw value**: that is a data-layer defect wanting its own
+   commit and a rescan, and a real multi-disc album wants a disc field and per-disc grouping rather
+   than a modulo. Visible in the build as track 09 followed by 01 with no separator.
+2. **The straddling block only half-straddled.** See §The coverless ground.
+3. **Untagged files left a 44dp hole.** Voice memos and loose downloads carry no track number at
+   all, so every title indented against nothing -- the row kept the hole where its graphic element
+   should be. The slot is decided for the whole album now, since albums are tagged or untagged
+   together.
+
+One instrumented assertion changed: the album name is lowercased now -- the same transform
+`CustomTabRow` applies to its labels -- and that reaches semantics.
+
+## Measured, not eyeballed
+
+Read off device screenshots at 3.2px/dp on a 450 x 965dp viewport.
+
+| | intended | measured |
+|---|---|---|
+| Seam on arrival | 596.0dp | **596.2dp** |
+| Seam pinned | 213.0dp | **213.1dp** |
+| Album title, left edge | 16.0dp | 16.9dp |
+| Meta label, left edge | 16.0dp | 16.6dp |
+| Row title, left edge | 74.0dp | 74.7dp |
+| Back glyph box, left edge | 16.0dp | **16.0dp** |
+| Action block, right inset | 16.0dp | 15.9dp |
+| Action block width | 56.0dp | 55.9dp |
+| Action block height, arrival | 56.0dp | 55.9dp |
+| Action block height, pinned | 40.0dp | **40.0dp** |
+
+Sub-dp overshoots on the type rows are the glyphs' own left side bearings, not layout error -- the
+text boxes start on the spine. The corner-block claim in §Standing decisions is therefore
+confirmed, and was understated: the glyph box sits *exactly* on the spine, not merely within 2dp.
+
+## One thing the build shows that the drawing got wrong
+
+Pinned, the compact 17sp ExtraLight title reads **quieter than the 11sp uppercase tracked mono meta
+label beneath it**. The drawing avoided this by putting the artist inline beside the title rather
+than stacking a full meta line under it. Not fixed: it is a legitimate refinement for whoever picks
+this up, and it is recorded here so it is not rediscovered from scratch.
 
 ## Not in this spike
 

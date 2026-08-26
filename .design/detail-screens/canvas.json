@@ -33,6 +33,15 @@
       "title": "Album · I+H — Scrolled"
     },
     {
+      "file": "AlbumIHEmpty.dc.html",
+      "page": "page-1",
+      "x": 960,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Album · I+H — No cover"
+    },
+    {
       "file": "AlbumG.dc.html",
       "page": "page-1",
       "x": 0,
@@ -186,7 +195,7 @@
     {
       "id": "ih-note",
       "page": "page-1",
-      "x": 960,
+      "x": 1440,
       "y": 0,
       "w": 340,
       "text": "I + H\n\nH gives the structure: the cover is the screen's GROUND, fixed and full bleed. It never scrolls away -- what moves is the opaque panel over it, and a band of artwork is present at every scroll position.\n\nI gives the treatment: the album name at the pivot's own scale in lowercase, hard-edged Metro blocks instead of discs, and the track numeral promoted to each row's graphic element.\n\nThe joint between them is the seam -- a 2dp accent rule where panel meets ground -- and the one deliberate overlap: the play control is a hard accent block that STRADDLES that seam, half on artwork, half on panel. That overlap is what stops it reading as two stacked rectangles.\n\nThe two artboards are one screen at two scroll positions. The second is the one that matters: the ground is still there.\n\nCOSTS\n\nThe collapsing-header scroll has to cooperate with the player sheet's own vertical drag -- the most delicate code in any direction here.\n\nThe title exists at two sizes and has to trade between them as the seam travels.\n\nAnd the panel is opaque over a photograph, so the seam is the only place they touch -- if the accent rule is dropped, this collapses back into H."
@@ -198,6 +207,14 @@
       "y": 920,
       "w": 330,
       "text": "WHY C READ AS GENERIC\n\nC is artwork-first and still looks like every music app: cover on top, title under it, tracklist below. The rule that made it safe -- type never sits on an image -- is exactly what pushed it to the template.\n\nThe failure on today's artist screen was never type-on-image. It was type on a soft gradient with no committed ground. Metro's own move is type and hard-edged blocks OVER imagery, which is legible and is not the template.\n\nG -- the cover is bigger than the frame and pinned to the spine, so it runs off the right edge as the pivot's labels do. Cheapest; nothing new in the layout.\n\nH -- the cover is fixed ground, an opaque panel rises over it.\n\nI -- the album name at pivot scale, the cover cropped by the right edge, the track numeral as the graphic element."
+    },
+    {
+      "id": "empty-note",
+      "page": "page-1",
+      "x": 1440,
+      "y": 560,
+      "w": 340,
+      "text": "NO COVER\n\nThe build found the direction's failure mode: with no artwork the ground is 596dp -- 62% of the screen -- of flat grey with one small disc icon floating in it, and on a short album the seam can never travel, so it never goes away.\n\nChosen 2026-08-26: the name becomes the ground. Set at a scale nothing else in the app reaches, as a TONAL shift in the field rather than as a second title -- texture, not a heading -- and allowed to run off the right edge as the pivot's labels do.\n\nOne layout and one behaviour for both states. The seam, the panel and the straddle are all unchanged; only what the ground is made of changes.\n\nThe watermark is cleared from the semantics tree: the same string is already in the panel header at full contrast, and two nodes would make it ambiguous to TalkBack and to the tests."
     }
   ],
   "launch": {

@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .trk { display: flex; align-items: baseline; gap: 14px; padding: 0 16px; height: 60px; }
+    .t { font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; color: #78777b; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
+
+  <!-- NO COVER. The ground is still a ground: a flat committed field, never a gradient and never
+       a placeholder glyph floating in grey. surfaceVariant, the same field the library's own
+       no-art tiles use, so the two states agree. -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 470px; background: #46464A; overflow: hidden;">
+    <!-- Type as the ground. The album name at a scale nothing else in the app reaches, set as a
+         TONAL shift in the field rather than as a second title -- it is texture, not a heading.
+         It is allowed to run off the right edge exactly as the pivot's labels do. -->
+    <div style="position: absolute; left: 16px; top: 150px; font-size: 96px; font-weight: 200;
+                line-height: .92; letter-spacing: -.03em; color: rgba(229,226,225,.17);
+                white-space: nowrap;">202033</div>
+  </div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div style="position: absolute; top: 0; right: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+  </div>
+
+  <!-- the same seam, in the same place, doing the same job -->
+  <div style="position: absolute; left: 0; right: 0; top: 470px; height: 2px; background: #FFB2B8; z-index: 3;"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 472px; bottom: 0; background: #141313;">
+    <div style="padding: 20px 16px 0 16px;">
+      <div style="font-size: 38px; font-weight: 200; color: #E5E2E1; line-height: 1; letter-spacing: -.02em;">202033</div>
+      <div class="lbl" style="color: #8f8e92; margin-top: 12px;">&lt;unknown&gt; &middot; 2 songs &middot; 8 min</div>
+    </div>
+    <!-- untagged files carry no track number, so the 44dp numeral slot is gone for the whole
+         album rather than left as a hole on every row -->
+    <div style="margin-top: 14px;">
+      <div class="trk"><div style="flex:1; min-width:0;"><div class="t">PTT-20200809-WA0001</div></div><div class="num">2:42</div></div>
+      <div class="trk"><div style="flex:1; min-width:0;"><div class="t">PTT-20200809-WA0002</div></div><div class="num">5:22</div></div>
+    </div>
+  </div>
+
+  <!-- the straddle is unchanged: the shuffle half reads against the field AND the panel -->
+  <div style="position: absolute; right: 16px; top: 430px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 56px; background: #2b2a2c; display: flex; align-items: center; justify-content: center;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 56px; background: #FFB2B8; display: flex; align-items: center; justify-content: center;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="#3d0d18"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 380px; z-index: 4;">
+    <div class="lbl" style="font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 8px;">no cover &middot; the name is the ground</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5;">
+    <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 &middot; UP NEXT 1295</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
+    <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFB2B8"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
