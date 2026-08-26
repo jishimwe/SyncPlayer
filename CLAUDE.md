@@ -189,14 +189,26 @@ Before marking any work complete:
 ## Current Status
 
 - **Phase**: Post-Phase 7 (phases 1–7, UI redesign, Android Auto, widget, CI/CD all complete)
-- **Focus**: **The [[library-restyle-plan]] plan (Direction E) is COMPLETE** — all seven waves landed
-  2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]] for what
-  shipped, why, and what it hands off. **Next: Phase 8 (external integrations).**
+- **Focus**: **Screen refinement**, the successor the library restyle handed off. Prototype each
+  screen in a design canvas, decide, spike it in a worktree, then compare the build against the
+  drawing — the workflow is in [[screen-refinement-prompt]] and it is not optional.
+  **Album detail is spiked and accepted as Direction I+H** ([[album-detail-plan]]) on
+  `spike/album-detail-ih`, **not merged**. Artist detail, Playlist detail, the Queue sheet, Now
+  Playing and Settings are next; extraction across the three detail screens is decided *after* all
+  three visual directions are.
+- **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
+  landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
+  Phase 8 (external integrations) is still the next feature phase.
 - **Recent**: Square flat library on a 16dp spine — corrected pivot, sync status line, flat mini
   player with underline progress, restyled song row with play count and rating, inline filter strip,
   sticky letter headers, squared album/artist tiles; alphabet rail, sort bar and docked search all
   retired; locale-aware sorting
 - **Tests**: **255 unit, 130 instrumented, all passing**, verified on a Galaxy S22 Ultra
+- **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
+  twice with disagreeing counts — the worst, it makes the library look broken); the Queue sheet is
+  not opaque; empty Playlist detail renders nothing at all; and `MediaStoreScanner.kt:100` stores
+  MediaStore's disc-encoded `TRACK` value raw (`disc * 1000 + track`), which needs a disc field and
+  a rescan.
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed
