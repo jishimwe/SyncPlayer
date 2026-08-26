@@ -2356,7 +2356,7 @@ to distinguish an empty collection from a filter that matched nothing.
        25f's neutral tints, which are the kind of change that reads fine dark and inverts badly.
        the 20dp collage cells, and Wave 1's every-tab-both-themes sweep.
 
-### Wave 5 — Consolidation — **TASKS 32, 30, 27, 28, 29 COMPLETE; TASK 31 OUTSTANDING**
+### Wave 5 — Consolidation — **COMPLETE**
 
 > **Progress — 2026-08-25.** Five commits, in the reviewed order, implemented from the spec below by
 > a delegated agent: **32** (`2095aa7`), **30** (`c146baf`), **27** (`27e5e0d`), **28** (`1a9e692`),
@@ -2749,7 +2749,7 @@ to distinguish an empty collection from a filter that matched nothing.
     **30c · The collator's unit tests belong to task 32, not here.** See 32e. They are the only unit
     tests Wave 5 adds, and they go in that commit so the fix and its proof land together.
 
-31. **Design doc** at `docs/features/library-restyle/library-restyle-design.md`.
+31. **DONE — 2026-08-26.** **Design doc** at `docs/features/library-restyle/library-restyle-design.md`.
 
     **EXPANDED 2026-08-25 — and it goes last, after every other task.**
     "Design doc" with no outline gets written from memory, and this plan's whole history is a record

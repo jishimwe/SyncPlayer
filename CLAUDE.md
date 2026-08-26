@@ -189,13 +189,19 @@ Before marking any work complete:
 ## Current Status
 
 - **Phase**: Post-Phase 7 (phases 1–7, UI redesign, Android Auto, widget, CI/CD all complete)
-- **Focus**: The [[library-restyle-plan]] plan (Direction E) — Waves 0 and 1 complete, Wave 2 in progress
-  (tasks 13, 14, 15, 16a done; 16 and 18 remain). Then Phase 8 (external integrations).
-- **Recent**: Flat opaque mini player with underline progress, sync-aware status line and corrected
-  pivot header (Wave 1); restyled song row, inline filter strip, retired the docked search bar
-  (Wave 2)
-- **Note**: Wave 1 and 2 have no verified UI coverage — 101 instrumented tests compile but none have
-  been run, and every manual check is outstanding. Both waves need a device.
+- **Focus**: **The [[library-restyle-plan]] plan (Direction E) is COMPLETE** — all seven waves landed
+  2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]] for what
+  shipped, why, and what it hands off. **Next: Phase 8 (external integrations).**
+- **Recent**: Square flat library on a 16dp spine — corrected pivot, sync status line, flat mini
+  player with underline progress, restyled song row with play count and rating, inline filter strip,
+  sticky letter headers, squared album/artist tiles; alphabet rail, sort bar and docked search all
+  retired; locale-aware sorting
+- **Tests**: **255 unit, 130 instrumented, all passing**, verified on a Galaxy S22 Ultra
+- **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
+  from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
+  so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed
+  in [[library-restyle-design]], not built. Proportions are verified on one 450dp phone against a
+  ~640dp design.
 
 ---
 
