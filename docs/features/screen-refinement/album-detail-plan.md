@@ -97,6 +97,18 @@ the seam appeared not to travel at all.
 > pinned with most of the panel empty — two tracks leave roughly two-thirds of the screen blank.
 > This lives in the shared seam machinery and therefore affects Artist detail too. See
 > [[artist-detail-plan]] §What the build exposed.
+>
+> **Fixed 2026-08-27 on `spike/artist-detail-ih` (`5d2d6cd`), in the extracted shared
+> `ui/shared/DetailSeam.kt`.** `DetailSeamState` gained a `canCollapseFurther` gate that both
+> detail screens wire to `lazyListState.canScrollForward`: the seam rises only while the list still
+> has more to reveal, and stops at whatever point between the two anchors the content actually
+> needs — a list that fits at arrival never moves it. The coverless-watermark defect
+> ([[artist-detail-plan]] §What the build exposed, defect 2) is fixed in the same commit, which
+> also adds `DetailSeamStateTest` (7 cases). Device-verified on an SM-S908B: long list
+> 596.2→213.1dp (pins, unchanged), 2-song coverless album 596.2→596.2dp (no move), 5-album artist
+> 596.2→437.8dp and holds — a resting point between the anchors that "reads as intentional in the
+> hand". An earlier album-only fix on `spike/album-detail-ih` (`1f9e3ed`) was superseded by this
+> and dropped; that branch is reset to `54c3597`.
 
 **Decided 2026-08-26: the name becomes the ground.** Set at a scale nothing else in the app reaches,
 as a *tonal shift in the field* rather than as a second title -- texture, not a heading -- and

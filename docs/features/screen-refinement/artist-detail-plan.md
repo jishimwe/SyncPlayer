@@ -122,19 +122,31 @@ album drawings are stale.** The artist artboards are drawn already-fixed. Worth 
 
 ## What the build exposed
 
-Two defects, both in the **shared seam machinery**, so both affect Album detail as well. Neither is
-fixed.
+Two defects, both in the **shared seam machinery** (`ui/shared/DetailSeam.kt`), so both affected
+Album detail as well. **Both fixed 2026-08-27 on this branch (`5d2d6cd`).**
 
-1. **The seam over-travels.** `DetailSeamState` consumes upward drag into the seam before the list
-   sees it, and a `LazyColumn` dispatches pre-scroll whether or not it can still scroll. So the seam
-   always collapses its full 383dp, and a short list finishes pinned with most of the panel empty:
-   five albums leave about 450dp of dead ground, two tracks leave roughly two-thirds of the screen.
-   The fix is to clamp seam travel to what the content actually needs.
-2. **The coverless watermark vanishes exactly when it is needed.** The name-as-texture is placed
-   `Alignment.CenterStart` within a ground box the height of the arrival seam, which puts it around
-   y=298dp. The pinned band is 0..213dp, so once collapsed the visible strip is empty field and the
-   "name is the ground" idea disappears. The artboard drew it at 150 of a 470 ground, which would
-   have stayed partly visible — this is an implementation deviation, not a flaw in the drawing.
+1. **The seam over-travels.** `DetailSeamState` consumed upward drag into the seam before the list
+   saw it, and a `LazyColumn` dispatches pre-scroll whether or not it can still scroll. So the seam
+   always collapsed its full 383dp, and a short list finished pinned with most of the panel empty:
+   five albums left about 450dp of dead ground, two tracks left roughly two-thirds of the screen.
+   **Fix:** a `canCollapseFurther` gate on the seam's collapse consumption, which both screens wire
+   to `lazyListState.canScrollForward`. The seam rises only while the list can still scroll; the
+   moment everything fits, the gate flips and it stops — at whatever point between the two anchors
+   the content needed. A list that fits at arrival never moves the seam. The reverse direction
+   (`onPostScroll`) was already gated by the list's own consumption. Adds `DetailSeamStateTest`
+   (7 cases). Device-verified: 5-album artist 596.2→437.8dp and holds, reading as intentional in
+   the hand. The precompute-content-height alternative was rejected as circular — the viewport's
+   height depends on the seam position being solved for.
+2. **The coverless watermark vanishes exactly when it is needed.** The name-as-texture was placed
+   `Alignment.CenterStart` within a ground box the height of the arrival seam, which put it around
+   y=298dp. The pinned band is 0..213dp, so once collapsed the visible strip was empty field and
+   the "name is the ground" idea disappeared. **Fix:** the watermark is confined to an inner box
+   sized to `PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION` (~36%) of the ground — the top slice
+   never covered at any scroll position — and centred within that band, in both
+   `AlbumGroundFallback` and `ArtistGroundFallback` (applied identically, not extracted, per the
+   standing decision to keep the two fallbacks independently owned until Playlist detail is
+   settled). No automated test: the watermark string is deliberately cleared from the semantics
+   tree, so its position needs pixel measurement the suite has no harness for.
 
 ## Not in this spike
 
@@ -142,5 +154,10 @@ The four defects listed in [[album-detail-plan]] and `CLAUDE.md` remain unfixed 
 its own commit — duplicate albums (the worst of them), the transparent queue sheet, the empty
 playlist screen rendering nothing, and the scanner storing MediaStore's disc-encoded `TRACK` value
 raw.
+
+Also surfaced by `5d2d6cd` and unfixed: **Artist detail's album rows do not navigate.**
+`ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s `ArtistDetailScreen(…)`
+call never passes `onNavigateToAlbumDetail`, so it falls back to the no-op default. Unrelated to
+the seam work; its own fix and commit.
 
 Playlist detail, the Queue sheet, Now Playing and Settings are all still untouched.
