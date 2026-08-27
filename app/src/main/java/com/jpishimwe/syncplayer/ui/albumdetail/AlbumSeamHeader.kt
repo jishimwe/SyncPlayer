@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
 

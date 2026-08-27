@@ -42,8 +42,10 @@ class MotionTokensTest {
 
     @Test
     fun `animation spec objects are not null`() {
+        // DetailContentFadeIn was removed here -- Artist detail's I+H rebuild was its last
+        // consumer once the fixed-ground direction dropped the fade-in it drove, and it had no
+        // consumer of its own.
         requireNotNull(MotionTokens.SharedElementBoundsSpec)
-        requireNotNull(MotionTokens.DetailContentFadeIn)
         requireNotNull(MotionTokens.BackgroundColorCrossFade)
         requireNotNull(MotionTokens.SwipeExitFling)
         requireNotNull(MotionTokens.SnapBackSpring)

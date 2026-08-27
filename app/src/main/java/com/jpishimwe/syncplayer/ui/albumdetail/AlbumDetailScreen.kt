@@ -67,6 +67,9 @@ import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
+import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
+import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
+import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -183,7 +186,7 @@ fun AlbumDetailScreenContent(
         val density = LocalDensity.current
         val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
         val seam =
-            rememberAlbumSeamState(
+            rememberDetailSeamState(
                 maxSeamPx = with(density) { arrivalSeam.toPx() },
                 minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
             )

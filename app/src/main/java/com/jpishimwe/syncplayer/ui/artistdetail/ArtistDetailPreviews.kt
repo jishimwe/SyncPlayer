@@ -16,8 +16,32 @@ private val previewSongs =
         previewSongStarboy,
     )
 
-/** Songs sub-tab, first song playing. */
-@Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Songs sub-tab")
+/**
+ * Albums facet, no photo -- both the default facet and the default ground. [previewArtist] has a
+ * null `artUri`, which is the common case this direction designs for, not the edge case.
+ */
+@Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Albums facet, no photo")
+@Composable
+private fun ArtistDetailAlbumsPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        ArtistDetailScreenContent(
+            artist = previewArtist,
+            artistName = "The Weeknd",
+            songs = previewSongs,
+            albums = previewAlbums,
+            currentSongId = null,
+            currentAlbumId = previewAlbums.first().id,
+            onSongClick = { _, _ -> },
+            onAlbumClick = { _, _ -> },
+            onPlayNext = {},
+            onAddToQueue = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+/** Songs facet -- leading artwork is each song's own album cover, first song playing. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Songs facet")
 @Composable
 private fun ArtistDetailSongsPreview() {
     SyncPlayerTheme(darkTheme = true) {
@@ -33,11 +57,12 @@ private fun ArtistDetailSongsPreview() {
             onPlayNext = {},
             onAddToQueue = {},
             onNavigateBack = {},
+            initialFacet = ArtistSubTab.Songs,
         )
     }
 }
 
-/** Empty state — no songs or albums loaded yet. */
+/** Empty state — no songs or albums loaded yet, no artist, no photo. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Empty state")
 @Composable
 private fun ArtistDetailEmptyPreview() {

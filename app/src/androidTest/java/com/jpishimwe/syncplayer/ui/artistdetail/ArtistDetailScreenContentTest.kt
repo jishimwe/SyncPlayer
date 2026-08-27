@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,8 +17,11 @@ class ArtistDetailScreenContentTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    // Direction I+H sets the artist name lowercase, at the pivot's own scale -- the same
+    // transform CustomTabRow applies to its labels and AlbumSeamHeader applies to the album name.
+    // That is a real text change, so it reaches semantics.
     @Test
-    fun displaysArtistNameInToolbar() {
+    fun displaysArtistNameLowercased() {
         composeTestRule.setContent {
             ArtistDetailScreenContent(
                 artist = null,
@@ -34,9 +38,12 @@ class ArtistDetailScreenContentTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Queen").assertIsDisplayed()
+        composeTestRule.onNodeWithText("queen").assertIsDisplayed()
     }
 
+    // Albums lead by default now (the direction's own argument: this screen is about a body of
+    // work). Songs is reached via initialFacet here rather than a click-through, matching how the
+    // facet switch is meant to be driven by state, not simulated the way a click would.
     @Test
     fun displaysSongTitles() {
         composeTestRule.setContent {
@@ -56,6 +63,7 @@ class ArtistDetailScreenContentTest {
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
+                initialFacet = ArtistSubTab.Songs,
             )
         }
 
@@ -83,11 +91,45 @@ class ArtistDetailScreenContentTest {
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
+                initialFacet = ArtistSubTab.Songs,
             )
         }
 
         composeTestRule.onNodeWithText("Radio Ga Ga").performClick()
         assertEquals(1, clickedIndex)
+    }
+
+    // Albums facet, the new default: clicking an album row must still report the right album.
+    @Test
+    fun clickingAlbum_passesAlbumIdAndName() {
+        var clickedId: Long? = null
+        var clickedName: String? = null
+        composeTestRule.setContent {
+            ArtistDetailScreenContent(
+                artist = null,
+                artistName = "Queen",
+                songs = emptyList(),
+                albums =
+                    listOf(
+                        testAlbum(10, "A Night at the Opera"),
+                        testAlbum(11, "News of the World"),
+                    ),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = { id, name ->
+                    clickedId = id
+                    clickedName = name
+                },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateBack = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("News of the World").performClick()
+        assertEquals(11L, clickedId)
+        assertEquals("News of the World", clickedName)
     }
 
     @Test
@@ -128,6 +170,17 @@ class ArtistDetailScreenContentTest {
         year = 2024,
         dateAdded = 1000L,
         contentUri = null,
+        albumArtUri = null,
+    )
+
+    private fun testAlbum(
+        id: Long,
+        name: String,
+    ) = Album(
+        id = id,
+        name = name,
+        artist = "Queen",
+        songCount = 1,
         albumArtUri = null,
     )
 }

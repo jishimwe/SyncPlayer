@@ -50,10 +50,6 @@ object MotionTokens {
     val SharedElementBoundsSpec: FiniteAnimationSpec<Rect> =
         tween(DURATION_MEDIUM_2, easing = EasingStandard)
 
-    /** Detail screen content fade-in (blurred bg, panels, top bar). */
-    val DetailContentFadeIn: AnimationSpec<Float> =
-        tween(DURATION_MEDIUM_3, delayMillis = DURATION_SHORT_3, easing = EasingStandard)
-
     /** Album-art background color cross-fade in Now Playing. */
     val BackgroundColorCrossFade: AnimationSpec<Color> =
         tween(DURATION_LONG_4, easing = LinearEasing)

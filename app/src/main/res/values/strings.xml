@@ -86,6 +86,7 @@
     <string name="cd_play_artist">Play %1$s</string>
     <string name="cd_pause_artist">Pause %1$s</string>
     <string name="cd_artist_options">Options for %1$s</string>
+    <string name="cd_artist_photo">Photo of %1$s</string>
     <string name="cd_now_playing">Now playing</string>
     <string name="cd_rating">Rating: %1$d out of 5</string>
     <string name="cd_play_count">Played %1$d times</string>

@@ -5,188 +5,106 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.SubcomposeAsyncImage
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
-import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
-import com.jpishimwe.syncplayer.ui.components.SongItem
-import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
-import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
-import com.jpishimwe.syncplayer.ui.effect.frostedGlassRendered
-import com.jpishimwe.syncplayer.ui.effect.rememberContentFadeIn
+import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.shared.DetailHeroImage
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
+import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
+import com.jpishimwe.syncplayer.ui.shared.seamHeight
+import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.util.formatDuration
+import java.util.Locale
+import kotlin.math.roundToInt
 
-/** Portrait height — roughly square-ish on most phones. */
-private val PortraitHeight = 360.dp
+// -- Proportions -------------------------------------------------------------
+//
+// Identical fractions and dp constants to Album detail's own I+H build -- both artboards come off
+// the same 360x760 canvas, so the same fraction-of-viewport-height technique preserves the
+// composition on the 450x965 device. See AlbumDetailScreen.kt's own comment for the derivation.
 
-/** How much the glass panel overlaps the portrait bottom (the rounded lip). */
-private val PanelOverlap = 24.dp
+private const val ARRIVAL_SEAM_FRACTION = 0.618f
+private const val PINNED_SEAM_FRACTION = 0.221f
 
-private val PanelCornerRadius = 16.dp
-private val PanelTopShape =
-    RoundedCornerShape(topStart = PanelCornerRadius, topEnd = PanelCornerRadius)
-private val TopBarHeight = 64.dp
-private val PanelBorderWidth = 1.dp
+/** The action block's top edge is locked this far above the seam at every scroll position. */
+private val BlockTopAboveSeam: Dp = 40.dp
+private val BlockWidth: Dp = 56.dp
+private val BlockHeightArrival: Dp = 56.dp
+private val BlockHeightPinned: Dp = 40.dp
 
-// ── Border drawing helpers ────────────────────────────────────────────────────
+private val SeamThickness: Dp = 2.dp
+private val CornerBlockWidth: Dp = 52.dp
+private val CornerBlockHeight: Dp = 48.dp
 
-/**
- * Left + right edges only — used by every content item and the sub-tab row.
- */
-private fun DrawScope.drawPanelSides(
-    color: Color,
-    strokeWidth: Float,
-) {
-    val path =
-        Path().apply {
-            moveTo(0f, 0f)
-            lineTo(0f, size.height)
-            moveTo(size.width, 0f)
-            lineTo(size.width, size.height)
-        }
-    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round))
-}
+/** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
+private const val BLOCK_SCRIM_ALPHA = 0.86f
 
-/**
- * Top arc + left/right edges down to the bottom of this item.
- * Path: bottom-left → up left side → rounded top → down right side → bottom-right.
- * Connects seamlessly with drawPanelSides on the item below.
- */
-private fun DrawScope.drawPanelTop(
-    color: Color,
-    strokeWidth: Float,
-    cornerRadius: Float,
-) {
-    val path =
-        Path().apply {
-            moveTo(0f, size.height)
-            lineTo(0f, cornerRadius)
-            arcTo(Rect(0f, 0f, cornerRadius * 2, cornerRadius * 2), 180f, 90f, false)
-            lineTo(size.width - cornerRadius, 0f)
-            arcTo(
-                Rect(size.width - cornerRadius * 2, 0f, size.width, cornerRadius * 2),
-                270f,
-                90f,
-                false,
-            )
-            lineTo(size.width, size.height)
-        }
-    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round))
-}
-
-/**
- * Bottom arc + left/right edges up to the top of this item.
- * Path: top-left → down left side → rounded bottom → up right side → top-right.
- * Connects seamlessly with drawPanelSides on the item above.
- */
-private fun DrawScope.drawPanelBottom(
-    color: Color,
-    strokeWidth: Float,
-    cornerRadius: Float,
-) {
-    val path =
-        Path().apply {
-            moveTo(0f, 0f)
-            lineTo(0f, size.height - cornerRadius)
-            arcTo(
-                Rect(0f, size.height - cornerRadius * 2, cornerRadius * 2, size.height),
-                180f,
-                -90f,
-                false,
-            )
-            lineTo(size.width - cornerRadius, size.height)
-            arcTo(
-                Rect(
-                    size.width - cornerRadius * 2,
-                    size.height - cornerRadius * 2,
-                    size.width,
-                    size.height,
-                ),
-                -270f,
-                -90f,
-                false,
-            )
-            lineTo(size.width, 0f)
-        }
-    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Square))
-}
-
-/**
- * Applies the panel border segment appropriate for this item's position.
- * - Top lip:     rounded top corners + left/right edges
- * - Bottom lip:  rounded bottom corners + left/right edges
- * - Everything else: left/right edges only
- *
- * Together all items form one continuous border rectangle that perfectly
- * hugs the scrolling content — no coordinate tracking needed.
- */
-private fun Modifier.panelBorder(
-    color: Color,
-    strokeWidth: Dp = PanelBorderWidth,
-    cornerRadius: Dp = PanelCornerRadius,
-    isTop: Boolean = false,
-    isBottom: Boolean = false,
-): Modifier =
-    when {
-        isTop || isBottom ->
-            drawWithContent {
-                drawContent()
-                val sw = strokeWidth.toPx()
-                val cr = cornerRadius.toPx()
-                if (isTop) drawPanelTop(color, sw, cr) else drawPanelBottom(color, sw, cr)
-            }
-        else ->
-            drawBehind {
-                drawPanelSides(color, strokeWidth.toPx())
-            }
-    }
-
-// ── Screen ────────────────────────────────────────────────────────────────────
+/** The coverless ground's type: a tonal shift in the field, not a second title. */
+private val EmptyGroundTypeSize = 96.sp
+private const val EMPTY_GROUND_TYPE_ALPHA = 0.17f
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -229,6 +147,26 @@ fun ArtistDetailScreen(
     )
 }
 
+/**
+ * Direction I+H -- fixed ground, travelling seam. Same vocabulary as `AlbumDetailScreenContent`,
+ * reused rather than re-derived: read that file's kdoc for the shared mechanics (the seam, the
+ * straddling play block, the corner blocks). What differs here follows from what this screen is
+ * about -- a body of work, not one release -- rather than from a different composition:
+ *
+ * - **Albums lead.** The Albums facet opens first; Songs is a facet away. The pre-restyle screen
+ *   defaulted to Songs and hid the albums grid behind a tab, which the drawing calls backwards
+ *   for a screen whose subject is an artist's whole catalogue.
+ * - **The facet switch survives pinning; the meta fact does not.** You can't act on "6 albums ·
+ *   40 songs", but you can act on which list you're looking at -- so the switch (in
+ *   [ArtistSeamHeader]) is what's still there once the header compacts.
+ * - **No track numeral.** It only ever meant "position within this album"; there's no equivalent
+ *   ordinal across an artist's catalogue, so the leading slot becomes artwork instead (each row's
+ *   own album cover), in [ArtistCatalogRow].
+ * - **No artist photo is the common case here, not the edge case.** MediaStore gives per-track
+ *   embedded album art reliably; an artist portrait has no embedded-tag equivalent and exists
+ *   only if something fetched one. [ArtistGroundFallback] is exercised far more often here than
+ *   `AlbumGroundFallback` is on Album detail.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ArtistDetailScreenContent(
@@ -246,244 +184,392 @@ fun ArtistDetailScreenContent(
     onNavigateBack: () -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    // Albums leads by default (see the class kdoc). Exposed rather than hard-coded so the Songs
+    // facet's row shape -- album-name subtitle in prose weight -- is previewable and testable
+    // without a synthetic click-through; real navigation never passes anything but the default.
+    initialFacet: ArtistSubTab = ArtistSubTab.Albums,
 ) {
-    var selectedSubTab by remember { mutableStateOf(ArtistSubTab.Songs) }
+    var selectedFacet by remember { mutableStateOf(initialFacet) }
+    val extended = LocalExtendedColorScheme.current
+    val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    val parallaxOffset by remember {
-        derivedStateOf {
-            val firstItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull()
-            if (firstItem != null) (-firstItem.offset.toFloat()).coerceAtLeast(0f) else 0f
-        }
-    }
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) {
+        val density = LocalDensity.current
+        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
+        val seam =
+            rememberDetailSeamState(
+                maxSeamPx = with(density) { arrivalSeam.toPx() },
+                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
+            )
 
-    val contentAlpha = rememberContentFadeIn()
-    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-
-    // ── Root ──────────────────────────────────────────────────────────────────
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // Layer 0 — blurred background
-        Box(modifier = Modifier.alpha(contentAlpha.value)) { BlurredBackground() }
-
-        // Layer 1 — hero image with parallax
-        DetailHeroImage(
-            imageModel = artist?.artUri,
-            contentDescription = artistName,
-            heroHeight = PortraitHeight,
-            parallaxOffset = parallaxOffset,
-            sharedElementModifier =
-                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                    { mod ->
-                        with(sharedTransitionScope) {
-                            mod.sharedElement(
-                                rememberSharedContentState(key = "artist_art_$artistName"),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
+        // -- The ground ------------------------------------------------------
+        ArtistGround(
+            artistArtUri = artist?.artUri,
+            artistName = artistName,
+            height = arrivalSeam,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
         )
 
-        // Layer 2 — scrollable panel
-        Box(
+        // -- The panel -------------------------------------------------------
+        Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = TopBarHeight)
-                    .alpha(contentAlpha.value),
+                    .panelBelowSeam { seam.seamPx }
+                    .background(MaterialTheme.colorScheme.background)
+                    .nestedScroll(seam.nestedScrollConnection),
         ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(SeamThickness)
+                    .background(accent, RectangleShape),
+            )
+
+            ArtistSeamHeader(
+                artistName = artistName,
+                albumCount = albums.size,
+                songCount = songs.size,
+                selectedFacet = selectedFacet,
+                onFacetChanged = { selectedFacet = it },
+                collapseFraction = { seam.collapseFraction },
+            )
+
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = PortraitHeight - PanelOverlap - TopBarHeight,
-                        start = 8.dp,
-                        end = 8.dp,
-                        bottom = MiniPlayerPeek + 16.dp,
-                    ),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
             ) {
-                // Top lip — draws rounded top + left/right edges down to its bottom
-                stickyHeader(key = "panel_lip") {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(PanelOverlap)
-                                .panelBorder(borderColor, isTop = true)
-                                .clip(PanelTopShape)
-                                .frostedGlassRendered(),
-                    )
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
-                                ).panelBorder(borderColor)
-                                .padding(8.dp),
-                    ) {
-                        ArtistSubTabHeader(
-                            selectedSubTab = selectedSubTab,
-                            onSubTabChanged = { selectedSubTab = it },
-                            songs = songs,
-                            onSongClick = onSongClick,
-                        )
-                    }
-                }
-
-                // Sub-tab row — left/right edges only
-//                stickyHeader(key = "subtabs") {
-//                    Box(
-//                        modifier =
-//                            Modifier
-//                                .fillMaxWidth()
-//                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f))
-//                                .panelBorder(borderColor)
-//                                .padding(8.dp),
-//                    ) {
-//                        ArtistSubTabHeader(
-//                            selectedSubTab = selectedSubTab,
-//                            onSubTabChanged = { selectedSubTab = it },
-//                            songs = songs,
-//                            onSongClick = onSongClick,
-//                        )
-//                    }
-//                }
-
-                // Song items — left/right edges only
-                when (selectedSubTab) {
-                    ArtistSubTab.Songs -> {
-                        itemsIndexed(songs, key = { _, s -> "song_${s.id}" }) { index, song ->
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            MaterialTheme.colorScheme.background.copy(
-                                                alpha = 0.75f,
-                                            ),
-                                        ).panelBorder(borderColor),
-                            ) {
-                                SongItem(
-                                    song = song,
-                                    onClick = { onSongClick(songs, index) },
-                                    isPlaying = song.id == currentSongId,
-                                    variant = SongItemVariant.Default,
-                                    menuActions =
-                                        listOf(
-                                            SongMenuAction.PlayNext,
-                                            SongMenuAction.AddToQueue,
-                                            SongMenuAction.AddToPlaylist,
-                                            SongMenuAction.GoToAlbum,
-                                        ),
-                                    onMenuAction = { action ->
-                                        when (action) {
-                                            SongMenuAction.PlayNext -> {
-                                                onPlayNext(song)
-                                            }
-
-                                            SongMenuAction.AddToQueue -> {
-                                                onAddToQueue(song)
-                                            }
-
-                                            SongMenuAction.GoToAlbum -> {
-                                                onAlbumClick(song.albumId, song.album)
-                                            }
-
-                                            SongMenuAction.AddToPlaylist -> {
-                                                onAddToPlaylist(listOf(song.id))
-                                            }
-
-                                            else -> {}
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-
+                when (selectedFacet) {
                     ArtistSubTab.Albums -> {
-                        val albumRows = albums.chunked(2)
-                        items(albumRows.size, key = { "album_row_$it" }) { rowIndex ->
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .panelBorder(borderColor)
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                albumRows[rowIndex].forEach { album ->
-                                    AlbumGridItem(
-                                        album = album,
-                                        playbackState =
-                                            if (album.id == currentAlbumId) {
-                                                AlbumPlaybackState.Playing
-                                            } else {
-                                                AlbumPlaybackState.Default
-                                            },
-                                        onClick = { onAlbumClick(album.id, album.name) },
-                                        onPlayClick = { onAlbumClick(album.id, album.name) },
+                        itemsIndexed(albums, key = { _, a -> "album_" + a.id }) { _, album ->
+                            val albumSongs = songs.filter { it.albumId == album.id }
+                            ArtistCatalogRow(
+                                imageUri = album.albumArtUri,
+                                imageContentDescription =
+                                    stringResource(R.string.cd_album_art, album.name),
+                                title = album.name,
+                                subtitle =
+                                    pluralStringResource(
+                                        R.plurals.song_count_label,
+                                        album.songCount,
+                                        album.songCount,
+                                    ),
+                                trailingFigure = formatDuration(albumSongs.sumOf { it.duration }),
+                                // The standing decision lists where the semantic accent may
+                                // appear, and an album row is not on that list -- but the
+                                // artboard marks the album containing the current song this way,
+                                // so this spike builds it as drawn and the report says whether
+                                // the standing decision should grow a fourth place or this should
+                                // come back out.
+                                isPlaying = album.id == currentAlbumId,
+                                onClick = { onAlbumClick(album.id, album.name) },
+                                trailing = {
+                                    ArtistAlbumRowMenu(
+                                        albumName = album.name,
                                         onAddToQueue = {
-                                            songs
-                                                .filter { it.albumId == album.id }
+                                            albumSongs
                                                 .sortedBy { it.trackNumber }
-                                                .forEach { onAddToQueue(it) }
+                                                .forEach(onAddToQueue)
                                         },
                                         onAddToPlaylist = {
-                                            onAddToPlaylist(
-                                                songs
-                                                    .filter {
-                                                        it.albumId == album.id
-                                                    }.map { it.id },
-                                            )
+                                            onAddToPlaylist(albumSongs.map { it.id })
                                         },
-                                        modifier = Modifier.weight(1f),
                                     )
-                                }
-                                if (albumRows[rowIndex].size < 2) Spacer(Modifier.weight(1f))
-                            }
+                                },
+                            )
+                        }
+                    }
+
+                    ArtistSubTab.Songs -> {
+                        itemsIndexed(songs, key = { _, s -> "song_" + s.id }) { index, song ->
+                            ArtistCatalogRow(
+                                imageUri = song.albumArtUri,
+                                imageContentDescription =
+                                    stringResource(R.string.cd_album_art, song.album),
+                                title = song.title,
+                                subtitle = song.album,
+                                trailingFigure = formatDuration(song.duration),
+                                isPlaying = song.id == currentSongId,
+                                onClick = { onSongClick(songs, index) },
+                                trailing = {
+                                    SongMenuOverflow(
+                                        actions =
+                                            listOf(
+                                                SongMenuAction.PlayNext,
+                                                SongMenuAction.AddToQueue,
+                                                SongMenuAction.AddToPlaylist,
+                                                SongMenuAction.GoToAlbum,
+                                            ),
+                                        onAction = { action ->
+                                            when (action) {
+                                                SongMenuAction.PlayNext -> onPlayNext(song)
+                                                SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                                SongMenuAction.GoToAlbum ->
+                                                    onAlbumClick(song.albumId, song.album)
+                                                SongMenuAction.AddToPlaylist ->
+                                                    onAddToPlaylist(listOf(song.id))
+                                                else -> {}
+                                            }
+                                        },
+                                    )
+                                },
+                            )
                         }
                     }
                 }
+            }
+        }
 
-                // Bottom lip — draws rounded bottom + left/right edges up to its top
-                item(key = "panel_lip_bottom") {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(PanelOverlap)
-                                .panelBorder(borderColor, isBottom = true)
-                                .clip(
-                                    RoundedCornerShape(
-                                        bottomStart = PanelCornerRadius,
-                                        bottomEnd = PanelCornerRadius,
-                                    ),
-                                ).frostedGlassRendered(),
+        // -- Corner blocks ---------------------------------------------------
+        // Hard-edged and anchored to the screen edge, Metro-style, duplicated verbatim from
+        // Album detail's CornerBlock/ActionBlock/HardBlock rather than shared -- see the file
+        // header note on why this trio stays local to each screen for now.
+        Row(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().statusBarsPadding()) {
+            CornerBlock(
+                onClick = onNavigateBack,
+                icon = Icons.Default.ArrowBack,
+                contentDescription = stringResource(R.string.cd_back),
+            )
+            Box(Modifier.weight(1f))
+            Box {
+                CornerBlock(
+                    onClick = { menuExpanded = true },
+                    icon = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.cd_artist_options, artistName),
+                )
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_add_all_to_playlist)) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToPlaylist(songs.map { it.id })
+                        },
                     )
                 }
             }
         }
 
-        // Layer 3 — top bar
-        Box(modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(16.dp))) {
-            ArtistDetailTopBar(
-                artistName = artistName,
-                albumCount = albums.size,
-                songCount = songs.size,
-                onNavigateBack = onNavigateBack,
-                onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
-                contentAlpha = contentAlpha.value,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
+        // -- The straddling play block ---------------------------------------
+        // Plays/shuffles ALL of the artist's songs regardless of which facet is showing, matching
+        // what the pre-restyle ArtistSubTabHeader's shuffle/play-all already did.
+        if (songs.isNotEmpty()) {
+            val blockTopPx = with(density) { BlockTopAboveSeam.toPx() }
+            val arrivalHeightPx = with(density) { BlockHeightArrival.toPx() }
+            val pinnedHeightPx = with(density) { BlockHeightPinned.toPx() }
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = Spacing.lg)
+                        .offset { IntOffset(0, (seam.seamPx - blockTopPx).roundToInt()) }
+                        .seamHeight {
+                            arrivalHeightPx +
+                                (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
+                        },
+            ) {
+                ActionBlock(
+                    onClick = { onSongClick(songs.shuffled(), 0) },
+                    icon = Icons.Default.Shuffle,
+                    contentDescription = stringResource(R.string.cd_library_shuffle),
+                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                ActionBlock(
+                    onClick = { onSongClick(songs, 0) },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.cd_play_artist, artistName),
+                    container = accent,
+                    tint = extended.accentColor.onColor,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Full width, square, fixed -- the artist photo. No disc, no circular crop, unlike the round
+ * `CircularArtistImage` the library grid draws for the same artist: square is the standing
+ * decision, and here it means the same hard crop the album cover gets on Album detail.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun ArtistGround(
+    artistArtUri: String?,
+    artistName: String,
+    height: Dp,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+) {
+    val shared =
+        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            with(sharedTransitionScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = "artist_art_$artistName"),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            }
+        } else {
+            Modifier
+        }
+
+    SubcomposeAsyncImage(
+        model = artistArtUri,
+        contentDescription = stringResource(R.string.cd_artist_photo, artistName),
+        contentScale = ContentScale.Crop,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clipToBounds()
+                .then(shared),
+        error = { ArtistGroundFallback(artistName) },
+    )
+}
+
+/**
+ * No photo -- the common case here, not the edge case. MediaStore reliably gives per-track
+ * embedded album art, but an artist portrait has no embedded-tag equivalent at all and exists
+ * only if something fetched one. Same fix Album detail found for a missing cover: the ground
+ * stays a committed flat field (never a gradient, never a placeholder glyph) and the name
+ * becomes the ground -- texture, not a second heading, bleeding off the right edge exactly as
+ * the pivot's labels do. Duplicated from `AlbumGroundFallback` rather than shared -- see the
+ * file header note.
+ */
+@Composable
+private fun ArtistGroundFallback(artistName: String) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clipToBounds(),
+    ) {
+        Text(
+            text = artistName.lowercase(Locale.getDefault()),
+            style = MaterialTheme.typography.displayLarge,
+            fontSize = EmptyGroundTypeSize,
+            fontWeight = FontWeight.ExtraLight,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
+            maxLines = 1,
+            softWrap = false,
+            modifier =
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = Spacing.lg)
+                    // Texture, not a heading. The same string is already in the panel header at
+                    // full contrast, and leaving this one in the tree would give TalkBack -- and
+                    // onNodeWithText -- two matches for one artist name.
+                    .clearAndSetSemantics {},
+        )
+    }
+}
+
+/**
+ * Per-album queue/playlist actions -- the Albums facet's own row menu, since a whole album's
+ * songs are the unit of action here, not one song. Not drawn on the artboard's row template (no
+ * artboard row shows a trailing menu glyph at all); added for functional parity with what the
+ * pre-restyle screen's `AlbumGridItem` menu already did, the same undrawn-but-sensible addition
+ * `AlbumTrackRow`'s own trailing `SongMenuOverflow` makes on Album detail.
+ */
+@Composable
+private fun ArtistAlbumRowMenu(
+    albumName: String,
+    onAddToQueue: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = stringResource(R.string.cd_album_options, albumName),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clickable { expanded = true }
+                    .padding(Spacing.md),
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.album_menu_add_to_queue)) },
+                onClick = {
+                    expanded = false
+                    onAddToQueue()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.album_menu_add_to_playlist)) },
+                onClick = {
+                    expanded = false
+                    onAddToPlaylist()
+                },
             )
         }
+    }
+}
+
+@Composable
+private fun CornerBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = MaterialTheme.colorScheme.background.copy(alpha = BLOCK_SCRIM_ALPHA),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.width(CornerBlockWidth).height(CornerBlockHeight),
+    )
+}
+
+/** Height comes from the parent Row, which travels with the seam. */
+@Composable
+private fun ActionBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = container,
+        tint = tint,
+        modifier = Modifier.width(BlockWidth).fillMaxHeight(),
+    )
+}
+
+@Composable
+private fun HardBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .background(container, RectangleShape)
+                .clickable(onClick = onClick, role = Role.Button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(IconSize.sm),
+        )
     }
 }
