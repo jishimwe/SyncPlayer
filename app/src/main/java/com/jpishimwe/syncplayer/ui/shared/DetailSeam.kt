@@ -28,6 +28,13 @@ import kotlin.math.roundToInt
  * the ground is never fully covered -- a band of it survives every scroll position. That is the
  * whole idea of the I+H direction.
  *
+ * [canCollapseFurther] gates that travel: a `LazyColumn` dispatches pre-scroll whether or not it
+ * has anything left to scroll, so without this the seam would consume its full range regardless of
+ * how little content there is. Wiring in `lazyListState.canScrollForward` means the seam only
+ * rises while the list genuinely has more to reveal -- as it rises the panel grows, the list's
+ * viewport grows with it, and once everything fits the flag flips and the seam simply stops. A
+ * list that already fits at arrival never moves it at all.
+ *
  * Nothing here talks to `PlayerSheetState`. The player sheet's drag is confined to the MiniPlayer
  * strip's own `pointerInput` bounds (`NavGraph.kt`), and the only other `NestedScrollConnection`
  * in the app lives inside the expanded player's content (`NowPlayingScreenContent.kt`), so this
@@ -37,6 +44,7 @@ import kotlin.math.roundToInt
 class DetailSeamState(
     private val maxSeamPx: Float,
     private val minSeamPx: Float,
+    private val canCollapseFurther: () -> Boolean,
 ) {
     var seamPx: Float by mutableFloatStateOf(maxSeamPx)
         private set
@@ -50,11 +58,19 @@ class DetailSeamState(
 
     val nestedScrollConnection: NestedScrollConnection =
         object : NestedScrollConnection {
-            // Scrolling up: the seam rises first, and only what it cannot absorb reaches the list.
+            // Scrolling up: the seam rises first, and only what it cannot absorb reaches the list
+            // -- but only while the list still has somewhere to scroll. Once its content already
+            // fits the (growing) viewport, further upward drag passes straight through: the list
+            // has nothing to consume either, so nothing moves.
             override fun onPreScroll(
                 available: Offset,
                 source: NestedScrollSource,
-            ): Offset = if (available.y >= 0f) Offset.Zero else Offset(0f, travel(available.y))
+            ): Offset =
+                if (available.y >= 0f || !canCollapseFurther()) {
+                    Offset.Zero
+                } else {
+                    Offset(0f, travel(available.y))
+                }
 
             // Scrolling down: the list unwinds first, then the seam falls back to arrival.
             override fun onPostScroll(
@@ -75,7 +91,9 @@ class DetailSeamState(
 fun rememberDetailSeamState(
     maxSeamPx: Float,
     minSeamPx: Float,
-): DetailSeamState = remember(maxSeamPx, minSeamPx) { DetailSeamState(maxSeamPx, minSeamPx) }
+    canCollapseFurther: () -> Boolean,
+): DetailSeamState =
+    remember(maxSeamPx, minSeamPx) { DetailSeamState(maxSeamPx, minSeamPx, canCollapseFurther) }
 
 // ── Modifiers ────────────────────────────────────────────────────────────────
 //

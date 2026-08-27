@@ -89,6 +89,14 @@ import kotlin.math.roundToInt
 private const val ARRIVAL_SEAM_FRACTION = 0.618f
 private const val PINNED_SEAM_FRACTION = 0.221f
 
+/**
+ * The ground is drawn at [ARRIVAL_SEAM_FRACTION] of viewport height, but only its top
+ * [PINNED_SEAM_FRACTION] survives once the seam is pinned -- everything below that is where the
+ * panel always sits. This is that surviving band, as a fraction of the ground's own height, so
+ * anything placed inside it (the coverless watermark) stays visible at every scroll position.
+ */
+private const val GROUND_SURVIVING_BAND_FRACTION = PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION
+
 /** The action block's top edge is locked this far above the seam at every scroll position. */
 private val BlockTopAboveSeam: Dp = 40.dp
 private val BlockWidth: Dp = 56.dp
@@ -204,6 +212,7 @@ fun ArtistDetailScreenContent(
             rememberDetailSeamState(
                 maxSeamPx = with(density) { arrivalSeam.toPx() },
                 minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
+                canCollapseFurther = { lazyListState.canScrollForward },
             )
 
         // -- The ground ------------------------------------------------------
@@ -440,6 +449,12 @@ private fun ArtistGround(
  * becomes the ground -- texture, not a second heading, bleeding off the right edge exactly as
  * the pivot's labels do. Duplicated from `AlbumGroundFallback` rather than shared -- see the
  * file header note.
+ *
+ * The type sits inside [GROUND_SURVIVING_BAND_FRACTION] of this box, not centred on the whole of
+ * it: this box is drawn at the arrival seam's height, but everything below the pinned seam is
+ * covered by the panel at every scroll position, so a watermark centred on the full box vanishes
+ * the moment the seam pins. Centring within the surviving band instead keeps it legible whether
+ * the seam is at arrival or pinned.
  */
 @Composable
 private fun ArtistGroundFallback(artistName: String) {
@@ -450,23 +465,27 @@ private fun ArtistGroundFallback(artistName: String) {
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clipToBounds(),
     ) {
-        Text(
-            text = artistName.lowercase(Locale.getDefault()),
-            style = MaterialTheme.typography.displayLarge,
-            fontSize = EmptyGroundTypeSize,
-            fontWeight = FontWeight.ExtraLight,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
-            maxLines = 1,
-            softWrap = false,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = Spacing.lg)
-                    // Texture, not a heading. The same string is already in the panel header at
-                    // full contrast, and leaving this one in the tree would give TalkBack -- and
-                    // onNodeWithText -- two matches for one artist name.
-                    .clearAndSetSemantics {},
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(GROUND_SURVIVING_BAND_FRACTION),
+        ) {
+            Text(
+                text = artistName.lowercase(Locale.getDefault()),
+                style = MaterialTheme.typography.displayLarge,
+                fontSize = EmptyGroundTypeSize,
+                fontWeight = FontWeight.ExtraLight,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
+                maxLines = 1,
+                softWrap = false,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = Spacing.lg)
+                        // Texture, not a heading. The same string is already in the panel header
+                        // at full contrast, and leaving this one in the tree would give TalkBack
+                        // -- and onNodeWithText -- two matches for one artist name.
+                        .clearAndSetSemantics {},
+            )
+        }
     }
 }
 
