@@ -83,7 +83,20 @@ three detail screens together, and it is why this stays on a branch.
 Question 4 turned out to be the direction's real weakness, and the drawings hid it completely by
 using a full-bleed gradient for the artwork. Built literally, a coverless album gave **596dp --
 62% of the screen -- of flat grey with one small disc icon floating in it**, and on a short album
-the seam can never travel, so it never went away.
+the seam appeared not to travel at all.
+
+> **Correction, 2026-08-27.** That last clause was wrong, and it was an assumption stated as a
+> fact rather than something tested. The seam **does** travel on a two-track album, all the way to
+> pinned — verified on device by pixel-reading the seam at 596.2dp before the scroll and 213.1dp
+> after. `DetailSeamState.onPreScroll` consumes upward drag into the seam before the list sees it,
+> and a `LazyColumn` dispatches pre-scroll whether or not it has anything left to scroll. The grey
+> can be scrolled away after all.
+>
+> What is actually wrong is the opposite and is a real defect: **the seam over-travels.** It
+> collapses the full 383dp regardless of how little content there is, so a short list ends up
+> pinned with most of the panel empty — two tracks leave roughly two-thirds of the screen blank.
+> This lives in the shared seam machinery and therefore affects Artist detail too. See
+> [[artist-detail-plan]] §What the build exposed.
 
 **Decided 2026-08-26: the name becomes the ground.** Set at a scale nothing else in the app reaches,
 as a *tonal shift in the field* rather than as a second title -- texture, not a heading -- and

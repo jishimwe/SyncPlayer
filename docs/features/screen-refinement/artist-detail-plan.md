@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: in-progress
+status: complete
 tags:
   - type/plan
-  - status/in-progress
+  - status/complete
   - feature/screen-refinement
 ---
 
@@ -57,10 +57,22 @@ to produce on the first screen.
   count. Songs facet: the song's own album cover, subtitle is the album name — in **prose weight,
   not mono**. That draws a line the album screen never had to: mono stays reserved for the
   meta-label and numeral/duration register, and never carries a name.
-- **A missing artist photo is the common case, not an edge case.** MediaStore gives per-track
-  embedded album art, but an artist portrait has no embedded-tag equivalent at all and exists only
-  if something fetched one. It gets the same flat-field, name-as-texture treatment album detail
+- **A missing artist photo** gets the same flat-field, name-as-texture treatment album detail
   landed on, cleared from the semantics tree.
+
+> **Correction, 2026-08-27.** This section originally called a missing portrait "the common case,
+> not an edge case". **That was wrong**, and it was restated from the drawing's annotation without
+> anyone checking the data layer — the same mistake, about the same subject, that session 1 already
+> made once in the opposite direction and had to correct.
+>
+> `SongDao` does not expose a raw portrait. Its artist query selects
+> `COALESCE(ai.imageUrl, <most recent albumArtUri among that artist's songs>) AS artUri`, so an
+> artist resolves to null only when a fetched image is absent **and** not one of their songs carries
+> embedded album art. Against the real library all 207 artists resolve non-null. The fallback is
+> near-unreachable in practice.
+>
+> It still has to exist and has to look right, so the artboard and the implementation stay. But it
+> is a rare state, not a common one, and nothing should be traded away to optimise for it.
 
 ## The extraction decision, and its limit
 
@@ -107,6 +119,22 @@ Recorded before building so the answers are not rationalised afterwards.
 semi-transparent `rgba(20,19,19,.86)`. That is the exact value the coverless-ground work identified
 as a bug and replaced with opaque `surfaceContainerHigh`. **The album build is correct; those two
 album drawings are stale.** The artist artboards are drawn already-fixed. Worth a separate commit.
+
+## What the build exposed
+
+Two defects, both in the **shared seam machinery**, so both affect Album detail as well. Neither is
+fixed.
+
+1. **The seam over-travels.** `DetailSeamState` consumes upward drag into the seam before the list
+   sees it, and a `LazyColumn` dispatches pre-scroll whether or not it can still scroll. So the seam
+   always collapses its full 383dp, and a short list finishes pinned with most of the panel empty:
+   five albums leave about 450dp of dead ground, two tracks leave roughly two-thirds of the screen.
+   The fix is to clamp seam travel to what the content actually needs.
+2. **The coverless watermark vanishes exactly when it is needed.** The name-as-texture is placed
+   `Alignment.CenterStart` within a ground box the height of the arrival seam, which puts it around
+   y=298dp. The pinned band is 0..213dp, so once collapsed the visible strip is empty field and the
+   "name is the ground" idea disappears. The artboard drew it at 150 of a 470 ground, which would
+   have stayed partly visible — this is an implementation deviation, not a flaw in the drawing.
 
 ## Not in this spike
 
