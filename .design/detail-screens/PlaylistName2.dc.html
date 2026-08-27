@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .prow { display: flex; align-items: center; gap: 14px; padding: 0 16px; height: 60px; }
+    .pcov { width: 44px; height: 44px; flex: none; }
+    .t { font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 12px; font-weight: 300; color: #8f8e92; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; color: #78777b; flex: none; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
+
+  <!-- the SAME name-ground field. it has not moved: only the panel has risen over it, and a band
+       of it stays, always. -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 470px; background: #46464A; overflow: hidden;">
+    <div style="position: absolute; left: 16px; top: 150px; font-size: 96px; font-weight: 200;
+                line-height: .92; letter-spacing: -.03em; color: rgba(229,226,225,.17);
+                white-space: nowrap;">late nights</div>
+  </div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div style="position: absolute; top: 0; right: 0; display: flex; z-index: 4;">
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    </div>
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </div>
+  </div>
+
+  <!-- the seam has travelled up. .221 of viewport height, the same pinned fraction as Album. -->
+  <div style="position: absolute; left: 0; right: 0; top: 168px; height: 2px; background: #FFB2B8; z-index: 3;"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 170px; bottom: 0; background: #141313;">
+    <!-- the 96px header size scrolled away with the panel; one compact line pins. What is dropped
+         to make room is the META FACT ("4 songs / 14 min") -- there is no facet control to keep,
+         so unlike Artist, nothing rides beside the name. -->
+    <div style="padding: 14px 16px 0 16px;">
+      <div style="font-size: 17px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">late nights</div>
+    </div>
+
+    <div style="margin-top: 10px;">
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">화(火花) (HWAA)</div><div class="sub">(G)I-DLE &middot; I burn</div></div>
+        <div class="num">3:17</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#3f6d4a,#8fae6a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t" style="color:#FFB2B8; font-weight:700;">$UN palace (Stroop effect)</div><div class="sub">Billlie &middot; the Billage of perception</div></div>
+        <div class="num">2:59</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#6a6f7a,#3a3f4a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">01h47 - Change De Pote</div><div class="sub">Casseurs Flowters &middot; Orelsan Et Gringe</div></div>
+        <div class="num">3:10</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#6a6f7a,#3a3f4a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">15h02 - Regarde Comme Il Fait Beau</div><div class="sub">Casseurs Flowters &middot; &#9733;4</div></div>
+        <div class="num">3:24</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow" style="opacity: .5;">
+        <div class="pcov" style="background: linear-gradient(135deg,#4a3550,#241830);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">add songs to keep going</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="2" style="flex:none;"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- the accent block travelled with the seam and is flush against it, shrunk 56 -> 40 -->
+  <div style="position: absolute; right: 16px; top: 128px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 40px; background: #2b2a2c; display: flex; align-items: center; justify-content: center;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 40px; background: #FFB2B8; display: flex; align-items: center; justify-content: center;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="#3d0d18"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 72px; z-index: 4;">
+    <div class="lbl" style="font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 8px;">name-ground &middot; scrolled &middot; a band of the field stays</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5;">
+    <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 &middot; UP NEXT 1295</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
+    <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFB2B8"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

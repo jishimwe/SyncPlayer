@@ -24,7 +24,7 @@ panel rides up over it; the 2dp accent seam where they meet travels between `0.6
 viewport height; the straddling block pair is locked 40dp above the seam; the lowercase name is set
 at the pivot's own scale and trades down as the seam travels.
 
-**[[artist-detail-e]] — the mosaic — was not rejected.** It was simply not chosen. Its central
+**Direction E — the mosaic (`ArtistE.dc.html` on the canvas) — was not rejected.** It was simply not chosen. Its central
 argument, that albums should lead because the screen is about a body of work, is the one thing from
 it that this direction adopts wholesale.
 

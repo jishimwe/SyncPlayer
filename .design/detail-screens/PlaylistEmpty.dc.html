@@ -17,49 +17,68 @@
 
 <div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
 
-  <div style="display: flex; align-items: center; height: 48px; padding: 0 16px;">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
-    <div style="flex: 1;"></div>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+  <!-- All three directions CONVERGE here: an empty playlist has no covers (so no collage) and no
+       rows, an arbitrary name is all there is -- so the empty state is name-ground for every one
+       of them. This is also Direction 1's case for itself: empty and populated are one layout. -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 470px; background: #46464A; overflow: hidden;">
+    <div style="position: absolute; left: 16px; top: 150px; font-size: 96px; font-weight: 200;
+                line-height: .92; letter-spacing: -.03em; color: rgba(229,226,225,.17);
+                white-space: nowrap;">new playlist</div>
   </div>
 
-  <!-- header: an empty playlist has no collage, so the slot is a plain outline, not a broken 2x2 -->
-  <div style="display: flex; gap: 16px; padding: 0 16px 20px 16px; align-items: center;">
-    <div style="width: 96px; height: 96px; flex: none; border: 1px solid #46464A; display: flex; align-items: center; justify-content: center;">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5c5b5f" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+  <div style="position: absolute; top: 0; left: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div style="position: absolute; top: 0; right: 0; display: flex;">
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </div>
-    <div style="flex: 1; min-width: 0;">
-      <div style="font-size: 24px; font-weight: 200; color: #E5E2E1; line-height: 1.1;">RefineEmpty</div>
-      <div class="lbl" style="color: #8f8e92; margin-top: 10px;">no songs yet</div>
-    </div>
-  </div>
-
-  <!-- the strip stays mounted, but the actions that need songs are visibly inert -->
-  <div style="display: flex; align-items: center; height: 44px; padding: 0 16px;">
-    <div class="lbl" style="color: #5c5b5f; flex: 1;">0 songs</div>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46464A" stroke-width="1.8" style="margin-right:16px"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#46464A"><path d="M8 5v14l11-7z"/></svg>
-  </div>
-
-  <!-- the empty state itself: a message and the one action that resolves it -->
-  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 40px; height: 300px; text-align: center;">
-    <div style="font-size: 17px; font-weight: 300; color: #C7C6CA; line-height: 1.45;">Nothing here yet.<br>Add songs from the library, or from any song's ⋮ menu.</div>
-    <div style="margin-top: 28px; border: 1px solid #FFB2B8; padding: 12px 22px;">
-      <div class="lbl" style="color: #FFB2B8;">add songs</div>
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
     </div>
   </div>
 
-  <div style="position: absolute; left: 16px; right: 16px; bottom: 100px;">
-    <div style="border-left: 2px solid #FFB2B8; padding: 6px 10px; background: rgba(255,178,184,.06);">
-      <div class="lbl" style="font-size: 9px; color: #FFB2B8;">today: this screen renders nothing at all</div>
+  <div style="position: absolute; left: 0; right: 0; top: 470px; height: 2px; background: #FFB2B8; z-index: 3;"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 472px; bottom: 0; background: #141313;">
+    <div style="padding: 20px 16px 0 16px;">
+      <div style="font-size: 38px; font-weight: 200; color: #E5E2E1; line-height: 1; letter-spacing: -.02em;">new playlist</div>
+      <div class="lbl" style="color: #8f8e92; margin-top: 12px;">0 songs</div>
+    </div>
+
+    <!-- the panel carries the one thing there is to say and the one action that resolves it -- no
+         seam travel to test, because there is nothing to scroll -->
+    <div style="padding: 40px 24px 0 24px;">
+      <div style="font-size: 15px; font-weight: 300; color: #C7C6CA; line-height: 1.5;">Nothing here yet. Add songs from the library, or from any song&#39;s &#8942; menu.</div>
+      <!-- a filled accent block, not an outlined button -- borders are out under the standing
+           decision, and this matches the straddle pair's vocabulary -->
+      <div style="margin-top: 22px; display: inline-flex; align-items: center; gap: 10px; background: #FFB2B8; padding: 12px 18px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d0d18" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="lbl" style="color: #3d0d18;">add songs</span>
+      </div>
     </div>
   </div>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px;">
+  <!-- the straddle block still lands, at rest: shuffle is inert with nothing to shuffle, play is
+       the same accent block, half on the field half on the panel -->
+  <div style="position: absolute; right: 16px; top: 430px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 56px; background: #2b2a2c; display: flex; align-items: center; justify-content: center; opacity: .4;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 56px; background: #FFB2B8; display: flex; align-items: center; justify-content: center; opacity: .4;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="#3d0d18"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 380px; z-index: 4;">
+    <div class="lbl" style="font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 8px;">today &middot; this screen renders NOTHING under the header</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5;">
     <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
     <div style="flex: 1; min-width: 0;">
       <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
-      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 · UP NEXT 1295</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 &middot; UP NEXT 1295</div>
     </div>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
     <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">

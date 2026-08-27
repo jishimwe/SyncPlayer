@@ -11,6 +11,10 @@
     {
       "id": "page-3",
       "name": "First pass"
+    },
+    {
+      "id": "page-4",
+      "name": "Playlist"
     }
   ],
   "artboards": [
@@ -150,13 +154,67 @@
       "title": "Artist · E — Mosaic"
     },
     {
-      "file": "PlaylistEmpty.dc.html",
-      "page": "page-2",
+      "file": "PlaylistCurrent.dc.html",
+      "page": "page-4",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · today"
+    },
+    {
+      "file": "PlaylistName1.dc.html",
+      "page": "page-4",
+      "x": 480,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · Name-ground — Arrival"
+    },
+    {
+      "file": "PlaylistName2.dc.html",
+      "page": "page-4",
+      "x": 960,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · Name-ground — Scrolled"
+    },
+    {
+      "file": "PlaylistCollage.dc.html",
+      "page": "page-4",
+      "x": 0,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · Living collage — Arrival"
+    },
+    {
+      "file": "PlaylistCollage2.dc.html",
+      "page": "page-4",
+      "x": 480,
+      "y": 920,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · Living collage — Scrolled"
+    },
+    {
+      "file": "PlaylistList.dc.html",
+      "page": "page-4",
       "x": 960,
       "y": 920,
       "w": 360,
       "h": 760,
-      "title": "Playlist · empty state"
+      "title": "Playlist · List-forward"
+    },
+    {
+      "file": "PlaylistEmpty.dc.html",
+      "page": "page-4",
+      "x": 0,
+      "y": 1840,
+      "w": 360,
+      "h": 760,
+      "title": "Playlist · empty state (shared)"
     },
     {
       "file": "AlbumA.dc.html",
@@ -250,10 +308,42 @@
       "y": 1840,
       "w": 340,
       "text": "ARTIST -- I+H, with albums leading\n\nSame ground/panel/seam as Album detail, adapted to a screen with two facets instead of one. The artist photo is the ground -- never the circular avatar the library draws elsewhere -- and the numeral I gave album tracks does not survive the trip: there is no ordinal across an artist's catalogue, so the 44px slot it used to fill becomes an album cover (albums facet) or the song's own album art (songs facet) -- whichever varies row to row, the same logic that dropped row art from Album detail because it did NOT vary there.\n\nAlbums lead, taking E's position: this is a screen about a body of work, and today's tab-behind-songs ordering is backwards for that. The facet switch lives in the header itself, in the title's own type system (19px, weight 200, accent for active) rather than as a bordered pill -- and because the header is the part of I+H that already persists and rescales through scroll, the switch survives pinning for free: what's dropped at the compact size is the '6 albums 40 songs' meta line, not the control, because you can act on a facet and not on a fact.\n\nNo photo (ArtistIHEmpty) reuses Album's fix exactly -- the name becomes the ground, texture not heading -- and pairs it with the songs facet so one drawing covers two problems at once. It also surfaces something worth noticing: artist photo and album art are fetched independently, so an artist with no portrait can still show real, varying covers on every row underneath it.\n\nOpen: does forcing a stylised name like '(G)I-DLE' through the same lowercase transform read as a mistake rather than a style. Untested: whether the header's already-continuous title-scale animation can carry a THIRD line (the facet switch) through the same trade without a jump cut -- that's a build question, not a drawing one."
+    },
+    {
+      "id": "pl-directions",
+      "page": "page-4",
+      "x": 1440,
+      "y": 0,
+      "w": 360,
+      "text": "PLAYLIST DETAIL -- three directions\n\nA playlist is a different kind of object from an album or an artist, and it breaks the I+H premise in one specific place: there is NO cover in the data. No art field on the entity (the screen currently paints a blurred screenshot of the previous screen as its ground). It is also the only detail screen you EDIT -- reorder by drag, add, remove, export -- not just browse. So the question is only: what is the ground when there is no image?\n\n1 -- NAME-GROUND. The coverless-album answer, promoted from fallback to the whole direction: the name IS the ground, always -- surfaceVariant field, 96px weight-200 texture, run off the right edge like the pivot labels. Same seam, same panel, same straddle. Reuses AlbumGroundFallback + the seam machinery verbatim. Two artboards, arrival and scrolled, because the travelling seam is the thing to feel.\n\n2 -- LIVING COLLAGE. The ground is a mosaic of THIS playlist's covers at UNEQUAL tile sizes -- two anchor tiles hold still, the others flip pseudorandomly through the rest of the covers (staggered, slow, seeded), with a slight parallax between depth layers driven by seam travel. This is Zune / WP7 live-tile behaviour -- the app's own heritage -- which is the whole argument for it over a flat 2x2. Everything below the seam is identical to direction 1. Two artboards; the flips actually run in the drawing.\n\n3 -- LIST-FORWARD. No ground at all. Album Direction I (type at album scale) minus the fixed ground: the panel is the whole screen, the name is a static header, the seam is a fixed accent rule, the list is the screen. Cheapest to build -- no collapsing header cooperating with the player sheet's drag."
+    },
+    {
+      "id": "pl-tradeoffs",
+      "page": "page-4",
+      "x": 1440,
+      "y": 620,
+      "w": 360,
+      "text": "THE TRADEOFF, PER DIRECTION\n\n1 NAME-GROUND -- most congruent with the two decided screens; the machinery already exists; empty and populated are ONE layout (see the shared empty artboard). But a playlist name is arbitrary user text ('gym', 'late nights'), and a giant text watermark of it as the entire ground can read thin next to album/artist, which have real photographs. The screen is about its songs; the ground says nothing about them.\n\n2 LIVING COLLAGE -- the ground is genuinely OF this playlist AND it moves the way this app's ancestor moved; unequal tiles + flips + parallax is not the flat 2x2 cliche Spotify/Apple draw. But it is the most expensive by far: N image layers with 3D transforms and staggered timers, most of it hidden behind an opaque panel; motion behind a list you are trying to read and reorder; needs a seeded RNG so screenshot tests are not flaky, a prefers-reduced-motion path, at-rest-only + visible-band-only gating; and it STILL degrades on small playlists -- <4 covers falls back to name-ground (which is direction 1, so you build that anyway).\n\n3 LIST-FORWARD -- honest: no invented ground, no cliche, foregrounds that this is a list you edit. But it gives up the fixed-ground identity that ties Album and Artist detail together -- a playlist screen structurally unlike the other two breaks the set the whole 'do the three together' plan is built on. Maybe correct; still a real cost.\n\nMy lean is still 1 for lowest-regret -- but 2 is the only one with real personality, and its small-playlist fallback IS direction 1, so picking 2 gets you 1 for free underneath. If the motion earns its cost in the hand, 2. That is a spike question."
+    },
+    {
+      "id": "pl-open",
+      "page": "page-4",
+      "x": 1440,
+      "y": 1360,
+      "w": 360,
+      "text": "SHARED, AND OPEN\n\nEMPTY STATE CONVERGES. An empty playlist has no covers (no collage) and no rows -- an arbitrary name is all there is -- so all three directions land on the same empty screen: name-ground field, seam, a one-line message and the single 'add songs' action in the panel. Today this screen renders NOTHING under the header; that is a known defect wanting its own commit regardless of direction.\n\nROW. No track numeral (order is user-set, not an album ordinal). What varies row to row is the song's own album art -- these come from many albums -- so the 44px slot is a cover, same logic as Artist's songs facet. The Reorderable SongItem keeps its drag handle.\n\nADD SONGS. Directions 1 and 2 carry it as a second hard corner block, flush beside the overflow. Direction 3 has room for a persistent add-songs row at the end of the list too.\n\nOPEN QUESTIONS a drawing can't answer: does an arbitrary lowercase name read as texture or as a mistake at 96px (same question Artist I+H raised for '(G)I-DLE'); and for direction 2, whether the motion earns its cost in the hand and what a real 3- or 5-cover mosaic looks like."
+    },
+    {
+      "id": "pl-collage-mechanics",
+      "page": "page-4",
+      "x": 1440,
+      "y": 1960,
+      "w": 360,
+      "text": "LIVING COLLAGE -- how it would have to work\n\nThe two artboards run the real thing: two anchor tiles hold, the others do a slow 3D flip through the other covers, with a faint drift on the back layer for parallax depth. In code:\n\nTILING. Sizes from song position or play count -- earlier / more-played songs get bigger tiles. Deterministic, so the same playlist always tiles the same way and screenshot tests are stable.\n\nFLIPS. One tile at a time, ~one every 4-6s, chosen by a SEEDED rng (seed = playlistId) so it is reproducible. Never during scroll; pause on first interaction (reorder / add); resume at rest. Only tiles inside the currently visible band animate -- no work behind the opaque panel.\n\nPARALLAX. The ground is fixed (that is H's whole point); the parallax is BETWEEN the tile depth layers, driven by the seam-travel fraction, not by a scroll offset. Front cells sit at identity; Back cells drift translateY 0 -> -6dp and scale 1.0 -> 1.03 across the full collapse -- an absolute cap from the drawing's own drift values, not a ratio (the front does not move, so '0.9x the front' is meaningless). Note the only Back cell (D) is hidden once the seam pins, so as drawn this is an arrival-and-early-travel effect only.\n\nGUARDS. prefers-reduced-motion -> static mosaic, no flips. <4 distinct covers -> fall back to name-ground (direction 1). Bitmaps are already decoded for the rows, so the cost is the layers + transforms, not extra IO -- but it is still the most GPU this app would ask of any screen.\n\nThe scrolled artboard exists to answer one question: is a montage that keeps moving in a 168dp strip behind your tracklist alive-and-characterful, or just distracting."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-1"
+    "page": "page-4"
   }
 }

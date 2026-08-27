@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .prow { display: flex; align-items: center; gap: 14px; padding: 0 16px; height: 60px; }
+    .pcov { width: 44px; height: 44px; flex: none; }
+    .t { font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 12px; font-weight: 300; color: #8f8e92; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; color: #78777b; flex: none; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+
+    /* the ground is a size-varied mosaic, hard-cut, no gaps. two anchor tiles hold still; the
+       others flip pseudorandomly through the playlist's covers -- Zune / WP7 live-tile behaviour,
+       this app's own heritage, not the flat 2x2 every other player draws. */
+    .tile { position: absolute; overflow: hidden; }
+    .flip { perspective: 900px; }
+    .flip .face { position: absolute; inset: 0; backface-visibility: hidden; }
+    .flip .back { transform: rotateY(180deg); }
+    .flip .spin { position: absolute; inset: 0; transform-style: preserve-3d; }
+    @keyframes flipCard {
+      0%, 40% { transform: rotateY(0deg); }
+      50%, 90% { transform: rotateY(180deg); }
+      100% { transform: rotateY(360deg); }
+    }
+    /* windows in flipCard sit ~6s apart; a 3s offset interleaves B and D so only one tile is
+       ever mid-flip -- the "one at a time" the annotation calls for */
+    .flipB .spin { animation: flipCard 12s ease-in-out infinite; }
+    .flipD .spin { animation: flipCard 12s ease-in-out infinite; animation-delay: 3s; }
+    /* parallax hint: the back layer of the montage breathes a hair slower and deeper than the
+       front, so the mosaic reads as layered planes rather than a flat wall. scroll couples it. */
+    @keyframes drift { 0%,100% { transform: translateY(0) scale(1.015); } 50% { transform: translateY(-5px) scale(1.03); } }
+    .drift { animation: drift 14s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .flipB .spin, .flipD .spin, .drift { animation: none; }
+      .flipB .spin { transform: rotateY(0deg); }
+    }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden;">
+
+  <!-- the ground: a mosaic of THIS playlist's covers, four unequal tiles, hard-cut and fixed -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 470px; background: #46464A; overflow: hidden;">
+
+    <!-- A -- the anchor, big and still -->
+    <div class="tile" style="left: 0; top: 0; width: 216px; height: 288px; background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+
+    <!-- B -- flips: cover 2 <-> cover 3 -->
+    <div class="tile flip flipB" style="left: 216px; top: 0; width: 144px; height: 160px;">
+      <div class="spin">
+        <div class="face front" style="background: linear-gradient(135deg,#3f6d4a,#8fae6a);"></div>
+        <div class="face back" style="background: linear-gradient(135deg,#6a6f7a,#3a3f4a);"></div>
+      </div>
+    </div>
+
+    <!-- C -- anchor, still -->
+    <div class="tile" style="left: 216px; top: 160px; width: 144px; height: 128px; background: linear-gradient(135deg,#5b5560,#2c2833);"></div>
+
+    <!-- D -- the wide bottom band, flips: cover 4 <-> cover 1, on the drift layer -->
+    <div class="tile flip flipD drift" style="left: 0; top: 288px; width: 360px; height: 182px;">
+      <div class="spin">
+        <div class="face front" style="background: linear-gradient(135deg,#6a6f7a,#3a3f4a);"></div>
+        <div class="face back" style="background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div style="position: absolute; top: 0; right: 0; display: flex; z-index: 4;">
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    </div>
+    <div style="width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 470px; height: 2px; background: #FFB2B8; z-index: 3;"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 472px; bottom: 0; background: #141313;">
+    <div style="padding: 20px 16px 0 16px;">
+      <div style="font-size: 38px; font-weight: 200; color: #E5E2E1; line-height: 1; letter-spacing: -.02em;">late nights</div>
+      <div class="lbl" style="color: #8f8e92; margin-top: 12px;">4 songs &middot; 14 min</div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#8d2b3a,#c0483f 60%,#5a1f2a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">화(火花) (HWAA)</div><div class="sub">(G)I-DLE &middot; I burn</div></div>
+        <div class="num">3:17</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#3f6d4a,#8fae6a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t" style="color:#FFB2B8; font-weight:700;">$UN palace (Stroop effect)</div><div class="sub">Billlie &middot; the Billage of perception</div></div>
+        <div class="num">2:59</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+      <div class="prow">
+        <div class="pcov" style="background: linear-gradient(135deg,#6a6f7a,#3a3f4a);"></div>
+        <div style="flex: 1; min-width: 0;"><div class="t">01h47 - Change De Pote</div><div class="sub">Casseurs Flowters &middot; Orelsan Et Gringe</div></div>
+        <div class="num">3:10</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f5e62" style="flex:none;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 16px; top: 430px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 56px; background: #2b2a2c; display: flex; align-items: center; justify-content: center;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 56px; background: #FFB2B8; display: flex; align-items: center; justify-content: center;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="#3d0d18"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 380px; z-index: 4;">
+    <div class="lbl" style="font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 8px;">living collage &middot; unequal tiles, anchors hold, others flip</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5;">
+    <div style="width: 48px; height: 48px; background: linear-gradient(135deg,#6a3f5a,#2b3550);"></div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 15px; color: #E5E2E1;">POP/STARS</div>
+      <div style="font-size: 11px; font-weight: 300; color: #C7C6CA;">-3:11 &middot; UP NEXT 1295</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg>
+    <div style="width: 44px; height: 40px; background: #4a2f36; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFB2B8"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
