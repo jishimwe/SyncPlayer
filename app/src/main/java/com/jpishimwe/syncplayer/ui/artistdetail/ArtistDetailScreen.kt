@@ -170,10 +170,10 @@ fun ArtistDetailScreen(
  * - **No track numeral.** It only ever meant "position within this album"; there's no equivalent
  *   ordinal across an artist's catalogue, so the leading slot becomes artwork instead (each row's
  *   own album cover), in [ArtistCatalogRow].
- * - **No artist photo is the common case here, not the edge case.** MediaStore gives per-track
- *   embedded album art reliably; an artist portrait has no embedded-tag equivalent and exists
- *   only if something fetched one. [ArtistGroundFallback] is exercised far more often here than
- *   `AlbumGroundFallback` is on Album detail.
+ * - **A missing artist photo is the edge case, not the common one.** `SongDao`'s artist query
+ *   coalesces the stored portrait URL to the newest `albumArtUri` among the artist's songs, so an
+ *   artist with no fetched portrait still resolves to a cover as long as any of their tracks
+ *   carries album art. [ArtistGroundFallback] is reached only when even that turns up nothing.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -442,9 +442,10 @@ private fun ArtistGround(
 }
 
 /**
- * No photo -- the common case here, not the edge case. MediaStore reliably gives per-track
- * embedded album art, but an artist portrait has no embedded-tag equivalent at all and exists
- * only if something fetched one. Same fix Album detail found for a missing cover: the ground
+ * No photo, and no cover to fall back to -- the edge case, not the common one. `SongDao`'s artist
+ * query coalesces the stored portrait URL to the newest `albumArtUri` among the artist's songs, so
+ * this is reached only when nothing fetched a portrait and none of the artist's tracks carry
+ * embedded album art either. Same fix Album detail found for a missing cover: the ground
  * stays a committed flat field (never a gradient, never a placeholder glyph) and the name
  * becomes the ground -- texture, not a second heading, bleeding off the right edge exactly as
  * the pivot's labels do. Duplicated from `AlbumGroundFallback` rather than shared -- see the
