@@ -36,6 +36,13 @@ private const val FLIP_DURATION_MS = 900
 private const val FLIP_STALL_MS = 1_000L
 
 /**
+ * The mosaic holds its initial assignment this long before the first flip, so arriving on the
+ * screen does not immediately trigger one -- the first flip then lands on the same 4-6s cadence
+ * as every flip after it, rather than reading as an entry animation.
+ */
+private const val FLIP_INITIAL_HOLD_MS = 4_000L
+
+/**
  * The album-cover mosaic that is the Living Collage ground.
  *
  * Four covers, hard-cut with no gaps, positioned from [collageCells]' fractions against the ground
@@ -43,8 +50,9 @@ private const val FLIP_STALL_MS = 1_000L
  * ground is cleared from the semantics tree -- decorative, and every cover it shows is already
  * named by a row in the list below.
  *
- * Two of the four cells flip: one at a time, ~one every 4-6s, driven by the seeded
- * [CollageFlipScheduler] so the sequence is stable per playlist. A flip is a single `Animatable`
+ * Two of the four cells flip: one at a time, ~one every 4-6s (after a [FLIP_INITIAL_HOLD_MS]
+ * settle on screen entry), driven by the seeded [CollageFlipScheduler] so the sequence is stable
+ * per playlist. A flip is a single `Animatable`
  * running 0 -> 180 with [rotationYFor] halving it about the 90 crossing and the cover swapping
  * there -- Compose has no `backface-visibility`, and this is how the same effect is produced
  * without stacking two faces. **Nothing behind the opaque panel animates:** [eligibleCells] gates
@@ -93,6 +101,7 @@ internal fun PlaylistCollageGround(
     LaunchedEffect(playlistId, ranked, reduceMotion) {
         if (reduceMotion) return@LaunchedEffect
         val scheduler = CollageFlipScheduler(playlistId)
+        delay(FLIP_INITIAL_HOLD_MS)
         while (true) {
             // Never start a flip while the list is scrolling, a row is being dragged, or the
             // add-songs sheet is open. An in-progress flip finishes; the next one waits for rest.
