@@ -10,6 +10,12 @@ tags:
 
 # Screen refinement — session 2 handoff
 
+> **Superseded 2026-08-28.** Album detail and Artist detail were both spiked, accepted as
+> Direction I+H, and merged to `main` (commits `f336879`…`6285d02`). All `spike/album-detail-*`
+> and `spike/artist-detail-ih` branches and their worktrees have been removed. The §"The spike
+> that exists" section below is kept only as a record of where session 2 started. Next up:
+> Playlist detail (prototyped, not spiked), the Queue sheet, Now Playing, Settings.
+
 > Session 1 ran capture → prototype → spike → compare on **Album detail** and stopped mid-decision.
 > Paste §The prompt into a fresh session. Everything below it is context for the human.
 >

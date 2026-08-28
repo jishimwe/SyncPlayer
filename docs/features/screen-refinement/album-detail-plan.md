@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/screen-refinement
 ---
 
