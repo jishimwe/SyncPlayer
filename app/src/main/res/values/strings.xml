@@ -73,6 +73,8 @@
     <string name="rename_playlist_confirm">Rename</string>
     <string name="cancel">Cancel</string>
     <string name="empty_playlists">No playlists yet</string>
+    <string name="playlist_empty_message">Nothing here yet</string>
+    <string name="playlist_empty_add_songs">Add songs to this playlist</string>
 
     <!-- M3U import/export -->
     <string name="m3u_import">Import M3U</string>

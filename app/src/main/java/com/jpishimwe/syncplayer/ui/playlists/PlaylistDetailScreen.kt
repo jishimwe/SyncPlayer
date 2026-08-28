@@ -5,9 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -303,31 +305,35 @@ fun PlaylistDetailScreenContent(
                 collapseFraction = { seam.collapseFraction },
             )
 
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
-            ) {
-                itemsIndexed(
-                    items = playlistSongs,
-                    key = { _, item -> item.id },
-                ) { index, item ->
-                    ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background),
-                        ) {
-                            SongItem(
-                                song = item,
-                                onClick = { onSongClick(index) },
-                                onDelete = { onRemoveSong(item.id) },
-                                isPlaying = item.id == currentSongId,
-                                isDragging = isDragging,
-                                variant = SongItemVariant.Reorderable,
-                                reorderableScope = this@ReorderableItem,
-                            )
+            if (playlistSongs.isEmpty()) {
+                PlaylistEmptyPanel(onAddSongs = { showSongPicker = true })
+            } else {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+                ) {
+                    itemsIndexed(
+                        items = playlistSongs,
+                        key = { _, item -> item.id },
+                    ) { index, item ->
+                        ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.background),
+                            ) {
+                                SongItem(
+                                    song = item,
+                                    onClick = { onSongClick(index) },
+                                    onDelete = { onRemoveSong(item.id) },
+                                    isPlaying = item.id == currentSongId,
+                                    isDragging = isDragging,
+                                    variant = SongItemVariant.Reorderable,
+                                    reorderableScope = this@ReorderableItem,
+                                )
+                            }
                         }
                     }
                 }
@@ -470,6 +476,42 @@ private fun PlaylistGroundFallback(
                         .clearAndSetSemantics {},
             )
         }
+    }
+}
+
+/**
+ * The empty playlist -- a known defect independent of any restyle: today an empty playlist detail
+ * renders nothing at all under the header. One line of prose and one action, sitting in the panel
+ * where the list would be. The action is a filled accent [HardBlock], not the artboard's bordered
+ * button (borders are out under the standing decision, and this one is only outlining a control),
+ * consistent with the straddle pair and the rest of the Metro vocabulary. The shuffle/play pair is
+ * simply absent when there is nothing to play -- matching Album and Artist detail.
+ */
+@Composable
+private fun ColumnScope.PlaylistEmptyPanel(onAddSongs: () -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.playlist_empty_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Spacing.lg))
+        HardBlock(
+            onClick = onAddSongs,
+            icon = Icons.Default.Add,
+            contentDescription = stringResource(R.string.playlist_empty_add_songs),
+            container = LocalExtendedColorScheme.current.accentColor.color,
+            tint = LocalExtendedColorScheme.current.accentColor.onColor,
+            modifier = Modifier.size(BlockWidth),
+        )
     }
 }
 
