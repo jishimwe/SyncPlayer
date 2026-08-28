@@ -277,10 +277,15 @@ fun PlaylistDetailScreenContent(
             )
 
         // -- The ground ----------------------------------------------------------
-        // A playlist has no cover in the data, so the name becomes the ground. The album-cover
-        // collage (Wave C) is drawn in front of this when there are enough distinct covers, and
-        // falls back to exactly this field when there are not.
-        PlaylistGroundFallback(playlistName = playlistName, height = arrivalSeam)
+        // A playlist has no cover in the data, so the ground is invented: a mosaic of the covers
+        // of the songs in it when there are four or more distinct ones, and the playlist name as
+        // ground when there are not.
+        val showCollage = remember(playlistSongs) { hasEnoughCoversForCollage(playlistSongs) }
+        if (showCollage) {
+            PlaylistCollageGround(songs = playlistSongs, height = arrivalSeam)
+        } else {
+            PlaylistGroundFallback(playlistName = playlistName, height = arrivalSeam)
+        }
 
         // -- The panel ---------------------------------------------------------
         Column(
