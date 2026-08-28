@@ -121,6 +121,8 @@ fun PlaylistDetailScreen(
             playlistId = playlistId,
         ).collectAsStateWithLifecycle(emptyList())
     val m3uResult by viewModel.m3uResult.collectAsStateWithLifecycle()
+    val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+    val currentSongId = playerUiState.currentSong?.id
 
     val exportLauncher =
         rememberLauncherForActivityResult(
@@ -134,6 +136,7 @@ fun PlaylistDetailScreen(
         playlistName = playlistName,
         playlistSongs = playlistSongs,
         allSongs = allSongs,
+        currentSongId = currentSongId,
         onSongClick = { index ->
             playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, index))
             onNavigateToNowPlaying()
