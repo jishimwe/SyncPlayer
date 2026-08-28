@@ -315,7 +315,7 @@ fun PlaylistDetailScreenContent(
             } else {
                 LazyColumn(
                     state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = MiniPlayerPeek),
                 ) {
                     itemsIndexed(
@@ -491,6 +491,10 @@ private fun PlaylistGroundFallback(
  * button (borders are out under the standing decision, and this one is only outlining a control),
  * consistent with the straddle pair and the rest of the Metro vocabulary. The shuffle/play pair is
  * simply absent when there is nothing to play -- matching Album and Artist detail.
+ *
+ * The [MiniPlayerPeek] bottom inset matters here: this panel fills the whole region below the seam
+ * header, which runs under the floating mini player, so centring without it drops the action behind
+ * the mini player -- exactly what it did the first time round.
  */
 @Composable
 private fun ColumnScope.PlaylistEmptyPanel(onAddSongs: () -> Unit) {
@@ -499,7 +503,8 @@ private fun ColumnScope.PlaylistEmptyPanel(onAddSongs: () -> Unit) {
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg),
+                .padding(horizontal = Spacing.lg)
+                .padding(bottom = MiniPlayerPeek),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
