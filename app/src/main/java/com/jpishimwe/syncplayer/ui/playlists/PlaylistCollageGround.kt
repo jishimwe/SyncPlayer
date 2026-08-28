@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,44 +10,100 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import kotlinx.coroutines.delay
+
+/** One flip runs 0 -> 180 in this long, halved and swapped at the 90 crossing. */
+private const val FLIP_DURATION_MS = 900
+
+/** How long the loop waits before re-checking when the scheduler has nothing to give. */
+private const val FLIP_STALL_MS = 1_000L
 
 /**
- * The static album-cover mosaic that is the Living Collage ground.
+ * The album-cover mosaic that is the Living Collage ground.
  *
  * Four covers, hard-cut with no gaps, positioned from [collageCells]' fractions against the ground
  * box. The most-played cover takes the most prominent cell ([assignCoversToCells]). The whole
- * ground is cleared from the semantics tree -- it is decorative, and every cover it shows is
- * already named by a row in the list below it.
+ * ground is cleared from the semantics tree -- decorative, and every cover it shows is already
+ * named by a row in the list below.
  *
- * The caller gates this on [hasEnoughCoversForCollage]; fewer than four distinct covers falls back
- * to [PlaylistGroundFallback]. This wave is the mosaic at rest -- the flips (Wave D) and the
- * seam-travel parallax (Wave E) are layered on after. It costs no extra IO: every cover here
- * belongs to a song in the list below, so Coil has already decoded and cached that bitmap for the
- * row.
+ * Two of the four cells flip: one at a time, ~one every 4-6s, driven by the seeded
+ * [CollageFlipScheduler] so the sequence is stable per playlist. A flip is a single `Animatable`
+ * running 0 -> 180 with [rotationYFor] halving it about the 90 crossing and the cover swapping
+ * there -- Compose has no `backface-visibility`, and this is how the same effect is produced
+ * without stacking two faces. **Nothing behind the opaque panel animates:** [eligibleCells] gates
+ * the flippers on how much of each is still inside the band the seam has not covered, so once
+ * pinned only the top tile keeps moving.
+ *
+ * The caller gates the whole ground on [hasEnoughCoversForCollage]; fewer than four distinct
+ * covers falls back to `PlaylistGroundFallback`. It costs no extra IO -- every cover belongs to a
+ * song in the list below, so Coil has already cached that bitmap for the row.
  */
 @Composable
 internal fun PlaylistCollageGround(
+    playlistId: Long,
     songs: List<Song>,
     height: Dp,
+    collapseFraction: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val cells = remember { collageCells() }
-    val covers = remember(songs) { assignCoversToCells(rankCoversForCollage(songs), cells) }
+    val ranked = remember(songs) { rankCoversForCollage(songs) }
+    val initialCovers = remember(ranked) { assignCoversToCells(ranked, cells) }
+
+    // Per-cell cover, mutable because the flippers swap theirs. Keyed on initialCovers so a
+    // changed playlist reseeds the mosaic.
+    val cellCovers =
+        remember(initialCovers) { mutableStateListOf<String?>().apply { addAll(initialCovers) } }
+
+    val rotation = remember { Animatable(0f) }
+    var flippingCell by remember { mutableIntStateOf(-1) }
+
+    LaunchedEffect(playlistId, ranked) {
+        val scheduler = CollageFlipScheduler(playlistId)
+        while (true) {
+            val onScreen = cellCovers.filterNotNull().toSet()
+            val pool = ranked.filter { it !in onScreen }
+            val plan = scheduler.next(eligibleCells(cells, collapseFraction()), pool)
+            if (plan == null) {
+                delay(FLIP_STALL_MS)
+                continue
+            }
+            flippingCell = plan.cellIndex
+            rotation.snapTo(0f)
+            rotation.animateTo(
+                targetValue = 180f,
+                animationSpec = tween(FLIP_DURATION_MS, easing = MotionTokens.EasingStandard),
+            ) {
+                // Swap the face at the crossing, once.
+                if (value >= 90f && cellCovers[plan.cellIndex] != plan.incomingCover) {
+                    cellCovers[plan.cellIndex] = plan.incomingCover
+                }
+            }
+            rotation.snapTo(0f)
+            flippingCell = -1
+            delay(plan.nextDelayMillis)
+        }
+    }
 
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(height)
-                // Decorative. Every cover is named by a row below, and the panel header already
-                // carries the playlist name at full contrast.
                 .clearAndSetSemantics {},
     ) {
         BoxWithConstraints {
@@ -59,13 +117,29 @@ internal fun PlaylistCollageGround(
                             .size(width = boxWidth * cell.w, height = boxHeight * cell.h),
                 ) {
                     AsyncImage(
-                        model = covers[index],
+                        model = cellCovers[index],
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier =
+                            if (index == flippingCell) {
+                                Modifier.fillMaxSize().graphicsLayer {
+                                    rotationY = rotationYFor(rotation.value)
+                                    cameraDistance = 8f * density
+                                }
+                            } else {
+                                Modifier.fillMaxSize()
+                            },
                     )
                 }
             }
         }
     }
 }
+
+/**
+ * Halves a 0..180 flip about the 90 crossing: 0 -> 90 shows the outgoing face turning away,
+ * 90 -> 180 shows the incoming face (swapped at 90) turning back to flat. Never renders the
+ * mirrored back of either face, which is what a stacked two-face card would need.
+ */
+internal fun rotationYFor(progress: Float): Float =
+    if (progress <= 90f) progress else progress - 180f

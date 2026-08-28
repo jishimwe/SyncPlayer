@@ -282,7 +282,12 @@ fun PlaylistDetailScreenContent(
         // ground when there are not.
         val showCollage = remember(playlistSongs) { hasEnoughCoversForCollage(playlistSongs) }
         if (showCollage) {
-            PlaylistCollageGround(songs = playlistSongs, height = arrivalSeam)
+            PlaylistCollageGround(
+                playlistId = playlistId,
+                songs = playlistSongs,
+                height = arrivalSeam,
+                collapseFraction = { seam.collapseFraction },
+            )
         } else {
             PlaylistGroundFallback(playlistName = playlistName, height = arrivalSeam)
         }

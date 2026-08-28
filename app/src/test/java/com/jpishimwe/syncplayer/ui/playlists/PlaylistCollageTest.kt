@@ -238,4 +238,17 @@ class PlaylistCollageTest {
         val crossing = (1..99).map { it / 100f }.first { 3 !in eligibleCells(collageCells(), it) }
         assertTrue(crossing > 0f && crossing < 1f, "crossing at $crossing")
     }
+
+    // ── rotationYFor ──────────────────────────────────────────────────────
+
+    @Test
+    fun `the flip is halved about the 90 degree crossing`() {
+        assertEquals(0f, rotationYFor(0f), 1e-6f)
+        assertEquals(90f, rotationYFor(90f), 1e-6f)
+        // Just past the crossing the face snaps to -90 and turns back toward flat.
+        assertEquals(-89f, rotationYFor(91f), 1e-6f)
+        assertEquals(0f, rotationYFor(180f), 1e-6f)
+        // The visible angle never exceeds a quarter turn either way.
+        (0..180).forEach { assertTrue(kotlin.math.abs(rotationYFor(it.toFloat())) <= 90f) }
+    }
 }
