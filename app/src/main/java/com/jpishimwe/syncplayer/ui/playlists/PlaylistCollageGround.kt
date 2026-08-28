@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
+import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,7 +75,22 @@ internal fun PlaylistCollageGround(
     val rotation = remember { Animatable(0f) }
     var flippingCell by remember { mutableIntStateOf(-1) }
 
-    LaunchedEffect(playlistId, ranked) {
+    // Android has no prefers-reduced-motion; the platform equivalent is a zero animator duration
+    // scale. Compose's own MotionDurationScale would already collapse the flip tween to an instant
+    // jump, but it would not stop a delay-driven scheduler from firing, so read the setting
+    // directly and never start the loop. The mosaic then renders exactly as the static Wave C2 one.
+    val context = LocalContext.current
+    val reduceMotion =
+        remember {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }
+
+    LaunchedEffect(playlistId, ranked, reduceMotion) {
+        if (reduceMotion) return@LaunchedEffect
         val scheduler = CollageFlipScheduler(playlistId)
         while (true) {
             val onScreen = cellCovers.filterNotNull().toSet()
