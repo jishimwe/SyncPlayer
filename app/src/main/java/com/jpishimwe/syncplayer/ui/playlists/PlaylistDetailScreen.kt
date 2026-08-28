@@ -287,6 +287,13 @@ fun PlaylistDetailScreenContent(
                 songs = playlistSongs,
                 height = arrivalSeam,
                 collapseFraction = { seam.collapseFraction },
+                // The mosaic knows nothing about the list beyond this one predicate: flips run
+                // only while the user is not scrolling, dragging a row, or picking songs.
+                collageAtRest = {
+                    !lazyListState.isScrollInProgress &&
+                        !reorderableLazyListState.isAnyItemDragging &&
+                        !showSongPicker
+                },
             )
         } else {
             PlaylistGroundFallback(playlistName = playlistName, height = arrivalSeam)

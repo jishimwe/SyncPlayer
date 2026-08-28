@@ -61,6 +61,7 @@ internal fun PlaylistCollageGround(
     songs: List<Song>,
     height: Dp,
     collapseFraction: () -> Float,
+    collageAtRest: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val cells = remember { collageCells() }
@@ -93,6 +94,12 @@ internal fun PlaylistCollageGround(
         if (reduceMotion) return@LaunchedEffect
         val scheduler = CollageFlipScheduler(playlistId)
         while (true) {
+            // Never start a flip while the list is scrolling, a row is being dragged, or the
+            // add-songs sheet is open. An in-progress flip finishes; the next one waits for rest.
+            if (!collageAtRest()) {
+                delay(FLIP_STALL_MS)
+                continue
+            }
             val onScreen = cellCovers.filterNotNull().toSet()
             val pool = ranked.filter { it !in onScreen }
             val plan = scheduler.next(eligibleCells(cells, collapseFraction()), pool)
