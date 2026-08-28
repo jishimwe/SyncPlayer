@@ -1,23 +1,27 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/screen-refinement
 ---
 
 # Playlist detail — Direction 2, "Living Collage"
 
-> **Not yet chosen.** Three directions are drawn on the [detail-screens canvas](https://claude.ai/code/artifact/7bb08e64-8980-40b6-a37f-ac23ff3454bc)'s
-> Playlist page — 1 Name-ground, 2 Living Collage, 3 List-forward — and the human is still
-> deciding. This is the plan for **if 2 is chosen**; sources in `.design/detail-screens/`
-> (`PlaylistCollage.dc.html`, `PlaylistCollage2.dc.html`, `PlaylistName1.dc.html`,
-> `PlaylistName2.dc.html`, `PlaylistEmpty.dc.html`, and the `pl-*` annotations in `canvas.json`).
-> See [[album-detail-plan]] for the composition this inherits, [[artist-detail-plan]] for how it
-> was carried to a second screen and what was extracted, and [[screen-refinement-prompt]] for the
-> workflow, which is not optional.
+> **Chosen and spiked (2026-08-28).** Direction 2 was picked and built end to end on
+> `spike/playlist-detail-collage` (worktree `../spike-playlist-collage`), Waves A–G plus an
+> empty-state fix — 14 commits, `10298a8`…`c544194`, branched from `main` (not the merged-away
+> `spike/artist-detail-ih`). 290 unit / 138 instrumented, 0 failures. Wave H (device compare,
+> measurements, perf) is recorded in §"Wave H — measured" at the foot of this doc. Not yet
+> merged; the land-or-discard call is the human's.
+>
+> Sources in `.design/detail-screens/` (`PlaylistCollage.dc.html`, `PlaylistCollage2.dc.html`,
+> `PlaylistName1.dc.html`, `PlaylistName2.dc.html`, `PlaylistEmpty.dc.html`, and the `pl-*`
+> annotations in `canvas.json`). See [[album-detail-plan]] for the composition this inherits,
+> [[artist-detail-plan]] for how it was carried to a second screen and what was extracted, and
+> [[screen-refinement-prompt]] for the workflow, which is not optional.
 
 ## What this is
 
@@ -591,3 +595,108 @@ Playlist-specific, found while planning and deliberately left:
   `surfaceVariant` field carrying 17%-alpha type has not been looked at in light at all.
 
 The Queue sheet, Now Playing and Settings remain untouched.
+
+## Wave H — measured, and built against the drawing
+
+Ran 2026-08-28 on the Galaxy S22 Ultra. Captures in the forced phone viewport
+(`wm size 1080x2400` + `wm density 420` → 411×914dp @ 2.625px/dp); the full-pin measurement is
+from a native-resolution capture on the 1063-song *Favorites* playlist earlier the same day
+(1440×3088, 3.2px/dp). Device traps hit and worked around: the screen locked once (asked the human
+to unlock — did not attempt to bypass), and `connectedDebugAndroidTest` had uninstalled the app,
+wiping the synced playlists, so the test playlists were rebuilt by hand.
+
+### Seam, measured not eyeballed
+
+Pixel-read on the 2dp accent rule.
+
+| | target fraction | measured | verdict |
+|---|---|---|---|
+| Arrival seam (forced viewport) | `0.618` | 1484 / 2400 = `0.6183` | exact |
+| Arrival seam (empty playlist, forced viewport) | `0.618` | 1484 / 2400 = `0.6183` | exact |
+| Full pin (1063-song playlist, native) | `0.221` | 678 / 3088 = `0.2196` | within 1px |
+| "Pin" on a 5-song playlist (forced viewport) | — | 1146 / 2400 = `0.478` | **gate-limited, see below** |
+
+**The seam only fully pins on a long playlist.** On the 5-song test playlist it travelled from
+`0.618` to `~0.48` and stopped, because `canCollapseFurther = { lazyListState.canScrollForward }`
+flips to `false` once the five rows fit the growing panel — the seam stops exactly where the
+content stops needing it to move, not at the `0.221` floor. This is the `DetailSeamState` gate
+behaving as designed (it is the case `DetailSeamStateTest`'s "seam stops exactly where the gate
+flips" covers), and it is identical to how Album and Artist detail behave on short albums. A
+playlist needs roughly 15+ rows before the seam reaches the pinned anchor.
+
+### The collage, on real covers
+
+Question 3 from §"What the spike must answer" — *what does a real 3-, 4- and 5-cover mosaic
+actually look like?* — is answered: **it reads as composed, with personality, and clearly not the
+flat 2×2 every other player draws.** The five-cover test (I burn / Jeannine / Casseurs Flowters /
+Midnight Guest / the Billage of perception) put four busy covers — a flame, a silhouette, a
+two-portrait, a nine-person group photo — abutting with no gaps, and they held together. The
+artboards' CSS-gradient fakes undersold this; four real rectangles of type and faces are busier
+than the drawing but not incoherent.
+
+One real cost the drawing could not show: **cover contrast varies.** A near-white or washed-out
+cover landing in a flipper cell (a pale ne-yo / Leona Lewis sleeve, seen on *Favorites*) reads for
+a moment as an empty tile before the eye resolves it. Nothing to fix in code; worth knowing.
+
+### Motion
+
+- **Flips work.** Cells B and D cycle covers one at a time, ~one every 4–6s; A and C hold. Seeded
+  by `playlistId`, so the sequence is stable per playlist. Verified across a 12s screen recording
+  and frame sampling.
+- **The first flip fires within ~3s of entering the screen** — the scheduler loop runs one flip
+  *before* its first `delay`, so the mosaic is never stable for a beat on arrival. Minor, but it
+  reads as slightly eager; an initial `delay` before the first `next()` would settle it. Not
+  fixed in the spike.
+- **Reduced motion (F1) confirmed.** Forcing `settings put global animator_duration_scale 0` and
+  re-entering renders the static mosaic — every tile on a whole face, never mid-rotation — exactly
+  as Wave C2. The device's own scale is `1.5`, so the normal path runs.
+- **Parallax (question 2)** could not be isolated by eye in these captures; the back cell (D) is
+  mostly hidden by the panel by the time any collapse happens on a short playlist, which is the
+  "arrival-and-early-travel effect, nothing once pinned" the plan predicted. Judge it on a long
+  playlist if the direction is kept.
+- **Question 1** — *does a moving montage behind a list you are reordering distract?* — is the one
+  the at-rest gating (F2) exists to answer, and it needs a longer sit with the screen than this
+  pass gave it. F2 is wired (`collageAtRest` = not scrolling, not dragging a row, picker closed)
+  and the flips do stop on scroll; whether the at-rest motion still pulls the eye during a drag is
+  a human call.
+
+### Performance — `dumpsys gfxinfo`, measured not asserted
+
+~24s window, one scroll at the end, `animator_duration_scale = 1.5`.
+
+| | total frames | janky | p50 | p90 | p95 | p99 | missed vsync | GPU p90 |
+|---|---|---|---|---|---|---|---|---|
+| flips running | 329 | 12 (3.65%) | 13ms | 22ms | 28ms | 48ms | 2 | 13ms |
+| scheduler off (reduced motion) | **29** | — | — | — | — | — | 7 | 4ms |
+
+**The scheduler-off run produced 29 frames in the same window** — and those are the closing
+scroll alone. Between flips the ground draws nothing; §"Performance budget"'s "costs nothing but
+its four already-drawn images" is now measured. Flips running: 329 frames, 3.65% janky, p90 22ms
+(the frames over 16ms are where a ~900ms flip tween overlapped the scroll), GPU time trivial. No
+dropped-frame cascade. The `dumpsys gfxinfo` deep dive on a long scroll with flips vs. the same
+scroll with the scheduler disabled — the exact comparison §"Performance budget" asked for — bears
+out the budget.
+
+### Against the drawing
+
+Every deviation §"Deviations from the drawing" recorded was built as decided, and checked on
+device: one flip at a time via the seeded scheduler (not the artboards' in-phase keyframes);
+reduced motion lands every tile flat (not `rotateY(84deg)`); the empty action is a filled accent
+`HardBlock` (not a 1px-bordered button); the straddle pair is *omitted* when empty (not dimmed to
+40%); the row stays the 64dp reorderable `SongItem`. **No new deviation surfaced.**
+
+One build defect found and fixed in Wave H (`a5f1e10`): the empty-state panel centred its content
+in the whole region below the seam header, which runs under the floating mini player, so the
+"add songs" block sat behind it. Adding a `MiniPlayerPeek` bottom inset lifts it clear —
+re-verified on device.
+
+### Still open for the human
+
+- **Land or discard.** The mechanic works, the collage reads well, perf is fine. The two
+  questions a drawing can't answer (montage-behind-a-reorder distraction; parallax as depth vs.
+  jitter) want a longer sit on a real long playlist before the direction is final.
+- The **first-flip-too-eager** nit and the **washed-out-cover** observation are both cheap to
+  address if the direction is kept.
+- If kept, this is **the last of the three detail screens**, so the extraction question
+  (§"Standing decisions this touches" → *Shared vs local*) is now open with three worked
+  `*GroundFallback` copies to collapse.
