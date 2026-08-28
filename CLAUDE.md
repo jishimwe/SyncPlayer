@@ -192,12 +192,15 @@ Before marking any work complete:
 - **Focus**: **Screen refinement**, the successor the library restyle handed off. Prototype each
   screen in a design canvas, decide, spike it in a worktree, then compare the build against the
   drawing — the workflow is in [[screen-refinement-prompt]] and it is not optional.
-  **Album detail and Artist detail are spiked, accepted as Direction I+H, and merged to `main`**
-  ([[album-detail-plan]], [[artist-detail-plan]]) — rebased onto main and fast-forwarded
-  2026-08-28, seven code commits (`f336879`…`6285d02`); the `spike/album-detail-*` and
-  `spike/artist-detail-ih` branches and worktrees are gone. Playlist detail (prototyped, Living
-  Collage direction, not spiked), the Queue sheet, Now Playing and Settings are next; extraction
-  across the three detail screens is decided *after* all three visual directions are.
+  **Album, Artist AND Playlist detail are all spiked, accepted, and merged to `main`.** Album +
+  Artist are Direction I+H ([[album-detail-plan]], [[artist-detail-plan]], `f336879`…`6285d02`).
+  **Playlist detail is Direction 2 "Living Collage"** ([[playlist-detail-plan]]) — rebased onto
+  main and fast-forwarded 2026-08-28, 13 code commits (`04709f4`…`e14617c`); the
+  `spike/playlist-detail-collage`, `spike/album-detail-*` and `spike/artist-detail-ih` branches
+  and worktrees are all gone. The Queue sheet, Now Playing and Settings are next. **All three
+  visual directions are now decided, so the extraction question is open** — the three
+  provably-identical `*GroundFallback` composables are its first candidate (see
+  [[playlist-detail-plan]] §"Standing decisions this touches").
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
@@ -205,18 +208,19 @@ Before marking any work complete:
   player with underline progress, restyled song row with play count and rating, inline filter strip,
   sticky letter headers, squared album/artist tiles; alphabet rail, sort bar and docked search all
   retired; locale-aware sorting
-- **Tests**: **262 unit passing** (255 + the 7-case `DetailSeamStateTest` from the seam work),
-  verified post-merge with `assembleDebug test`. The instrumented suite (was 130) was reworked on
-  the spikes — `AlbumDetailScreenContentTest`, `ArtistDetailScreenContentTest`,
-  `DetailSeamStateTest` — and device-verified there on a Galaxy S22 Ultra, not re-run since the
-  merge.
+- **Tests**: **290 unit / 138 instrumented passing**, verified post-merge on `main` with
+  `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` and the instrumented
+  suite device-run on a Galaxy S22 Ultra. The playlist spike added `PlaylistCollageTest` (+
+  `visibleGroundFraction` / `eligibleCells` / `collageParallax` / `rotationYFor`),
+  `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken); the Queue sheet is
-  not opaque; empty Playlist detail renders nothing at all; `MediaStoreScanner.kt:100` stores
-  MediaStore's disc-encoded `TRACK` value raw (`disc * 1000 + track`), which needs a disc field and
-  a rescan; and Artist detail's album rows do not navigate — `ArtistCatalogRow` wires `onClick` to
-  `onAlbumClick`, but `NavGraph.kt`'s `ArtistDetailScreen(…)` call never passes
-  `onNavigateToAlbumDetail`, so it hits the no-op default (surfaced by the artist spike).
+  not opaque; `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
+  (`disc * 1000 + track`), which needs a disc field and a rescan; and Artist detail's album rows do
+  not navigate — `ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s
+  `ArtistDetailScreen(…)` call never passes `onNavigateToAlbumDetail`, so it hits the no-op default
+  (surfaced by the artist spike). **The empty-Playlist-renders-nothing defect is now fixed** (it
+  landed with the Living Collage spike, Wave B2).
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed

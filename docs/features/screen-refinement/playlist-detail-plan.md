@@ -1,21 +1,22 @@
 ---
 type: plan
 feature: screen-refinement
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/screen-refinement
 ---
 
 # Playlist detail — Direction 2, "Living Collage"
 
-> **Chosen and spiked (2026-08-28).** Direction 2 was picked and built end to end on
-> `spike/playlist-detail-collage` (worktree `../spike-playlist-collage`), Waves A–G plus an
-> empty-state fix — 14 commits, `10298a8`…`c544194`, branched from `main` (not the merged-away
-> `spike/artist-detail-ih`). 290 unit / 138 instrumented, 0 failures. Wave H (device compare,
-> measurements, perf) is recorded in §"Wave H — measured" at the foot of this doc. Not yet
-> merged; the land-or-discard call is the human's.
+> **Chosen, spiked, and merged (2026-08-28).** Direction 2 was picked and built end to end on
+> `spike/playlist-detail-collage`, Waves A–G plus an empty-state fix — 13 code commits, then
+> rebased onto `main` and fast-forwarded (`04709f4`…`e14617c`). The branch and worktree are gone.
+> 290 unit / 138 instrumented, 0 failures, verified on `main` post-merge. Wave H (device compare,
+> measurements, perf) is recorded in §"Wave H — measured" at the foot of this doc; the two
+> questions a drawing can't settle (montage-behind-a-reorder distraction, parallax as depth vs.
+> jitter) were left for a longer sit and the direction was accepted anyway.
 >
 > Sources in `.design/detail-screens/` (`PlaylistCollage.dc.html`, `PlaylistCollage2.dc.html`,
 > `PlaylistName1.dc.html`, `PlaylistName2.dc.html`, `PlaylistEmpty.dc.html`, and the `pl-*`
