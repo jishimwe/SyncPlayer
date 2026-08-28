@@ -32,6 +32,14 @@
         <item quantity="other">%1$d songs • %2$s</item>
     </plurals>
 
+    <!-- Playlist detail seam header (ui/playlists/PlaylistSeamHeader.kt).
+         Modelled on album_track_summary but a playlist can run to hours, so %2$s carries a
+         pre-formatted "Xh Ym" string rather than a raw minute count. -->
+    <plurals name="playlist_song_summary">
+        <item quantity="one">%1$d song · %2$s</item>
+        <item quantity="other">%1$d songs · %2$s</item>
+    </plurals>
+
     <!-- Playlists tab action bar (ui/components/PlaylistsActionBar.kt) -->
     <plurals name="playlists_count_label">
         <item quantity="one">%d playlist</item>
@@ -93,6 +101,8 @@
     <string name="cd_song_options">Options for %1$s</string>
     <string name="cd_remove_song">Remove %1$s</string>
     <string name="cd_reorder_song">Reorder %1$s</string>
+    <string name="cd_play_playlist">Play %1$s</string>
+    <string name="cd_add_songs">Add songs to %1$s</string>
 
     <!-- Widget -->
     <string name="widget_description">Shows the currently playing song</string>

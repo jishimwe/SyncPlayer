@@ -4,15 +4,18 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,16 +23,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,26 +43,63 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.FrostedGlassPill
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
-import com.jpishimwe.syncplayer.ui.effect.BlurredBackground
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
+import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
+import com.jpishimwe.syncplayer.ui.shared.seamHeight
+import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlin.math.roundToInt
 
-// Formats a total playlist duration (ms) as "Xh Ym" or "Ym" for values under an hour
-private fun formatPlaylistTotalDuration(totalMs: Long): String {
+// -- Proportions -----------------------------------------------------------------
+//
+// Identical fractions and dp constants to Album and Artist detail's I+H builds -- all three
+// artboards come off the same 360x760 canvas, so the same fraction-of-viewport-height technique
+// preserves the composition on the 450x965 device. See AlbumDetailScreen.kt for the derivation.
+
+private const val ARRIVAL_SEAM_FRACTION = 0.618f
+private const val PINNED_SEAM_FRACTION = 0.221f
+
+/** The action block's top edge is locked this far above the seam at every scroll position. */
+private val BlockTopAboveSeam: Dp = 40.dp
+private val BlockWidth: Dp = 56.dp
+private val BlockHeightArrival: Dp = 56.dp
+private val BlockHeightPinned: Dp = 40.dp
+
+private val SeamThickness: Dp = 2.dp
+private val CornerBlockWidth: Dp = 52.dp
+private val CornerBlockHeight: Dp = 48.dp
+
+/** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
+private const val BLOCK_SCRIM_ALPHA = 0.86f
+
+// Formats a total playlist duration (ms) as "Xh Ym" or "Ym" for values under an hour.
+// Kept as the `%2$s` argument to the playlist_song_summary plural (see PlaylistSeamHeader); an
+// album is minutes and a playlist can be hours, so it does not copy album_track_summary's raw
+// `%2$d min` tail. `internal` so the seam header in this package can reach it.
+internal fun formatPlaylistTotalDuration(totalMs: Long): String {
     val totalSeconds = totalMs / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
@@ -90,6 +130,7 @@ fun PlaylistDetailScreen(
         }
 
     PlaylistDetailScreenContent(
+        playlistId = playlistId,
         playlistName = playlistName,
         playlistSongs = playlistSongs,
         allSongs = allSongs,
@@ -150,8 +191,24 @@ fun PlaylistDetailScreen(
     }
 }
 
+/**
+ * Direction I+H -- fixed ground, travelling seam. Same vocabulary as `AlbumDetailScreenContent` and
+ * `ArtistDetailScreenContent`, reused rather than re-derived: read Album detail's kdoc for the
+ * shared mechanics (the seam, the straddling play block, the corner blocks). What differs here
+ * follows from what a playlist is:
+ *
+ * - **It has no cover in the data.** `Playlist` is `(id, name, createdAt, songCount,
+ *   totalDuration)` and `PlaylistEntity` adds only sync fields -- there is no art column anywhere.
+ *   So the ground has to be invented; this first wave uses the name-as-ground field that Album and
+ *   Artist detail fall back to when they have no cover, and later waves build the collage over it.
+ * - **It carries one more action.** Add-songs joins the overflow at `TopEnd`; only the back block
+ *   sits at `TopStart`.
+ * - **It is the only detail screen you edit.** The list stays a reorderable `SongItem` list with
+ *   its drag handle, exactly as before -- the seam rebuild is around it, not through it.
+ */
 @Composable
 fun PlaylistDetailScreenContent(
+    playlistId: Long,
     playlistName: String,
     playlistSongs: List<Song>,
     allSongs: List<Song>,
@@ -163,11 +220,14 @@ fun PlaylistDetailScreenContent(
     onReorderSongs: (orderedSongsIds: List<Long>) -> Unit,
     onAddSongs: (songIds: List<Long>) -> Unit,
     onNavigateBack: () -> Unit,
+    currentSongId: Long? = null,
     onExportPlaylist: (() -> Unit)? = null,
 ) {
     var showSongPicker by remember { mutableStateOf(false) }
     var overflowExpanded by remember { mutableStateOf(false) }
 
+    val extended = LocalExtendedColorScheme.current
+    val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
 
     val reorderableLazyListState =
@@ -182,32 +242,49 @@ fun PlaylistDetailScreenContent(
 
     val totalDuration = remember(playlistSongs) { playlistSongs.sumOf { it.duration } }
 
-    // ── Root ─────────────────────────────────────────────────────────────
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // Layer 0 — blurred screenshot of previous screen
-        BlurredBackground()
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) {
+        val density = LocalDensity.current
+        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
+        val seam =
+            rememberDetailSeamState(
+                maxSeamPx = with(density) { arrivalSeam.toPx() },
+                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
+                canCollapseFurther = { lazyListState.canScrollForward },
+            )
 
-        // Main content column: action bar + song list
+        // -- The ground ----------------------------------------------------------
+        // A committed flat field for now; the name-as-ground watermark (Wave B) and the album-cover
+        // collage (Wave C) are drawn into this box in later waves.
+        PlaylistGround(height = arrivalSeam)
+
+        // -- The panel ---------------------------------------------------------
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    // Top padding to clear the pinned header row
-                    .padding(top = 56.dp),
+                    .panelBelowSeam { seam.seamPx }
+                    .background(MaterialTheme.colorScheme.background)
+                    .nestedScroll(seam.nestedScrollConnection),
         ) {
-            // ── Action bar: song count + shuffle + play ──────────────────
-            PlaylistActionBar(
-                label = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(
-                    totalDuration,
-                )}",
-                onShuffleClick = onShuffleClick,
-                onPlayAllClick = onPlayAllClick,
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(SeamThickness)
+                    .background(accent, RectangleShape),
             )
 
-            // ── Song list (reorderable) ──────────────────────────────────
+            PlaylistSeamHeader(
+                playlistName = playlistName,
+                songCount = playlistSongs.size,
+                totalDurationMs = totalDuration,
+                collapseFraction = { seam.collapseFraction },
+            )
+
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = MiniPlayerPeek),
             ) {
                 itemsIndexed(
@@ -225,6 +302,7 @@ fun PlaylistDetailScreenContent(
                                 song = item,
                                 onClick = { onSongClick(index) },
                                 onDelete = { onRemoveSong(item.id) },
+                                isPlaying = item.id == currentSongId,
                                 isDragging = isDragging,
                                 variant = SongItemVariant.Reorderable,
                                 reorderableScope = this@ReorderableItem,
@@ -235,121 +313,81 @@ fun PlaylistDetailScreenContent(
             }
         }
 
-        // ── Pinned header: back + playlist name + add songs (always visible) ──
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Back button
-            FrostedGlassPill(
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(4.dp))
-
-            // Playlist name + metadata pill
-            FrostedGlassPill(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(4.dp),
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = playlistName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${playlistSongs.size} songs · ${formatPlaylistTotalDuration(
-                            totalDuration,
-                        )}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(4.dp))
-
-            // Add songs button
-            FrostedGlassPill(
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                IconButton(
-                    onClick = { showSongPicker = true },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add songs",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-            }
-
+        // -- Corner blocks -----------------------------------------------------
+        // Hard-edged and anchored to the screen edge, Metro-style, duplicated verbatim from Album
+        // and Artist detail rather than shared. Back sits alone at TopStart; add-songs and the
+        // overflow ride flush together at TopEnd -- this screen carries one action more than the
+        // other two.
+        Row(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().statusBarsPadding()) {
+            CornerBlock(
+                onClick = onNavigateBack,
+                icon = Icons.Default.ArrowBack,
+                contentDescription = stringResource(R.string.cd_back),
+            )
+            Box(Modifier.weight(1f))
+            CornerBlock(
+                onClick = { showSongPicker = true },
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.cd_add_songs, playlistName),
+            )
             if (onExportPlaylist != null) {
-                Spacer(Modifier.width(4.dp))
-                FrostedGlassPill(
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Box {
-                        IconButton(
-                            onClick = { overflowExpanded = true },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.cd_m3u_overflow),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = overflowExpanded,
-                            onDismissRequest = { overflowExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.m3u_export)) },
-                                onClick = {
-                                    overflowExpanded = false
-                                    onExportPlaylist()
-                                },
-                            )
-                        }
+                Box {
+                    CornerBlock(
+                        onClick = { overflowExpanded = true },
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.cd_m3u_overflow),
+                    )
+                    DropdownMenu(
+                        expanded = overflowExpanded,
+                        onDismissRequest = { overflowExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.m3u_export)) },
+                            onClick = {
+                                overflowExpanded = false
+                                onExportPlaylist()
+                            },
+                        )
                     }
                 }
             }
         }
+
+        // -- The straddling shuffle + play pair -------------------------------
+        if (playlistSongs.isNotEmpty()) {
+            val blockTopPx = with(density) { BlockTopAboveSeam.toPx() }
+            val arrivalHeightPx = with(density) { BlockHeightArrival.toPx() }
+            val pinnedHeightPx = with(density) { BlockHeightPinned.toPx() }
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = Spacing.lg)
+                        .offset { IntOffset(0, (seam.seamPx - blockTopPx).roundToInt()) }
+                        .seamHeight {
+                            arrivalHeightPx +
+                                (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
+                        },
+            ) {
+                ActionBlock(
+                    onClick = onShuffleClick,
+                    icon = Icons.Default.Shuffle,
+                    contentDescription = stringResource(R.string.cd_library_shuffle),
+                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                ActionBlock(
+                    onClick = onPlayAllClick,
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.cd_play_playlist, playlistName),
+                    container = accent,
+                    tint = extended.accentColor.onColor,
+                )
+            }
+        }
     }
 
-    // Song picker outside the Box — same position as before
+    // Song picker outside the Box -- same position as before.
     if (showSongPicker) {
         SongPickerSheet(
             allSongs = allSongs,
@@ -357,6 +395,82 @@ fun PlaylistDetailScreenContent(
             onDismiss = { showSongPicker = false },
             onAddSongs = onAddSongs,
             onRemoveSongs = onRemoveSongs,
+        )
+    }
+}
+
+/**
+ * The screen's ground. A playlist has no cover anywhere in the data, so this is a committed flat
+ * `surfaceVariant` field -- the same one the library's own no-art tiles use. Drawn at the arrival
+ * seam's height; the panel always covers everything below that.
+ */
+@Composable
+private fun PlaylistGround(height: Dp) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+    )
+}
+
+@Composable
+private fun CornerBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = MaterialTheme.colorScheme.background.copy(alpha = BLOCK_SCRIM_ALPHA),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.width(CornerBlockWidth).height(CornerBlockHeight),
+    )
+}
+
+/** Height comes from the parent Row, which travels with the seam. */
+@Composable
+private fun ActionBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = container,
+        tint = tint,
+        modifier = Modifier.width(BlockWidth).fillMaxHeight(),
+    )
+}
+
+@Composable
+private fun HardBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .background(container, RectangleShape)
+                .clickable(onClick = onClick, role = Role.Button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(IconSize.sm),
         )
     }
 }

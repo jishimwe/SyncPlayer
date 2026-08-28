@@ -93,6 +93,7 @@ internal val previewPlaylistSongs =
 private fun PlaylistDetailWithSongsPreview() {
     SyncPlayerTheme(darkTheme = true) {
         PlaylistDetailScreenContent(
+            playlistId = 1L,
             playlistName = "My Favourites",
             playlistSongs = previewPlaylistSongs,
             allSongs = previewPlaylistSongs,
@@ -114,6 +115,7 @@ private fun PlaylistDetailWithSongsPreview() {
 private fun PlaylistDetailEmptyPreview() {
     SyncPlayerTheme(darkTheme = true) {
         PlaylistDetailScreenContent(
+            playlistId = 2L,
             playlistName = "New Playlist",
             playlistSongs = emptyList(),
             allSongs = previewPlaylistSongs,
@@ -135,6 +137,7 @@ private fun PlaylistDetailEmptyPreview() {
 private fun PlaylistDetailLongNamePreview() {
     SyncPlayerTheme(darkTheme = true) {
         PlaylistDetailScreenContent(
+            playlistId = 3L,
             playlistName = "My Very Long and Detailed Playlist Name That Overflows",
             playlistSongs = previewPlaylistSongs,
             allSongs = previewPlaylistSongs,
