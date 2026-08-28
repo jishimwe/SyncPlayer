@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -110,11 +111,26 @@ internal fun PlaylistCollageGround(
             val boxWidth = maxWidth
             val boxHeight = maxHeight
             cells.forEachIndexed { index, cell ->
+                val isBack = cell.depth == CollageDepth.Back
                 Box(
                     modifier =
                         Modifier
                             .offset(x = boxWidth * cell.x, y = boxHeight * cell.y)
-                            .size(width = boxWidth * cell.w, height = boxHeight * cell.h),
+                            .size(width = boxWidth * cell.w, height = boxHeight * cell.h)
+                            // Back cells carry a small parallax driven by seam travel; Front cells
+                            // never move. Read inside the draw lambda so it costs no recomposition.
+                            .then(
+                                if (isBack) {
+                                    Modifier.graphicsLayer {
+                                        val p = collageParallax(collapseFraction())
+                                        translationY = p.translateYDp.dp.toPx()
+                                        scaleX = p.scale
+                                        scaleY = p.scale
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 ) {
                     AsyncImage(
                         model = cellCovers[index],

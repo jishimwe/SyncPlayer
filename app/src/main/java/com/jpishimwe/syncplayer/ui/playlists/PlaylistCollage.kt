@@ -196,3 +196,33 @@ internal fun eligibleCells(
         }
     }
 }
+
+/** The drift applied to a Back-depth cell over the full seam travel. See [collageParallax]. */
+private const val PARALLAX_MAX_TRANSLATE_DP = 6f
+private const val PARALLAX_MAX_SCALE_DELTA = 0.03f
+
+/** A Back cell's drift: a small upward shift and scale-up. Front cells stay at identity. */
+internal data class CollageParallax(
+    val translateYDp: Float,
+    val scale: Float,
+)
+
+/**
+ * The parallax for a Back-depth cell, driven by seam travel rather than a scroll offset -- the
+ * ground is fixed, which is the whole point of the direction. `pl-collage-mechanics` says "back
+ * layer moves ~0.9x the front", but the front's travel here is zero, so that number is unusable;
+ * the drawing's own drift values are the spec instead: `translateY(0 -> -6dp)` and
+ * `scale(1.0 -> 1.03)` across the full collapse.
+ *
+ * Monotonic in [collapseFraction], identity at `0f`, at its caps at `1f`. Cell D is the only Back
+ * cell and sits at the bottom, so this reads only during arrival and early travel and does nothing
+ * once pinned -- built as drawn; moving a Back cell into the surviving band is the obvious
+ * follow-up if it earns its keep.
+ */
+internal fun collageParallax(collapseFraction: Float): CollageParallax {
+    val f = collapseFraction.coerceIn(0f, 1f)
+    return CollageParallax(
+        translateYDp = -PARALLAX_MAX_TRANSLATE_DP * f,
+        scale = 1f + PARALLAX_MAX_SCALE_DELTA * f,
+    )
+}

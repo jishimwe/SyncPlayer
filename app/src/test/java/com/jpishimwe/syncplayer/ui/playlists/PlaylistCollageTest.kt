@@ -251,4 +251,27 @@ class PlaylistCollageTest {
         // The visible angle never exceeds a quarter turn either way.
         (0..180).forEach { assertTrue(kotlin.math.abs(rotationYFor(it.toFloat())) <= 90f) }
     }
+
+    // ── collageParallax ──────────────────────────────────────────────────
+
+    @Test
+    fun `parallax is identity at arrival and at its caps when pinned`() {
+        val atArrival = collageParallax(0f)
+        assertEquals(0f, atArrival.translateYDp, 1e-6f)
+        assertEquals(1f, atArrival.scale, 1e-6f)
+
+        val pinned = collageParallax(1f)
+        assertEquals(-6f, pinned.translateYDp, 1e-6f)
+        assertEquals(1.03f, pinned.scale, 1e-6f)
+    }
+
+    @Test
+    fun `parallax is monotonic in collapseFraction and clamps outside 0 to 1`() {
+        val quarter = collageParallax(0.25f)
+        val threeQuarter = collageParallax(0.75f)
+        assertTrue(threeQuarter.translateYDp < quarter.translateYDp)
+        assertTrue(threeQuarter.scale > quarter.scale)
+        assertEquals(collageParallax(0f), collageParallax(-0.5f))
+        assertEquals(collageParallax(1f), collageParallax(2f))
+    }
 }
