@@ -196,4 +196,46 @@ class PlaylistCollageTest {
         // covers: "same" x4, "cover_5", "cover_6" -> 3 distinct
         assertFalse(hasEnoughCoversForCollage(songs))
     }
+
+    // ── visibleGroundFraction / eligibleCells ─────────────────────────────
+
+    @Test
+    fun `visible ground is the whole box at arrival and the surviving band when pinned`() {
+        assertEquals(1f, visibleGroundFraction(0f), 1e-6f)
+        assertEquals(COLLAGE_SURVIVING_BAND_FRACTION, visibleGroundFraction(1f), 1e-6f)
+        // Monotonically decreasing in between.
+        assertTrue(visibleGroundFraction(0.25f) > visibleGroundFraction(0.75f))
+    }
+
+    @Test
+    fun `both flippers are eligible at arrival`() {
+        assertEquals(listOf(1, 3), eligibleCells(collageCells(), collapseFraction = 0f))
+    }
+
+    @Test
+    fun `only the top flipper stays eligible once pinned`() {
+        // Cell B (index 1) sits entirely inside the surviving band; cell D (index 3) is gone.
+        assertEquals(listOf(1), eligibleCells(collageCells(), collapseFraction = 1f))
+    }
+
+    @Test
+    fun `anchored cells are never eligible`() {
+        val everyFraction = (0..10).map { it / 10f }
+        everyFraction.forEach { f ->
+            val eligible = eligibleCells(collageCells(), f)
+            assertTrue(eligible.none { collageCells()[it].id in setOf('A', 'C') })
+        }
+    }
+
+    @Test
+    fun `a low flipper drops out partway through the collapse, before the seam pins`() {
+        // Cell D starts at y=0.613, so the visible band eats it well before collapseFraction 1.
+        // Just visible enough at a shallow collapse...
+        assertTrue(3 in eligibleCells(collageCells(), collapseFraction = 0.2f))
+        // ...gone by a deeper one, even though the seam has not finished travelling.
+        assertTrue(3 !in eligibleCells(collageCells(), collapseFraction = 0.8f))
+        // The crossing sits strictly inside (0f, 1f).
+        val crossing = (1..99).map { it / 100f }.first { 3 !in eligibleCells(collageCells(), it) }
+        assertTrue(crossing > 0f && crossing < 1f, "crossing at $crossing")
+    }
 }

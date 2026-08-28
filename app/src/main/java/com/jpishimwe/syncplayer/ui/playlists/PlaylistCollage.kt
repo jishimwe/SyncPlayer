@@ -160,3 +160,39 @@ internal fun assignCoversToCells(
 /** The collage needs four distinct covers; fewer falls back to the name-ground field. */
 internal fun hasEnoughCoversForCollage(songs: List<Song>): Boolean =
     rankCoversForCollage(songs).size >= 4
+
+/** A flipper needs at least this much of its own height inside the visible band to keep flipping. */
+internal const val MIN_VISIBLE_FRACTION = 0.15f
+
+/**
+ * The fraction of the ground box still visible at [collapseFraction]: `1f` at arrival, tapering to
+ * [COLLAGE_SURVIVING_BAND_FRACTION] once the seam pins. Everything below this line is under the
+ * opaque panel. Monotonic, identity at `0f`.
+ */
+internal fun visibleGroundFraction(collapseFraction: Float): Float =
+    1f - collapseFraction.coerceIn(0f, 1f) * (1f - COLLAGE_SURVIVING_BAND_FRACTION)
+
+/**
+ * Indices of the cells that may flip right now: not [CollageCell.anchored], and with at least
+ * [MIN_VISIBLE_FRACTION] of their own height still inside the band visible at [collapseFraction].
+ *
+ * At arrival both flippers (B, D) qualify; once the seam pins, only cells inside the surviving
+ * ~36% do -- so the band keeps moving and the bottom tile freezes. Returning an empty list is how
+ * the scheduler stalls the flip loop instead of the call site special-casing it. **Nothing behind
+ * the opaque panel ever animates.**
+ */
+internal fun eligibleCells(
+    cells: List<CollageCell>,
+    collapseFraction: Float,
+): List<Int> {
+    val visible = visibleGroundFraction(collapseFraction)
+    return cells.indices.filter { i ->
+        val cell = cells[i]
+        if (cell.anchored) {
+            false
+        } else {
+            val visibleHeight = (minOf(cell.y + cell.h, visible) - cell.y).coerceAtLeast(0f)
+            visibleHeight / cell.h >= MIN_VISIBLE_FRACTION
+        }
+    }
+}
