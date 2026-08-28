@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,9 +51,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +75,7 @@ import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.util.Locale
 import kotlin.math.roundToInt
 
 // -- Proportions -----------------------------------------------------------------
@@ -81,6 +86,18 @@ import kotlin.math.roundToInt
 
 private const val ARRIVAL_SEAM_FRACTION = 0.618f
 private const val PINNED_SEAM_FRACTION = 0.221f
+
+/**
+ * The ground is drawn at [ARRIVAL_SEAM_FRACTION] of viewport height, but only its top
+ * [PINNED_SEAM_FRACTION] survives once the seam is pinned -- everything below that is where the
+ * panel always sits. This is that surviving band, as a fraction of the ground's own height, so
+ * the name-as-ground watermark placed inside it stays visible at every scroll position.
+ */
+private const val GROUND_SURVIVING_BAND_FRACTION = PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION
+
+/** The coverless ground's type: a tonal shift in the field, not a second title. */
+private val EmptyGroundTypeSize = 96.sp
+private const val EMPTY_GROUND_TYPE_ALPHA = 0.17f
 
 /** The action block's top edge is locked this far above the seam at every scroll position. */
 private val BlockTopAboveSeam: Dp = 40.dp
@@ -258,9 +275,10 @@ fun PlaylistDetailScreenContent(
             )
 
         // -- The ground ----------------------------------------------------------
-        // A committed flat field for now; the name-as-ground watermark (Wave B) and the album-cover
-        // collage (Wave C) are drawn into this box in later waves.
-        PlaylistGround(height = arrivalSeam)
+        // A playlist has no cover in the data, so the name becomes the ground. The album-cover
+        // collage (Wave C) is drawn in front of this when there are enough distinct covers, and
+        // falls back to exactly this field when there are not.
+        PlaylistGroundFallback(playlistName = playlistName, height = arrivalSeam)
 
         // -- The panel ---------------------------------------------------------
         Column(
@@ -403,19 +421,56 @@ fun PlaylistDetailScreenContent(
 }
 
 /**
- * The screen's ground. A playlist has no cover anywhere in the data, so this is a committed flat
- * `surfaceVariant` field -- the same one the library's own no-art tiles use. Drawn at the arrival
- * seam's height; the panel always covers everything below that.
+ * No cover -- and unlike Album and Artist detail, no cover to fall back to either: `Playlist` has
+ * no art field anywhere, so this is the ordinary ground here, not an edge case. Same answer the
+ * other two screens found for a missing cover: the field stays a committed flat `surfaceVariant`
+ * (never a gradient, never a placeholder glyph) and the name becomes the ground -- texture, not a
+ * second heading, set at a scale nothing else in the app reaches and bleeding off the right edge
+ * exactly as the pivot's labels do. Duplicated from `ArtistGroundFallback` rather than shared --
+ * see the file header note; this is the third provably-identical copy, and the extraction question
+ * opens once all three detail directions are decided.
+ *
+ * The type sits inside [GROUND_SURVIVING_BAND_FRACTION] of this box, not centred on the whole of
+ * it: this box is drawn at the arrival seam's height, but everything below the pinned seam is
+ * covered by the panel at every scroll position, so a watermark centred on the full box vanishes
+ * the moment the seam pins. Centring within the surviving band instead keeps it legible whether
+ * the seam is at arrival or pinned.
  */
 @Composable
-private fun PlaylistGround(height: Dp) {
+private fun PlaylistGroundFallback(
+    playlistName: String,
+    height: Dp,
+) {
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .height(height)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-    )
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clipToBounds(),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(GROUND_SURVIVING_BAND_FRACTION),
+        ) {
+            Text(
+                text = playlistName.lowercase(Locale.getDefault()),
+                style = MaterialTheme.typography.displayLarge,
+                fontSize = EmptyGroundTypeSize,
+                fontWeight = FontWeight.ExtraLight,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
+                maxLines = 1,
+                softWrap = false,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = Spacing.lg)
+                        // Texture, not a heading. The same string is already in the panel header at
+                        // full contrast, and leaving this one in the tree would give TalkBack -- and
+                        // onNodeWithText -- two matches for one playlist name.
+                        .clearAndSetSemantics {},
+            )
+        }
+    }
 }
 
 @Composable
