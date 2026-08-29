@@ -454,6 +454,12 @@ fun HomeScreenContent(
                                 onPlayNext = onPlayNext,
                                 onAddToQueue = onAddToQueue,
                                 onAddToPlaylist = onAddToPlaylist,
+                                // The hero's cover-flip must never animate while another library
+                                // tab is on screen -- settledPage (not currentPage, which passes
+                                // through intermediate pages mid-swipe, see this file's own
+                                // comment above) is the pager's own "this page is actually the
+                                // one showing" signal.
+                                isActivePage = pagerState.settledPage == page,
                             )
                         }
                     }

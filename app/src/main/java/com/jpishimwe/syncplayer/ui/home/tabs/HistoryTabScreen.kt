@@ -1,16 +1,20 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +24,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
@@ -29,18 +38,54 @@ import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
 import com.jpishimwe.syncplayer.ui.components.ArtistItem
 import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
 import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
-import com.jpishimwe.syncplayer.ui.components.CollapsibleSectionHeader
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
+import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
+import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
-private const val SONGS_PREVIEW = 5
-private const val GRID_PREVIEW = 4 // 2 rows × 2 columns
+// -- Proportions ---------------------------------------------------------------
+//
+// Album/Artist/Playlist detail derive their seam fractions against the FULL screen height (their
+// BoxWithConstraints spans edge to edge, status bar to mini player). History's BoxWithConstraints
+// does not: it is one page of HomeScreenContent's HorizontalPager, which already sits below the
+// pivot header and above the mini player, so applying their 0.618/0.221 fractions here would
+// measure against a viewport that is already smaller -- the canvas review found this compresses
+// the hero to leave only ~1.6 rows below the seam on arrival (finding (A), n-p7). The plan doc
+// re-derives the targets directly instead: 272dp arrival, 120dp pinned, against the 628dp tab body
+// the artboards were drawn at. Expressed as fractions of THIS composable's own maxHeight so the
+// same "fraction of viewport height" technique the other three detail screens use still applies,
+// just calibrated to the smaller viewport History actually gets.
+private const val ARRIVAL_SEAM_FRACTION = 272f / 628f
+private const val PINNED_SEAM_FRACTION = 120f / 628f
 
+private val SeamThickness: Dp = 2.dp
+
+/**
+ * Direction I+H -- fixed hero, travelling seam, ONE facet's list visible below it at a time.
+ * Replaces the previous three-shelf layout (three always-visible, independently-expandable
+ * `CollapsibleSectionHeader` sections) with the same structure Album/Artist/Playlist detail use:
+ * see `ArtistDetailScreenContent`'s kdoc for the shared seam mechanics, and
+ * `docs/features/screen-refinement/history-tab-plan.md` for what is specific to this screen --
+ * the event-driven hero flip ([HistoryHeroGround]) and the counted facet switch
+ * ([HistorySeamHeader]).
+ *
+ * Unlike the three detail screens, this is a library TAB, not a push destination: there is no
+ * back button, no overflow menu, and -- a deliberate departure from the old screen's per-section
+ * shuffle/play-all buttons -- no straddling play block either. None of the four narrowed
+ * directions (H2, H6, H9, H10) drew one for History; only a fifth, dropped variant did, for
+ * unrelated reasons. Tapping a row still plays it; aggregate actions on "recently played" as a
+ * whole are not carried forward. Flagged in the spike report as a real behaviour change worth a
+ * second look, not silently dropped.
+ *
+ * [isActivePage] is the pager's own settled-page signal (`HomeScreenContent`'s
+ * `pagerState.settledPage == page`), threaded down so [HistoryHeroGround] never animates a flip
+ * while another library tab is on screen.
+ */
 @Composable
 fun HistoryTabScreen(
     metadataUiState: MetadataUiState.Loaded,
@@ -59,13 +104,16 @@ fun HistoryTabScreen(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
+    isActivePage: Boolean = true,
 ) {
     val recentSongs = metadataUiState.recentlyPlayed
     val recentAlbums = metadataUiState.recentlyPlayedAlbums
     val recentArtists = metadataUiState.recentlyPlayedArtists
 
+    // Unchanged from the pre-synthesis screen: the one place "history" legitimately remains as a
+    // title, since there is no active facet to name when all three are empty.
     if (recentSongs.isEmpty() && recentAlbums.isEmpty() && recentArtists.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 stringResource(R.string.empty_history),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
@@ -75,249 +123,186 @@ fun HistoryTabScreen(
         return
     }
 
-    // Hoist derived lists — computed once, not inside stickyHeader lambdas
-    val albumSongs = recentSongs.filter { song -> recentAlbums.any { it.id == song.albumId } }
+    var selectedFacet by rememberSaveable { mutableStateOf(HistoryFacet.Songs) }
+    val lazyListState = rememberLazyListState()
+    val accent = LocalExtendedColorScheme.current.accentColor.color
+
+    // Hoisted once, not per-row -- same reasoning the pre-synthesis screen already used for these.
     val artistSongs = recentSongs.filter { song -> recentArtists.any { it.name == song.artist } }
 
-    var songsExpanded by rememberSaveable { mutableStateOf(false) }
-    var albumsExpanded by rememberSaveable { mutableStateOf(false) }
-    var artistsExpanded by rememberSaveable { mutableStateOf(false) }
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
-        // ── Songs ──────────────────────────────────────────────────────────
-        if (recentSongs.isNotEmpty()) {
-            stickyHeader(key = "header_songs") {
-                CollapsibleSectionHeader(
-                    title = stringResource(R.string.history_recently_played),
-                    count = recentSongs.size,
-                    isExpanded = songsExpanded,
-                    onToggle = { songsExpanded = !songsExpanded },
-                    onShuffle = { onSongClick(recentSongs.shuffled(), 0) },
-                    onPlayAll = { onSongClick(recentSongs, 0) },
-                )
-            }
+        val density = LocalDensity.current
+        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
+        val seam =
+            rememberDetailSeamState(
+                maxSeamPx = with(density) { arrivalSeam.toPx() },
+                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
+                canCollapseFurther = { lazyListState.canScrollForward },
+            )
 
-            val visibleSongs = if (songsExpanded) recentSongs else recentSongs.take(SONGS_PREVIEW)
-            itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
-                SongItem(
-                    song = song,
-                    onClick = { onSongClick(recentSongs, index) },
-                    isPlaying = song.id == currentSongId && isPlaying,
-                    menuActions =
-                        listOf(
-                            SongMenuAction.PlayNext,
-                            SongMenuAction.AddToQueue,
-                            SongMenuAction.AddToPlaylist,
-                            SongMenuAction.GoToArtist,
-                            SongMenuAction.GoToAlbum,
-                        ),
-                    onMenuAction = { action ->
-                        when (action) {
-                            SongMenuAction.PlayNext -> onPlayNext(song)
-                            SongMenuAction.AddToQueue -> onAddToQueue(song)
-                            SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                            SongMenuAction.GoToArtist -> onArtistClick(song.artist)
-                            SongMenuAction.GoToAlbum -> onAlbumClick(song.albumId, song.album)
-                            else -> {}
-                        }
-                    },
-                    modifier = Modifier.animateItem(),
-                )
-            }
-            if (!songsExpanded && recentSongs.size > SONGS_PREVIEW) {
-                item(key = "songs_show_more") {
-                    ShowMoreItem(
-                        remaining = recentSongs.size - SONGS_PREVIEW,
-                        onClick = { songsExpanded = true },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-        }
-
-        // ── Albums ─────────────────────────────────────────────────────────
-        if (recentAlbums.isNotEmpty()) {
-            stickyHeader(key = "header_albums") {
-                CollapsibleSectionHeader(
-                    title = stringResource(R.string.history_recently_played_albums),
-                    count = recentAlbums.size,
-                    isExpanded = albumsExpanded,
-                    onToggle = { albumsExpanded = !albumsExpanded },
-                    onShuffle = {
-                        if (albumSongs.isNotEmpty()) {
-                            onSongClick(
-                                albumSongs.shuffled(),
-                                0,
-                            )
-                        }
-                    },
-                    onPlayAll = { if (albumSongs.isNotEmpty()) onSongClick(albumSongs, 0) },
-                )
-            }
-
-            val albumRows = recentAlbums.chunked(2)
-            val visibleAlbumRows =
-                if (albumsExpanded) {
-                    albumRows
-                } else {
-                    albumRows.take(
-                        GRID_PREVIEW / 2,
-                    )
-                }
-            items(visibleAlbumRows.size, key = { "album_row_$it" }) { rowIndex ->
-                val rowAlbums = visibleAlbumRows[rowIndex]
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                            .animateItem(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    rowAlbums.forEach { album ->
-                        val albumPlaybackState =
-                            when {
-                                album.id == currentAlbumId && isPlaying ->
-                                    AlbumPlaybackState.Playing
-                                album.id == currentAlbumId -> AlbumPlaybackState.Paused
-                                else -> AlbumPlaybackState.Default
-                            }
-                        AlbumGridItem(
-                            album = album,
-                            playbackState = albumPlaybackState,
-                            onClick = { onAlbumClick(album.id, album.name) },
-                            onPlayClick = { onAlbumPlayPause(album.id) },
-                            onAddToQueue = { onAlbumAddToQueue(album.id) },
-                            onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (rowAlbums.size < 2) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (!albumsExpanded && albumRows.size > GRID_PREVIEW / 2) {
-                item(key = "albums_show_more") {
-                    ShowMoreItem(
-                        remaining = recentAlbums.size - GRID_PREVIEW,
-                        onClick = { albumsExpanded = true },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-        }
-
-        // ── Artists ────────────────────────────────────────────────────────
-        if (recentArtists.isNotEmpty()) {
-            stickyHeader(key = "header_artists") {
-                CollapsibleSectionHeader(
-                    title = stringResource(R.string.history_recently_played_artists),
-                    count = recentArtists.size,
-                    isExpanded = artistsExpanded,
-                    onToggle = { artistsExpanded = !artistsExpanded },
-                    onShuffle = {
-                        if (artistSongs.isNotEmpty()) {
-                            onSongClick(
-                                artistSongs.shuffled(),
-                                0,
-                            )
-                        }
-                    },
-                    onPlayAll = { if (artistSongs.isNotEmpty()) onSongClick(artistSongs, 0) },
-                )
-            }
-
-            val artistRows = recentArtists.chunked(2)
-            val visibleArtistRows =
-                if (artistsExpanded) {
-                    artistRows
-                } else {
-                    artistRows.take(
-                        GRID_PREVIEW / 2,
-                    )
-                }
-            items(visibleArtistRows.size, key = { "artist_row_$it" }) { rowIndex ->
-                val rowArtists = visibleArtistRows[rowIndex]
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                            .animateItem(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    rowArtists.forEach { artist ->
-                        val artistSongs = artistSongs.filter { it.artist == artist.name }
-                        val artistPlaybackState =
-                            when {
-                                artist.name == currentArtistName && isPlaying ->
-                                    ArtistPlaybackState.Playing
-                                artist.name == currentArtistName -> ArtistPlaybackState.Paused
-                                else -> ArtistPlaybackState.Default
-                            }
-                        ArtistItem(
-                            artistName = artist.name,
-                            imageUri = artist.artUri,
-                            songCount = artist.songCount,
-                            albumCount = artist.albumCount,
-                            playbackState = artistPlaybackState,
-                            onClick = { onArtistClick(artist.name) },
-                            onPlayPause = { onArtistPlayPause(artist.name) },
-                            onMenuAction = { action ->
-                                when (action) {
-                                    ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
-                                    ArtistMenuAction.Shuffle ->
-                                        onSongClick(
-                                            artistSongs.shuffled(),
-                                            0,
-                                        )
-                                    ArtistMenuAction.AddToPlaylist ->
-                                        onAddToPlaylist(
-                                            artistSongs.map { it.id },
-                                        )
-                                    ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (rowArtists.size < 2) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (!artistsExpanded && artistRows.size > GRID_PREVIEW / 2) {
-                item(key = "artists_show_more") {
-                    ShowMoreItem(
-                        remaining = recentArtists.size - GRID_PREVIEW,
-                        onClick = { artistsExpanded = true },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShowMoreItem(
-    remaining: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.history_show_more, remaining),
-            style = MaterialTheme.typography.labelLarge,
-            color = LocalExtendedColorScheme.current.accentColor.color,
+        HistoryHeroGround(
+            recentSongs = recentSongs,
+            height = arrivalSeam,
+            isActivePage = isActivePage,
         )
+
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .panelBelowSeam { seam.seamPx }
+                    .background(MaterialTheme.colorScheme.background)
+                    .nestedScroll(seam.nestedScrollConnection),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(SeamThickness)
+                    .background(accent, RectangleShape),
+            )
+
+            HistorySeamHeader(
+                activeFacet = selectedFacet,
+                songCount = recentSongs.size,
+                albumCount = recentAlbums.size,
+                artistCount = recentArtists.size,
+                onFacetChanged = { selectedFacet = it },
+                collapseFraction = { seam.collapseFraction },
+            )
+
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+            ) {
+                when (selectedFacet) {
+                    HistoryFacet.Songs -> {
+                        itemsIndexed(recentSongs, key = { _, song -> "song_" + song.id }) {
+                            index,
+                            song,
+                            ->
+                            SongItem(
+                                song = song,
+                                onClick = { onSongClick(recentSongs, index) },
+                                isPlaying = song.id == currentSongId && isPlaying,
+                                menuActions =
+                                    listOf(
+                                        SongMenuAction.PlayNext,
+                                        SongMenuAction.AddToQueue,
+                                        SongMenuAction.AddToPlaylist,
+                                        SongMenuAction.GoToArtist,
+                                        SongMenuAction.GoToAlbum,
+                                    ),
+                                onMenuAction = { action ->
+                                    when (action) {
+                                        SongMenuAction.PlayNext -> onPlayNext(song)
+                                        SongMenuAction.AddToQueue -> onAddToQueue(song)
+                                        SongMenuAction.AddToPlaylist ->
+                                            onAddToPlaylist(listOf(song.id))
+                                        SongMenuAction.GoToArtist -> onArtistClick(song.artist)
+                                        SongMenuAction.GoToAlbum ->
+                                            onAlbumClick(song.albumId, song.album)
+                                        else -> {}
+                                    }
+                                },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+
+                    HistoryFacet.Albums -> {
+                        val albumRows = recentAlbums.chunked(2)
+                        items(albumRows.size, key = { "album_row_$it" }) { rowIndex ->
+                            val rowAlbums = albumRows[rowIndex]
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                        .animateItem(),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            ) {
+                                rowAlbums.forEach { album ->
+                                    val albumPlaybackState =
+                                        when {
+                                            album.id == currentAlbumId && isPlaying ->
+                                                AlbumPlaybackState.Playing
+                                            album.id == currentAlbumId ->
+                                                AlbumPlaybackState.Paused
+                                            else -> AlbumPlaybackState.Default
+                                        }
+                                    AlbumGridItem(
+                                        album = album,
+                                        playbackState = albumPlaybackState,
+                                        onClick = { onAlbumClick(album.id, album.name) },
+                                        onPlayClick = { onAlbumPlayPause(album.id) },
+                                        onAddToQueue = { onAlbumAddToQueue(album.id) },
+                                        onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (rowAlbums.size < 2) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    HistoryFacet.Artists -> {
+                        val artistRows = recentArtists.chunked(2)
+                        items(artistRows.size, key = { "artist_row_$it" }) { rowIndex ->
+                            val rowArtists = artistRows[rowIndex]
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                        .animateItem(),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            ) {
+                                rowArtists.forEach { artist ->
+                                    val thisArtistSongs =
+                                        artistSongs.filter { it.artist == artist.name }
+                                    val artistPlaybackState =
+                                        when {
+                                            artist.name == currentArtistName && isPlaying ->
+                                                ArtistPlaybackState.Playing
+                                            artist.name == currentArtistName ->
+                                                ArtistPlaybackState.Paused
+                                            else -> ArtistPlaybackState.Default
+                                        }
+                                    ArtistItem(
+                                        artistName = artist.name,
+                                        imageUri = artist.artUri,
+                                        songCount = artist.songCount,
+                                        albumCount = artist.albumCount,
+                                        playbackState = artistPlaybackState,
+                                        onClick = { onArtistClick(artist.name) },
+                                        onPlayPause = { onArtistPlayPause(artist.name) },
+                                        onMenuAction = { action ->
+                                            when (action) {
+                                                ArtistMenuAction.PlayAll ->
+                                                    onSongClick(thisArtistSongs, 0)
+                                                ArtistMenuAction.Shuffle ->
+                                                    onSongClick(thisArtistSongs.shuffled(), 0)
+                                                ArtistMenuAction.AddToPlaylist ->
+                                                    onAddToPlaylist(
+                                                        thisArtistSongs.map { it.id },
+                                                    )
+                                                ArtistMenuAction.GoToArtist ->
+                                                    onArtistClick(artist.name)
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (rowArtists.size < 2) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -350,76 +335,6 @@ private fun HistoryTabScreenPreview() {
                 duration = 331000,
                 trackNumber = 1,
                 year = 1991,
-                dateAdded = 0,
-                contentUri = null,
-                albumArtUri = null,
-            ),
-            Song(
-                id = 3,
-                title = "Back in Black",
-                artist = "AC/DC",
-                albumArtist = "AC/DC",
-                album = "Back in Black",
-                albumId = 3,
-                duration = 255000,
-                trackNumber = 1,
-                year = 1980,
-                dateAdded = 0,
-                contentUri = null,
-                albumArtUri = null,
-            ),
-            Song(
-                id = 4,
-                title = "Smells Like Teen Spirit",
-                artist = "Nirvana",
-                albumArtist = "Nirvana",
-                album = "Nevermind",
-                albumId = 4,
-                duration = 301000,
-                trackNumber = 1,
-                year = 1991,
-                dateAdded = 0,
-                contentUri = null,
-                albumArtUri = null,
-            ),
-            Song(
-                id = 5,
-                title = "Hotel California",
-                artist = "Eagles",
-                albumArtist = "Eagles",
-                album = "Hotel California",
-                albumId = 5,
-                duration = 391000,
-                trackNumber = 1,
-                year = 1977,
-                dateAdded = 0,
-                contentUri = null,
-                albumArtUri = null,
-            ),
-            Song(
-                id = 6,
-                title = "Sweet Child O' Mine",
-                artist = "Guns N' Roses",
-                albumArtist = "Guns N' Roses",
-                album = "Appetite for Destruction",
-                albumId = 6,
-                duration = 356000,
-                trackNumber = 1,
-                year = 1987,
-                dateAdded = 0,
-                contentUri = null,
-                albumArtUri = null,
-            ),
-            Song(
-                id = 7,
-                title = "Stairway to Heaven",
-                artist = "Led Zeppelin",
-                albumArtist = "Led Zeppelin",
-                album = "Led Zeppelin IV",
-                albumId = 7,
-                duration = 482000,
-                trackNumber = 1,
-                year = 1971,
                 dateAdded = 0,
                 contentUri = null,
                 albumArtUri = null,

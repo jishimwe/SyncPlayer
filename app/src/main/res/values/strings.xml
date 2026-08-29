@@ -13,11 +13,8 @@
     <string name="empty_favorites_filtered">No favourites match that filter</string>
     <string name="empty_history">No listening history yet</string>
 
-    <!-- History section headers -->
-    <string name="history_recently_played">Recently played</string>
-    <string name="history_recently_played_albums">Recently played albums</string>
-    <string name="history_recently_played_artists">Recently Played Artists</string>
-    <string name="history_show_more">Show %1$d more →</string>
+    <!-- History tab (ui/home/tabs/HistoryTabScreen.kt, HistorySeamHeader.kt, HistoryHeroGround.kt) -->
+    <string name="history_hero_fallback_label">history</string>
 
     <!-- Playlist picker -->
     <string name="playlist_picker_title">Add to playlist</string>
@@ -54,6 +51,12 @@
     <plurals name="album_count_label">
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>
+    </plurals>
+
+    <!-- History facet switch (ui/home/tabs/HistorySeamHeader.kt) -->
+    <plurals name="artist_count_label">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
     </plurals>
 
     <!-- Album tile menu (ui/components/AlbumItem.kt; task 24j) -->
