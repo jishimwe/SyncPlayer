@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -175,9 +178,21 @@ internal fun HistoryHeroGround(
             val bWidth = w - w * CELL_A_WIDTH_FRACTION
             val bHeight = h * CELL_B_HEIGHT_FRACTION
 
-            // Cell A -- leads, full hero height, and the only cell that ever flips.
-            Box(Modifier.size(width = w * CELL_A_WIDTH_FRACTION, height = h)) {
-                AsyncImage(
+            // Cell A -- leads, full hero height, and the only cell that ever flips. The
+            // `surfaceVariant` background and `SubcomposeAsyncImage`'s `error` slot are the fix
+            // for the "solid black cell" bug: a cover with a bad-but-non-null `albumArtUri` (a
+            // deleted file, a revoked permission, corrupt embedded art) is not caught by the
+            // pool's `mapNotNull` above -- that only excludes a literal null -- and Coil renders
+            // nothing for a URI it fails to decode. Plain `AsyncImage` left that as an unpainted,
+            // transparent cell, which read as solid black against this screen's near-black
+            // background. See [HistoryHeroCellFallback]'s kdoc for why this reuses `AlbumItem`'s
+            // grid-tile treatment rather than [HistoryHeroFallback]'s whole-ground one.
+            Box(
+                Modifier
+                    .size(width = w * CELL_A_WIDTH_FRACTION, height = h)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                SubcomposeAsyncImage(
                     model = cellA,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
@@ -188,32 +203,37 @@ internal fun HistoryHeroGround(
                                 cameraDistance = 8f * density
                             }
                         },
+                    error = { HistoryHeroCellFallback(Modifier.fillMaxSize()) },
                 )
             }
             // Cell B -- top right.
             Box(
                 Modifier
                     .offset(x = w * CELL_A_WIDTH_FRACTION)
-                    .size(width = bWidth, height = bHeight),
+                    .size(width = bWidth, height = bHeight)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                AsyncImage(
+                SubcomposeAsyncImage(
                     model = cellB,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    error = { HistoryHeroCellFallback(Modifier.fillMaxSize()) },
                 )
             }
             // Cell C -- bottom right.
             Box(
                 Modifier
                     .offset(x = w * CELL_A_WIDTH_FRACTION, y = bHeight)
-                    .size(width = bWidth, height = h * CELL_C_HEIGHT_FRACTION),
+                    .size(width = bWidth, height = h * CELL_C_HEIGHT_FRACTION)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                AsyncImage(
+                SubcomposeAsyncImage(
                     model = cellC,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    error = { HistoryHeroCellFallback(Modifier.fillMaxSize()) },
                 )
             }
         }
@@ -233,6 +253,29 @@ private fun rotationYFor(progress: Float): Float =
     } else {
         progress - 180f
     }
+
+/**
+ * One cell's own cover failed to decode -- a bad-but-non-null `albumArtUri` (deleted file, revoked
+ * permission, corrupt embedded art), the "unloadable" half of the solid-black-cell bug this fixes
+ * (see the call sites' comment). This is a single ~100-250dp cell, not the whole ground, so it does
+ * NOT reuse [HistoryHeroFallback]'s name-as-texture treatment -- that composable is sized and
+ * centred for the full hero when there is no cover anywhere, and drawing "history" cramped into a
+ * single small cell, up to three times over, does not fit cleanly the way the plan doc's Bug 1
+ * write-up anticipated it might not. What it does reuse is `AlbumItem`'s own grid-tile fallback
+ * (`surfaceVariant` ground, an inset `Icons.Default.Album` glyph) -- the same disc glyph
+ * `SongItem`/`ArtistCatalogRow` already show for a missing row cover, just inset with padding
+ * instead of cropped edge-to-edge, so a hero-sized cell doesn't blow the glyph up into another
+ * solid shape.
+ */
+@Composable
+private fun HistoryHeroCellFallback(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = Icons.Default.Album,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(Spacing.xl),
+    )
+}
 
 /**
  * No embedded art anywhere in `recentSongs` -- an edge case none of the drawn mockups show (they
