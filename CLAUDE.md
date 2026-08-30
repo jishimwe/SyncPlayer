@@ -200,25 +200,36 @@ Before marking any work complete:
   and worktrees are all gone. **Now Playing is Direction 2A "cover as ground"**
   ([[now-playing-plan]]) — fast-forwarded onto main 2026-08-30, 3 code commits
   (`4703459`…`33905f3`); `spike/now-playing-2a` and its worktree are gone. Its instrumented suite
-  was NOT device-run — that gate is open. The Queue sheet and Settings are next. **All visual
-  directions so far are decided, so the extraction question is open** — the three
-  provably-identical `*GroundFallback` composables are its first candidate (see
-  [[playlist-detail-plan]] §"Standing decisions this touches").
+  was NOT device-run — that gate is open. **The mini player is Direction DF1 "the line between now
+  and next"** ([[mini-player-plan]]) — F's now/next two-band strip with D's full-bleed cover, the
+  seek bar the swatch-filled 3dp rule between the bands; fast-forwarded onto main 2026-08-30, 4
+  code commits (`4f1d25f`…`40dadfd`) plus docs `1638349`, `spike/mini-player-df1` and its worktree
+  gone. `MiniPlayerBarTest` 31/31 device-run; full instrumented suite not. It moves the
+  mini-player progress indicator OFF the semantic accent onto the cover's Palette swatch — a
+  deliberate override of the standing decision that sanctions accent there, to match 2A. The Queue
+  sheet and Settings are next. **All visual directions so far are decided, so the extraction
+  question is open** — `rememberCoverSwatch` is now shared by Now Playing and the mini player (by
+  import, no lift needed), and the three provably-identical `*GroundFallback` composables are the
+  next candidate (see [[playlist-detail-plan]] §"Standing decisions this touches").
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
-- **Recent**: Square flat library on a 16dp spine — corrected pivot, sync status line, flat mini
-  player with underline progress, restyled song row with play count and rating, inline filter strip,
-  sticky letter headers, squared album/artist tiles; alphabet rail, sort bar and docked search all
-  retired; locale-aware sorting
-- **Tests**: **290 unit / 138 instrumented passing**, verified post-merge on `main` with
-  `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` and the instrumented
-  suite device-run on a Galaxy S22 Ultra. The playlist spike added `PlaylistCollageTest` (+
+- **Recent**: mini player rebuilt as the DF1 now/next strip (full-bleed 80dp cover, 50dp NOW /
+  3dp swatch seam / 27dp NEXT band that opens the queue, no skip-previous, missing-art now falls
+  back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
+  status line, restyled song row with play count and rating, inline filter strip, sticky letter
+  headers, squared album/artist tiles; alphabet rail, sort bar and docked search all retired;
+  locale-aware sorting
+- **Tests**: **297 unit passing** (the 290→297 gain was the History rebuild, not counted here
+  before), verified post-merge on `main` with
+  `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The instrumented suite
+  is **not** fully device-run post-merge; component runs only — `MiniPlayerBarTest` **31/31** on a
+  Galaxy S22 Ultra for the mini-player spike. The playlist spike added `PlaylistCollageTest` (+
   `visibleGroundFraction` / `eligibleCells` / `collageParallax` / `rotationYFor`),
   `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`. The Now
-  Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases (152 instrumented by source
-  count) and left unit at 290, but its instrumented suite was **not** device-run — see
-  [[now-playing-plan]] §Verification.
+  Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases; the mini-player spike added
+  `MiniPlayerBarTest` (31 cases, all dimensional/behavioural) plus pure `relativeLuminance` /
+  `contrastRatio` / `seamFillForContrast` helpers.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken); the Queue sheet is
   not opaque; `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
@@ -228,7 +239,9 @@ Before marking any work complete:
   (surfaced by the artist spike); and `Rating.FAVORITE` and five stars are the same enum value, so
   a favourite cannot be rated anything else (left untouched by the Now Playing 2A spike, which
   removed the heart — see [[now-playing-plan]]). **The empty-Playlist-renders-nothing defect is now
-  fixed** (it landed with the Living Collage spike, Wave B2).
+  fixed** (Living Collage spike, Wave B2), and **the mini player's missing-art gap is now fixed** —
+  it falls back to `Icons.Default.Album` like the song rows (DF1 spike). The Queue-sheet opacity
+  defect is unchanged; DF1 opens that same `QueueSheet` from the NEXT band.
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed
