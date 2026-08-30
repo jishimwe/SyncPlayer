@@ -1,7 +1,7 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.QueueItem
@@ -36,8 +37,14 @@ class MiniPlayerBarTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    /** A fixed bar width so the seam-fraction maths has a known denominator. */
-    private val barWidth = 390.dp
+    /**
+     * The bar fills the root and every width assertion is made against the root's own bounds.
+     *
+     * An earlier draft pinned it to 390dp, which passed only because the device happened to be
+     * forced to a 411dp viewport for screenshots; at this phone's native 600dpi it is 384dp wide
+     * and every absolute-width assertion would have failed. Widths here are relational on purpose.
+     */
+    private fun rootWidth() = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
 
     private fun song(
         id: Long,
@@ -76,7 +83,7 @@ class MiniPlayerBarTest {
                     onEvent = onEvent,
                     onClick = onClick,
                     onOpenQueue = onOpenQueue,
-                    modifier = Modifier.width(barWidth),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -212,7 +219,7 @@ class MiniPlayerBarTest {
         val seam =
             composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).getUnclippedBoundsInRoot()
         assertEquals(cover.right.value, seam.left.value, 0.5f)
-        assertEquals(barWidth.value, seam.right.value, 0.5f)
+        assertEquals(rootWidth().value, seam.right.value, 0.5f)
     }
 
     @Test
