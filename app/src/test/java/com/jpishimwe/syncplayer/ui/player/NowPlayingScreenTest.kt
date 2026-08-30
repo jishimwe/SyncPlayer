@@ -7,12 +7,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
-import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import junit.framework.TestCase
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * WARNING -- compiled, never executed. See the note on `NowPlayingScreenContentTest` in this
+ * package: no vintage engine, so no JUnit 4 case in `src/test` runs.
+ *
+ * The proof is in this file's own history: it clicked content descriptions "Next" and "Previous",
+ * which belong to the mini player and have never existed on this screen. A running test would have
+ * failed the day it was written.
+ */
 class NowPlayingScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
@@ -45,7 +51,8 @@ class NowPlayingScreenTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Test Song").assertIsDisplayed()
+        // Lowercase: the title is set in the pivot header's role.
+        composeTestRule.onNodeWithText("test song").assertIsDisplayed()
         composeTestRule.onNodeWithText("Test Artist").assertIsDisplayed()
     }
 
@@ -55,7 +62,11 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(playbackState = PlaybackState.PAUSED),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong,
+                        playbackState = PlaybackState.PAUSED,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -73,7 +84,11 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(playbackState = PlaybackState.PLAYING),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong,
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -91,7 +106,11 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong,
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -99,7 +118,7 @@ class NowPlayingScreenTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Next").performClick()
+        composeTestRule.onNodeWithContentDescription("Skip next").performClick()
         TestCase.assertTrue(events.contains(PlayerEvent.SkipToNext))
     }
 
@@ -109,7 +128,11 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(),
+                uiState =
+                    PlayerUiState(
+                        currentSong = testSong,
+                        playbackState = PlaybackState.PLAYING,
+                    ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -117,7 +140,7 @@ class NowPlayingScreenTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Previous").performClick()
+        composeTestRule.onNodeWithContentDescription("Skip previous").performClick()
         TestCase.assertTrue(events.contains(PlayerEvent.SkipToPrevious))
     }
 
@@ -127,7 +150,7 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(),
+                uiState = PlayerUiState(currentSong = testSong),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },
@@ -145,7 +168,7 @@ class NowPlayingScreenTest {
 
         composeTestRule.setContent {
             NowPlayingScreenContent(
-                uiState = PlayerUiState(),
+                uiState = PlayerUiState(currentSong = testSong),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
                 formatTime = { "0:00" },

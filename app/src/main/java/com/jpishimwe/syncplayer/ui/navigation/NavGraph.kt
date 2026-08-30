@@ -296,63 +296,74 @@ fun NavGraph(
             // Lives at its actual screen position (BottomCenter), not inside the translated
             // panel. This means its touch target is always where it appears visually, with
             // no coordinate-system feedback from the panel's graphicsLayer translation.
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .graphicsLayer { alpha = sheetState.miniAlpha }
-                        .pointerInput(Unit) {
-                            val velocityTracker = VelocityTracker()
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                velocityTracker.resetTracking()
-                                velocityTracker.addPosition(down.uptimeMillis, down.position)
-                                // Capture clean collapsed frame on DOWN, before any animation starts
-                                if (sheetState.progress.value == 0f) {
-                                    ScreenshotHolder.capture(view)
-                                }
-                                var dragStarted = false
-                                var prevY = down.position.y
-                                do {
-                                    val event = awaitPointerEvent()
-                                    val change =
-                                        event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!change.pressed) break
-                                    velocityTracker.addPosition(
-                                        change.uptimeMillis,
-                                        change.position,
-                                    )
-                                    val dy = change.position.y - prevY
-                                    prevY = change.position.y
-                                    if (!dragStarted &&
-                                        abs(change.position.y - down.position.y) >
-                                        viewConfiguration.touchSlop
-                                    ) {
-                                        dragStarted = true
+            //
+            // Left out of the tree entirely once the sheet is more than half open. Alpha alone
+            // is not enough: this Box stayed hit-testable at miniAlpha == 0, so both its drag
+            // gesture (awaitFirstDown(requireUnconsumed = false)) and MiniPlayer's own
+            // clickable swallowed every touch in the bottom 80dp of the EXPANDED player. That
+            // cost nothing while nothing tappable lived down there -- it was invisible until
+            // Now Playing's up-next strip landed on the screen's bottom edge and drew
+            // correctly while never receiving a click. miniAlpha already reaches 0 at
+            // progress 0.33, well before isExpanded flips at 0.5, so nothing visibly pops.
+            if (!sheetState.isExpanded) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .graphicsLayer { alpha = sheetState.miniAlpha }
+                            .pointerInput(Unit) {
+                                val velocityTracker = VelocityTracker()
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    velocityTracker.resetTracking()
+                                    velocityTracker.addPosition(down.uptimeMillis, down.position)
+                                    // Capture clean collapsed frame on DOWN, before any animation starts
+                                    if (sheetState.progress.value == 0f) {
+                                        ScreenshotHolder.capture(view)
                                     }
-                                    if (dragStarted) {
-                                        change.consume()
-                                        scope.launch { sheetState.onDragDelta(dy) }
+                                    var dragStarted = false
+                                    var prevY = down.position.y
+                                    do {
+                                        val event = awaitPointerEvent()
+                                        val change =
+                                            event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        velocityTracker.addPosition(
+                                            change.uptimeMillis,
+                                            change.position,
+                                        )
+                                        val dy = change.position.y - prevY
+                                        prevY = change.position.y
+                                        if (!dragStarted &&
+                                            abs(change.position.y - down.position.y) >
+                                            viewConfiguration.touchSlop
+                                        ) {
+                                            dragStarted = true
+                                        }
+                                        if (dragStarted) {
+                                            change.consume()
+                                            scope.launch { sheetState.onDragDelta(dy) }
+                                        }
+                                    } while (true)
+                                    val vel = velocityTracker.calculateVelocity()
+                                    // Always settle on drag; also settle on fling (fast swipe without slop)
+                                    if (dragStarted || abs(vel.y) > 300f) {
+                                        scope.launch { sheetState.onDragEnd(vel.y) }
                                     }
-                                } while (true)
-                                val vel = velocityTracker.calculateVelocity()
-                                // Always settle on drag; also settle on fling (fast swipe without slop)
-                                if (dragStarted || abs(vel.y) > 300f) {
-                                    scope.launch { sheetState.onDragEnd(vel.y) }
                                 }
-                            }
+                            },
+                ) {
+                    MiniPlayer(
+                        uiState = playerState,
+                        onEvent = playerViewModel::onEvent,
+                        onClick = {
+                            ScreenshotHolder.capture(view)
+                            scope.launch { sheetState.expand() }
                         },
-            ) {
-                MiniPlayer(
-                    uiState = playerState,
-                    onEvent = playerViewModel::onEvent,
-                    onClick = {
-                        ScreenshotHolder.capture(view)
-                        scope.launch { sheetState.expand() }
-                    },
-                    navigationBarInset = navBarBottom,
-                )
+                        navigationBarInset = navBarBottom,
+                    )
+                }
             }
         }
 

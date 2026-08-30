@@ -1,7 +1,5 @@
 package com.jpishimwe.syncplayer.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,30 +18,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.effect.gradientBorderStroke
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
+import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
-private val TrackHeight = 12.dp
-private val TrackShape = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
-private val ThumbWidth = 8.dp
-private val ThumbHeight = 20.dp
-private val ThumbShape = RoundedCornerShape(3.dp)
+/**
+ * The seam is 3dp, drawn at the very top of a 16dp touch strip.
+ *
+ * Those two numbers are doing different jobs and must not be reconciled: 3dp is what the artboard
+ * draws -- a hairline where the cover meets the panel, not a control sitting in the panel -- and
+ * 16dp is the smallest strip a finger can find. Drawing the rule at the top of the strip puts it
+ * flush against the cover's bottom edge while leaving the rest of the target in the panel, where
+ * nothing else is competing for the touch.
+ */
+private val SeamThickness: Dp = 3.dp
+private val SeamTouchHeight: Dp = 16.dp
 
+/** No thumb. The filled fraction IS the playhead -- see the 2A artboards, both of which omit one. */
 @Composable
 fun SeekBar(
     currentPosition: Long,
     duration: Long,
-    color: Color,
-    animateColor: Color,
-    playbackState: PlaybackState,
+    trackColor: Color,
+    progressColor: Color,
+    labelColor: Color,
     onSeek: (Long) -> Unit,
     formatTime: (Long) -> String,
     modifier: Modifier = Modifier,
@@ -60,9 +67,8 @@ fun SeekBar(
         if (isDragging) {
             dragFraction
         } else {
-            (currentPosition.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+            progressFraction(currentPosition, safeDuration)
         }
-
     val displayPosition =
         if (isDragging) {
             (dragFraction * safeDuration).toLong().coerceIn(0L, safeDuration)
@@ -70,15 +76,12 @@ fun SeekBar(
             currentPosition
         }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        // Custom track + thumb
+    Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(ThumbHeight) // Touch target height
+                    .height(SeamTouchHeight)
                     .onSizeChanged { trackWidthPx = it.width.toFloat().coerceAtLeast(1f) }
                     .pointerInput(safeDuration) {
                         detectTapGestures { offset ->
@@ -95,109 +98,45 @@ fun SeekBar(
                                 onSeek((dragFraction * safeDuration).toLong())
                                 isDragging = false
                             },
-                            onDragCancel = {
-                                isDragging = false
-                            },
+                            onDragCancel = { isDragging = false },
                             onHorizontalDrag = { _, dragAmount ->
                                 dragFraction =
                                     (dragFraction + dragAmount / trackWidthPx).coerceIn(0f, 1f)
                             },
                         )
+                    }.semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(displayFraction, 0f..1f)
                     },
-            contentAlignment = Alignment.CenterStart,
+            contentAlignment = Alignment.TopStart,
         ) {
-            // Inactive track (full width)
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .gradientBorderStroke(
-                            colors =
-                                listOf(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
-                                ),
-                            shape = TrackShape,
-                        ).height(TrackHeight)
-                        .clip(TrackShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-            )
-
-            // Active track (filled portion)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(fraction = displayFraction + .008f)
-                        .height(TrackHeight)
-                        .clip(TrackShape)
-                        .then(
-                            if (playbackState == PlaybackState.PLAYING) {
-                                Modifier.background(
-//                                    LocalExtendedColorScheme.current.accentColor.color
-//                                        .copy(alpha = 0.4f),
-                                    color,
-                                )
-                            } else {
-                                Modifier.background(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                )
-                            },
-                        ),
-            )
-
-            // Thumb — small pill positioned at the progress edge
-            Box(
-                modifier =
-                    Modifier
-                        .padding(
-                            start =
-                                with(LocalDensity.current) {
-                                    // Position thumb at the fraction point, centered on its width
-                                    val thumbWidthPx = ThumbWidth.toPx()
-                                    val offsetPx =
-                                        (displayFraction * trackWidthPx - thumbWidthPx / 2)
-                                            .coerceIn(
-                                                0f,
-                                                (trackWidthPx - thumbWidthPx).coerceAtLeast(0f),
-                                            )
-                                    offsetPx.toDp()
-                                },
-                        ).width(ThumbWidth)
-                        .height(ThumbHeight)
-                        .clip(ThumbShape)
-//                        .background(myAccentColor.copy(alpha = 0.7f)),
-                        .then(
-                            if (playbackState == PlaybackState.PLAYING) {
-//                                Modifier.background(LocalExtendedColorScheme.current.accentColor.color)
-                                Modifier.background(animateColor)
-                            } else {
-                                Modifier.background(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-                                )
-                            },
-                        ).border(1.dp, MaterialTheme.colorScheme.surfaceVariant, ThumbShape),
+                        .height(SeamThickness)
+                        .drawBehind {
+                            drawRect(trackColor)
+                            drawRect(
+                                progressColor,
+                                size = Size(size.width * displayFraction, size.height),
+                            )
+                        },
             )
         }
 
-        // Timestamps
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = formatTime(displayPosition),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MonoTabularNumerals,
+                color = labelColor,
             )
-
             Text(
-                text = formatTime(safeDuration),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = formatRemainingTime(displayPosition, safeDuration),
+                style = MonoTabularNumerals,
+                color = labelColor,
             )
         }
     }
@@ -214,30 +153,34 @@ fun thisFormatTime(ms: Long): String {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Preview(showBackground = true, backgroundColor = 0xFF241B14)
 @Composable
-fun SeekBarPlayingPreview() {
-    SeekBar(
-        currentPosition = 65000L,
-        playbackState = PlaybackState.PLAYING,
-        duration = 213000L,
-        onSeek = {},
-        formatTime = { thisFormatTime(it) },
-        color = Color.Red,
-        animateColor = Color.Green,
-    )
+private fun SeekBarArtDerivedPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        SeekBar(
+            currentPosition = 158_000L,
+            duration = 226_000L,
+            trackColor = Color.White.copy(alpha = 0.16f),
+            progressColor = Color(0xFFEEB36B),
+            labelColor = Color(0xFFB9A894),
+            onSeek = {},
+            formatTime = ::thisFormatTime,
+        )
+    }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Preview(showBackground = true, backgroundColor = 0xFF1C1B1B)
 @Composable
-fun SeekBarPlayingPaused() {
-    SeekBar(
-        currentPosition = 65000L,
-        playbackState = PlaybackState.PAUSED,
-        duration = 213000L,
-        onSeek = {},
-        formatTime = { thisFormatTime(it) },
-        color = Color.Red,
-        animateColor = Color.Green,
-    )
+private fun SeekBarDayOnePreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        SeekBar(
+            currentPosition = 14_000L,
+            duration = 172_000L,
+            trackColor = Color(0xFF2B2A2A),
+            progressColor = Color(0xFFE5E2E1),
+            labelColor = Color(0xFF8F8E92),
+            onSeek = {},
+            formatTime = ::thisFormatTime,
+        )
+    }
 }

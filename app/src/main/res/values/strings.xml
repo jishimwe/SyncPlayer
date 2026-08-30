@@ -150,4 +150,35 @@
         <item quantity="one">%1$d song · %2$d min</item>
         <item quantity="other">%1$d songs · %2$d min</item>
     </plurals>
+
+    <!-- Now Playing (Direction 2A). Uppercase in the resource, not via a text transform:
+         the mono meta style does not uppercase anything, and every call site that relied on
+         the style to do it shipped lowercase. -->
+    <string name="np_never_played">NEVER PLAYED</string>
+    <plurals name="np_play_count">
+        <item quantity="one">%d PLAY</item>
+        <item quantity="other">%d PLAYS</item>
+    </plurals>
+    <string name="np_rating_none">NOT RATED</string>
+    <string name="np_rating_poor">POOR</string>
+    <string name="np_rating_fair">FAIR</string>
+    <string name="np_rating_good">GOOD</string>
+    <string name="np_rating_great">GREAT · IN FAVES</string>
+    <string name="np_rating_favorite">FAVOURITE · IN FAVES</string>
+    <string name="np_faves_threshold">FAVES FROM HERE</string>
+    <string name="np_state_playing">PLAYING</string>
+    <string name="np_state_paused">PAUSED</string>
+
+    <!-- Now Playing accessibility. These were literals in the composables until 2A. -->
+    <string name="cd_set_rating">Rate %1$d out of 5</string>
+    <string name="cd_open_queue">Queue</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_skip_next">Skip next</string>
+    <string name="cd_skip_previous">Skip previous</string>
+    <string name="cd_repeat_all">Repeat all</string>
+    <string name="cd_repeat_one">Repeat one</string>
+    <string name="cd_repeat_off">Repeat off</string>
+    <string name="cd_shuffle_on">Shuffle on</string>
+    <string name="cd_shuffle_off">Shuffle off</string>
 </resources>

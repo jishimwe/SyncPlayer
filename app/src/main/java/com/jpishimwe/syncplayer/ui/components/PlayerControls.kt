@@ -1,13 +1,11 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -28,50 +25,56 @@ import androidx.compose.material.icons.filled.ShuffleOn
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.effect.frostedGlass2
-import com.jpishimwe.syncplayer.ui.effect.innerShadow
+import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
-import com.jpishimwe.syncplayer.ui.theme.FrostedGlassSurface
+import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.tertiaryContainerDark
 
-// --- Shape constants ---
-private val PillShape = RoundedCornerShape(20.dp)
-private val ButtonShape = RoundedCornerShape(12.dp)
-private val PlayButtonShape = RoundedCornerShape(16.dp)
+private val RowHeight: Dp = 56.dp
+private val SmallButtonSize: Dp = 48.dp
+private val MediumButtonSize: Dp = 56.dp
+private val SmallIconSize: Dp = 24.dp
+private val MediumIconSize: Dp = 28.dp
+private val PlayIconSize: Dp = 26.dp
 
-// --- Size constants ---
-private val PillHeight = 56.dp
-private val PillHeight2 = 72.dp + 24.dp
-private val SmallButtonSize = 48.dp // repeat, shuffle
-private val MediumButtonSize = 56.dp // prev, next — overflows pill
-private val PlayButtonSize = 72.dp // play — largest, overflows pill
+private const val DISABLED_ALPHA = 0.38f
 
-// --- Glass fills ---
-private val GlassFill = FrostedGlassSurface.copy(alpha = 0.95f)
-private val GlassFillLight = tertiaryContainerDark.copy(alpha = 0.45f)
-private val BorderColor = Color.White.copy(alpha = 0.12f)
-
+/**
+ * Five square controls on a flat ground: repeat, previous, play/pause, next, shuffle.
+ *
+ * Everything that used to hold this row together is gone -- the frosted pill behind it, the inner
+ * shadows, the 12dp/16dp/20dp rounded corners, the 1dp white borders, and the pair of
+ * counter-rotating diamonds behind play/pause. What separates the controls now is colour and
+ * space, which is the same answer the library reached when its own bordered, rounded chrome came
+ * off.
+ *
+ * Play/pause is the only filled block, and playing state is coded four ways so it survives
+ * greyscale: the block inverts (light ground, dark glyph) when playing and sits dark when paused;
+ * the glyph itself changes; and `NowPlayingStateLabel` writes the state in words beneath the row.
+ *
+ * This component has exactly one call site (Now Playing). The mini player draws its own transport,
+ * so restyling here does not reach it.
+ */
 @Composable
 fun PlayerControls(
     playbackState: PlaybackState,
     repeatMode: RepeatMode,
     isShuffleEnabled: Boolean,
+    skin: NowPlayingSkin,
     onPlayPause: () -> Unit,
     onSkipToNext: () -> Unit,
     onSkipToPrevious: () -> Unit,
@@ -81,163 +84,97 @@ fun PlayerControls(
 ) {
     val controlsEnabled =
         playbackState != PlaybackState.IDLE && playbackState != PlaybackState.ERROR
-    val disabledAlpha = 0.38f
+    val isPlaying = playbackState == PlaybackState.PLAYING
+    val accent = LocalExtendedColorScheme.current.accentColor.color
 
-    Box(
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
+                .height(RowHeight)
+                .padding(horizontal = Spacing.lg),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Layer 0 — Background pill (shorter than the buttons)
-//        val topShadowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .4f)
-//        val bottomShadowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .8f)
-        val topShadowColor = Color(0xFF2E292C).copy(alpha = 0.9f)
-        val bottomShadowColor = Color(0xFF000000).copy(alpha = 0.75f)
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(PillHeight2)
-                    .clip(PillShape)
-                    .frostedGlass2(
-                        tintColor = GlassFillLight,
-                        blurRadius = 1.dp,
-                        cornerRadius = 24.dp,
-                        borderAlpha = .55f,
-                    ).innerShadow(
-                        shape = PillShape,
-                        color = bottomShadowColor,
-                        blur = 4.dp,
-                        offsetX = (-2).dp,
-                        offsetY = (-2).dp,
-                        spread = 0.dp,
-                    ).innerShadow(
-                        shape = PillShape,
-                        color = topShadowColor,
-                        blur = 4.dp,
-                        offsetX = (2).dp,
-                        offsetY = (2).dp,
-                        spread = 0.dp,
-                    ),
-//                    .background(GlassFillLight),
+        FlatControl(size = SmallButtonSize, onClick = onToggleRepeat) {
+            when (repeatMode) {
+                RepeatMode.ALL ->
+                    ControlIcon(
+                        Icons.Default.RepeatOn,
+                        R.string.cd_repeat_all,
+                        accent,
+                        SmallIconSize,
+                    )
+                RepeatMode.ONE ->
+                    ControlIcon(
+                        Icons.Default.RepeatOne,
+                        R.string.cd_repeat_one,
+                        accent,
+                        SmallIconSize,
+                    )
+                RepeatMode.OFF ->
+                    ControlIcon(
+                        Icons.Default.Repeat,
+                        R.string.cd_repeat_off,
+                        skin.muted,
+                        SmallIconSize,
+                    )
+            }
+        }
+
+        FlatControl(
+            size = MediumButtonSize,
+            enabled = controlsEnabled,
+            onClick = onSkipToPrevious,
+        ) {
+            ControlIcon(
+                Icons.Default.SkipPrevious,
+                R.string.cd_skip_previous,
+                skin.title.copy(alpha = if (controlsEnabled) 1f else DISABLED_ALPHA),
+                MediumIconSize,
+            )
+        }
+
+        PlayPauseBlock(
+            isPlaying = isPlaying,
+            enabled = controlsEnabled,
+            skin = skin,
+            onClick = onPlayPause,
         )
 
-        // Layer 1 — Buttons row (overflows the pill vertically)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Repeat — small, no border, glass bg
-            GlassButton(
-                size = SmallButtonSize,
-                showBorder = false,
-                onClick = onToggleRepeat,
-            ) {
-                when (repeatMode) {
-                    RepeatMode.ALL -> {
-                        Icon(
-                            Icons.Default.RepeatOn,
-                            contentDescription = "Repeat all",
-                            tint = LocalExtendedColorScheme.current.accentColor.color,
-                        )
-                    }
-
-                    RepeatMode.ONE -> {
-                        Icon(
-                            Icons.Default.RepeatOne,
-                            contentDescription = "Repeat one",
-                            tint = LocalExtendedColorScheme.current.accentColor.color,
-                        )
-                    }
-
-                    RepeatMode.OFF -> {
-                        Icon(
-                            Icons.Default.Repeat,
-                            contentDescription = "Repeat off",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            // Skip previous — medium, bordered, glass bg
-            GlassButton(
-                size = MediumButtonSize,
-                showBorder = true,
-                enabled = controlsEnabled,
-                onClick = onSkipToPrevious,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SkipPrevious,
-                    contentDescription = "Skip previous",
-                    modifier = Modifier.size(48.dp),
-                    tint =
-                        MaterialTheme.colorScheme.onSurface.copy(
-                            alpha = if (controlsEnabled) 1f else disabledAlpha,
-                        ),
-                )
-            }
-
-            // Play/Pause — diamond shape with shadow layers
-            DiamondPlayButton(
-                isPlaying = playbackState == PlaybackState.PLAYING,
-                enabled = controlsEnabled,
-                onClick = onPlayPause,
+        FlatControl(size = MediumButtonSize, enabled = controlsEnabled, onClick = onSkipToNext) {
+            ControlIcon(
+                Icons.Default.SkipNext,
+                R.string.cd_skip_next,
+                skin.title.copy(alpha = if (controlsEnabled) 1f else DISABLED_ALPHA),
+                MediumIconSize,
             )
+        }
 
-            // Skip next — medium, bordered, glass bg
-            GlassButton(
-                size = MediumButtonSize,
-                showBorder = true,
-                enabled = controlsEnabled,
-                onClick = onSkipToNext,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SkipNext,
-                    contentDescription = "Skip next",
-                    modifier = Modifier.size(48.dp),
-                    tint =
-                        MaterialTheme.colorScheme.onSurface.copy(
-                            alpha = if (controlsEnabled) 1f else disabledAlpha,
-                        ),
+        FlatControl(size = SmallButtonSize, onClick = onToggleShuffle) {
+            if (isShuffleEnabled) {
+                ControlIcon(
+                    Icons.Default.ShuffleOn,
+                    R.string.cd_shuffle_on,
+                    accent,
+                    SmallIconSize,
                 )
-            }
-
-            // Shuffle — small, no border, glass bg
-            GlassButton(
-                size = SmallButtonSize,
-                showBorder = false,
-                onClick = onToggleShuffle,
-            ) {
-                if (isShuffleEnabled) {
-                    Icon(
-                        Icons.Default.ShuffleOn,
-                        contentDescription = "Shuffle on",
-                        tint = LocalExtendedColorScheme.current.accentColor.color,
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Shuffle,
-                        contentDescription = "Shuffle off",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            } else {
+                ControlIcon(
+                    Icons.Default.Shuffle,
+                    R.string.cd_shuffle_off,
+                    skin.muted,
+                    SmallIconSize,
+                )
             }
         }
     }
 }
 
-/**
- * Rounded-square button with glass fill and optional border.
- * Used for repeat/shuffle (no border) and prev/next (with border).
- */
+/** A square tap target with no ground and no border. Separation is space, not chrome. */
 @Composable
-private fun GlassButton(
+private fun FlatControl(
     size: Dp,
-    showBorder: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
@@ -246,118 +183,44 @@ private fun GlassButton(
         modifier =
             Modifier
                 .size(size)
-                .clip(ButtonShape)
-                .background(GlassFill)
-                .then(
-                    if (enabled) {
-                        Modifier.clickable(onClick = onClick)
-                    } else {
-                        Modifier
-                    },
-                ),
+                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(size)
-                    .clip(ButtonShape)
-                    .border(1.dp, BorderColor, ButtonShape),
-//                    .frostedGlass2(
-//                        tintColor = GlassFill,
-//                        tintAlpha = 1f,
-//                        blurRadius = 1.dp,
-//                        cornerRadius = 12.dp,
-//                        borderAlpha = 0.3f,
-//                    ),
-        )
-        // Border as overlay so it draws on top of background, not under content
-        if (showBorder) {
-            Box(
-                modifier =
-                    Modifier
-                        .matchParentSize()
-                        .border(1.dp, BorderColor, ButtonShape),
-            )
-        }
         content()
     }
 }
 
-/**
- * Play/Pause button: two imbricated rounded squares rotated 45°.
- *
- * Back layer:  rotated 45°, slightly larger, lower opacity — ghost effect
- * Front layer: rotated 45°, drop shadow, higher opacity — main button
- * Icon:        NOT rotated (counter-rotated -45° to stay upright)
- */
 @Composable
-private fun DiamondPlayButton(
+private fun ControlIcon(
+    icon: ImageVector,
+    contentDescriptionRes: Int,
+    tint: Color,
+    size: Dp,
+) {
+    Icon(
+        imageVector = icon,
+        contentDescription = stringResource(contentDescriptionRes),
+        modifier = Modifier.size(size),
+        tint = tint,
+    )
+}
+
+/** The one filled block. Inverts when playing; the glyph crossfades on the swap. */
+@Composable
+private fun PlayPauseBlock(
     isPlaying: Boolean,
-    enabled: Boolean = true,
+    enabled: Boolean,
+    skin: NowPlayingSkin,
     onClick: () -> Unit,
 ) {
-    // Counter-rotating diamonds: back sweeps CCW through negative angles,
-    // front sweeps CW past 45°. End angles are visually equivalent to the
-    // original 0°/45° pair (rounded square has 4-fold symmetry), so the
-    // two layers never share the same orientation mid-animation.
-    val backRotation by animateFloatAsState(
-        targetValue = if (isPlaying) 0f else -45f,
-        animationSpec = MotionTokens.PlayPauseToggle,
-        label = "backDiamondRotation",
-    )
-    val frontRotation by animateFloatAsState(
-        targetValue = if (isPlaying) 45f else 90f,
-        animationSpec = MotionTokens.PlayPauseToggle,
-        label = "frontDiamondRotation",
-    )
-
     Box(
         modifier =
             Modifier
-                .size(PlayButtonSize)
-                .then(
-                    if (enabled) {
-                        Modifier.clickable(onClick = onClick)
-                    } else {
-                        Modifier
-                    },
-                ),
+                .size(MediumButtonSize)
+                .background(if (isPlaying) skin.title else skin.cell)
+                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        // Back layer — ghost diamond (larger, lower alpha)
-        Box(
-            modifier =
-                Modifier
-                    .size(PlayButtonSize)
-                    .rotate(backRotation)
-                    .clip(PlayButtonShape)
-                    .background(GlassFill.copy(alpha = 0.3f)),
-        )
-
-        // Front layer — main diamond with drop shadow
-        Box(
-            modifier =
-                Modifier
-                    .size(PlayButtonSize)
-                    .rotate(frontRotation)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = PlayButtonShape,
-                        ambientColor = Color.Black.copy(alpha = 0.4f),
-                        spotColor = Color.Black.copy(alpha = 0.4f),
-                    ).clip(PlayButtonShape)
-                    .background(GlassFill)
-                    .frostedGlass2(
-                        tintColor = GlassFill,
-                        tintAlpha = .51f,
-                        blurRadius = 1.dp,
-                        cornerRadius = 16.dp,
-                        borderAlpha = 0f,
-                    ),
-        )
-
-        // Icon — stays upright (not rotated); crossfades on play/pause swap.
         AnimatedContent(
             targetState = isPlaying,
             transitionSpec = {
@@ -368,63 +231,49 @@ private fun DiamondPlayButton(
         ) { playing ->
             Icon(
                 imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = if (playing) "Pause" else "Play",
-                modifier = Modifier.size((80).dp),
+                contentDescription =
+                    stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
+                modifier = Modifier.size(PlayIconSize),
                 tint =
-                    MaterialTheme.colorScheme.onSurface.copy(
-                        alpha = if (enabled) 1f else 0.38f,
-                    ),
+                    (if (playing) skin.panel else skin.title)
+                        .copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
             )
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
-@Composable
-private fun PlayerControlsIdlePreview() {
-    SyncPlayerTheme(darkTheme = true) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(vertical = 24.dp),
-        ) {
-            PlayerControls(
-                playbackState = PlaybackState.IDLE,
-                repeatMode = RepeatMode.OFF,
-                isShuffleEnabled = false,
-                onPlayPause = {},
-                onSkipToNext = {},
-                onSkipToPrevious = {},
-                onToggleRepeat = {},
-                onToggleShuffle = {},
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Preview(showBackground = true, backgroundColor = 0xFF241B14)
 @Composable
 private fun PlayerControlsPlayingPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(vertical = 24.dp),
-        ) {
-            PlayerControls(
-                playbackState = PlaybackState.PLAYING,
-                repeatMode = RepeatMode.ALL,
-                isShuffleEnabled = true,
-                onPlayPause = {},
-                onSkipToNext = {},
-                onSkipToPrevious = {},
-                onToggleRepeat = {},
-                onToggleShuffle = {},
-            )
-        }
+        PlayerControls(
+            playbackState = PlaybackState.PLAYING,
+            repeatMode = RepeatMode.ALL,
+            isShuffleEnabled = true,
+            skin = rememberNowPlayingSkin(swatch = null),
+            onPlayPause = {},
+            onSkipToNext = {},
+            onSkipToPrevious = {},
+            onToggleRepeat = {},
+            onToggleShuffle = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF1C1B1B)
+@Composable
+private fun PlayerControlsPausedPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        PlayerControls(
+            playbackState = PlaybackState.PAUSED,
+            repeatMode = RepeatMode.OFF,
+            isShuffleEnabled = false,
+            skin = rememberNowPlayingSkin(swatch = null),
+            onPlayPause = {},
+            onSkipToNext = {},
+            onSkipToPrevious = {},
+            onToggleRepeat = {},
+            onToggleShuffle = {},
+        )
     }
 }
