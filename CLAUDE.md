@@ -197,8 +197,11 @@ Before marking any work complete:
   **Playlist detail is Direction 2 "Living Collage"** ([[playlist-detail-plan]]) — rebased onto
   main and fast-forwarded 2026-08-28, 13 code commits (`04709f4`…`e14617c`); the
   `spike/playlist-detail-collage`, `spike/album-detail-*` and `spike/artist-detail-ih` branches
-  and worktrees are all gone. The Queue sheet, Now Playing and Settings are next. **All three
-  visual directions are now decided, so the extraction question is open** — the three
+  and worktrees are all gone. **Now Playing is Direction 2A "cover as ground"**
+  ([[now-playing-plan]]) — fast-forwarded onto main 2026-08-30, 3 code commits
+  (`4703459`…`33905f3`); `spike/now-playing-2a` and its worktree are gone. Its instrumented suite
+  was NOT device-run — that gate is open. The Queue sheet and Settings are next. **All visual
+  directions so far are decided, so the extraction question is open** — the three
   provably-identical `*GroundFallback` composables are its first candidate (see
   [[playlist-detail-plan]] §"Standing decisions this touches").
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
@@ -212,15 +215,20 @@ Before marking any work complete:
   `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` and the instrumented
   suite device-run on a Galaxy S22 Ultra. The playlist spike added `PlaylistCollageTest` (+
   `visibleGroundFraction` / `eligibleCells` / `collageParallax` / `rotationYFor`),
-  `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`.
+  `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`. The Now
+  Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases (152 instrumented by source
+  count) and left unit at 290, but its instrumented suite was **not** device-run — see
+  [[now-playing-plan]] §Verification.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken); the Queue sheet is
   not opaque; `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
   (`disc * 1000 + track`), which needs a disc field and a rescan; and Artist detail's album rows do
   not navigate — `ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s
   `ArtistDetailScreen(…)` call never passes `onNavigateToAlbumDetail`, so it hits the no-op default
-  (surfaced by the artist spike). **The empty-Playlist-renders-nothing defect is now fixed** (it
-  landed with the Living Collage spike, Wave B2).
+  (surfaced by the artist spike); and `Rating.FAVORITE` and five stars are the same enum value, so
+  a favourite cannot be rated anything else (left untouched by the Now Playing 2A spike, which
+  removed the heart — see [[now-playing-plan]]). **The empty-Playlist-renders-nothing defect is now
+  fixed** (it landed with the Living Collage spike, Wave B2).
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed
