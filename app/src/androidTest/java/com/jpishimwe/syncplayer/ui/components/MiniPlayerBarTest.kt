@@ -3,6 +3,9 @@ package com.jpishimwe.syncplayer.ui.components
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -21,6 +24,7 @@ import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -331,5 +335,85 @@ class MiniPlayerBarTest {
         // 213s - 136s == 77s == -1:17.
         setContent(queuedState(positionMs = 136_000L))
         composeTestRule.onNodeWithText("-1:17").assertIsDisplayed()
+    }
+
+    // ── the NEXT band's tap target reaches through the nav inset ─────────────────
+
+    private fun setContentWithInset(
+        uiState: PlayerUiState,
+        onOpenQueue: () -> Unit = {},
+    ) {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                MiniPlayer(
+                    uiState = uiState,
+                    onEvent = {},
+                    onClick = {},
+                    onOpenQueue = onOpenQueue,
+                    navigationBarInset = 24.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun queued_navInsetOpensTheQueueLikeTheNextBand() {
+        var opened = false
+        setContentWithInset(queuedState(), onOpenQueue = { opened = true })
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NAV_INSET_TEST_TAG).assertHasClickAction()
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NAV_INSET_TEST_TAG).performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun queued_navInsetTapTargetIsContiguousWithTheNextBand() {
+        setContentWithInset(queuedState())
+        val next =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG).getUnclippedBoundsInRoot()
+        val inset =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_NAV_INSET_TEST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(next.bottom.value, inset.top.value, 0.5f)
+        // 27dp band + 24dp inset == a ~51dp reachable strip, over the 44dp minimum.
+        val reach = (next.bottom - next.top).value + (inset.bottom - inset.top).value
+        assertTrue("reachable NEXT strip $reach dp < 44dp", reach >= 44f)
+    }
+
+    @Test
+    fun dayOne_navInsetIsNotClickable() {
+        // Nothing queued -> no NEXT band -> the inset is plain ground, not a second queue target.
+        setContentWithInset(dayOneState())
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NAV_INSET_TEST_TAG).assertHasNoClickAction()
+    }
+
+    // ── the swatch seam stays legible in greyscale ──────────────────────────────
+
+    private val seamTrackOverContainer = Color(0xFF201F1F)
+    private val onSurface = Color(0xFFE5E2E1)
+
+    @Test
+    fun contrastRatioIsSymmetricAndAtLeastOne() {
+        assertEquals(
+            contrastRatio(seamTrackOverContainer, onSurface),
+            contrastRatio(onSurface, seamTrackOverContainer),
+            0.0001f,
+        )
+        assertTrue(contrastRatio(seamTrackOverContainer, seamTrackOverContainer) >= 1f - 0.0001f)
+    }
+
+    @Test
+    fun seamFillLeavesAHighContrastSwatchAlone() {
+        // The Kid Cudi orange measured 4.01:1 against the track in the spike -- already clears.
+        val orange = Color(0xFFF08058)
+        assertEquals(orange, seamFillForContrast(orange, seamTrackOverContainer, onSurface))
+    }
+
+    @Test
+    fun seamFillLiftsALowContrastSwatchUntilItClearsTheThreshold() {
+        // The EVERGLOW purple measured 1.11:1 -- reads by hue only, vanishes in greyscale.
+        val purple = Color(0xFF603078)
+        val lifted = seamFillForContrast(purple, seamTrackOverContainer, onSurface)
+        assertNotEquals(purple, lifted)
+        assertTrue(contrastRatio(lifted, seamTrackOverContainer) >= SEAM_MIN_CONTRAST - 0.05f)
     }
 }

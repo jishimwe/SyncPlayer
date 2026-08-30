@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -52,6 +54,9 @@ import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 // Referenced by other files for bottom padding calculations.
 // Full-bleed: the pill's own margin is gone, so peek == the bar's content height.
@@ -89,6 +94,14 @@ private val NextChevronSize: Dp = 16.dp
 /** The unfilled seek track. `onSurface` at this alpha is the artboard's rgba(255,255,255,.16). */
 private const val SEAM_TRACK_ALPHA = 0.16f
 
+/**
+ * The seam fill wants at least this WCAG contrast ratio against the track it sits on. 3:1 is the
+ * threshold for graphical objects, and a 3dp rule is exactly that. A saturated mid-luminance
+ * swatch -- a purple cover measured 1.11:1 in the DF1 device capture -- otherwise reads by hue
+ * alone and disappears in greyscale, breaking the standing rule that playing state survives it.
+ */
+internal const val SEAM_MIN_CONTRAST = 3f
+
 // The bar is almost entirely geometry and colour, and neither reaches the semantics tree -- the
 // blind spot the library restyle documented after shipping an inverted play/pause glyph. These
 // tags are what lets the instrumented suite MEASURE the band split and the seam fill instead of
@@ -111,6 +124,9 @@ const val MINI_PLAYER_NEXT_BAND_TEST_TAG = "mini_player_next_band"
 
 /** The disc that stands in for missing or unloaded art. */
 const val MINI_PLAYER_COVER_FALLBACK_TEST_TAG = "mini_player_cover_fallback"
+
+/** The navigation-bar inset below the bar. Carries the NEXT band's tap target when queued. */
+const val MINI_PLAYER_NAV_INSET_TEST_TAG = "mini_player_nav_inset"
 
 /**
  * Direction DF1 -- "the line between now and next". Now Playing 2A's collapsed peer.
@@ -152,17 +168,24 @@ fun MiniPlayer(
     val scheme = MaterialTheme.colorScheme
     val hairlineColor = scheme.outlineVariant
     val openNowPlayingLabel = stringResource(R.string.cd_open_now_playing)
-
-    // The same swatch source 2A derives its whole ground from, used here for one 3dp rule.
-    // Null -- no art, or Palette finding nothing usable -- falls to a neutral rather than to the
-    // accent, so a cover that fails to load costs the playhead its colour but not its readout.
-    val swatch = rememberCoverSwatch(uiState.currentSong?.albumArtUri)
-    val seamFill = swatch ?: scheme.onSurfaceVariant
-    val seamTrack = scheme.onSurface.copy(alpha = SEAM_TRACK_ALPHA)
+    val openQueueLabel = stringResource(R.string.cd_mini_open_queue)
 
     // The bar's ground is its BOTTOM band's colour, so the navigation-bar inset below the content
     // continues whichever band actually reaches the bar's edge.
     val groundColor = if (hasNext) scheme.surfaceContainer else scheme.surfaceContainerHigh
+
+    val seamTrack = scheme.onSurface.copy(alpha = SEAM_TRACK_ALPHA)
+
+    // The same swatch source 2A derives its whole ground from, used here for one 3dp rule.
+    // Null -- no art, or Palette finding nothing usable -- falls to a neutral rather than to the
+    // accent, so a cover that fails to load costs the playhead its colour but not its readout. A
+    // swatch that survives but reads too faint against the track is lifted toward onSurface until
+    // it clears SEAM_MIN_CONTRAST; the neutral end is still never the accent.
+    val swatch = rememberCoverSwatch(uiState.currentSong?.albumArtUri)
+    val seamFill =
+        swatch?.let {
+            seamFillForContrast(it, seamTrack.compositeOver(groundColor), scheme.onSurface)
+        } ?: scheme.onSurfaceVariant
 
     Column(
         modifier =
@@ -234,7 +257,23 @@ fun MiniPlayer(
         }
 
         if (navigationBarInset > 0.dp) {
-            Spacer(Modifier.height(navigationBarInset))
+            // The inset paints the bottom band's colour (via the Column background) and, when there
+            // is a NEXT band, it also opens the queue: the visible band is only 27dp and the dead
+            // inset directly below it was swallowing near-misses. Contiguous, same colour, same
+            // action -- one ~42dp target rather than 27.
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(navigationBarInset)
+                    .testTag(MINI_PLAYER_NAV_INSET_TEST_TAG)
+                    .then(
+                        if (hasNext) {
+                            Modifier.clickable(onClickLabel = openQueueLabel, onClick = onOpenQueue)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
         }
     }
 }
@@ -533,3 +572,43 @@ internal fun buildMiniPlayerSecondLine(
     } else {
         remainingTime
     }
+
+// ── seam fill contrast — keeps the swatch playhead legible in greyscale ───────
+
+/** WCAG relative luminance of an opaque sRGB colour. */
+internal fun relativeLuminance(color: Color): Float {
+    fun lin(c: Float): Float = if (c <= 0.03928f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+    return 0.2126f * lin(color.red) + 0.7152f * lin(color.green) + 0.0722f * lin(color.blue)
+}
+
+/** WCAG contrast ratio between two opaque colours; always >= 1, and symmetric in its arguments. */
+internal fun contrastRatio(
+    a: Color,
+    b: Color,
+): Float {
+    val la = relativeLuminance(a)
+    val lb = relativeLuminance(b)
+    return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
+}
+
+/**
+ * [fill] unchanged when it already clears [minRatio] against [track]; otherwise lifted toward
+ * [toward] (the seam's neutral end, `onSurface`) by the smallest fraction that does clear it, and
+ * [toward] itself when even the full lift falls short. The lift is monotonic in contrast because
+ * `onSurface` is far lighter than the dark track, so a bisection converges.
+ */
+internal fun seamFillForContrast(
+    fill: Color,
+    track: Color,
+    toward: Color,
+    minRatio: Float = SEAM_MIN_CONTRAST,
+): Color {
+    if (contrastRatio(fill, track) >= minRatio) return fill
+    var lo = 0f
+    var hi = 1f
+    repeat(10) {
+        val mid = (lo + hi) / 2f
+        if (contrastRatio(lerp(fill, toward, mid), track) >= minRatio) hi = mid else lo = mid
+    }
+    return lerp(fill, toward, hi)
+}
