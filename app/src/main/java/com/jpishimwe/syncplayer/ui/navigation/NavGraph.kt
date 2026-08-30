@@ -54,9 +54,11 @@ import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.components.MiniPlayer
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
+import com.jpishimwe.syncplayer.ui.components.QueueSheet
 import com.jpishimwe.syncplayer.ui.effect.ScreenshotHolder
 import com.jpishimwe.syncplayer.ui.home.HomeScreen
 import com.jpishimwe.syncplayer.ui.player.NowPlayingScreen
+import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.player.rememberPlayerSheetState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistDetailScreen
@@ -99,6 +101,14 @@ fun NavGraph(
         hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
+
+    // --- Queue sheet, opened from the mini player's NEXT band ---
+    // NowPlayingScreenContent keeps its own `showQueue` for the expanded player's up-next strip.
+    // The two are separate on purpose and cannot both be open: the mini player is left out of the
+    // tree entirely once the sheet passes half open, so the collapsed bar and the expanded screen
+    // never offer the disclosure at the same time. Hoisting one state through NowPlayingScreen
+    // would couple the sheet's lifetime to a screen the bar deliberately lives outside of.
+    var showMiniQueue by rememberSaveable { mutableStateOf(false) }
 
     // Measured at runtime — no hardcoding
     var overlayHeightPx by remember { mutableIntStateOf(0) }
@@ -362,8 +372,29 @@ fun NavGraph(
                             scope.launch { sheetState.expand() }
                         },
                         navigationBarInset = navBarBottom,
+                        onOpenQueue = { showMiniQueue = true },
                     )
                 }
+            }
+
+            if (showMiniQueue) {
+                QueueSheet(
+                    queue = playerState.queue,
+                    currentIndex = playerState.currentQueueIndex,
+                    onDismiss = { showMiniQueue = false },
+                    onSongClick = { index ->
+                        if (index == playerState.currentQueueIndex) {
+                            showMiniQueue = false
+                        } else {
+                            playerViewModel.onEvent(PlayerEvent.SeekToQueueItem(index))
+                        }
+                    },
+                    onRemove = { id -> playerViewModel.onEvent(PlayerEvent.RemoveFromQueue(id)) },
+                    onReorder = { id, position ->
+                        playerViewModel.onEvent(PlayerEvent.ReorderQueue(id, position))
+                    },
+                    onClearQueue = { playerViewModel.onEvent(PlayerEvent.ClearQueue) },
+                )
             }
         }
 

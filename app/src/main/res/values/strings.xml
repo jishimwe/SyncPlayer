@@ -130,7 +130,15 @@
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>
+    <!-- DF1's NEXT band. Uppercase in the resource, not via a text transform: the mono meta
+         style does not uppercase anything. -->
+    <string name="mini_player_next">NEXT</string>
+    <plurals name="mini_player_queued">
+        <item quantity="one">%1$d QUEUED</item>
+        <item quantity="other">%1$d QUEUED</item>
+    </plurals>
     <string name="cd_open_now_playing">Open Now Playing</string>
+    <string name="cd_mini_open_queue">Open queue</string>
 
     <!-- Library status line -->
     <string name="library_status_not_signed_in">NOT SIGNED IN</string>

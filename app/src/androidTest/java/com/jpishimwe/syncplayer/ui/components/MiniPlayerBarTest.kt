@@ -1,0 +1,328 @@
+package com.jpishimwe.syncplayer.ui.components
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.model.QueueItem
+import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
+import com.jpishimwe.syncplayer.ui.player.PlayerEvent
+import com.jpishimwe.syncplayer.ui.player.PlayerUiState
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Direction DF1's geometry, measured.
+ *
+ * The bar carries almost no text, so the interesting assertions are dimensional: the 50/3/27 band
+ * split and its 77/3 degraded form, the seam's filled fraction, and the cover spanning the whole
+ * 80dp. Those are exactly the claims a code review cannot check and a screenshot can only
+ * eyeball.
+ */
+class MiniPlayerBarTest {
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    /** A fixed bar width so the seam-fraction maths has a known denominator. */
+    private val barWidth = 390.dp
+
+    private fun song(
+        id: Long,
+        title: String,
+    ) = Song(
+        id = id,
+        title = title,
+        artist = "Bob Sinclar",
+        albumArtist = "Bob Sinclar",
+        album = "Western Dream",
+        albumId = 1L,
+        duration = 213_000L,
+        trackNumber = 1,
+        year = 2006,
+        dateAdded = 0L,
+        contentUri = null,
+        albumArtUri = null,
+    )
+
+    private val current = song(1L, "strange clouds")
+
+    private fun queueOf(size: Int): List<QueueItem> =
+        listOf(QueueItem(current, 0)) +
+            List(size - 1) { QueueItem(song(10L + it, "Party at a Rich Dude's House"), it + 1) }
+
+    private fun setContent(
+        uiState: PlayerUiState,
+        onEvent: (PlayerEvent) -> Unit = {},
+        onClick: () -> Unit = {},
+        onOpenQueue: () -> Unit = {},
+    ) {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                MiniPlayer(
+                    uiState = uiState,
+                    onEvent = onEvent,
+                    onClick = onClick,
+                    onOpenQueue = onOpenQueue,
+                    modifier = Modifier.width(barWidth),
+                )
+            }
+        }
+    }
+
+    private fun queuedState(
+        positionMs: Long = 136_000L,
+        playbackState: PlaybackState = PlaybackState.PLAYING,
+        queueSize: Int = 12,
+    ) = PlayerUiState(
+        currentSong = current,
+        playbackState = playbackState,
+        currentPosition = positionMs,
+        duration = 213_000L,
+        queue = queueOf(queueSize),
+        currentQueueIndex = 0,
+    )
+
+    private fun dayOneState() =
+        PlayerUiState(
+            currentSong = song(1L, "Wild Ones"),
+            playbackState = PlaybackState.PAUSED,
+            currentPosition = 0L,
+            duration = 232_000L,
+            queue = listOf(QueueItem(song(1L, "Wild Ones"), 0)),
+            currentQueueIndex = 0,
+        )
+
+    // ── the band split ──────────────────────────────────────────────────────────
+
+    @Test
+    fun queued_nowBandIs50dp() {
+        setContent(queuedState())
+        composeTestRule
+            .onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
+            .assertHeightIsEqualTo(50.dp)
+    }
+
+    @Test
+    fun queued_nextBandIs27dp() {
+        setContent(queuedState())
+        composeTestRule
+            .onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
+            .assertHeightIsEqualTo(27.dp)
+    }
+
+    @Test
+    fun seamIs3dp() {
+        setContent(queuedState())
+        composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).assertHeightIsEqualTo(3.dp)
+    }
+
+    @Test
+    fun queued_bandsSumToTheBarHeight() {
+        setContent(queuedState())
+        val now = composeTestRule.onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
+        val next = composeTestRule.onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
+        val top = now.getUnclippedBoundsInRoot().top
+        val bottom = next.getUnclippedBoundsInRoot().bottom
+        assertEquals(MiniPlayerHeight.value, (bottom - top).value, 0.5f)
+    }
+
+    @Test
+    fun seamSitsBetweenTheTwoBands() {
+        setContent(queuedState())
+        val nowBottom =
+            composeTestRule
+                .onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
+                .getUnclippedBoundsInRoot()
+                .bottom
+        val seam =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).getUnclippedBoundsInRoot()
+        val nextTop =
+            composeTestRule
+                .onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
+                .getUnclippedBoundsInRoot()
+                .top
+        assertEquals(nowBottom.value, seam.top.value, 0.5f)
+        assertEquals(nextTop.value, seam.bottom.value, 0.5f)
+    }
+
+    // ── the degraded state: no NEXT band at all ─────────────────────────────────
+
+    @Test
+    fun nothingQueued_omitsTheNextBand() {
+        setContent(dayOneState())
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun nothingQueued_nowBandTakesTheNextBandsHeight() {
+        setContent(dayOneState())
+        composeTestRule
+            .onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
+            .assertHeightIsEqualTo(77.dp)
+    }
+
+    @Test
+    fun nothingQueued_seamDropsToTheBarsBottomEdge() {
+        setContent(dayOneState())
+        val cover =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_COVER_TEST_TAG).getUnclippedBoundsInRoot()
+        val seam =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(cover.bottom.value, seam.bottom.value, 0.5f)
+    }
+
+    @Test
+    fun nothingQueued_hasNoQueueCount() {
+        setContent(dayOneState())
+        composeTestRule.onNodeWithText("NEXT").assertDoesNotExist()
+    }
+
+    // ── the seam is the playhead ────────────────────────────────────────────────
+
+    @Test
+    fun seamFillIsTheProgressFractionOfTheTrack() {
+        // 136s of 213s == 0.6385.
+        setContent(queuedState(positionMs = 136_000L))
+        val track =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).getUnclippedBoundsInRoot()
+        val fill =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_FILL_TEST_TAG).getUnclippedBoundsInRoot()
+        val measured = (fill.right - fill.left).value / (track.right - track.left).value
+        assertEquals(136_000f / 213_000f, measured, 0.02f)
+    }
+
+    @Test
+    fun seamSpansFromTheCoverToTheBarsRightEdge() {
+        setContent(queuedState())
+        val cover =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_COVER_TEST_TAG).getUnclippedBoundsInRoot()
+        val seam =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_TEST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(cover.right.value, seam.left.value, 0.5f)
+        assertEquals(barWidth.value, seam.right.value, 0.5f)
+    }
+
+    @Test
+    fun atZero_theSeamHasNoFill() {
+        setContent(dayOneState())
+        val fill =
+            composeTestRule.onNodeWithTag(MINI_PLAYER_SEAM_FILL_TEST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(0f, (fill.right - fill.left).value, 0.5f)
+    }
+
+    // ── the cover ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun coverIsAFullBleed80dpSquareAtTheLeftEdge() {
+        setContent(queuedState())
+        val cover = composeTestRule.onNodeWithTag(MINI_PLAYER_COVER_TEST_TAG)
+        cover.assertHeightIsEqualTo(MiniPlayerHeight)
+        cover.assertWidthIsEqualTo(MiniPlayerHeight)
+        assertEquals(0f, cover.getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
+
+    @Test
+    fun missingArtRendersTheFallbackDiscRatherThanAGap() {
+        setContent(queuedState())
+        // Unmerged: the cover is clickable, so it is a semantics merge boundary and the disc
+        // inside it does not surface as its own node in the merged tree.
+        composeTestRule
+            .onNodeWithTag(MINI_PLAYER_COVER_FALLBACK_TEST_TAG, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    // ── the NEXT band's content and its one action ──────────────────────────────
+
+    @Test
+    fun queued_namesTheNextTrack() {
+        setContent(queuedState())
+        composeTestRule.onNodeWithText("Party at a Rich Dude's House").assertIsDisplayed()
+    }
+
+    @Test
+    fun queued_countsWhatIsLeftAfterTheCurrentTrack() {
+        // 12 in the queue at index 0 leaves 11.
+        setContent(queuedState(queueSize = 12))
+        composeTestRule.onNodeWithText("11 QUEUED").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingTheNextBandOpensTheQueue() {
+        var opened = false
+        setContent(queuedState(), onOpenQueue = { opened = true })
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG).performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun tappingTheNextBandDoesNotOpenNowPlaying() {
+        var expanded = false
+        setContent(queuedState(), onClick = { expanded = true })
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG).performClick()
+        assertTrue(!expanded)
+    }
+
+    @Test
+    fun tappingTheNowBandOpensNowPlaying() {
+        var expanded = false
+        setContent(queuedState(), onClick = { expanded = true })
+        composeTestRule.onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG).performClick()
+        assertTrue(expanded)
+    }
+
+    // ── transport ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun playing_showsThePauseGlyph() {
+        setContent(queuedState(playbackState = PlaybackState.PLAYING))
+        composeTestRule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun paused_showsThePlayGlyph() {
+        setContent(queuedState(playbackState = PlaybackState.PAUSED))
+        composeTestRule.onNodeWithContentDescription("Play").assertIsDisplayed()
+    }
+
+    @Test
+    fun thereIsNoSkipPreviousInTheBar() {
+        setContent(queuedState())
+        composeTestRule.onNodeWithContentDescription("Skip previous").assertDoesNotExist()
+    }
+
+    @Test
+    fun skipNextEmitsItsEvent() {
+        var event: PlayerEvent? = null
+        setContent(queuedState(), onEvent = { event = it })
+        composeTestRule.onNodeWithContentDescription("Skip next").performClick()
+        assertEquals(PlayerEvent.SkipToNext, event)
+    }
+
+    @Test
+    fun playPauseEmitsItsEvent() {
+        var event: PlayerEvent? = null
+        setContent(queuedState(), onEvent = { event = it })
+        composeTestRule.onNodeWithContentDescription("Pause").performClick()
+        assertEquals(PlayerEvent.PlayPause, event)
+    }
+
+    @Test
+    fun remainingTimeCountsDownFromTheDuration() {
+        // 213s - 136s == 77s == -1:17.
+        setContent(queuedState(positionMs = 136_000L))
+        composeTestRule.onNodeWithText("-1:17").assertIsDisplayed()
+    }
+}
