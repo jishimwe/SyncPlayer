@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #EEB36B; } a:hover { color: #F2EDE8; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .row { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+    .rowart { width: 40px; height: 40px; background: #201F1F; display: flex; align-items: center; justify-content: center; flex: none; }
+    .rowtitle { font-size: 15px; font-weight: 600; color: #E5E2E1; }
+    .rowsub { font-size: 12px; color: #8a8a8a; margin-top: 2px; }
+    .ctl { display: flex; align-items: center; justify-content: center; flex: none; }
+  </style>
+</helmet>
+
+<div style="width: 390px; height: 300px; background: #141313; position: relative; overflow: hidden; color: #E5E2E1;">
+
+  <div class="row">
+    <div class="rowart"><svg width="20" height="20" viewBox="0 0 24 24" fill="#46464A"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/><circle cx="12" cy="12" r="1.3" fill="#141313"/></svg></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Dinosaur</div><div class="rowsub">Ke$ha &middot; Animal + Cannibal</div></div>
+    <div class="mono" style="font-size: 12px; color: #8a8a8a;">2:55</div>
+  </div>
+  <div class="row">
+    <div class="rowart"><svg width="20" height="20" viewBox="0 0 24 24" fill="#46464A"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/><circle cx="12" cy="12" r="1.3" fill="#141313"/></svg></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Party at a Rich Dude's House</div><div class="rowsub">Ke$ha &middot; Animal + Cannibal</div></div>
+    <div class="mono" style="font-size: 12px; color: #8a8a8a;">2:55</div>
+  </div>
+  <div class="row" style="opacity: .5;">
+    <div class="rowart"></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Blind</div></div>
+  </div>
+
+  <!-- ===== DIRECTION F - "now / next" ===== -->
+  <!-- the mini player answers "what is playing AND what is coming" instead of being
+       a remote control. the 80dp splits into a 50dp NOW band (surfaceContainerHigh)
+       and a 28dp NEXT band one container rung down (#201F1F) -- separated by ground,
+       not a border. the 2dp seek rule is the boundary between them, filled from the
+       cover swatch, so progress literally advances toward the next track's line.
+       art drops to 40dp, the SongItem size, so the bar and the rows behind it share
+       one artwork scale. skip-previous is dropped (it lives in Now Playing and on
+       the swipe); tapping the NEXT band opens the queue, exactly as 2A's up-next
+       strip does. -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 0;">
+    <div style="height: 1px; background: #46464A;"></div>
+    <div style="position: relative;">
+      <!-- NOW band: 50dp -->
+      <div style="height: 50px; background: #2B2A2A; display: flex; align-items: center; padding: 0 16px; gap: 12px;">
+        <img src="cover.jpg" style="width: 40px; height: 40px; object-fit: cover; display: block; flex: none;">
+        <div style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">strange clouds</div>
+        <div class="lbl" style="color: #C7C6CA; flex: none;">-1:34</div>
+        <div style="display: flex; align-items: center; gap: 4px; flex: none;">
+          <div class="ctl" style="width: 40px; height: 40px; background: #E5E2E1;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#141313"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg>
+          </div>
+          <div class="ctl" style="width: 40px; height: 40px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M14.6 6H17v12h-2.4zM5 6l9.5 6L5 18z"/></svg>
+          </div>
+        </div>
+      </div>
+      <!-- the seek rule IS the now/next boundary. filled = cover swatch -->
+      <div style="height: 2px; background: rgba(255,255,255,.16); position: relative;">
+        <div style="position: absolute; left: 0; top: 0; height: 2px; width: 64%; background: #EEB36B;"></div>
+      </div>
+      <!-- NEXT band: 28dp, one rung down. tap opens the queue -->
+      <div style="height: 28px; background: #201F1F; display: flex; align-items: center; padding: 0 16px; gap: 8px;">
+        <div class="lbl" style="color: #919095; flex: none;">next</div>
+        <div style="flex: 1; min-width: 0; font-size: 13px; font-weight: 400; color: #C7C6CA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Party at a Rich Dude's House</div>
+        <div class="lbl" style="color: #919095; flex: none;">11 queued</div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#919095" style="flex: none;"><path d="M12 8l6 6-1.6 1.6L12 11.2 7.6 15.6 6 14z"/></svg>
+      </div>
+      <!-- navigation-bar inset: blank space, painted with the NEXT band's colour -->
+      <div style="height: 24px; background: #201F1F;"></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

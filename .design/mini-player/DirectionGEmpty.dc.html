@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #EEB36B; } a:hover { color: #F2EDE8; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .row { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+    .rowart { width: 40px; height: 40px; background: #201F1F; display: flex; align-items: center; justify-content: center; flex: none; }
+    .rowtitle { font-size: 15px; font-weight: 600; color: #E5E2E1; }
+    .rowsub { font-size: 12px; color: #8a8a8a; margin-top: 2px; }
+    .ctl { display: flex; align-items: center; justify-content: center; flex: none; }
+  </style>
+</helmet>
+
+<div style="width: 390px; height: 300px; background: #141313; position: relative; overflow: hidden; color: #E5E2E1;">
+
+  <div class="row">
+    <div class="rowart"><svg width="20" height="20" viewBox="0 0 24 24" fill="#46464A"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/><circle cx="12" cy="12" r="1.3" fill="#141313"/></svg></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Whistle</div><div class="rowsub">Flo Rida &middot; Wild Ones</div></div>
+    <div class="mono" style="font-size: 12px; color: #8a8a8a;">3:45</div>
+  </div>
+  <div class="row">
+    <div class="rowart"><svg width="20" height="20" viewBox="0 0 24 24" fill="#46464A"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/><circle cx="12" cy="12" r="1.3" fill="#141313"/></svg></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Good Feeling</div><div class="rowsub">Flo Rida &middot; Wild Ones</div></div>
+    <div class="mono" style="font-size: 12px; color: #8a8a8a;">4:07</div>
+  </div>
+  <div class="row" style="opacity: .5;">
+    <div class="rowart"></div>
+    <div style="flex: 1; min-width: 0;"><div class="rowtitle">Let It Roll</div></div>
+  </div>
+
+  <!-- ===== DIRECTION G - day one AND the paused half of the two-state bar =====
+       day one is exactly when the bar is idle, so this artboard does double duty:
+       freshly scanned library, no cover art, 0:00, nothing queued -- and PAUSED.
+       everything that asserted in the playing state stands down: the ground drops
+       to #141313, the same value as the list, so the bar reads as the end of the
+       list rather than a slab on top of it; the 3dp seam thins back to the 1dp
+       outlineVariant hairline; the equaliser mark is gone; the title drops from
+       SemiBold onSurface to Regular onSurfaceVariant; the play block loses its fill
+       and is a bare glyph; and the mono line says PAUSED. only the play glyph and
+       the art stay lit. this is the direction's argument and its risk in one frame:
+       80dp of permanent chrome that costs almost nothing when idle -- or an unfinished
+       bar, depending on how you read it. -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 0;">
+    <!-- the edge thins to 1dp when idle -->
+    <div style="height: 1px; background: #46464A;"></div>
+    <div style="background: #141313; position: relative;">
+      <div style="height: 80px; display: flex; align-items: center; padding: 0 16px;">
+        <!-- no art -> Icons.Default.Album disc, the same fallback SongItem rows use -->
+        <div style="width: 56px; height: 56px; background: #201F1F; display: flex; align-items: center; justify-content: center; flex: none;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#46464A"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/><circle cx="12" cy="12" r="1.3" fill="#141313"/></svg>
+        </div>
+        <div style="width: 12px; flex: none;"></div>
+        <div style="flex: 1; min-width: 0;">
+          <!-- no equaliser mark; Regular, onSurfaceVariant -->
+          <div style="font-size: 16px; font-weight: 400; color: #C7C6CA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Wild Ones</div>
+          <!-- the state in words. no queue yet -> the up-next segment is omitted -->
+          <div class="lbl" style="color: #919095; margin-top: 4px;">paused &middot; -3:52</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 4px;">
+          <div class="ctl" style="width: 40px; height: 40px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#5c5c5c"><path d="M7 6h2.4v12H7zM19 6L9.5 12 19 18z"/></svg>
+          </div>
+          <!-- no fill = paused. the glyph carries it alone -->
+          <div class="ctl" style="width: 40px; height: 40px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M8 5l11 7-11 7z"/></svg>
+          </div>
+          <div class="ctl" style="width: 40px; height: 40px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#5c5c5c"><path d="M14.6 6H17v12h-2.4zM5 6l9.5 6L5 18z"/></svg>
+          </div>
+        </div>
+      </div>
+      <div style="height: 24px;"></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
