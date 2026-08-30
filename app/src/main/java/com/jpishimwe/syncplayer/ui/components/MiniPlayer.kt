@@ -26,7 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -170,7 +170,13 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .clip(AppShapes.none)
                 .background(groundColor)
-                .drawBehind {
+                // Over the content, not behind it. Every band and the cover paint their own
+                // ground across the bar's full width, so a hairline drawn behind them is covered
+                // by the NOW band and never reaches the screen -- which is precisely what the
+                // first device capture of this spike showed. The old bar got away with
+                // drawBehind because its single content Box had no background of its own.
+                .drawWithContent {
+                    drawContent()
                     drawLine(
                         color = hairlineColor,
                         start = Offset(0f, 0f),
