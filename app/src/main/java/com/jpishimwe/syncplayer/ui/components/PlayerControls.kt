@@ -14,14 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOn
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.ShuffleOn
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -51,23 +49,30 @@ private val SmallIconSize: Dp = 24.dp
 private val MediumIconSize: Dp = 28.dp
 private val PlayIconSize: Dp = 26.dp
 
+/** The ON rule under repeat and shuffle: 24dp wide, 2dp thick, 6dp off the bottom of the target. */
+private val ToggleRuleWidth: Dp = 24.dp
+private val ToggleRuleThickness: Dp = 2.dp
+private val ToggleRuleInset: Dp = 6.dp
+
 private const val DISABLED_ALPHA = 0.38f
 
 /**
  * Five square controls on a flat ground: repeat, previous, play/pause, next, shuffle.
  *
- * Everything that used to hold this row together is gone -- the frosted pill behind it, the inner
- * shadows, the 12dp/16dp/20dp rounded corners, the 1dp white borders, and the pair of
- * counter-rotating diamonds behind play/pause. What separates the controls now is colour and
- * space, which is the same answer the library reached when its own bordered, rounded chrome came
- * off.
+ * Everything that used to hold this row together is gone -- the frosted pill, the inner shadows,
+ * the 12dp/16dp/20dp rounded corners, the 1dp white borders, and the counter-rotating diamonds
+ * behind play/pause. What separates the controls now is colour and space.
  *
  * Play/pause is the only filled block, and playing state is coded four ways so it survives
- * greyscale: the block inverts (light ground, dark glyph) when playing and sits dark when paused;
- * the glyph itself changes; and `NowPlayingStateLabel` writes the state in words beneath the row.
+ * greyscale: the glyph changes, the block's tone changes, and `NowPlayingStateLabel` writes the
+ * state in words and at a different weight.
  *
- * This component has exactly one call site (Now Playing). The mini player draws its own transport,
- * so restyling here does not reach it.
+ * Repeat and shuffle mark ON with a hard rule under the glyph, the same underline the library uses
+ * for an active pivot. `Icons.Default.ShuffleOn` and `Icons.Default.RepeatOn` are deliberately
+ * unused: each ships its own filled rounded container, which put the one shape and the one accent
+ * this screen does not have back into the transport row.
+ *
+ * One call site (Now Playing). The mini player draws its own transport, so this does not reach it.
  */
 @Composable
 fun PlayerControls(
@@ -85,7 +90,6 @@ fun PlayerControls(
     val controlsEnabled =
         playbackState != PlaybackState.IDLE && playbackState != PlaybackState.ERROR
     val isPlaying = playbackState == PlaybackState.PLAYING
-    val accent = LocalExtendedColorScheme.current.accentColor.color
 
     Row(
         modifier =
@@ -96,31 +100,19 @@ fun PlayerControls(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FlatControl(size = SmallButtonSize, onClick = onToggleRepeat) {
-            when (repeatMode) {
-                RepeatMode.ALL ->
-                    ControlIcon(
-                        Icons.Default.RepeatOn,
-                        R.string.cd_repeat_all,
-                        accent,
-                        SmallIconSize,
-                    )
-                RepeatMode.ONE ->
-                    ControlIcon(
-                        Icons.Default.RepeatOne,
-                        R.string.cd_repeat_one,
-                        accent,
-                        SmallIconSize,
-                    )
-                RepeatMode.OFF ->
-                    ControlIcon(
-                        Icons.Default.Repeat,
-                        R.string.cd_repeat_off,
-                        skin.muted,
-                        SmallIconSize,
-                    )
-            }
-        }
+        ToggleControl(
+            icon =
+                if (repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+            contentDescriptionRes =
+                when (repeatMode) {
+                    RepeatMode.ALL -> R.string.cd_repeat_all
+                    RepeatMode.ONE -> R.string.cd_repeat_one
+                    RepeatMode.OFF -> R.string.cd_repeat_off
+                },
+            isOn = repeatMode != RepeatMode.OFF,
+            skin = skin,
+            onClick = onToggleRepeat,
+        )
 
         FlatControl(
             size = MediumButtonSize,
@@ -151,22 +143,46 @@ fun PlayerControls(
             )
         }
 
-        FlatControl(size = SmallButtonSize, onClick = onToggleShuffle) {
-            if (isShuffleEnabled) {
-                ControlIcon(
-                    Icons.Default.ShuffleOn,
-                    R.string.cd_shuffle_on,
-                    accent,
-                    SmallIconSize,
-                )
-            } else {
-                ControlIcon(
-                    Icons.Default.Shuffle,
-                    R.string.cd_shuffle_off,
-                    skin.muted,
-                    SmallIconSize,
-                )
-            }
+        ToggleControl(
+            icon = Icons.Default.Shuffle,
+            contentDescriptionRes =
+                if (isShuffleEnabled) R.string.cd_shuffle_on else R.string.cd_shuffle_off,
+            isOn = isShuffleEnabled,
+            skin = skin,
+            onClick = onToggleShuffle,
+        )
+    }
+}
+
+/** ON is a rule under the glyph, so the glyph stays put and nothing in the row moves on a tap. */
+@Composable
+private fun ToggleControl(
+    icon: ImageVector,
+    contentDescriptionRes: Int,
+    isOn: Boolean,
+    skin: NowPlayingSkin,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(SmallButtonSize).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        ControlIcon(
+            icon,
+            contentDescriptionRes,
+            if (isOn) skin.title else skin.muted,
+            SmallIconSize,
+        )
+        if (isOn) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = ToggleRuleInset)
+                        .width(ToggleRuleWidth)
+                        .height(ToggleRuleThickness)
+                        .background(skin.title),
+            )
         }
     }
 }
@@ -205,7 +221,12 @@ private fun ControlIcon(
     )
 }
 
-/** The one filled block. Inverts when playing; the glyph crossfades on the swap. */
+/**
+ * The one filled block. Inverts when playing; the glyph crossfades on the swap.
+ *
+ * Paused is [NowPlayingSkin.pausedBlock], not the rating cell's ground. `cell` sits one container
+ * rung above the panel, which looked like a block in the mockup and read as a hole on the device.
+ */
 @Composable
 private fun PlayPauseBlock(
     isPlaying: Boolean,
@@ -217,7 +238,7 @@ private fun PlayPauseBlock(
         modifier =
             Modifier
                 .size(MediumButtonSize)
-                .background(if (isPlaying) skin.title else skin.cell)
+                .background(if (isPlaying) skin.title else skin.pausedBlock)
                 .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {

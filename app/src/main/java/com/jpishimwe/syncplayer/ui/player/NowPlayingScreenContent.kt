@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,9 +46,10 @@ import com.jpishimwe.syncplayer.ui.components.upNextCount
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 
 // Gaps measured off the 2A artboards, panel-relative: seam block to title 8, title block to
-// rating 20, transport to state label 8, state label to strip 12.
+// rating 20, rating to transport 40, transport to state label 8, state label to strip 12.
 private val SeamToTitleGap = 8.dp
 private val TitleToRatingGap = 20.dp
+private val RatingToTransportGap = 40.dp
 private val TransportToLabelGap = 8.dp
 private val LabelToStripGap = 12.dp
 
@@ -69,7 +69,8 @@ private const val DRAG_ALPHA_FALLOFF = 0.4f
  * never information -- it was texture standing in for a ground the screen did not have.
  *
  * The seek bar is that seam, tinted from the cover, not from the semantic accent. The accent
- * appears nowhere on this screen except the repeat and shuffle ON states it already marked.
+ * appears nowhere on this screen at all. Repeat and shuffle used to carry it in their ON state and
+ * no longer do -- see `PlayerControls`, where ON is a rule under the glyph.
  *
  * The gestures are untouched: drag down to dismiss the sheet (via the nested-scroll connection),
  * fling up at the bottom to open the queue, drag left or right to skip with the cover tilting in
@@ -142,11 +143,12 @@ fun NowPlayingScreenContent(
                 onFlingUp = { showQueue = true },
             )
 
-        // The transport group is bottom-anchored, so the scrolling column reserves its height
-        // rather than guessing at it -- the up-next strip is absent when the queue has no next
-        // song, and a hard-coded spacer would leave a hole exactly then.
-        var bottomGroupPx by remember { mutableIntStateOf(0) }
-
+        // The transport group is NOT bottom-anchored. Anchoring it was the first pass's mistake:
+        // the device panel is around 70dp taller than the 360x760 artboard, and every one of those
+        // dp pooled into a single void between the rating and the transport -- 107dp of dead panel
+        // measured on a 1080x2400 capture where the drawing has 40. In flow, the transport keeps
+        // the artboard's rhythm and the leftover height falls below the up-next strip, where
+        // breathing room is what a taller screen is supposed to buy.
         Column(
             modifier =
                 Modifier
@@ -234,16 +236,7 @@ fun NowPlayingScreenContent(
                 )
             }
 
-            Spacer(Modifier.height(with(LocalDensity.current) { bottomGroupPx.toDp() }))
-        }
-
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { bottomGroupPx = it.height },
-        ) {
+            Spacer(Modifier.height(RatingToTransportGap))
             PlayerControls(
                 playbackState = uiState.playbackState,
                 repeatMode = uiState.repeatMode,

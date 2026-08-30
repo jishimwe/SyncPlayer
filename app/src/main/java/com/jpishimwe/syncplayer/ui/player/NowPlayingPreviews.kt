@@ -71,6 +71,35 @@ private fun NowPlayingScreenContentPreview() {
     }
 }
 
+/**
+ * Day one at 0:00 -- the state the first pass got wrong.
+ *
+ * With a two-tone progress field, zero progress meant one flat near-black rectangle sitting exactly
+ * where a cover would be, which reads as a failed image load rather than a design. This preview
+ * exists to keep that state in front of whoever next touches the ground.
+ */
+@Preview(showBackground = true, backgroundColor = 0xFF141313, widthDp = 360, heightDp = 760)
+@Composable
+private fun NowPlayingScreenContentDayOneAtZeroPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        NowPlayingScreenContent(
+            uiState =
+                PlayerUiState(
+                    currentSong = previewSongNoArt,
+                    playbackState = PlaybackState.PAUSED,
+                    currentPosition = 0L,
+                    duration = 172000L,
+                    queue = previewQueue,
+                    currentQueueIndex = 1,
+                ),
+            onEvent = {},
+            onNavigateBack = {},
+            formatTime = { ms -> "%d:%02d".format(ms / 60000, (ms / 1000) % 60) },
+            rating = Rating.NONE,
+        )
+    }
+}
+
 /** Day one: no cover, never played, not rated, paused. */
 @Preview(showBackground = true, backgroundColor = 0xFF141313, widthDp = 360, heightDp = 760)
 @Composable

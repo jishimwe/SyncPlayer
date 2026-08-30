@@ -188,7 +188,14 @@ fun NowPlayingUpNextStrip(
     }
 }
 
-/** The playing state in words -- the fourth coding, after weight, colour and glyph. */
+/**
+ * The playing state in words, and in weight -- two of the four codings, alongside the play block's
+ * glyph and its tone.
+ *
+ * The weight is not decoration. Word and glyph both vanish for anyone reading the screen at arm's
+ * length; a bold line against a regular one is the coding that survives that, and it is the one the
+ * transport row's own KDoc has always claimed without the label actually carrying it.
+ */
 @Composable
 fun NowPlayingStateLabel(
     isPlaying: Boolean,
@@ -200,7 +207,10 @@ fun NowPlayingStateLabel(
             stringResource(
                 if (isPlaying) R.string.np_state_playing else R.string.np_state_paused,
             ),
-        style = NowPlayingMetaLabel,
+        style =
+            NowPlayingMetaLabel.copy(
+                fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+            ),
         color = skin.muted,
         maxLines = 1,
         modifier = modifier.padding(start = Spacing.lg),

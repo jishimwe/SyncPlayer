@@ -34,6 +34,14 @@ private const val MUTED_LIFT = 0.48f
 private const val MUTED_WARMTH = 0.18f
 private const val DIM_ALPHA = 0.62f
 
+// The paused play block. It is lifted a quarter of the way to onSurface rather than set to a
+// container token, because the container ramp's own steps are as small as four values and the
+// first pass proved that invisible: paused sat on surfaceContainer over a surfaceContainerLow
+// panel and read as an absent block rather than a deliberate state. A lift is also the only form
+// that survives a dark swatch, where every multiply lands back in the panel.
+private const val PAUSED_LIFT = 0.26f
+private const val PAUSED_WARMTH = 0.20f
+
 /**
  * Every colour the Now Playing screen paints, in one of two modes.
  *
@@ -44,21 +52,22 @@ private const val DIM_ALPHA = 0.62f
  * #E5E2E1 is `onSurface`, to the byte. The drawing was made out of the theme.
  *
  * [isArtDerived] is the same question asked structurally: with no swatch the ground stops being a
- * picture and becomes the progress field (see `NowPlayingGround`).
+ * picture and becomes the stepped wash (see `NowPlayingGround`). That wash takes no colour from
+ * here at all -- it is built from the theme's container ramp directly, so it is identical for every
+ * track and cannot inherit a swatch that happened to survive a failed image load.
  */
 @Immutable
 data class NowPlayingSkin(
     val panel: Color,
     val strip: Color,
     val cell: Color,
+    val pausedBlock: Color,
     val seamTrack: Color,
     val seamProgress: Color,
     val title: Color,
     val secondary: Color,
     val muted: Color,
     val dim: Color,
-    val groundPlayed: Color,
-    val groundRemainder: Color,
     val isArtDerived: Boolean,
 )
 
@@ -75,14 +84,14 @@ fun rememberNowPlayingSkin(swatch: Color?): NowPlayingSkin {
                 panel = scheme.surfaceContainerLow,
                 strip = scheme.surfaceContainer,
                 cell = scheme.surfaceContainer,
+                pausedBlock =
+                    lerp(scheme.surfaceContainerLow, scheme.onSurface, PAUSED_LIFT),
                 seamTrack = scheme.surfaceContainerHigh,
                 seamProgress = scheme.onSurface,
                 title = scheme.onSurface,
                 secondary = scheme.onSurfaceVariant,
                 muted = scheme.outline,
                 dim = scheme.outline.copy(alpha = DIM_ALPHA),
-                groundPlayed = scheme.surfaceContainerHigh,
-                groundRemainder = scheme.surfaceDim,
                 isArtDerived = false,
             )
         } else {
@@ -92,14 +101,14 @@ fun rememberNowPlayingSkin(swatch: Color?): NowPlayingSkin {
                 panel = panel,
                 strip = swatch.scaled(STRIP_SCALE),
                 cell = swatch.scaled(CELL_SCALE),
+                pausedBlock =
+                    lerp(lerp(panel, scheme.onSurface, PAUSED_LIFT), swatch, PAUSED_WARMTH),
                 seamTrack = scheme.onSurface.copy(alpha = SEAM_TRACK_ALPHA),
                 seamProgress = swatch,
                 title = scheme.onSurface,
                 secondary = lerp(scheme.onSurface, swatch, SECONDARY_WARMTH),
                 muted = muted,
                 dim = muted.copy(alpha = DIM_ALPHA),
-                groundPlayed = swatch.scaled(CELL_SCALE),
-                groundRemainder = panel,
                 isArtDerived = true,
             )
         }
@@ -112,6 +121,7 @@ fun rememberNowPlayingSkin(swatch: Color?): NowPlayingSkin {
         panel = animateColorAsState(target.panel, spec, label = "panel").value,
         strip = animateColorAsState(target.strip, spec, label = "strip").value,
         cell = animateColorAsState(target.cell, spec, label = "cell").value,
+        pausedBlock = animateColorAsState(target.pausedBlock, spec, label = "pausedBlock").value,
         seamTrack = animateColorAsState(target.seamTrack, spec, label = "seamTrack").value,
         seamProgress = animateColorAsState(target.seamProgress, spec, label = "seamFill").value,
         secondary = animateColorAsState(target.secondary, spec, label = "secondary").value,

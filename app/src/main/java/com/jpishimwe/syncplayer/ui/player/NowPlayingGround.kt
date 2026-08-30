@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -28,18 +29,23 @@ private const val CORNER_BLOCK_SCRIM_ALPHA = 0.86f
 /** The day-one playhead: a hard 2dp rule on the boundary, not a thumb. */
 private val PlayheadWidth: Dp = 2.dp
 
+/** The wash steps once per band, top to bottom. Five, as the 2D artboard stepped it. */
+private const val WASH_BANDS = 5
+
 val NowPlayingCornerBlockSize: Dp = 48.dp
 
 /**
  * The screen's top half: full-bleed, square, hard-edged. No rounded clip, no card.
  *
  * With a cover this is the cover, cropped to the square. Without one -- and unlike the detail
- * screens, which fall back to the name as a watermark -- the field becomes the PROGRESS itself:
- * played is a lighter tone, remaining is darker, and the playhead is the boundary between them.
- * The name is deliberately absent, because the title directly below is already at 36sp hero scale
- * and repeating it would be the only thing on the screen said twice.
+ * screens, which fall back to the name as a watermark -- the field becomes a stepped wash carrying
+ * progress. The name is deliberately absent, because the title directly below is already at 36sp
+ * hero scale and repeating it would be the only thing on the screen said twice.
  *
- * The risk this spike exists to test is whether that reads as progress or as a failed image load.
+ * The risk this spike existed to test has been answered, and the answer was no. The first pass drew
+ * the day-one field as two flat tones, which at 0:00 collapses to a single near-black rectangle
+ * exactly where a cover would be -- a failed image load, not a design. See [SteppedWashGround] for
+ * what replaced it, and why the replacement holds at zero.
  */
 @Composable
 fun NowPlayingGround(
@@ -49,7 +55,7 @@ fun NowPlayingGround(
     modifier: Modifier = Modifier,
 ) {
     val fallback: @Composable () -> Unit = {
-        ProgressFieldGround(progressFraction = progressFraction, skin = skin)
+        SteppedWashGround(progressFraction = progressFraction, playhead = skin.seamProgress)
     }
     SubcomposeAsyncImage(
         model = song?.albumArtUri,
@@ -63,22 +69,65 @@ fun NowPlayingGround(
     )
 }
 
+/**
+ * Day one, at any position including zero: a hard-edged vertical staircase.
+ *
+ * Every value is a shipped surface token and none of them come from the song, so the field is the
+ * same for every track and cannot be mistaken for a picture that failed to arrive. The unplayed
+ * ramp is the theme's container ladder top to bottom -- surfaceContainerHighest, High, Container,
+ * Low, Lowest -- which is the ramp Direction 2D drew, and the played side is that same ladder
+ * lifted exactly one rung, so progress reads as the whole staircase brightening from the left
+ * rather than as a second colour laid over it. At 0:00 nothing is lifted and what remains is the
+ * pure ramp: deliberate, and the one state the previous two-tone field could not survive.
+ *
+ * The ramp's own rungs are as close as four values apart, so the 2dp playhead is what actually
+ * carries the position. That is deliberate -- the wash is the ground, not the readout, and the
+ * seam directly beneath it already states progress precisely.
+ */
 @Composable
-private fun ProgressFieldGround(
+private fun SteppedWashGround(
     progressFraction: Float,
-    skin: NowPlayingSkin,
+    playhead: Color,
 ) {
-    val remainder = skin.groundRemainder
-    val played = skin.groundPlayed
-    val playhead = skin.seamProgress
+    val scheme = MaterialTheme.colorScheme
+    val remaining =
+        listOf(
+            scheme.surfaceContainerHighest,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainerLowest,
+        )
+    val played =
+        listOf(
+            scheme.surfaceBright,
+            scheme.surfaceContainerHighest,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerLow,
+        )
     val fraction = progressFraction.coerceIn(0f, 1f)
     Box(
         modifier =
             Modifier.fillMaxSize().drawBehind {
-                drawRect(remainder)
                 val edge = size.width * fraction
-                if (edge > 0f) {
-                    drawRect(played, size = Size(edge, size.height))
+                repeat(WASH_BANDS) { band ->
+                    // Bands are cut from running boundaries rather than a rounded height, so the
+                    // last one lands exactly on the bottom edge and no seam of panel shows through.
+                    val top = size.height * band / WASH_BANDS
+                    val bottom = size.height * (band + 1) / WASH_BANDS
+                    drawRect(
+                        remaining[band],
+                        topLeft = Offset(0f, top),
+                        size = Size(size.width, bottom - top),
+                    )
+                    if (edge > 0f) {
+                        drawRect(
+                            played[band],
+                            topLeft = Offset(0f, top),
+                            size = Size(edge, bottom - top),
+                        )
+                    }
                 }
                 val playheadPx = PlayheadWidth.toPx()
                 drawRect(

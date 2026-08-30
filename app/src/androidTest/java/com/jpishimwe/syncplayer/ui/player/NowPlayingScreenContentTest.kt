@@ -1,11 +1,17 @@
 package com.jpishimwe.syncplayer.ui.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
@@ -71,7 +77,7 @@ class NowPlayingScreenContentTest {
             onEvent = { events.add(it) },
         )
 
-        composeTestRule.onNodeWithContentDescription("Play").performClick()
+        composeTestRule.onNodeWithContentDescription("Play").performScrollTo().performClick()
         assertTrue(events.contains(PlayerEvent.PlayPause))
     }
 
@@ -84,7 +90,7 @@ class NowPlayingScreenContentTest {
             onEvent = { events.add(it) },
         )
 
-        composeTestRule.onNodeWithContentDescription("Pause").performClick()
+        composeTestRule.onNodeWithContentDescription("Pause").performScrollTo().performClick()
         assertTrue(events.contains(PlayerEvent.PlayPause))
     }
 
@@ -96,7 +102,7 @@ class NowPlayingScreenContentTest {
                 PlayerUiState(currentSong = testSong(), playbackState = PlaybackState.PLAYING),
         )
 
-        composeTestRule.onNodeWithText("PLAYING").assertIsDisplayed()
+        composeTestRule.onNodeWithText("PLAYING").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -106,7 +112,7 @@ class NowPlayingScreenContentTest {
                 PlayerUiState(currentSong = testSong(), playbackState = PlaybackState.PAUSED),
         )
 
-        composeTestRule.onNodeWithText("PAUSED").assertIsDisplayed()
+        composeTestRule.onNodeWithText("PAUSED").performScrollTo().assertIsDisplayed()
     }
 
     // ── skip ──────────────────────────────────────────────────────────────────
@@ -120,7 +126,7 @@ class NowPlayingScreenContentTest {
             onEvent = { events.add(it) },
         )
 
-        composeTestRule.onNodeWithContentDescription("Skip next").performClick()
+        composeTestRule.onNodeWithContentDescription("Skip next").performScrollTo().performClick()
         assertTrue(events.contains(PlayerEvent.SkipToNext))
     }
 
@@ -133,7 +139,10 @@ class NowPlayingScreenContentTest {
             onEvent = { events.add(it) },
         )
 
-        composeTestRule.onNodeWithContentDescription("Skip previous").performClick()
+        composeTestRule
+            .onNodeWithContentDescription("Skip previous")
+            .performScrollTo()
+            .performClick()
         assertTrue(events.contains(PlayerEvent.SkipToPrevious))
     }
 
@@ -219,8 +228,8 @@ class NowPlayingScreenContentTest {
                 ),
         )
 
-        composeTestRule.onNodeWithText("Second Song").assertIsDisplayed()
-        composeTestRule.onNodeWithText("UP NEXT 1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Second Song").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("UP NEXT 1").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -237,6 +246,85 @@ class NowPlayingScreenContentTest {
         composeTestRule.onNodeWithText("UP NEXT 0").assertDoesNotExist()
         // The queue is still reachable from the top bar, which is the strip's fallback.
         composeTestRule.onNodeWithContentDescription("Queue").assertIsDisplayed()
+    }
+
+    // ── transport rhythm and toggle state ─────────────────────────────────────
+
+    /**
+     * The one case that would have caught the first pass's worst divergence.
+     *
+     * With the transport bottom-anchored, every dp by which a real phone is taller than the
+     * 360x760 artboard pooled into a single void between the rating and the transport -- 107dp
+     * measured on a 1080x2400 capture against the drawing's 40. In flow, the gap is the artboard's
+     * rhythm regardless of screen height, and the leftover falls below the up-next strip. Icons
+     * never reach the semantics tree, so spacing is the only part of a restyle a test can see;
+     * this asserts the part it can.
+     */
+    @Test
+    fun transportFollowsTheRatingByTheArtboardsGapNotTheLeftoverHeight() {
+        setScreen(
+            uiState =
+                PlayerUiState(currentSong = testSong(), playbackState = PlaybackState.PAUSED),
+        )
+
+        val ratingBottom =
+            composeTestRule
+                .onNodeWithContentDescription("Rate 5 out of 5")
+                .getUnclippedBoundsInRoot()
+                .bottom
+        val transportTop =
+            composeTestRule.onNodeWithContentDescription("Play").getUnclippedBoundsInRoot().top
+        val gap = transportTop - ratingBottom
+
+        // 40dp of spacer plus the rating's own threshold line, which lives inside the rating block
+        // rather than floating in the gap as the drawing had it. The ceiling is what matters: the
+        // void must not grow with the screen.
+        assertTrue("rating to transport gap was $gap", gap > 30.dp && gap < 80.dp)
+    }
+
+    /**
+     * ON and OFF stay distinguishable to TalkBack across the toggle, which is the only part of the
+     * control a test can reach: the rule under the glyph is drawn, not semantic. What this pins is
+     * that both states exist and are named. It cannot see the change that mattered -- the filled
+     * pink badge `Icons.Default.ShuffleOn` drew, which no assertion in this suite can reach and
+     * which had to be caught by eye on a screenshot.
+     */
+    @Test
+    fun shuffleNamesItsOnAndOffStates() {
+        var enabled by mutableStateOf(false)
+        composeTestRule.setContent {
+            NowPlayingScreenContent(
+                uiState = PlayerUiState(currentSong = testSong(), isShuffleEnabled = enabled),
+                onEvent = {},
+                onNavigateBack = {},
+                formatTime = { "0:00" },
+                rating = Rating.NONE,
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Shuffle off").assertExists()
+        enabled = true
+        composeTestRule.onNodeWithContentDescription("Shuffle on").assertExists()
+    }
+
+    @Test
+    fun repeatNamesAllThreeOfItsStates() {
+        var mode by mutableStateOf(RepeatMode.OFF)
+        composeTestRule.setContent {
+            NowPlayingScreenContent(
+                uiState = PlayerUiState(currentSong = testSong(), repeatMode = mode),
+                onEvent = {},
+                onNavigateBack = {},
+                formatTime = { "0:00" },
+                rating = Rating.NONE,
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Repeat off").assertExists()
+        mode = RepeatMode.ALL
+        composeTestRule.onNodeWithContentDescription("Repeat all").assertExists()
+        mode = RepeatMode.ONE
+        composeTestRule.onNodeWithContentDescription("Repeat one").assertExists()
     }
 
     // ── navigate back ─────────────────────────────────────────────────────────
