@@ -1,0 +1,44 @@
+package com.jpishimwe.syncplayer.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import com.jpishimwe.syncplayer.ui.theme.Opacity
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+
+/**
+ * The sticky letter header the Songs, Albums and Artists library tabs share.
+ *
+ * `headlineSmall` at weight 200, `onSurface` at [Opacity.inactivePivot], on the 16dp spine the
+ * rows sit on. The opaque `surface` fill is what stops rows showing through while it is pinned --
+ * `surface` and `background` are the same colour in all six scheme variants, so it reads as a
+ * letter on the list ground rather than a band across it.
+ *
+ * **This composable owns its horizontal spine padding.** It was three private copies before;
+ * two carried `horizontal = Spacing.lg` and one did not, so the two grids -- whose
+ * `LazyVerticalGrid` `contentPadding` already insets full-span headers -- landed theirs at 32dp
+ * (GRID-1, issue #27). One definition now; every host keeps its content edge-to-edge and lets
+ * this header place the spine (DEBT-2, issue #36).
+ */
+@Composable
+internal fun LetterHeader(
+    letter: Char,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = letter.toString(),
+        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                .then(modifier),
+    )
+}

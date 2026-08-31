@@ -1,13 +1,11 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -17,10 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
@@ -28,8 +26,6 @@ import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Opacity
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -250,26 +246,6 @@ private fun SongRow(
                 SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumId, song.album)
             }
         },
-    )
-}
-
-/**
- * headlineSmall at weight 200, onSurface at [Opacity.inactivePivot], on the same 16dp spine the
- * rows use. The opaque fill is what stops rows showing through while it is pinned — surface and
- * background are the same colour in all six scheme variants, so it reads as a letter sitting on
- * the list ground rather than as a band across it.
- */
-@Composable
-private fun LetterHeader(letter: Char) {
-    Text(
-        text = letter.toString(),
-        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
     )
 }
 

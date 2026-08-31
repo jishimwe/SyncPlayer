@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.home.tabs
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Artist
@@ -30,11 +28,11 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.ArtistItem
 import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
 import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
+import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
@@ -85,12 +83,11 @@ fun ArtistsTabScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding =
-                    PaddingValues(
-                        start = Spacing.lg,
-                        end = Spacing.lg,
-                        bottom = MiniPlayerPeek,
-                    ),
+                // No horizontal inset here: the full-span LetterHeader owns the 16dp spine
+                // (DEBT-2), and the left-column tiles carry it themselves below. The tiles are
+                // fixed-width and start-aligned in their cell, so the right column's position is
+                // set by the cell geometry and needs no padding of its own.
+                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
@@ -153,7 +150,10 @@ private fun LazyGridScope.artistTiles(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    val tile: @Composable (Int) -> Unit = { index ->
+    // [column] is the tile's grid column (0 = left, 1 = right). With no horizontal grid
+    // contentPadding, the left column carries the 16dp spine itself; the right column's
+    // fixed-width tile is positioned by the cell and needs nothing.
+    val tile: @Composable (index: Int, column: Int) -> Unit = { index, column ->
         val artist = artists[index]
         val playbackState =
             when {
@@ -172,6 +172,7 @@ private fun LazyGridScope.artistTiles(
             songCount = artist.songCount,
             albumCount = artist.albumCount,
             playbackState = playbackState,
+            modifier = if (column == 0) Modifier.padding(start = Spacing.lg) else Modifier,
             onClick = { onArtistClick(artist.name) },
             onPlayPause = { onArtistPlayPause(artist.name) },
             onMenuAction = { action ->
@@ -191,7 +192,7 @@ private fun LazyGridScope.artistTiles(
     }
 
     if (runs.isEmpty()) {
-        items(count = artists.size, key = { artists[it].name }) { index -> tile(index) }
+        items(count = artists.size, key = { artists[it].name }) { index -> tile(index, index % 2) }
         return
     }
 
@@ -205,28 +206,8 @@ private fun LazyGridScope.artistTiles(
         items(
             count = run.size,
             key = { artists[run.startIndex + it].name },
-        ) { offset -> tile(run.startIndex + offset) }
+        ) { offset -> tile(run.startIndex + offset, offset % 2) }
     }
-}
-
-/**
- * Same type and colour as `SongsTabScreen`'s letter header (task 25h: headlineSmall/200 at 50%
- * onSurface), but without its own horizontal spine padding. This grid's `contentPadding` already
- * insets full-span items to the 16dp spine, so repeating it here put the header at 32dp
- * (GRID-1, issue #27).
- */
-@Composable
-private fun LetterHeader(letter: Char) {
-    Text(
-        text = letter.toString(),
-        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(vertical = Spacing.sm),
-    )
 }
 
 /**
