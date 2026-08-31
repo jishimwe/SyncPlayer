@@ -1,13 +1,17 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -134,6 +138,28 @@ class SongItemTest {
     fun rendersDuration() {
         setContent()
         composeTestRule.onNodeWithText("5:55").assertIsDisplayed()
+    }
+
+    // DEBT-4: the numeral column reserves both lines whether or not a play count exists, so
+    // the duration keeps its baseline. Two stacked rows — one played, one never — must put
+    // their durations exactly one row-height apart, i.e. at the same offset within each row.
+    @Test
+    fun duration_holdsSameBaseline_withOrWithoutPlayCount() {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                Column {
+                    SongItem(song = song.copy(playCount = 142), onClick = {})
+                    SongItem(song = song.copy(playCount = 0), onClick = {})
+                }
+            }
+        }
+
+        val durations = composeTestRule.onAllNodesWithText("5:55")
+        val playedTop = durations[0].getUnclippedBoundsInRoot().top
+        val neverPlayedTop = durations[1].getUnclippedBoundsInRoot().top
+
+        // SongItemHeight is 64.dp; the second row's duration sits one full row below the first.
+        assertEquals(64f, (neverPlayedTop - playedTop).value, 0.5f)
     }
 
     // ── subtitle truncation (13d) ───────────────────────────────────────────────

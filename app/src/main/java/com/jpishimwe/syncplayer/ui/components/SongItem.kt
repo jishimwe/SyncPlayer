@@ -317,8 +317,12 @@ private fun SongSubtitle(
  * the column line up down the list without measuring anything.
  *
  * An unplayed song renders a blank first line rather than `0`, so a fresh library shows a
- * clean column of durations instead of a column of zeros. The blank line still occupies its
- * height, which is what keeps the duration on the same baseline in every row.
+ * clean column of durations instead of a column of zeros. `minLines = 1` keeps that slot one
+ * line tall whether or not a count sits in it, so the duration holds the same baseline in
+ * every row (DEBT-4) — an empty `Text` was not a reliable two-line box on its own. The rating
+ * and playing indicator are omitted the same way but live in the horizontal subtitle Row,
+ * which is always one line, so they need no matching reservation: this is the row's single
+ * vertical-omission rule, not a fourth special case.
  */
 @Composable
 private fun SongNumerals(song: Song) {
@@ -328,6 +332,7 @@ private fun SongNumerals(song: Song) {
     Column(horizontalAlignment = Alignment.End) {
         Text(
             text = if (song.playCount > 0) song.playCount.toString() else "",
+            minLines = 1,
             maxLines = 1,
             style = MonoTabularNumerals,
             color = color,
