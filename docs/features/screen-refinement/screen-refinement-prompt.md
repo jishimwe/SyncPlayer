@@ -95,7 +95,9 @@ whether anything is worth extracting. That order is the point.
     NEVER brandAccent. It may appear on the active pivot label, the playing
     row's title, the equaliser glyph, the mini-player progress underline and
     the active sort label. Nowhere else. This is the most re-broken rule in
-    the project; it was violated twice and caught twice.
+    the project; it was violated twice and caught twice. Several shipped
+    screens have since added or dropped accent uses on purpose -- see
+    §Amendments for each one and the principle they share.
   - Square is the default. RectangleShape for artwork, rows, bars, tiles and
     the mini player. No borders — separation is carried by ground colour and
     space. If a border is doing real work (marking the playing item), re-code
@@ -108,10 +110,59 @@ whether anything is worth extracting. That order is the point.
     screens you are about to refine.
   - The rating is a star plus a digit, not five stars. Settled 2026-08-26 on
     measured evidence; the reasoning is in the design doc. Do not re-open it
-    because the old mockup drew five.
+    because the old mockup drew five. Now Playing is a scoped exception -- see
+    §Amendments.
   - User-visible counts are plurals resources, never format strings.
   - Playing state is coded four ways — weight, colour, glyph, and the words —
     so it survives greyscale.
+
+## Amendments — exceptions folded back from the per-screen plans
+
+  Each rule above has picked up shipped exceptions that lived only in a
+  per-screen plan. They are collected here so the next spike can tell a
+  sanctioned use from a regression without reading five plans. Format is
+  screen — what it does — plan that argued it.
+
+  ACCENT. The enumeration at the top ("pivot label, playing row title,
+  equaliser glyph, mini-player underline, sort label, nowhere else") is
+  really enforcing one principle: accent marks exactly one thing in a set —
+  the live choice in a control group, or the currently-playing item — and it
+  never decorates. Uses shipped since, all consistent with that principle:
+
+  - Detail seam + the filled play/shuffle block — album, artist AND playlist
+    detail. The seam is the structural line the primary action straddles; the
+    block is that screen's single action. album-detail-plan.md,
+    playlist-detail-plan.md.
+  - Empty-playlist action block — playlist detail, empty state. Same
+    primary-action role. playlist-detail-plan.md.
+  - Facet labels (Albums / Songs) — artist detail. A pivot, identical in kind
+    to the sort label already listed. artist-detail-plan.md.
+  - Active title on album / artist / playlist tiles — the library grids. The
+    "currently-playing item" marker, same as the playing row's title.
+    album-detail-plan.md, artist-detail-plan.md.
+  - Syncing status dot — the library sync line. A status colour, not a
+    control. library-restyle/library-restyle-design.md.
+
+  ACCENT, DELIBERATELY REMOVED. Three player surfaces drop an accent the list
+  sanctions, to keep colour off the "now playing" chrome entirely:
+
+  - Mini-player progress underline — replaced by the cover's Palette swatch.
+    mini-player-plan.md (Direction DF1), divergence 3. This overrides the
+    standing list, which names that underline explicitly.
+  - Now Playing — accent appears nowhere on the screen. now-playing-plan.md
+    (Direction 2A).
+  - Queue now-playing row title — onSurface, not accent; playing state still
+    carried four other ways on the row. queue-redesign-plan.md (Direction B),
+    via SongItem.playingTitleUsesAccent = false.
+
+  FIVE STARS. Now Playing ships five tappable rating cells, not the star +
+  digit the rule mandates: there the rating is an input on a full screen, not
+  a readout in a 64dp row. Scoped to Now Playing only. now-playing-plan.md,
+  divergence 1 (decided 2026-08-30).
+
+  (GRID-3 — artist tiles are still circles against the square default — is a
+  fourth known exception. It is tracked separately in issue #29 because it
+  needs a design call before it is either fixed or amended in.)
 
 ## Method rules, earned the hard way
 
