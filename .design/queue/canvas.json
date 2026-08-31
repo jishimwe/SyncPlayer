@@ -1,0 +1,24 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 360, "h": 760, "title": "Current" },
+    { "file": "DirectionA.dc.html", "x": 440, "y": 0, "w": 360, "h": 760, "title": "A - inline continuation" },
+    { "file": "DirectionAEmpty.dc.html", "x": 880, "y": 0, "w": 360, "h": 760, "title": "A - empty" },
+
+    { "file": "DirectionB.dc.html", "x": 0, "y": 900, "w": 360, "h": 760, "title": "B - opaque sectioned sheet" },
+    { "file": "DirectionBHistory.dc.html", "x": 440, "y": 900, "w": 360, "h": 760, "title": "B - history expanded" },
+    { "file": "DirectionBEmpty.dc.html", "x": 880, "y": 900, "w": 360, "h": 760, "title": "B - empty" },
+
+    { "file": "DirectionC.dc.html", "x": 0, "y": 1800, "w": 360, "h": 760, "title": "C - full-screen route" },
+    { "file": "DirectionCEmpty.dc.html", "x": 440, "y": 1800, "w": 360, "h": 760, "title": "C - empty" }
+  ],
+  "annotations": [
+    {
+      "id": "brief",
+      "x": 0,
+      "y": -196,
+      "w": 900,
+      "text": "Queue redesign for Now Playing. Full rethink of the surface. Shared across all three: opaque (kills the see-through defect), square, 16dp spine, shared SongItem rows, mono meta headers, HISTORY / NOW-PLAYING / UP-NEXT sections, the now-playing row carrying a swatch seek-rule like 2A's seam and the mini player's DF1 seam.\n\nA  inline continuation - no modal at all; the queue is the Now Playing scroll continuing past the transport. Kills the second surface and the drag-sheet-vs-scroll-list gesture clash. Cost: a very tall Now Playing, reorder on a page that also skips on swipe.\nB  opaque sectioned sheet - smallest real rethink; same ModalBottomSheet, now an opaque cover-sampled panel with the three bands and a real header (count + remaining time, CLEAR as text).\nC  full-screen route - the queue becomes a destination like Album / Artist / Playlist detail; one code path for all entry points (NP, mini player, context menus). Cost: a full navigation for what is often a quick glance."
+    }
+  ],
+  "launch": { "view": "canvas" }
+}

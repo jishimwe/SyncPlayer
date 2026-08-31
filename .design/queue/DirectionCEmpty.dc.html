@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #E5E2E1; } a:hover { color: #fff; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .02em; }
+    .ttl { font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 12px; font-weight: 300; color: #8b8783; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #1C1B1B; position: relative; overflow: hidden; color: #E5E2E1;">
+
+  <!-- no cover -> the stepped wash the day-one Now Playing screen also uses, dark at top -->
+  <div style="position: absolute; left: 0; top: 0; width: 360px; height: 27px; background: #171716;"></div>
+  <div style="position: absolute; left: 0; top: 27px; width: 360px; height: 27px; background: #1c1b1a;"></div>
+  <div style="position: absolute; left: 0; top: 54px; width: 360px; height: 27px; background: #211f1e;"></div>
+  <div style="position: absolute; left: 0; top: 81px; width: 360px; height: 27px; background: #262423;"></div>
+  <div style="position: absolute; left: 0; top: 108px; width: 360px; height: 24px; background: #2b2928;"></div>
+
+  <div style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; background: rgba(10,10,10,.55); display: flex; align-items: center; justify-content: center;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+  </div>
+
+  <div class="lbl" style="position: absolute; left: 16px; top: 94px; font-size: 13px; letter-spacing: .1em; color: #E5E2E1;">queue</div>
+  <div class="lbl" style="position: absolute; right: 16px; top: 97px; color: #8b8783;">nothing up next</div>
+
+  <div style="position: absolute; left: 0; top: 131px; width: 360px; height: 3px; background: #2B2A2A;"></div>
+  <div style="position: absolute; left: 0; top: 131px; width: 26px; height: 3px; background: #E5E2E1;"></div>
+
+  <!-- what is playing, on the neutral surface -->
+  <div style="position: absolute; left: 0; right: 0; top: 138px; height: 64px; display: flex; align-items: center; padding: 0 16px; gap: 12px; background: #201F1F;">
+    <div style="position: relative; width: 40px; height: 40px; flex: none; background: #2b2928; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6f6c68" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4" fill="#6f6c68"/></svg>
+    </div>
+    <div style="flex: 1; min-width: 0;">
+      <div class="ttl">strange clouds</div>
+      <div class="sub">B.o.B &middot; Epic &middot; now playing</div>
+    </div>
+    <div class="num" style="color: #8b8783; text-align: right;">0:41<br>4:32</div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 199px; height: 3px; background: #2B2A2A;"></div>
+  <div style="position: absolute; left: 0; top: 199px; width: 32px; height: 3px; background: #E5E2E1;"></div>
+
+  <!-- empty body -->
+  <div style="position: absolute; left: 0; right: 0; top: 360px; text-align: center;">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5f5c58" stroke-width="1.7"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M18 10v9M15 16l3 3 3-3"/></svg>
+    <div class="lbl" style="color: #8b8783; margin-top: 12px;">nothing queued</div>
+    <div style="font-size: 13px; font-weight: 300; color: #5f5c58; margin-top: 6px;">songs you play next show up here</div>
+  </div>
+
+  <div class="lbl" style="position: absolute; left: 16px; bottom: 10px; color: #55524e;">C &middot; empty &mdash; the route's day-one: stepped wash header, neutral seam</div>
+
+</div>
+</x-dc>
+</body>
+</html>

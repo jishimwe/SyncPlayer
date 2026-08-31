@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #EEB36B; } a:hover { color: #F2EDE8; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .02em; }
+    .ttl { font-size: 16px; font-weight: 400; color: #F2EDE8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 12px; font-weight: 300; color: #8a7a6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden; color: #F2EDE8;">
+
+  <!-- opaque panel, but it auto-sizes to content instead of holding full height open -->
+  <div style="position: absolute; left: 0; top: 16px; right: 0; height: 236px; background: #241B14;"></div>
+  <div style="position: absolute; left: 50%; top: 7px; width: 32px; height: 3px; background: #4b3f34; transform: translateX(-16px);"></div>
+
+  <div class="lbl" style="position: absolute; left: 16px; top: 28px; font-size: 13px; letter-spacing: .1em; color: #F2EDE8;">queue</div>
+  <svg style="position: absolute; right: 16px; top: 28px;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a7a6b" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+  <div class="lbl" style="position: absolute; left: 16px; top: 48px; color: #6f6053;">nothing up next</div>
+
+  <!-- the one thing that IS in the queue: what is playing now -->
+  <div style="position: absolute; left: 0; right: 0; top: 78px; height: 64px; display: flex; align-items: center; padding: 0 16px; gap: 12px; background: #31251B;">
+    <div style="position: relative; width: 40px; height: 40px; flex: none;">
+      <img src="cover.jpg" style="width: 40px; height: 40px; object-fit: cover;">
+      <div style="position: absolute; inset: 0; background: rgba(20,19,19,.45); display: flex; align-items: center; justify-content: center; gap: 2px;">
+        <span style="width: 3px; height: 10px; background: #EEB36B;"></span>
+        <span style="width: 3px; height: 16px; background: #EEB36B;"></span>
+        <span style="width: 3px; height: 7px; background: #EEB36B;"></span>
+      </div>
+    </div>
+    <div style="flex: 1; min-width: 0;">
+      <div class="ttl">strange clouds</div>
+      <div class="sub">B.o.B &middot; Epic &middot; now playing</div>
+    </div>
+    <div class="num" style="color: #8a7a6b; text-align: right;">0:41<br>4:32</div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 139px; height: 3px; background: rgba(255,255,255,.16);"></div>
+  <div style="position: absolute; left: 0; top: 139px; width: 32px; height: 3px; background: #EEB36B;"></div>
+
+  <!-- the empty up-next state, in the panel, not a full see-through void -->
+  <div style="position: absolute; left: 16px; right: 16px; top: 170px; text-align: left;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6f6053" stroke-width="1.8"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M18 10v9M15 16l3 3 3-3"/></svg>
+    <div class="lbl" style="color: #8a7a6b; margin-top: 10px;">nothing queued</div>
+    <div style="font-size: 13px; font-weight: 300; color: #6f6053; margin-top: 6px;">songs you play next show up here</div>
+  </div>
+
+  <div class="lbl" style="position: absolute; left: 16px; bottom: 10px; color: #6b5f52;">B &middot; empty &mdash; opaque panel sized to what it holds; no glass, no void</div>
+
+</div>
+</x-dc>
+</body>
+</html>

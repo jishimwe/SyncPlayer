@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #EEB36B; } a:hover { color: #F2EDE8; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+    .ctl { display: flex; align-items: center; justify-content: center; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden; color: #F2EDE8;">
+
+  <!-- day one: no queue at all. Direction A adds NOTHING -- the screen is just 2A,
+       and the absence is one quiet line where the up-next strip would sit. -->
+  <img src="cover.jpg" style="position: absolute; left: 0; top: 0; width: 360px; height: 300px; object-fit: cover;">
+  <div style="position: absolute; left: 0; top: 297px; width: 360px; height: 3px; background: rgba(255,255,255,.16);"></div>
+  <div style="position: absolute; left: 0; top: 297px; width: 92px; height: 3px; background: #EEB36B;"></div>
+  <div style="position: absolute; left: 0; top: 300px; right: 0; bottom: 0; background: #241B14;"></div>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: 312px; display: flex; justify-content: space-between;">
+    <div class="num" style="color: #B9A894;">0:41</div>
+    <div class="num" style="color: #B9A894;">-3:51</div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 336px; font-size: 36px; font-weight: 200; line-height: 42px; letter-spacing: -.02em; white-space: nowrap;">strange clouds</div>
+  <div style="position: absolute; left: 16px; top: 388px; font-size: 17px; font-weight: 300; color: #E5DCD3;">B.o.B</div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 414px; display: flex; justify-content: space-between;">
+    <div class="lbl" style="color: #8a7a6b;">epic &middot; 2011</div>
+    <div class="num" style="color: #8a7a6b;">never played</div>
+  </div>
+
+  <!-- rating cells -->
+  <div style="position: absolute; left: 16px; top: 446px; height: 44px; display: flex; gap: 10px;">
+    <div style="width: 58px; height: 44px; background: #31251B; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6a58" stroke-width="1.7"><path d="M12 2.6l2.85 6.16 6.75.78-5.02 4.6 1.36 6.66L12 17.4l-5.94 3.4 1.36-6.66-5.02-4.6 6.75-.78z"/></svg></div>
+    <div style="width: 58px; height: 44px; background: #31251B; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6a58" stroke-width="1.7"><path d="M12 2.6l2.85 6.16 6.75.78-5.02 4.6 1.36 6.66L12 17.4l-5.94 3.4 1.36-6.66-5.02-4.6 6.75-.78z"/></svg></div>
+    <div style="width: 58px; height: 44px; background: #31251B; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6a58" stroke-width="1.7"><path d="M12 2.6l2.85 6.16 6.75.78-5.02 4.6 1.36 6.66L12 17.4l-5.94 3.4 1.36-6.66-5.02-4.6 6.75-.78z"/></svg></div>
+    <div style="width: 58px; height: 44px; background: #31251B; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6a58" stroke-width="1.7"><path d="M12 2.6l2.85 6.16 6.75.78-5.02 4.6 1.36 6.66L12 17.4l-5.94 3.4 1.36-6.66-5.02-4.6 6.75-.78z"/></svg></div>
+    <div style="width: 58px; height: 44px; background: #31251B; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6a58" stroke-width="1.7"><path d="M12 2.6l2.85 6.16 6.75.78-5.02 4.6 1.36 6.66L12 17.4l-5.94 3.4 1.36-6.66-5.02-4.6 6.75-.78z"/></svg></div>
+  </div>
+  <div class="lbl" style="position: absolute; left: 16px; top: 498px; color: #6f6053;">not rated</div>
+
+  <!-- transport -->
+  <div style="position: absolute; left: 16px; right: 16px; top: 528px; height: 56px; display: flex; align-items: center; justify-content: space-between;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8a7a6b" stroke-width="1.9"><path d="M17 2l3 3-3 3"/><path d="M4 11V9.5A4.5 4.5 0 018.5 5H20"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v1.5A4.5 4.5 0 0115.5 19H4"/></svg>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="#E5DCD3"><path d="M7 6h2.4v12H7zM20 6L9.5 12 20 18z"/></svg>
+    <div style="width: 56px; height: 56px; background: #F2EDE8; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="#241B14"><path d="M6.5 5h3.5v14H6.5zM14 5h3.5v14H14z"/></svg></div>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="#E5DCD3"><path d="M14.6 6H17v12h-2.4zM4 6l10.5 6L4 18z"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8a7a6b" stroke-width="1.9"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+  </div>
+  <div class="lbl" style="position: absolute; left: 16px; top: 596px; color: #8a7a6b; font-weight: 700;">playing</div>
+
+  <!-- where the up-next strip would be: one quiet line, no strip, no sheet -->
+  <div style="position: absolute; left: 0; right: 0; top: 636px; border-top: 1px solid rgba(255,255,255,.06); padding: 16px;">
+    <div class="lbl" style="color: #8a7a6b;">up next</div>
+    <div style="font-size: 13px; font-weight: 300; color: #6f6053; margin-top: 6px;">nothing queued &mdash; songs you play next appear here</div>
+  </div>
+
+  <div class="lbl" style="position: absolute; left: 16px; bottom: 10px; color: #6b5f52;">A &middot; empty &mdash; no modal to open, no dead sheet; just the screen you are on</div>
+
+</div>
+</x-dc>
+</body>
+</html>
