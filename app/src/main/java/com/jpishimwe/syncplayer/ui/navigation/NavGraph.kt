@@ -218,6 +218,10 @@ fun NavGraph(
                         artistName = backStackEntry.arguments!!.getString("artistName")!!,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
+                        onNavigateToAlbumDetail = { id, name ->
+                            ScreenshotHolder.capture(view)
+                            navController.navigate(Screen.AlbumDetail.createRoute(id, name))
+                        },
                         onAddToPlaylist = { songIds -> pendingSongIds = songIds },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this@composable,

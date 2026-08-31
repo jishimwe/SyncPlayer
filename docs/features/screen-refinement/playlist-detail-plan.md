@@ -571,9 +571,8 @@ unfixed and each still wants its own commit:
 3. **`MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw**
    (`disc * 1000 + track`). Stripped at Album detail's display site only; wants a disc field and a
    rescan.
-4. **Artist detail's album rows do not navigate** — `ArtistCatalogRow` wires `onClick` to
-   `onAlbumClick`, but `NavGraph.kt`'s `ArtistDetailScreen(…)` call never passes
-   `onNavigateToAlbumDetail`.
+4. ~~**Artist detail's album rows do not navigate**~~ — **fixed** as DEF-1 (issue #24): `NavGraph.kt`
+   now passes a real `onNavigateToAlbumDetail` to `ArtistDetailScreen` and the no-op default is gone.
 
 The third of those four, **the empty playlist screen rendering nothing, is fixed here** — Wave B2,
 its own commit, as the sibling plans said it should be.

@@ -132,6 +132,40 @@ class ArtistDetailScreenContentTest {
         assertEquals("News of the World", clickedName)
     }
 
+    // The songs facet's "Go to album" overflow action shares the same onAlbumClick callback as an
+    // album row (ArtistDetailScreen wires both to onNavigateToAlbumDetail). DEF-1 left that call
+    // dead because NavGraph never passed the lambda; this asserts the Content-level wiring so a
+    // future no-op default can't hide again.
+    @Test
+    fun goToAlbumMenuAction_passesSongAlbumIdAndName() {
+        var clickedId: Long? = null
+        var clickedName: String? = null
+        composeTestRule.setContent {
+            ArtistDetailScreenContent(
+                artist = null,
+                artistName = "Queen",
+                songs = listOf(testSong(1, "Bohemian Rhapsody")),
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumId = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = { id, name ->
+                    clickedId = id
+                    clickedName = name
+                },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateBack = {},
+                initialFacet = ArtistSubTab.Songs,
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("More options").performClick()
+        composeTestRule.onNodeWithText("Go to album").performClick()
+        assertEquals(1L, clickedId)
+        assertEquals("Greatest Hits", clickedName)
+    }
+
     @Test
     fun clickingBack_invokesNavigateBack() {
         var navigatedBack = false

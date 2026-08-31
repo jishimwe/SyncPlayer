@@ -146,8 +146,8 @@ graph TD
     Content --> L3["L3: ArtistDetailTopBar<br/><small>back · name · counts · overflow</small>"]:::component
 
     L2 --> Lip["stickyHeader: glass lip +<br/>ArtistSubTabHeader<br/><small>Songs | Albums</small>"]:::component
-    L2 --> SongItems["Songs sub-tab: SongItem[]<br/><small>GoToAlbum is no-op</small>"]:::bug
-    L2 --> AlbumItems["Albums sub-tab: AlbumGridItem[]<br/><small>click is no-op</small>"]:::bug
+    L2 --> SongItems["Songs sub-tab: SongItem[]<br/><small>GoToAlbum navigates (DEF-1 fixed)</small>"]:::component
+    L2 --> AlbumItems["Albums sub-tab: AlbumGridItem[]<br/><small>click navigates (DEF-1 fixed)</small>"]:::component
     L2 --> Lip2["glass lip bottom"]:::component
 ```
 
@@ -214,7 +214,7 @@ graph TD
 
 ## Observations
 
-1. **ArtistDetail → AlbumDetail navigation not wired.** `ArtistDetailScreen` accepts `onNavigateToAlbumDetail` but `NavGraph` does not pass it (line 204-211). The parameter defaults to `{ _, _ -> }`. Tapping an album in the ArtistDetail albums sub-tab navigates nowhere. The "Go to Album" song menu action in the songs sub-tab also calls `onAlbumClick` which maps to this same no-op.
+1. ~~**ArtistDetail → AlbumDetail navigation not wired.** `ArtistDetailScreen` accepts `onNavigateToAlbumDetail` but `NavGraph` does not pass it (line 204-211). The parameter defaults to `{ _, _ -> }`. Tapping an album in the ArtistDetail albums sub-tab navigates nowhere. The "Go to Album" song menu action in the songs sub-tab also calls `onAlbumClick` which maps to this same no-op.~~ **Fixed** (DEF-1, issue #24): `NavGraph` now passes a real lambda navigating to `Screen.AlbumDetail`, and the no-op default was removed so an omission is a compile error. `ArtistDetailScreenContentTest` covers both the album row and the "Go to album" menu action.
 
 2. **Duplicate PlaylistPickerSheet instances.** Both `NavGraph` (line 360) and `HomeScreen` (line 205) maintain independent `pendingSongIds` state and render their own `PlaylistPickerSheet`. NavGraph's instance handles AlbumDetail and ArtistDetail; HomeScreen's handles tabs. This works correctly but is a subtle duplication — two independent state holders for the same UX concept.
 

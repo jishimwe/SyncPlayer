@@ -120,7 +120,7 @@ fun ArtistDetailScreen(
     artistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
-    onNavigateToAlbumDetail: (Long, String) -> Unit = { _, _ -> },
+    onNavigateToAlbumDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,

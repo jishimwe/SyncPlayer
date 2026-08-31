@@ -155,9 +155,11 @@ its own commit — duplicate albums (the worst of them), the transparent queue s
 playlist screen rendering nothing, and the scanner storing MediaStore's disc-encoded `TRACK` value
 raw.
 
-Also surfaced by `5d2d6cd` and unfixed: **Artist detail's album rows do not navigate.**
-`ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s `ArtistDetailScreen(…)`
-call never passes `onNavigateToAlbumDetail`, so it falls back to the no-op default. Unrelated to
-the seam work; its own fix and commit.
+Also surfaced by `5d2d6cd`: **Artist detail's album rows do not navigate.** `ArtistCatalogRow`
+wired `onClick` to `onAlbumClick`, but `NavGraph.kt`'s `ArtistDetailScreen(…)` call never passed
+`onNavigateToAlbumDetail`, so it fell back to the no-op default. **Fixed** as DEF-1 (issue #24) in
+its own commit — `NavGraph` now passes a real lambda to `Screen.AlbumDetail`, the no-op default is
+gone so an omission is a compile error, and `ArtistDetailScreenContentTest` covers the album row
+and the "Go to album" song-menu action.
 
 Playlist detail, the Queue sheet, Now Playing and Settings are all still untouched.
