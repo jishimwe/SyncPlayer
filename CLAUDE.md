@@ -216,8 +216,8 @@ Before marking any work complete:
   true; the queue passes false to keep accent off the player, matching 2A/DF1). Component
   COMPARE device-run, full instrumented suite not. **Settings is next.** **The shared-primitive
   extraction backlog is being worked down:** `rememberCoverSwatch` is shared by Now Playing, the
-  mini player AND the queue sheet (all by import); **DEBT-2 (issue #36) landed on branch
-  `refactor/debt-2-shared-primitives`, 3 commits (`546b22f`…`52b90fe`)** — a shared
+  mini player AND the queue sheet (all by import); **DEBT-2 (issue #36) is merged to `main`,
+  3 code commits (`546b22f`…`52b90fe`) plus docs `23523c5`** — a shared
   `ui/components/LetterHeader` that owns the 16dp spine (both library grids reworked to carry
   their tile margin per-column so a full-span header no longer double-insets), the seam constants
   (fractions, block/corner dims, scrim alpha) moved into `DetailSeam.kt` and pinned by
