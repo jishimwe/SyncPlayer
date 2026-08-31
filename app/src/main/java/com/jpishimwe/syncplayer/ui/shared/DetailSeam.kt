@@ -13,7 +13,49 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+// ── Seam geometry ────────────────────────────────────────────────────────────
+//
+// The numbers the I+H detail screens (Album, Artist, Playlist) share. They were private copies in
+// three files -- `DetailSeam.kt` extracted the seam machinery but left the seam constants behind,
+// which is how GRID-1's sibling drift happened for `LetterHeader` (DEBT-2, issue #36). One
+// definition now, beside the machinery it drives.
+//
+// Seam positions are fractions of viewport height, not fixed dp: the artboards are 360x760 (2.11)
+// and the device is 450x965 (2.14), close enough that a fraction preserves the composition where
+// fixed dp would not. Both come straight off the artboards -- 470/760 and 168/760.
+//
+// History detail deliberately does NOT use these: it measures against its pager-page viewport, not
+// the full screen, so it keeps its own 272f/628f and 120f/628f (see HistoryTabScreen.kt).
+
+internal const val ARRIVAL_SEAM_FRACTION = 0.618f
+internal const val PINNED_SEAM_FRACTION = 0.221f
+
+/**
+ * The ground is drawn at [ARRIVAL_SEAM_FRACTION] of viewport height, but only its top
+ * [PINNED_SEAM_FRACTION] survives once the seam is pinned -- everything below that is where the
+ * panel always sits. This is that surviving band, as a fraction of the ground's own height, so
+ * anything placed inside it (the coverless watermark) stays visible at every scroll position.
+ */
+internal const val GROUND_SURVIVING_BAND_FRACTION = PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION
+
+/** The accent rule drawn where the panel meets the ground. */
+internal val SeamThickness: Dp = 2.dp
+
+/** The straddling play block's top edge is locked this far above the seam at every scroll pos. */
+internal val BlockTopAboveSeam: Dp = 40.dp
+internal val BlockWidth: Dp = 56.dp
+internal val BlockHeightArrival: Dp = 56.dp
+internal val BlockHeightPinned: Dp = 40.dp
+
+internal val CornerBlockWidth: Dp = 52.dp
+internal val CornerBlockHeight: Dp = 48.dp
+
+/** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
+internal const val BLOCK_SCRIM_ALPHA = 0.86f
 
 /**
  * Drives the seam: the line where an opaque panel meets a fixed ground beneath it.

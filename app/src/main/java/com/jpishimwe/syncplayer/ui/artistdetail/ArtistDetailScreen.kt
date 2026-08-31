@@ -69,7 +69,18 @@ import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.BLOCK_SCRIM_ALPHA
+import com.jpishimwe.syncplayer.ui.shared.BlockHeightArrival
+import com.jpishimwe.syncplayer.ui.shared.BlockHeightPinned
+import com.jpishimwe.syncplayer.ui.shared.BlockTopAboveSeam
+import com.jpishimwe.syncplayer.ui.shared.BlockWidth
+import com.jpishimwe.syncplayer.ui.shared.CornerBlockHeight
+import com.jpishimwe.syncplayer.ui.shared.CornerBlockWidth
+import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
+import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
@@ -82,33 +93,8 @@ import kotlin.math.roundToInt
 
 // -- Proportions -------------------------------------------------------------
 //
-// Identical fractions and dp constants to Album detail's own I+H build -- both artboards come off
-// the same 360x760 canvas, so the same fraction-of-viewport-height technique preserves the
-// composition on the 450x965 device. See AlbumDetailScreen.kt's own comment for the derivation.
-
-private const val ARRIVAL_SEAM_FRACTION = 0.618f
-private const val PINNED_SEAM_FRACTION = 0.221f
-
-/**
- * The ground is drawn at [ARRIVAL_SEAM_FRACTION] of viewport height, but only its top
- * [PINNED_SEAM_FRACTION] survives once the seam is pinned -- everything below that is where the
- * panel always sits. This is that surviving band, as a fraction of the ground's own height, so
- * anything placed inside it (the coverless watermark) stays visible at every scroll position.
- */
-private const val GROUND_SURVIVING_BAND_FRACTION = PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION
-
-/** The action block's top edge is locked this far above the seam at every scroll position. */
-private val BlockTopAboveSeam: Dp = 40.dp
-private val BlockWidth: Dp = 56.dp
-private val BlockHeightArrival: Dp = 56.dp
-private val BlockHeightPinned: Dp = 40.dp
-
-private val SeamThickness: Dp = 2.dp
-private val CornerBlockWidth: Dp = 52.dp
-private val CornerBlockHeight: Dp = 48.dp
-
-/** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
-private const val BLOCK_SCRIM_ALPHA = 0.86f
+// The seam geometry (fractions, block and corner dimensions, scrim alpha) is shared with Album
+// and Playlist detail and lives in `DetailSeam.kt` beside the machinery it drives.
 
 /** The coverless ground's type: a tonal shift in the field, not a second title. */
 private val EmptyGroundTypeSize = 96.sp

@@ -29,8 +29,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
@@ -42,6 +40,7 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
+import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
@@ -59,11 +58,11 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 // re-derives the targets directly instead: 272dp arrival, 120dp pinned, against the 628dp tab body
 // the artboards were drawn at. Expressed as fractions of THIS composable's own maxHeight so the
 // same "fraction of viewport height" technique the other three detail screens use still applies,
-// just calibrated to the smaller viewport History actually gets.
+// just calibrated to the smaller viewport History actually gets. These two stay local for that
+// reason -- do not replace them with `DetailSeam.kt`'s shared fractions. Everything else about the
+// seam (the machinery, `SeamThickness`) is shared from there.
 private const val ARRIVAL_SEAM_FRACTION = 272f / 628f
 private const val PINNED_SEAM_FRACTION = 120f / 628f
-
-private val SeamThickness: Dp = 2.dp
 
 /**
  * Direction I+H -- fixed hero, travelling seam, ONE facet's list visible below it at a time.
