@@ -71,8 +71,10 @@ detail, Playlist detail, and the Queue sheet.
 ### Retired
 
 `AlphabeticalIndexSidebar`, `SortFilterBar`, `DockedSearchBarContent`, every `gradientBorderStroke`
-call site in the library, and the library's last `frostedGlassRendered`. `FrostedGlassPill` survives
-— it has seven callers on excluded detail screens.
+call site in the library, and the library's last `frostedGlassRendered`. `FrostedGlassPill` was left
+in place here — it had seven callers on the excluded detail screens. **Update (2026-08-31):** the
+detail-screen spikes (Album, Artist, Playlist, Now Playing) removed all seven, exactly the outcome
+this note anticipated. `FrostedGlassPill` now has zero callers and is dead code.
 
 ---
 
@@ -221,7 +223,8 @@ omission.
 **To a detail-screen pass** — the natural successor, and the largest piece:
 - Three action bars, ~317 lines, ~90% duplicated between two of them, all still on glass and gradient
   borders. Decide the direction, *then* consider the extraction (§Task 28).
-- `FrostedGlassPill`'s seven remaining callers, on the same screens.
+- `FrostedGlassPill`'s seven remaining callers, on the same screens. *(Done: the detail spikes
+  removed all seven; the component is now dead code — see §Retired.)*
 - Dead `@OptIn(ExperimentalSharedTransitionApi::class)` annotations on `AlbumDetailScreen`,
   `ArtistDetailScreen` and `QueueSheet` — the API graduated to stable in this Compose BOM. Nine
   in-scope instances were removed; these were confirmed dead and left as out of scope.

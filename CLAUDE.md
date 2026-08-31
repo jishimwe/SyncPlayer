@@ -230,7 +230,8 @@ Before marking any work complete:
   3dp swatch seam / 27dp NEXT band that opens the queue, no skip-previous, missing-art now falls
   back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
-  headers, squared album/artist tiles; alphabet rail, sort bar and docked search all retired;
+  headers, squared album tiles (artist tiles are still circles — GRID-3, issue #29, open);
+  alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
 - **Tests**: **310 unit passing** (the 307→310 gain was `SongMediaItemTest` — the DEF-2
   `toMediaItem`/`toSong` round trip; the 297→307 before it was `QueueSheetHelpersTest` —

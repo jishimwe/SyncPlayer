@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Spacing scale used across the library restyle. Not yet wired to call sites. */
+/** Spacing scale used across the library restyle. */
 @Immutable
 object Spacing {
     val xs: Dp = 4.dp
@@ -18,7 +18,7 @@ object Spacing {
     val xxl: Dp = 32.dp
 }
 
-/** Icon size scale used across the library restyle. Not yet wired to call sites. */
+/** Icon size scale used across the library restyle. */
 @Immutable
 object IconSize {
     val sm: Dp = 20.dp
@@ -27,7 +27,7 @@ object IconSize {
     val xl: Dp = 40.dp
 }
 
-/** Shape scale used across the library restyle. Not yet wired to call sites. */
+/** Shape scale used across the library restyle. */
 @Immutable
 object AppShapes {
     val none: Shape = RectangleShape
