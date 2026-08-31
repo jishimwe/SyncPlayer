@@ -246,8 +246,9 @@ internal fun QueueUpNextList(
                     )
 
                 val isSwiping = dismissState.targetValue != SwipeToDismissBoxValue.Settled
+                val errorColor = MaterialTheme.colorScheme.error
                 val bgColor by animateColorAsState(
-                    targetValue = if (isSwiping) Color(0xFFD32F2F) else Color.Transparent,
+                    targetValue = if (isSwiping) errorColor else Color.Transparent,
                     label = "swipe-bg",
                 )
 
@@ -267,7 +268,7 @@ internal fun QueueUpNextList(
                                 Icon(
                                     Icons.Default.Delete,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = MaterialTheme.colorScheme.onError,
                                 )
                             }
                         }
