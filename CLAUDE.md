@@ -214,11 +214,18 @@ Before marking any work complete:
   cover-sampled panel with HISTORY / now-playing / UP-NEXT bands; `syncQueueState()` already
   carries played items so the split is pure UI. Adds `SongItem.playingTitleUsesAccent` (default
   true; the queue passes false to keep accent off the player, matching 2A/DF1). Component
-  COMPARE device-run, full instrumented suite not. **Settings is next.** **All visual directions
-  so far are decided, so the extraction question is open** — `rememberCoverSwatch` is now shared
-  by Now Playing, the mini player AND the queue sheet (all by import, no lift needed), and the
-  three provably-identical `*GroundFallback` composables are the next candidate (see
-  [[playlist-detail-plan]] §"Standing decisions this touches").
+  COMPARE device-run, full instrumented suite not. **Settings is next.** **The shared-primitive
+  extraction backlog is being worked down:** `rememberCoverSwatch` is shared by Now Playing, the
+  mini player AND the queue sheet (all by import); **DEBT-2 (issue #36) landed on branch
+  `refactor/debt-2-shared-primitives`, 3 commits (`546b22f`…`52b90fe`)** — a shared
+  `ui/components/LetterHeader` that owns the 16dp spine (both library grids reworked to carry
+  their tile margin per-column so a full-span header no longer double-insets), the seam constants
+  (fractions, block/corner dims, scrim alpha) moved into `DetailSeam.kt` and pinned by
+  `DetailSeamConstantsTest`, and the four `*GroundFallback` copies unified into
+  `ui/shared/EmptyNameGround` (History passes `survivingBandFraction = null` since it has no seam
+  over its hero). **Not device-verified yet** — grid COMPARE on the two library tabs and the four
+  coverless grounds still to run. Remaining known duplication: `rotationYFor` in
+  `HistoryHeroGround.kt` / `PlaylistCollageGround.kt`.
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
@@ -233,10 +240,13 @@ Before marking any work complete:
   headers, squared album tiles (artist tiles are still circles — GRID-3, issue #29, open);
   alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **310 unit passing** (the 307→310 gain was `SongMediaItemTest` — the DEF-2
-  `toMediaItem`/`toSong` round trip; the 297→307 before it was `QueueSheetHelpersTest` —
-  `upNextTotalMillis` / `upNextHasUnknownDuration` / `queueMinutes`), verified post-merge on
-  `main` with `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The
+- **Tests**: **313 unit passing** (the 310→313 gain was `DetailSeamConstantsTest` — DEBT-2's
+  three assertions pinning the shared seam fractions and `GROUND_SURVIVING_BAND_FRACTION`; the
+  307→310 before it was `SongMediaItemTest` — the DEF-2 `toMediaItem`/`toSong` round trip; the
+  297→307 before that was `QueueSheetHelpersTest` — `upNextTotalMillis` /
+  `upNextHasUnknownDuration` / `queueMinutes`), verified with
+  `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` (DEBT-2 on its branch,
+  earlier gains post-merge on `main`). The
   instrumented suite is **not** fully device-run post-merge; component runs only —
   `MiniPlayerBarTest` **31/31** on a Galaxy S22 Ultra for the mini-player spike, and a 3-state
   component COMPARE for the queue redesign. The playlist spike added `PlaylistCollageTest` (+
