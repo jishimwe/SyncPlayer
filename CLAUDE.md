@@ -206,42 +206,57 @@ Before marking any work complete:
   code commits (`4f1d25f`…`40dadfd`) plus docs `1638349`, `spike/mini-player-df1` and its worktree
   gone. `MiniPlayerBarTest` 31/31 device-run; full instrumented suite not. It moves the
   mini-player progress indicator OFF the semantic accent onto the cover's Palette swatch — a
-  deliberate override of the standing decision that sanctions accent there, to match 2A. The Queue
-  sheet and Settings are next. **All visual directions so far are decided, so the extraction
-  question is open** — `rememberCoverSwatch` is now shared by Now Playing and the mini player (by
-  import, no lift needed), and the three provably-identical `*GroundFallback` composables are the
-  next candidate (see [[playlist-detail-plan]] §"Standing decisions this touches").
+  deliberate override of the standing decision that sanctions accent there, to match 2A. **The
+  Queue sheet is Direction B "opaque sectioned sheet"** ([[queue-redesign-plan]]) —
+  fast-forwarded onto main 2026-08-31, 3 commits (`16137a6` plan+canvas, `d0563e4` rebuild,
+  `e71b435` COMPARE fix); `spike/queue-redesign-b` and its worktree gone. The translucent
+  `frostedGlassSurface` sheet — the last frosted surface in the app — becomes an opaque
+  cover-sampled panel with HISTORY / now-playing / UP-NEXT bands; `syncQueueState()` already
+  carries played items so the split is pure UI. Adds `SongItem.playingTitleUsesAccent` (default
+  true; the queue passes false to keep accent off the player, matching 2A/DF1). Component
+  COMPARE device-run, full instrumented suite not. **Settings is next.** **All visual directions
+  so far are decided, so the extraction question is open** — `rememberCoverSwatch` is now shared
+  by Now Playing, the mini player AND the queue sheet (all by import, no lift needed), and the
+  three provably-identical `*GroundFallback` composables are the next candidate (see
+  [[playlist-detail-plan]] §"Standing decisions this touches").
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
-- **Recent**: mini player rebuilt as the DF1 now/next strip (full-bleed 80dp cover, 50dp NOW /
+- **Recent**: Queue sheet rebuilt as Direction B — opaque cover-sampled panel (glass gone),
+  `QUEUE` / `N UP NEXT · M MIN` header with `CLEAR` text action, collapsed `HISTORY` band that
+  expands, accent-free now-playing row on `skin.cell` with a 3dp swatch seek-rule, reorderable
+  `UP NEXT`; `QueueSheet.kt` split into `QueueSheet` / `QueueSheetSections` / `QueueSheetHelpers`.
+  Before it, mini player rebuilt as the DF1 now/next strip (full-bleed 80dp cover, 50dp NOW /
   3dp swatch seam / 27dp NEXT band that opens the queue, no skip-previous, missing-art now falls
   back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
   headers, squared album/artist tiles; alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **297 unit passing** (the 290→297 gain was the History rebuild, not counted here
-  before), verified post-merge on `main` with
-  `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The instrumented suite
-  is **not** fully device-run post-merge; component runs only — `MiniPlayerBarTest` **31/31** on a
-  Galaxy S22 Ultra for the mini-player spike. The playlist spike added `PlaylistCollageTest` (+
+- **Tests**: **307 unit passing** (the 297→307 gain was `QueueSheetHelpersTest` —
+  `upNextTotalMillis` / `upNextHasUnknownDuration` / `queueMinutes`), verified post-merge on
+  `main` with `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The
+  instrumented suite is **not** fully device-run post-merge; component runs only —
+  `MiniPlayerBarTest` **31/31** on a Galaxy S22 Ultra for the mini-player spike, and a 3-state
+  component COMPARE for the queue redesign. The playlist spike added `PlaylistCollageTest` (+
   `visibleGroundFraction` / `eligibleCells` / `collageParallax` / `rotationYFor`),
   `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`. The Now
   Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases; the mini-player spike added
   `MiniPlayerBarTest` (31 cases, all dimensional/behavioural) plus pure `relativeLuminance` /
   `contrastRatio` / `seamFillForContrast` helpers.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
-  twice with disagreeing counts — the worst, it makes the library look broken); the Queue sheet is
-  not opaque; `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
+  twice with disagreeing counts — the worst, it makes the library look broken);
+  `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
   (`disc * 1000 + track`), which needs a disc field and a rescan; and Artist detail's album rows do
   not navigate — `ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s
   `ArtistDetailScreen(…)` call never passes `onNavigateToAlbumDetail`, so it hits the no-op default
   (surfaced by the artist spike); and `Rating.FAVORITE` and five stars are the same enum value, so
   a favourite cannot be rated anything else (left untouched by the Now Playing 2A spike, which
   removed the heart — see [[now-playing-plan]]). **The empty-Playlist-renders-nothing defect is now
-  fixed** (Living Collage spike, Wave B2), and **the mini player's missing-art gap is now fixed** —
-  it falls back to `Icons.Default.Album` like the song rows (DF1 spike). The Queue-sheet opacity
-  defect is unchanged; DF1 opens that same `QueueSheet` from the NEXT band.
+  fixed** (Living Collage spike, Wave B2), **the mini player's missing-art gap is now fixed** —
+  it falls back to `Icons.Default.Album` like the song rows (DF1 spike) — and **the Queue-sheet
+  opacity defect is now fixed** (Direction B rebuild): the sheet is an opaque cover-sampled
+  panel, no `frostedGlassSurface`. Its per-row `0:00` on tracks with no duration metadata is the
+  same `MediaStoreScanner` bug above, not the sheet.
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed

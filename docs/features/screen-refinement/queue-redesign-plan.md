@@ -1,18 +1,26 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/screen-refinement
 ---
 
 # Queue redesign -- Direction B, "opaque sectioned sheet"
 
-> **Chosen 2026-08-31, not yet spiked.** Canvas: `.design/queue/` (`Main.dc.html` = current,
-> `DirectionA`/`DirectionB`/`DirectionC` + their `*Empty` day-one artboards, `DirectionBHistory`
-> for the expanded-history state, `canvas.json`, `cover.jpg`). Published canvas artifact:
+> **Chosen, spiked, and merged to `main` 2026-08-31.** Built on `spike/queue-redesign-b` in a
+> worktree, three commits (`16137a6` plan+canvas, `d0563e4` the rebuild, `e71b435` the COMPARE
+> header fix), fast-forwarded onto `main`; branch and worktree removed. Four gates pass offline
+> post-merge -- `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. **Unit
+> 307 / 0 / 0** (+10 from `QueueSheetHelpersTest`). Component COMPARE run on a Galaxy S22 Ultra at
+> a forced 1080x2400 / 420dpi viewport for all three states; full instrumented suite NOT
+> device-run. See §"What actually shipped".
+>
+> Canvas: `.design/queue/` (`Main.dc.html` = current, `DirectionA`/`DirectionB`/`DirectionC` +
+> their `*Empty` day-one artboards, `DirectionBHistory` for the expanded-history state,
+> `canvas.json`, `cover.jpg`, and `_compare-*.png` device captures). Published canvas artifact:
 > https://claude.ai/code/artifact/a6ee17c1-1028-437d-89bf-ca2a75359859 . Workflow is
 > [[screen-refinement-prompt]] and it is not optional. This screen is the collapsed-and-expanded
 > companion to [[now-playing-plan]] (Direction 2A, "cover as ground") and [[mini-player-plan]]
@@ -175,6 +183,60 @@ Within the `ModalBottomSheet`, `skipPartiallyExpanded = true` kept:
 5. **Reference cover is the orange "strange clouds" art** (shared with the now-playing and
    mini-player canvases for a clean COMPARE), not the BORN PINK cover the capture happened to be
    on. The device COMPARE should force a known cover or accept the colour difference.
+
+## What actually shipped
+
+The structure landed as drawn -- opaque cover-sampled panel, `RectangleShape`, the hard
+32x3dp grabber, the `QUEUE` / `N UP NEXT - M MIN` header with `CLEAR` as a text action and the
+collapse chevron, the `HISTORY` band collapsing to `N PLAYED` and expanding into a bounded
+scroll of dim compact rows, the pinned now-playing row on `skin.cell` with its accent-free
+title and the swatch seek-rule under it, and the reorderable `UP NEXT` list with swipe-to-remove
+and the 6-dot handle unchanged. Both entry points (Now Playing, mini-player `showMiniQueue`)
+get it through the one shared composable. Device COMPARE captures in `.design/queue/`
+(`_compare-populated.png`, `_compare-history.png`, `_compare-empty.png`).
+
+Departures from this plan, found by looking at the build:
+
+1. **`QueueSheet.kt` was split three ways.** The single-file rewrite ran past the 300-line limit,
+   so it is now `QueueSheet.kt` (wrapper + `QueueSheetContent` + `QueueHeader` + grabber),
+   `QueueSheetSections.kt` (`QueueHistorySection` / `QueueHistoryRow` / `NowPlayingSeekRule` /
+   `QueueUpNextList` / `NothingQueued`) and `QueueSheetHelpers.kt` (the three pure helpers).
+2. **The header time segment is dropped when it rounds to zero minutes**, not shown as `~0 MIN`
+   (`e71b435`). Risk 4 anticipated an under-count from unknown durations; the real case on the
+   device was a queue of sideloaded tracks that ALL report `0`, so the whole segment was noise.
+   `queueMinutes <= 0` -> the header is just the count; `- M MIN` / `- ~M MIN` still shows for any
+   queue with real lengths. Per-row `0:00` on those same tracks is the standing
+   `MediaStoreScanner.kt:100` data bug, left alone.
+3. **No `QueueSheetContentTest` (instrumented) was added.** There was no prior test for this
+   component and the instrumented floor is a source count with headroom; the sheet's colour and
+   geometry never reach the semantics tree anyway (the documented restyle blind spot). The pure
+   helpers got `QueueSheetHelpersTest`, 10 unit cases. An instrumented test for the history
+   toggle and the up-next partition is still worth adding -- see §Outstanding.
+4. **The auto-scroll `LaunchedEffect` was deleted, not retargeted.** With the now-playing row
+   pinned outside the `LazyColumn`, the up-next list already starts at its own top (the next
+   track), so there was nothing to scroll to.
+5. **Risk 1 (accent) and risk 2 (gesture collision) did not bite.** The now-playing row reads as
+   playing without the pink -- the eq glyph, the bold weight, the `skin.cell` ground, the seek-rule
+   and "now playing" carry it. Expanding history inside its `heightIn(max = 232.dp)` +
+   `verticalScroll` did not fight the sheet drag on the test device.
+6. **Risk 3 (sheet height) is unresolved; the fallback shipped.** `ModalBottomSheet` holds full
+   height, so a short queue shows opaque `skin.panel` dead space below the `NOTHING QUEUED` block.
+   Opaque, not see-through -- acceptable, but sizing to content is still the nicer answer.
+
+## Outstanding
+
+- **Full instrumented suite device-run** (`connectedDebugAndroidTest`) on `main` post-merge --
+  only a component COMPARE was run. Same gate the Now Playing 2A and mini-player DF1 landings
+  left open.
+- **`QueueSheetContentTest`** (instrumented): history collapse/expand toggle, up-next partition
+  offset correctness, now-playing row pinned above the list, empty / nothing-up-next states.
+- **Day-one neutral skin** (`rememberNowPlayingSkin(null)`) verified only via `@Preview`, not on a
+  device with a genuinely art-less library.
+- **Sheet-height-to-content** for the empty / near-empty state (departure 6).
+- **The now-playing row's trailing time** sits ~one drag-handle width right of the up-next rows'
+  times, because only the up-next rows reserve the handle slot. Cosmetic.
+- **Light theme** undesigned here as everywhere in this effort.
+- **CLAUDE.md** Current Status and test counts updated for this landing in the same docs commit.
 
 ## Verification (the four gates + device)
 
