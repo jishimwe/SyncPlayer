@@ -1,52 +1,68 @@
 package com.jpishimwe.syncplayer.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.jpishimwe.syncplayer.ui.player.NowPlayingMetaLabel
+import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
+import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
+import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
+import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
+/**
+ * Direction B -- "opaque sectioned sheet".
+ *
+ * The queue keeps its [ModalBottomSheet] container and is rebuilt inside it as an opaque,
+ * hard-edged panel whose colour is sampled from the current cover -- the same [NowPlayingSkin] Now
+ * Playing 2A and the mini-player DF1 paint from. It carries three bands: a collapsed HISTORY
+ * count, the pinned now-playing row with a swatch seek-rule under it, and the reorderable UP NEXT
+ * list, under a header stating the up-next count and the time remaining.
+ *
+ * `syncQueueState()` already puts every controller media item in [queue], so the partition is pure
+ * UI: `queue[0 until currentIndex]` is history, `queue[currentIndex]` plays, the rest is up next.
+ * The up-next list's lazy indices are local, so reorder and click indices are offset by
+ * `currentIndex + 1` back to absolute queue positions before they leave this file.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueSheet(
     queue: List<QueueItem>,
     currentIndex: Int,
+    currentPosition: Long,
+    duration: Long,
+    albumArtUri: String?,
     onDismiss: () -> Unit,
     onSongClick: (index: Int) -> Unit,
     onRemove: (String) -> Unit,
@@ -54,15 +70,21 @@ fun QueueSheet(
     onClearQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val skin = rememberNowPlayingSkin(rememberCoverSwatch(albumArtUri))
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        containerColor = LocalExtendedColorScheme.current.frostedGlassSurface.copy(alpha = 0.85f),
+        containerColor = skin.panel,
+        shape = RectangleShape,
+        dragHandle = { QueueGrabber(skin) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         QueueSheetContent(
             queue = queue,
             currentIndex = currentIndex,
+            progressFraction = progressFraction(currentPosition, duration),
+            skin = skin,
             onDismiss = onDismiss,
             onSongClick = onSongClick,
             onRemove = onRemove,
@@ -72,10 +94,23 @@ fun QueueSheet(
     }
 }
 
+/** A hard 32x3dp block, not the Material pill -- square is the default. */
+@Composable
+private fun QueueGrabber(skin: NowPlayingSkin) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.size(width = 32.dp, height = 3.dp).background(skin.muted))
+    }
+}
+
 @Composable
 fun QueueSheetContent(
     queue: List<QueueItem>,
     currentIndex: Int,
+    progressFraction: Float,
+    skin: NowPlayingSkin,
     onDismiss: () -> Unit,
     onSongClick: (index: Int) -> Unit,
     onRemove: (String) -> Unit,
@@ -83,163 +118,158 @@ fun QueueSheetContent(
     onClearQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val lazyListState = rememberLazyListState()
-
-    LaunchedEffect(Unit) {
-        if (currentIndex >= 0) {
-            lazyListState.animateScrollToItem(currentIndex)
+    val hasCurrent = currentIndex in queue.indices
+    val firstUpNext = if (currentIndex >= 0) currentIndex + 1 else 0
+    val history =
+        if (currentIndex > 0) {
+            queue.take(currentIndex.coerceAtMost(queue.size))
+        } else {
+            emptyList()
         }
-    }
+    val current = if (hasCurrent) queue[currentIndex] else null
+    val upNext = if (firstUpNext <= queue.size) queue.drop(firstUpNext) else emptyList()
 
-    val reorderableLazyListState =
-        rememberReorderableLazyListState(lazyListState) { from, to ->
-            onReorder(from.key.toString(), to.index)
+    var historyExpanded by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxSize().background(skin.panel)) {
+        QueueHeader(
+            upNext = upNext,
+            skin = skin,
+            onClearQueue = if (upNext.isEmpty()) null else onClearQueue,
+            onDismiss = onDismiss,
+        )
+
+        if (history.isNotEmpty()) {
+            QueueHistorySection(
+                history = history,
+                expanded = historyExpanded,
+                skin = skin,
+                onToggle = { historyExpanded = !historyExpanded },
+                onSongClick = onSongClick,
+            )
         }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-    ) {
-        // --- Header: Queue title + trash + collapse ---
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (current != null) {
+            SongItem(
+                song = current.song,
+                onClick = { onSongClick(currentIndex) },
+                isPlaying = true,
+                variant = SongItemVariant.Default,
+                playingTitleUsesAccent = false,
+                modifier = Modifier.background(skin.cell),
+            )
+            NowPlayingSeekRule(fraction = progressFraction, skin = skin)
+        }
+
+        if (upNext.isEmpty()) {
+            NothingQueued(
+                skin = skin,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(Spacing.lg),
+            )
+        } else {
             Text(
-                text =
-                    if (queue.isEmpty()) {
-                        stringResource(R.string.queue_title)
-                    } else {
-                        stringResource(R.string.queue_title_count, queue.size)
-                    },
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = stringResource(R.string.queue_up_next_label),
+                style = NowPlayingMetaLabel,
+                color = skin.muted,
+                modifier =
+                    Modifier.padding(
+                        start = Spacing.lg,
+                        top = Spacing.md,
+                        bottom = Spacing.sm,
+                    ),
+            )
+            QueueUpNextList(
+                upNext = upNext,
+                firstUpNext = firstUpNext,
+                onSongClick = onSongClick,
+                onRemove = onRemove,
+                onReorder = onReorder,
                 modifier = Modifier.weight(1f),
             )
-
-            // Clear all
-            IconButton(onClick = onClearQueue) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.cd_clear_queue),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // Collapse
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    Icons.Default.KeyboardArrowDown,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    contentDescription = stringResource(R.string.cd_collapse_queue),
-                )
-            }
-        }
-
-        // --- Queue items ---
-        if (queue.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.queue_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            val haptic = LocalHapticFeedback.current
-            val density = LocalDensity.current
-
-            LazyColumn(state = lazyListState) {
-                itemsIndexed(
-                    items = queue,
-                    key = { _, item -> item.song.id },
-                ) { index, item ->
-                    ReorderableItem(reorderableLazyListState, key = item.song.id) { isDragging ->
-                        val dismissState =
-                            rememberSwipeToDismissBoxState(
-                                confirmValueChange = { value ->
-                                    if (value == SwipeToDismissBoxValue.EndToStart) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onRemove(item.song.id.toString())
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                },
-                                positionalThreshold = { _ ->
-                                    with(density) { 80.dp.toPx() }
-                                },
-                            )
-
-                        val isSwiping =
-                            dismissState.targetValue != SwipeToDismissBoxValue.Settled
-                        val bgColor by animateColorAsState(
-                            targetValue =
-                                if (isSwiping) {
-                                    Color(0xFFD32F2F)
-                                } else {
-                                    Color.Transparent
-                                },
-                            label = "swipe-bg",
-                        )
-
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = false,
-                            backgroundContent = {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .background(bgColor)
-                                            .padding(end = 24.dp),
-                                    contentAlignment = Alignment.CenterEnd,
-                                ) {
-                                    if (isSwiping) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                        )
-                                    }
-                                }
-                            },
-                        ) {
-                            SongItem(
-                                song = item.song,
-                                onClick = { onSongClick(index) },
-                                isPlaying = index == currentIndex,
-                                isSelected = isSwiping,
-                                isDragging = isDragging,
-                                variant = SongItemVariant.Reorderable,
-                                reorderableScope = this@ReorderableItem,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF111113)
 @Composable
-fun QueueSheetPreview() {
-    QueueSheetContent(
-        queue = emptyList(),
-        currentIndex = 0,
-        onDismiss = {},
-        onSongClick = {},
-        onRemove = {},
-        onReorder = { _, _ -> },
-        onClearQueue = {},
-    )
+private fun QueueHeader(
+    upNext: List<QueueItem>,
+    skin: NowPlayingSkin,
+    onClearQueue: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    val summary = queueHeaderSummary(upNext)
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.queue_heading),
+                style = NowPlayingMetaLabel.copy(fontSize = 13.sp),
+                color = skin.title,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(text = summary, style = NowPlayingMetaLabel, color = skin.muted)
+        }
+        if (onClearQueue != null) {
+            Text(
+                text = stringResource(R.string.queue_clear),
+                style = NowPlayingMetaLabel,
+                color = skin.dim,
+                modifier =
+                    Modifier
+                        .clickable(onClick = onClearQueue)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            )
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.cd_collapse_queue),
+                tint = skin.muted,
+            )
+        }
+    }
+}
+
+/** "12 UP NEXT - 33 MIN", or "NOTHING UP NEXT" when the slice is empty. */
+@Composable
+private fun queueHeaderSummary(upNext: List<QueueItem>): String {
+    if (upNext.isEmpty()) return stringResource(R.string.queue_up_next_none)
+
+    val count = pluralStringResource(R.plurals.queue_up_next_count, upNext.size, upNext.size)
+    val minutes = queueMinutes(upNextTotalMillis(upNext))
+    val time =
+        if (upNextHasUnknownDuration(upNext)) {
+            stringResource(R.string.queue_minutes_approx, minutes)
+        } else {
+            stringResource(R.string.queue_minutes, minutes)
+        }
+    return stringResource(R.string.queue_up_next_summary, count, time)
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF1C1B1B)
+@Composable
+private fun QueueSheetEmptyPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        QueueSheetContent(
+            queue = emptyList(),
+            currentIndex = -1,
+            progressFraction = 0f,
+            skin = rememberNowPlayingSkin(null),
+            onDismiss = {},
+            onSongClick = {},
+            onRemove = {},
+            onReorder = { _, _ -> },
+            onClearQueue = {},
+        )
+    }
 }

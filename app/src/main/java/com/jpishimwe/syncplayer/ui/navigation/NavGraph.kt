@@ -381,6 +381,9 @@ fun NavGraph(
                 QueueSheet(
                     queue = playerState.queue,
                     currentIndex = playerState.currentQueueIndex,
+                    currentPosition = playerState.currentPosition,
+                    duration = playerState.duration,
+                    albumArtUri = playerState.currentSong?.albumArtUri,
                     onDismiss = { showMiniQueue = false },
                     onSongClick = { index ->
                         if (index == playerState.currentQueueIndex) {

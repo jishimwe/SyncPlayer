@@ -102,6 +102,9 @@ fun NowPlayingScreenContent(
         QueueSheet(
             queue = uiState.queue,
             currentIndex = uiState.currentQueueIndex,
+            currentPosition = uiState.currentPosition,
+            duration = uiState.duration,
+            albumArtUri = uiState.currentSong?.albumArtUri,
             onDismiss = { showQueue = false },
             onSongClick = { index ->
                 if (index == uiState.currentQueueIndex) {

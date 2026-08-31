@@ -100,6 +100,11 @@ fun SongItem(
     // Task 33's unrated-song fallback repeats the same album on every row of a screen that
     // already names it (album detail) -- off there, on everywhere else (task 40).
     showAlbumFallback: Boolean = true,
+    // The playing row's title takes the semantic accent on every library surface -- the standing
+    // decision sanctions it there. The queue redesign (Direction B) passes false to keep accent
+    // off the player surface, matching Now Playing 2A and the mini-player DF1; the other three
+    // playing codings (bold weight, the equaliser glyph, the "now playing" subtitle) still stand.
+    playingTitleUsesAccent: Boolean = true,
 ) {
     // isSelected is swipe feedback on the queue sheet, not a selection — its only caller
     // passes isSwiping. It shares dragging's tint rather than carrying a border of its own.
@@ -137,7 +142,7 @@ fun SongItem(
                 // The only element that takes the accent. Everything else stays muted, so a
                 // playing row reads as one emphasised line rather than a block of pink.
                 color =
-                    if (isPlaying) {
+                    if (isPlaying && playingTitleUsesAccent) {
                         LocalExtendedColorScheme.current.accentColor.color
                     } else {
                         MaterialTheme.colorScheme.onSurface

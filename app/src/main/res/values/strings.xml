@@ -113,15 +113,31 @@
     <string name="widget_description">Shows the currently playing song</string>
     <string name="widget_not_playing">Not playing</string>
 
-    <!-- Queue sheet -->
-    <string name="queue_title">Queue</string>
-    <string name="queue_title_count">Queue (%d songs)</string>
-    <string name="queue_empty">Your queue is empty</string>
+    <!-- Queue sheet (Direction B). Uppercase in the resource, not via a text transform: the mono
+         meta label style does not uppercase anything. -->
+    <string name="queue_heading">QUEUE</string>
+    <string name="queue_up_next_label">UP NEXT</string>
+    <plurals name="queue_up_next_count">
+        <item quantity="one">%1$d UP NEXT</item>
+        <item quantity="other">%1$d UP NEXT</item>
+    </plurals>
+    <string name="queue_up_next_none">NOTHING UP NEXT</string>
+    <string name="queue_up_next_summary">%1$s · %2$s</string>
+    <string name="queue_minutes">%1$d MIN</string>
+    <string name="queue_minutes_approx">~%1$d MIN</string>
+    <plurals name="queue_history_count">
+        <item quantity="one">%1$d PLAYED</item>
+        <item quantity="other">%1$d PLAYED</item>
+    </plurals>
+    <string name="queue_history_more">… %1$d EARLIER</string>
+    <string name="queue_clear">CLEAR</string>
+    <string name="queue_nothing_queued">NOTHING QUEUED</string>
+    <string name="queue_nothing_queued_hint">Songs you play next show up here</string>
     <string name="cd_clear_queue">Clear queue</string>
     <string name="cd_collapse_queue">Collapse queue</string>
     <string name="cd_remove_from_queue">Remove from queue</string>
-    <string name="cd_playing">Playing</string>
-    <string name="cd_reorder">Reorder</string>
+    <string name="cd_expand_history">Show played songs</string>
+    <string name="cd_collapse_history">Hide played songs</string>
 
     <!-- Song row -->
     <string name="song_now_playing">now playing</string>
