@@ -31,12 +31,12 @@ private val DefaultImageSize = 56.dp
  *
  * [size] defaults to 56dp — callers can override for list vs. detail contexts.
  *
- * The playing ring and shadow this component used to draw itself (a
- * `gradientBorderStroke` plus `.shadow`) were the last in-scope
- * `gradientBorderStroke` call site in the library -- both a border and an
- * elevation, which §Visual specification removes. [ArtistItem] now marks the
- * playing tile the way `SongItem` and `AlbumGridItem` do: an accent name plus
- * a [NowPlayingGlyph] badge over the artwork (task 25d).
+ * The playing ring and shadow this component used to draw itself (an accent
+ * gradient border plus `.shadow`) were the last such treatment in the library
+ * -- both a border and an elevation, which §Visual specification removes.
+ * [ArtistItem] now marks the playing tile the way `SongItem` and
+ * `AlbumGridItem` do: an accent name plus a [NowPlayingGlyph] badge over the
+ * artwork (task 25d).
  */
 @Composable
 fun CircularArtistImage(

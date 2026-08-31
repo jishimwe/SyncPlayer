@@ -74,7 +74,10 @@ detail, Playlist detail, and the Queue sheet.
 call site in the library, and the library's last `frostedGlassRendered`. `FrostedGlassPill` was left
 in place here — it had seven callers on the excluded detail screens. **Update (2026-08-31):** the
 detail-screen spikes (Album, Artist, Playlist, Now Playing) removed all seven, exactly the outcome
-this note anticipated. `FrostedGlassPill` now has zero callers and is dead code.
+this note anticipated. `FrostedGlassPill` had zero callers and was deleted with the rest of the
+dead effect code in DEBT-1 (issue #35), along with `BlurredBackground`, `CollapsibleSection`,
+`GlassEffect` and the pre-restyle `NowPlayingWidgetPreview` (which took `gradientBorderStroke` with
+it).
 
 ---
 

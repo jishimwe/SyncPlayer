@@ -3,9 +3,7 @@ package com.jpishimwe.syncplayer.ui.effect
 import android.graphics.BlurMaskFilter
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +24,6 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.BrandAccent
 
 fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier =
     composed {
@@ -36,24 +33,6 @@ fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier =
             onClick = onClick,
         )
     }
-
-fun Modifier.gradientBorderStroke(
-    colors: List<Color> =
-        listOf(
-            BrandAccent.copy(alpha = 0.24f),
-            BrandAccent.copy(alpha = 0.75f),
-            BrandAccent.copy(alpha = 0.24f),
-        ),
-    shape: Shape = RoundedCornerShape(8.dp),
-    width: Dp = 1.dp,
-): Modifier {
-    val accentBorderBrush =
-        Brush.linearGradient(
-            colors = colors,
-        )
-
-    return border(BorderStroke(width, accentBorderBrush), shape)
-}
 
 fun Modifier.cavedIn(
     shape: Shape = RoundedCornerShape(12.dp),
