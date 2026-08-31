@@ -229,18 +229,28 @@ Before marking any work complete:
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
-- **Recent**: Queue sheet rebuilt as Direction B — opaque cover-sampled panel (glass gone),
+- **Recent**: DRIFT-4 (issue #32) — the mini-player transport controls and the detail screens'
+  pinned action block grew to 48dp touch targets (drawn glyphs unchanged): play/pause and
+  skip-next wrap 40dp of art in a 48dp `.size` hit box, the mini-player band split went
+  50/3/27 → 48/3/29 to seat them, and `BlockHeightPinned` / `BlockTopAboveSeam` went 40 → 48
+  (bottom still on the seam, so it still clears the first track row). `MiniPlayerBarTest` +2
+  touch-target cases, `DetailSeamConstantsTest` +2. `mini-player-plan.md` corrected: the minimum
+  is 48dp not the iOS 44dp, and band+inset still falls a few dp short on 3-button nav — the
+  residual the 80dp bar forces on a disclosure target. Before it, Queue sheet rebuilt as
+  Direction B — opaque cover-sampled panel (glass gone),
   `QUEUE` / `N UP NEXT · M MIN` header with `CLEAR` text action, collapsed `HISTORY` band that
   expands, accent-free now-playing row on `skin.cell` with a 3dp swatch seek-rule, reorderable
   `UP NEXT`; `QueueSheet.kt` split into `QueueSheet` / `QueueSheetSections` / `QueueSheetHelpers`.
-  Before it, mini player rebuilt as the DF1 now/next strip (full-bleed 80dp cover, 50dp NOW /
-  3dp swatch seam / 27dp NEXT band that opens the queue, no skip-previous, missing-art now falls
+  Before it, mini player rebuilt as the DF1 now/next strip (full-bleed 80dp cover, 48dp NOW /
+  3dp swatch seam / 29dp NEXT band that opens the queue, no skip-previous, missing-art now falls
   back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
   headers, squared album tiles (artist tiles are still circles — GRID-3, issue #29, open);
   alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **313 unit passing** (the 310→313 gain was `DetailSeamConstantsTest` — DEBT-2's
+- **Tests**: **315 unit passing** (the 313→315 gain was two DRIFT-4 assertions in
+  `DetailSeamConstantsTest` — the pinned action block clears 48dp in every state, and its bottom
+  still lands on the seam; the 310→313 before it was `DetailSeamConstantsTest`'s original
   three assertions pinning the shared seam fractions and `GROUND_SURVIVING_BAND_FRACTION`; the
   307→310 before it was `SongMediaItemTest` — the DEF-2 `toMediaItem`/`toSong` round trip; the
   297→307 before that was `QueueSheetHelpersTest` — `upNextTotalMillis` /
@@ -248,13 +258,14 @@ Before marking any work complete:
   `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` (DEBT-2 on its branch,
   earlier gains post-merge on `main`). The
   instrumented suite is **not** fully device-run post-merge; component runs only —
-  `MiniPlayerBarTest` **31/31** on a Galaxy S22 Ultra for the mini-player spike, and a 3-state
-  component COMPARE for the queue redesign. The playlist spike added `PlaylistCollageTest` (+
+  `MiniPlayerBarTest` **31/31** on a Galaxy S22 Ultra for the mini-player spike (its 2 DRIFT-4
+  touch-target cases, taking it to 33, are not yet device-run), and a 3-state component COMPARE
+  for the queue redesign. The playlist spike added `PlaylistCollageTest` (+
   `visibleGroundFraction` / `eligibleCells` / `collageParallax` / `rotationYFor`),
   `PlaylistCollageSchedulerTest`, and the 7-case `PlaylistDetailScreenContentTest`. The Now
   Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases; the mini-player spike added
-  `MiniPlayerBarTest` (31 cases, all dimensional/behavioural) plus pure `relativeLuminance` /
-  `contrastRatio` / `seamFillForContrast` helpers.
+  `MiniPlayerBarTest` (31 cases, all dimensional/behavioural, + 2 for DRIFT-4's 48dp transport
+  hit targets) plus pure `relativeLuminance` / `contrastRatio` / `seamFillForContrast` helpers.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken);
   `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
@@ -277,11 +288,20 @@ Before marking any work complete:
   fields). This is
   **not** the `MediaStoreScanner` disc-`TRACK` bug above — that one is about track numbers and
   still stands; the earlier note pinning the queue's `0:00` on it was wrong.
-- **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
-  from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
-  so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed
-  in [[library-restyle-design]], not built. Proportions are verified on one 450dp phone against a
-  ~640dp design.
+- **Note**: Three limitations are deliberate and documented — **light theme is undesigned** (excluded
+  from scope); **no test in the suite can see a restyle**: icons never reach the semantics tree,
+  so an inverted play/pause glyph shipped and survived undetected (a screenshot harness is proposed
+  in [[library-restyle-design]], not built); and **the mini-player NEXT band is a ~29dp disclosure
+  target** — the most it can take inside a fixed 80dp bar that also seats a 48dp NOW band and the
+  3dp seam. It relies on the navigation-bar inset carrying its `onClick` to reach 48dp, which holds
+  on gesture nav but falls a few dp short on 3-button nav (DRIFT-4, issue #32). Proportions are
+  verified on one 450dp phone against a ~640dp design.
+- **Design canvases**: every refined screen keeps its direction canvas under `.design/<screen>/`
+  (`.dc.html` artboards + `canvas.json`, seeded HTML payloads gitignored) — all committed, now
+  including `.design/now-playing/` (2A was picked from `I2A.dc.html`) after DRIFT-6 (issue #34).
+  Two canvases are seeded but **undecided, with no plan doc and no spike**: `.design/icons/` (six
+  in-app iconography directions) and `.design/logo/` (four in-app logo metaphors — not the
+  launcher icon). Pick one and write a plan before either goes further.
 
 ---
 

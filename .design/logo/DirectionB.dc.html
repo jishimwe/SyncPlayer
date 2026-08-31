@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap');
+    body { margin: 0; font-family: 'Nunito Sans', system-ui, sans-serif; }
+    a { color: #FF1D58; } a:hover { color: #CC1746; }
+  </style>
+</helmet>
+<div style="width: 440px; height: 560px; box-sizing: border-box; background: #121212; color: #E8E6E6; padding: 32px; display: flex; flex-direction: column; gap: 22px;">
+  <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8A8888;">B &middot; Spine</div>
+
+  <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center;">
+    <svg width="220" height="220" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <rect x="28" y="28" width="40" height="184" fill="#FF1D58"/>
+      <path d="M96 56 L96 184 L200 120 Z" fill="#E8E6E6"/>
+    </svg>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 18px; border-top: 1px solid #2A2A2A; padding-top: 18px;">
+    <svg width="40" height="40" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <rect x="28" y="28" width="40" height="184" fill="#FF1D58"/>
+      <path d="M96 56 L96 184 L200 120 Z" fill="#E8E6E6"/>
+    </svg>
+    <svg width="24" height="24" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <rect x="28" y="28" width="40" height="184" fill="#FF1D58"/>
+      <path d="M96 56 L96 184 L200 120 Z" fill="#E8E6E6"/>
+    </svg>
+    <span style="font-size: 11px; color: #6E6C6C; letter-spacing: 0.04em;">40 px &nbsp;/&nbsp; 24 px</span>
+  </div>
+
+  <div style="font-size: 12.5px; line-height: 1.55; color: #A9A7A9;">The 16&nbsp;dp spine the whole library redesign hangs off, stood up as a crimson bar with a flat play triangle beside it. Ties the mark straight to the app&rsquo;s own signature. <strong style="color:#CFCDCD;">Trade-off:</strong> two disconnected shapes read as &ldquo;bar + triangle&rdquo; until you know the story; needs the spine motif to stay in the UI to keep meaning.</div>
+</div>
+</x-dc>
+</body>
+</html>

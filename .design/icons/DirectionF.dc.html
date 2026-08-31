@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap');
+    body { margin: 0; font-family: 'Nunito Sans', system-ui, sans-serif; }
+    a { color: #FF1D58; } a:hover { color: #CC1746; }
+    .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6E6C6C; }
+    .btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262529; border-radius: 10px; }
+    .btn.sm { width: 40px; height: 40px; }
+    .play { width: 60px; height: 60px; background: #34313A; border-radius: 14px; }
+    svg { display: block; }
+  </style>
+</helmet>
+<div style="width: 460px; height: 660px; box-sizing: border-box; background: #121212; color: #E8E6E6; padding: 30px; display: flex; flex-direction: column; gap: 22px;">
+  <div class="lbl" style="color: #8A8888;">F &middot; Custom brutalist &mdash; slabs, 90&deg; &amp; 45&deg; only</div>
+
+  <div style="display: flex; align-items: center; gap: 14px;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M11 2 L1 12 L11 22 V16 H23 V8 H11 Z"/></svg>
+    <span style="flex-grow: 1; font-size: 15px; font-weight: 700;">Late night</span>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M9 2 h6 v7 h7 v6 h-7 v7 h-6 v-7 H2 V9 h7 Z"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M2 7 H15 V3 L21 9 L15 15 V11 H6 V19 H2 Z M22 17 H9 V21 L3 15 L9 9 V13 H18 V5 H22 Z"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M8 3h8v5H8zM8 9.5h8v5H8zM8 16h8v5H8z"/></svg>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px;">
+    <div class="lbl">Player controls</div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1B1A1E; border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 12px 14px;">
+      <div class="btn sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="#FF1D58"><path d="M2 6 H16 L16 2 L22 8 L16 14 V10 H6 V18 H2 Z M22 18 H8 L8 22 L2 16 L8 10 V14 H18 V6 H22 Z"/></svg></div>
+      <div class="btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M3 3 h4 v18 H3 Z M21 3 L21 21 L7 12 Z"/></svg></div>
+      <div class="btn play"><svg width="30" height="30" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M5 3 L22 12 L5 21 Z"/></svg></div>
+      <div class="btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#E8E6E6"><path d="M3 3 L3 21 L17 12 Z M17 3 h4 v18 h-4 Z"/></svg></div>
+      <div class="btn sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="#8A8888"><path d="M2 4 H8 L20 16 V12 L24 16 L20 20 V16 L6 6 H2 Z M2 20 H8 L13 15 L11 13 L6 18 H2 Z M15 9 L19 5 V9 L23 5 L19 1 V5 L13 11 Z"/></svg></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px;">
+    <div class="lbl">Song rows</div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 9px 0;">
+      <div style="position: relative; width: 42px; height: 42px; background: #2A2A2A; flex-shrink: 0;">
+        <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF1D58"><path d="M3 11h5v8H3zM9.5 4h5v15h-5zM16 8h5v11h-5z"/></svg>
+        </div>
+      </div>
+      <div style="flex-grow: 1; min-width: 0;">
+        <div style="font-size: 14px; font-weight: 700; color: #FF1D58;">Nightside</div>
+        <div style="font-size: 12px; color: #8A8888;">Mild Orange</div>
+      </div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FF1D58"><path d="M4 4 H10 V8 H14 V4 H20 V12 L12 20 L4 12 Z"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#8A8888"><path d="M8 3h8v5H8zM8 9.5h8v5H8zM8 16h8v5H8z"/></svg>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #222;">
+      <div style="width: 42px; height: 42px; background: #2A2A2A; flex-shrink: 0;"></div>
+      <div style="flex-grow: 1; min-width: 0;">
+        <div style="font-size: 14px; font-weight: 600;">Beside Myself</div>
+        <div style="font-size: 12px; color: #8A8888;">Basement Jaxx</div>
+      </div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A8888" stroke-width="2.6" stroke-linejoin="miter"><path d="M4 4 H10 V8 H14 V4 H20 V12 L12 20 L4 12 Z"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#8A8888"><path d="M8 3h8v5H8zM8 9.5h8v5H8zM8 16h8v5H8z"/></svg>
+    </div>
+  </div>
+
+  <div style="font-size: 12.5px; line-height: 1.55; color: #A9A7A9; margin-top: 4px;">Drawn to one rule &mdash; thick slabs, only right angles and 45&deg;, no curve, oversized on the grid. Play is a hard wedge, pause two fat bars, repeat / shuffle angular hooks. Matches the square-flat library and the 16&nbsp;dp spine head-on. <strong style="color:#CFCDCD;">Trade-off:</strong> we own and maintain all 27; the look is uncompromising and won&rsquo;t suit every screen; a screenshot test is mandatory.</div>
+</div>
+</x-dc>
+</body>
+</html>

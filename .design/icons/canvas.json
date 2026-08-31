@@ -1,0 +1,24 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",       "x": 0,    "y": 0, "w": 460, "h": 660, "title": "A · Material Sharp, heavy" },
+    { "file": "DirectionB.dc.html", "x": 540,  "y": 0, "w": 460, "h": 660, "title": "B · Hybrid" },
+    { "file": "DirectionC.dc.html", "x": 1080, "y": 0, "w": 460, "h": 660, "title": "C · Remix Fill" },
+    { "file": "DirectionD.dc.html", "x": 1620, "y": 0, "w": 460, "h": 660, "title": "D · Lucide (line)" },
+    { "file": "DirectionE.dc.html", "x": 2160, "y": 0, "w": 460, "h": 660, "title": "E · Pixelarticons" },
+    { "file": "DirectionF.dc.html", "x": 2700, "y": 0, "w": 460, "h": 660, "title": "F · Custom brutalist" }
+  ],
+  "annotations": [
+    {
+      "id": "brief",
+      "x": 0,
+      "y": -228,
+      "w": 460,
+      "text": "IN-APP ICONS — candidates\n\nEvery UI glyph today is Icons.Filled.* from material-icons-extended (~27 icons). The app's language is flat, hard-edged, squared, greyscale + #FF1D58.\n\nA — Material, heavier + hard corners. B — draw the 3–4 hero glyphs, keep Material for the rest. C — a systematised fill set. D — thin line as a counterpoint. E / F — the brutalist end: E is an off-the-shelf pixel-grid set, F is drawn to a strict slab / 90°-45° rule.\n\nSame three contexts on each: top bar, controls pill, playing + resting song rows. Low-fi — judge the STYLE, not the layout, and the glyphs are my approximations of each set."
+    },
+    { "id": "a", "x": 540,  "y": -150, "w": 460, "text": "Least disruptive that's still a real change. Import step, no redraw." },
+    { "id": "c", "x": 1080, "y": -150, "w": 460, "text": "Closest to \"what we have, but consistent.\" Corners aren't truly hard." },
+    { "id": "d", "x": 1620, "y": -150, "w": 460, "text": "The quiet read — icons recede, blocks and art carry weight." },
+    { "id": "ef", "x": 2160, "y": -150, "w": 1000, "text": "The brutalist pair. E borrows a retro-game voice with it; F is bespoke and uncompromising — both need a screenshot test so a flipped glyph can't ship." }
+  ],
+  "launch": { "view": "canvas" }
+}

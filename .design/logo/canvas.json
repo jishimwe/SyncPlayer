@@ -1,0 +1,21 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",       "x": 0,    "y": 0, "w": 440, "h": 560, "title": "A · Sync ribbon (current)" },
+    { "file": "DirectionB.dc.html", "x": 520,  "y": 0, "w": 440, "h": 560, "title": "B · Spine" },
+    { "file": "DirectionC.dc.html", "x": 1040, "y": 0, "w": 440, "h": 560, "title": "C · Two into one" },
+    { "file": "DirectionD.dc.html", "x": 1560, "y": 0, "w": 440, "h": 560, "title": "D · Linked" }
+  ],
+  "annotations": [
+    {
+      "id": "brief",
+      "x": 0,
+      "y": -196,
+      "w": 440,
+      "text": "IN-APP LOGO — direction pick\n\nWhere it goes: a splash / first-run mark, a header on Settings, the empty-library and empty-playlist states. Not the launcher icon (that is a separate pass).\n\nStyling is already settled by the app: flat, hard-edged, greyscale + one crimson accent (#FF1D58), dark ground. So these four are about the METAPHOR, drawn low-fi. Pick one and I will build it out at real sizes into Main."
+    },
+    { "id": "a", "x": 520,  "y": -150, "w": 440, "text": "Incumbent. Zero new work if we keep it — the question is whether it is distinctive enough and whether it holds up small." },
+    { "id": "c", "x": 1040, "y": -150, "w": 440, "text": "The quietest option. Most in step with the square-flat library; least explicit about “sync.”" },
+    { "id": "d", "x": 1560, "y": -150, "w": 440, "text": "The most explicit about the product. Also the most fragile at icon sizes." }
+  ],
+  "launch": { "view": "canvas" }
+}

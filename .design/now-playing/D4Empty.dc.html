@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+    .ctl { display: flex; align-items: center; justify-content: center; }
+    .seg { width: 64px; height: 44px; background: #201F1F; }
+    .tcell { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden; color: #E5E2E1;">
+
+  <!-- NO COVER. the picture is gone but the mechanism is not: the played part of the
+       field is simply lighter than the part still to come, and the playhead is the same
+       hard line. what fills the field is the name, as texture -- the *GroundFallback
+       move the three detail screens already ship. day one is a giant progress bar. -->
+  <div style="position: absolute; left: 0; top: 0; width: 360px; height: 400px; background: #191818; overflow: hidden;">
+    <div style="position: absolute; left: 0; top: 0; width: 29px; height: 400px; background: #262425;"></div>
+    <div style="position: absolute; left: 16px; top: 168px; font-size: 44px; font-weight: 200; line-height: 50px; letter-spacing: -.02em; color: #34333a; white-space: nowrap;">blah blah blah (feat. 3oh!3)</div>
+  </div>
+  <div style="position: absolute; left: 29px; top: 0; width: 2px; height: 400px; background: #FFB2B8;"></div>
+
+  <div style="position: absolute; left: 0; top: 0; width: 48px; height: 48px; background: rgba(20,19,19,.86);" class="ctl">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M5 9l7 7 7-7"/></svg>
+  </div>
+  <div style="position: absolute; right: 0; top: 0; width: 48px; height: 48px; background: rgba(20,19,19,.86);" class="ctl">
+    <svg width="21" height="21" viewBox="0 0 24 24"><g stroke="#E5E2E1" stroke-width="2"><path d="M3 7h12M3 12h12M3 17h7"/></g><g fill="#E5E2E1"><circle cx="17.4" cy="17.6" r="2.6"/><rect x="19.2" y="8.6" width="1.8" height="9"/></g></svg>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 372px; height: 28px; padding: 0 10px; background: rgba(20,19,19,.86); display: flex; align-items: center;">
+    <div class="num" style="color: #E5E2E1;">0:14</div>
+  </div>
+  <div style="position: absolute; right: 0; top: 372px; height: 28px; padding: 0 10px; background: rgba(20,19,19,.86); display: flex; align-items: center;">
+    <div class="num" style="color: #C7C6CA;">-2:38</div>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: 420px; font-size: 30px; font-weight: 600; line-height: 36px; letter-spacing: -.015em; white-space: nowrap; overflow: hidden;">Blah Blah Blah (Feat. 3OH!3)</div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 462px; font-size: 15px; font-weight: 400;">Ke$ha</div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 484px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+    <div style="font-size: 12px; font-weight: 300; color: #C7C6CA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Animal + Cannibal</div>
+    <div class="num" style="color: #5a595c; flex: none;">NEVER PLAYED</div>
+  </div>
+
+  <div class="lbl" style="position: absolute; left: 218px; top: 508px; font-size: 9px; color: #8f8e92;">faves from here</div>
+  <div style="position: absolute; left: 212px; top: 524px; width: 2px; height: 8px; background: #8f8e92;"></div>
+  <div style="position: absolute; left: 16px; top: 532px; display: flex; gap: 2px;">
+    <div class="seg"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+  </div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 584px; display: flex; justify-content: space-between;">
+    <div class="lbl" style="font-size: 10px; color: #5a595c;">not rated &mdash; drag to set</div>
+    <div class="lbl" style="font-size: 10px; color: #8f8e92;">playing</div>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: 620px;">
+    <div class="lbl" style="font-size: 10px; color: #8f8e92;">up next 19</div>
+    <div style="font-size: 14px; font-weight: 300; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Strange Clouds</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex;">
+    <div class="tcell" style="background: #1C1B1B;">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="1.9"><path d="M17 1.5l3.5 3.5L17 8.5"/><path d="M3.5 11V9.5A4.5 4.5 0 018 5h12.5"/><path d="M7 22.5L3.5 19 7 15.5"/><path d="M20.5 13v1.5A4.5 4.5 0 0116 19H3.5"/></svg>
+    </div>
+    <div class="tcell" style="background: #1C1B1B;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2.6v12H6zM20 6L9 12l11 6z"/></svg>
+    </div>
+    <div class="tcell" style="background: #E5E2E1;">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="#141313"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg>
+    </div>
+    <div class="tcell" style="background: #1C1B1B;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M15.4 6H18v12h-2.6zM4 6l11 6-11 6z"/></svg>
+    </div>
+    <div class="tcell" style="background: #1C1B1B;">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="1.9"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

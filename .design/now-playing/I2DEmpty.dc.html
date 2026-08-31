@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #E5E2E1; } a:hover { color: #FFFFFF; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+    .ctl { display: flex; align-items: center; justify-content: center; }
+    .tick { width: 56px; height: 44px; background: #2B2A2A; }
+  </style>
+</helmet>
+
+<div style="width: 360px; height: 760px; background: #201F1F; position: relative; overflow: hidden; color: #E5E2E1;">
+
+  <!-- DAY ONE: the staircase does not need the song at all. with no cover to sample it
+       is generated from the APP's own surface ramp -- surfaceContainerHighest #353434,
+       High #2B2A2A, Container #201F1F, Low #1C1B1B, Lowest #0E0E0E -- every value a
+       shipped token, no per-song colour anywhere, and identical for every track.
+       the missing cover becomes the DEEPEST step rather than a hole in the design. -->
+  <div style="position: absolute; left: 0; top: 0; width: 360px; height: 88px; background: #353434;"></div>
+  <div style="position: absolute; left: 0; top: 88px; width: 360px; height: 88px; background: #2B2A2A;"></div>
+  <div style="position: absolute; left: 0; top: 176px; width: 360px; height: 88px; background: #201F1F;"></div>
+  <div style="position: absolute; left: 160px; top: 48px; width: 200px; height: 200px; background: #0E0E0E; display: flex; align-items: center; justify-content: center;">
+    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#312F30" stroke-width="2">
+      <circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="1.6" fill="#312F30" stroke="none"/>
+    </svg>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 12px;" class="ctl">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M5 9l7 7 7-7"/></svg>
+  </div>
+  <div style="position: absolute; right: 0; top: 0; width: 48px; height: 48px; background: rgba(20,19,19,.4);" class="ctl">
+    <svg width="21" height="21" viewBox="0 0 24 24"><g stroke="#E5E2E1" stroke-width="2"><path d="M3 7h12M3 12h12M3 17h7"/></g><g fill="#E5E2E1"><circle cx="17.4" cy="17.6" r="2.6"/><rect x="19.2" y="8.6" width="1.8" height="9"/></g></svg>
+  </div>
+
+  <!-- the hero numeral's day-one value is zero, so it states the fact in words instead. -->
+  <div style="position: absolute; left: 16px; top: 108px;">
+    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 44px; font-weight: 600; line-height: 44px; letter-spacing: -.03em; color: #4a4949;">&mdash;</div>
+    <div class="lbl" style="font-size: 10px; color: #8f8e92; margin-top: 8px;">first listen</div>
+  </div>
+  <div style="position: absolute; left: 16px; top: 196px;" class="ctl">
+    <div class="lbl" style="font-size: 10px; color: #8f8e92;">playing</div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 276px; width: 360px; height: 6px; background: #46464A;"></div>
+  <div style="position: absolute; left: 0; top: 276px; width: 29px; height: 6px; background: #E5E2E1;"></div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 290px; display: flex; justify-content: space-between;">
+    <div class="num" style="color: #8f8e92;">0:14</div>
+    <div class="num" style="color: #8f8e92;">-2:38</div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 312px; width: 360px; height: 76px; background: #201F1F;"></div>
+  <div style="position: absolute; left: 16px; top: 326px; font-size: 34px; font-weight: 200; line-height: 40px; letter-spacing: -.02em; white-space: nowrap;">blah blah blah (feat. 3oh!3)</div>
+
+  <div style="position: absolute; left: 0; top: 388px; width: 360px; height: 56px; background: #1C1B1B;"></div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 398px; font-size: 17px; font-weight: 300; color: #C7C6CA;">Ke$ha</div>
+  <div class="lbl" style="position: absolute; left: 16px; right: 16px; top: 422px; font-size: 10px; color: #8f8e92; white-space: nowrap; overflow: hidden;">animal + cannibal</div>
+
+  <div style="position: absolute; left: 0; top: 444px; width: 360px; height: 100px; background: #181717;"></div>
+  <div class="lbl" style="position: absolute; left: 192px; top: 454px; font-size: 9px; color: #8f8e92;">faves from here</div>
+  <div style="position: absolute; left: 190px; top: 466px; width: 2px; height: 8px; background: #8f8e92;"></div>
+  <div style="position: absolute; left: 16px; top: 478px; display: flex; gap: 2px;">
+    <div class="tick"></div>
+    <div class="tick"></div>
+    <div class="tick"></div>
+    <div class="tick"></div>
+    <div class="tick"></div>
+  </div>
+  <div class="lbl" style="position: absolute; left: 16px; top: 528px; font-size: 10px; color: #5a595c;">not rated &mdash; drag to set</div>
+
+  <div style="position: absolute; left: 0; top: 544px; width: 360px; height: 116px; background: #141313;"></div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 574px; height: 56px; display: flex; align-items: center; justify-content: space-between;">
+    <div class="ctl" style="width: 48px; height: 48px;">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="1.9"><path d="M17 1.5l3.5 3.5L17 8.5"/><path d="M3.5 11V9.5A4.5 4.5 0 018 5h12.5"/><path d="M7 22.5L3.5 19 7 15.5"/><path d="M20.5 13v1.5A4.5 4.5 0 0116 19H3.5"/></svg>
+    </div>
+    <div class="ctl" style="width: 56px; height: 56px;">
+      <svg width="27" height="27" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2.6v12H6zM20 6L9 12l11 6z"/></svg>
+    </div>
+    <div class="ctl" style="width: 56px; height: 56px; background: #E5E2E1;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="#141313"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg>
+    </div>
+    <div class="ctl" style="width: 56px; height: 56px;">
+      <svg width="27" height="27" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M15.4 6H18v12h-2.6zM4 6l11 6-11 6z"/></svg>
+    </div>
+    <div class="ctl" style="width: 48px; height: 48px;">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="1.9"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 660px; width: 360px; height: 100px; background: #0E0E0E; display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box;">
+    <div style="flex: 1; min-width: 0;">
+      <div class="lbl" style="color: #8f8e92; font-size: 10px;">up next 19</div>
+      <div style="font-size: 14px; font-weight: 400; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Strange Clouds</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="2" style="flex: none;"><path d="M5 15l7-7 7 7"/></svg>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

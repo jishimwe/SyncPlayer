@@ -1,0 +1,131 @@
+{
+  "artboards": [
+    { "file": "TodayPlaying.dc.html", "x": 0, "y": 0, "w": 360, "h": 760, "title": "Today — playing, with art" },
+    { "file": "TodayEmpty.dc.html", "x": 480, "y": 0, "w": 360, "h": 760, "title": "Today — day one, no art" },
+
+    { "file": "Main.dc.html", "x": 0, "y": 920, "w": 360, "h": 760, "title": "1 · House style — playing" },
+    { "file": "D1Empty.dc.html", "x": 480, "y": 920, "w": 360, "h": 760, "title": "1 · House style — day one" },
+
+    { "file": "D2.dc.html", "x": 0, "y": 1840, "w": 360, "h": 760, "title": "2 · Cover as ground — playing" },
+    { "file": "D2Empty.dc.html", "x": 480, "y": 1840, "w": 360, "h": 760, "title": "2 · Cover as ground — day one" },
+
+    { "file": "D3.dc.html", "x": 0, "y": 2760, "w": 360, "h": 760, "title": "3 · Type leads — playing" },
+    { "file": "D3Empty.dc.html", "x": 480, "y": 2760, "w": 360, "h": 760, "title": "3 · Type leads — day one" },
+
+    { "file": "D4.dc.html", "x": 0, "y": 3680, "w": 360, "h": 760, "title": "4 · The cover is the seek bar — playing" },
+    { "file": "D4Empty.dc.html", "x": 480, "y": 3680, "w": 360, "h": 760, "title": "4 · The cover is the seek bar — day one" },
+
+    { "file": "I2A.dc.html", "x": 0, "y": 4800, "w": 360, "h": 760, "title": "2A · Best-of — playing" },
+    { "file": "I2AEmpty.dc.html", "x": 480, "y": 4800, "w": 360, "h": 760, "title": "2A · Best-of — day one" },
+
+    { "file": "I2B.dc.html", "x": 0, "y": 5720, "w": 360, "h": 760, "title": "2B · Inset block — playing" },
+    { "file": "I2BEmpty.dc.html", "x": 480, "y": 5720, "w": 360, "h": 760, "title": "2B · Inset block — day one" },
+
+    { "file": "I2C.dc.html", "x": 0, "y": 6640, "w": 360, "h": 760, "title": "2C · Cover behind everything — playing" },
+    { "file": "I2CEmpty.dc.html", "x": 480, "y": 6640, "w": 360, "h": 760, "title": "2C · Cover behind everything — day one" },
+
+    { "file": "I2D.dc.html", "x": 0, "y": 7560, "w": 360, "h": 760, "title": "2D · Stepped wash — playing" },
+    { "file": "I2DEmpty.dc.html", "x": 480, "y": 7560, "w": 360, "h": 760, "title": "2D · Stepped wash — day one" }
+  ],
+  "annotations": [
+    {
+      "id": "today",
+      "x": 960,
+      "y": 0,
+      "w": 340,
+      "text": "TODAY — the only screen no restyle has touched\n\nEverything the library gave up is still here: a blurred screenshot of the screen behind at 60px with a 0.7 scrim, a radial gradient tinted from lightVibrantSwatch at 0.3 alpha, three translucent tertiaryContainer text pills with 16/4dp asymmetric radii, a gradient-bordered control pill, and a rotated square behind play/pause. Nothing is opaque; the screen behind shows through by design.\n\nEverything is centred, so nothing sits on the 16dp spine. The seek bar is tinted from the art, not from the semantic accent, which appears nowhere on this screen.\n\nDay one (right) is the case that matters. With no embedded art the placeholder disc is BRIGHTER than most real covers -- it is the loudest thing in the app -- and below the control pill there is ~110dp of dead black. The three pills still render because album and artist come from MediaStore, so the screen is a bright disc, three grey capsules and a gap.\n\nOne measured thing to keep in mind: this is a 450dp device and the artboards beside it are 360dp. The device shot is proportionally taller."
+    },
+    {
+      "id": "d1",
+      "x": 960,
+      "y": 920,
+      "w": 340,
+      "text": "1 · HOUSE STYLE\nFlat ground · star+digit · accent seek\n\nWhat the existing rules produce with nothing added. Square 328dp artwork on the 16dp spine, opaque #141313 everywhere, no blur, no palette, no border, no pill, no diamond. Everything is left-aligned; the centred column is gone, because centring is what made the player unable to sit on the spine.\n\nProgress is an UNDERLINE beneath the title in the semantic accent — the mini player's own pattern at full size. That is the fork-3 proposal: extending the allowed list by one, from 'mini-player progress underline' to 'progress underline'. It is the smallest possible reading of the accent rule, but it IS an extension, so it is yours to accept.\n\nThe play block is the accent block Album and Artist detail already ship — precedent on main, not a new idea.\n\nRATING. One star, one digit, plus the enum's own word: 'GREAT · IN FAVES'. That is the library's ★4 vocabulary, and it codes the value four ways (glyph, digit, word, and the faves fact). Unset, the control IS five cells (day-one artboard); tap one and it collapses to the block. One control, two states — which is the honest answer to 'the library displays, Now Playing sets'.\n\nDay one replaces the bright disc with a dark field and a small mark, and the never-played slot carries a word instead of a hole.\n\nCOST: it is the least surprising drawing here. If it reads as competent-and-anonymous, that is the same complaint Direction C drew on Album detail, and the answer then was to get bolder."
+    },
+    {
+      "id": "d2",
+      "x": 960,
+      "y": 1840,
+      "w": 340,
+      "text": "2 · COVER AS GROUND\nArt-derived but OPAQUE · five stars kept · seek is the seam\n\nKeeps atmosphere and takes the transparency out of it. The cover is full-bleed square ground, hard-edged; below it one FLAT OPAQUE tone sampled down from the cover (#241B14 here). No blurred screenshot, no radial gradient, nothing showing through. The screen behind is gone, which is most of what made today's version feel unfinished.\n\nThe seek bar IS the seam between cover and panel, tinted from the cover's own vibrant swatch. That is the strongest form of the 'keep the art tint' argument: the colour is touching the artwork it was sampled from, and it is the only coloured thing on the screen. The semantic accent appears nowhere.\n\nRATING keeps five tappable stars — the fork's other branch — squared off, on the spine, no tile behind each. Kept because setting is not displaying: five targets means one tap for any value, where a digit needs a mode.\n\nDay one is the direction's own indictment. No cover means no swatch, so the wash falls back to neutral and the seam goes onSurface — the one thing the direction argued for is exactly what day one cannot supply. The cover slot uses the name-as-ground move the three detail screens already ship, which makes this a fourth *GroundFallback caller.\n\nOPEN: whether a per-song background tone is pleasant or seasick when you skip through a queue. Today's cross-fade is 'BackgroundColorCrossFade'; a flat opaque panel changing colour every three minutes is a bigger visual event than a gradient doing it."
+    },
+    {
+      "id": "d3",
+      "x": 960,
+      "y": 2760,
+      "w": 340,
+      "text": "3 · TYPE LEADS\nFully flat · five-step meter · neutral seek, NO accent at all\n\nThe title at the pivot header's exact scale and weight — 40px, weight 200, lowercase, allowed to run off the right edge as the pivot labels do. The cover is demoted to a 220dp block cropped by the right edge: evidence, not subject. Asymmetric on purpose; the play count sits at hero scale in the left column, which is the library's 'numerals as substance' idea taken to its conclusion.\n\nNo colour is used anywhere. Progress is neutral onSurface edge-to-edge, play/pause is an inverted white block, and secondary controls (repeat, shuffle) recede to outline grey — which is itself a fix: today all five controls shout equally.\n\nRATING is a five-step METER, not five glyphs: hard cells you drag or tap across, in the same shape language as the progress rule directly above. One is where you are, the other is what you think. It sidesteps the 'drawn star vs Material's heavy filled glyph' trap the library restyle got caught by, because there is no glyph.\n\nSTRONGEST ON DAY ONE. With no cover almost nothing changes — the title was already the hero — and the long Ke$ha title demonstrates the bleed. This is the only direction whose empty state is not a compromise.\n\nBut it also draws its own day-one hole: a hero play-count numeral whose day-one value is zero. Drawn as an em-dash plus 'FIRST LISTEN'. If that reads as a placeholder rather than a fact, the numeral should not be the hero element."
+    },
+    {
+      "id": "d4",
+      "x": 960,
+      "y": 3680,
+      "w": 340,
+      "text": "4 · THE COVER IS THE SEEK BAR\nArt as instrument · one 0–5 bar with the faves threshold on it · no seek bar at all\n\nThe adventurous one. The played part of the track is the cover at full brightness; what is left to play is the same cover held back, with a hard edge and the playhead on it. You scrub by dragging across the picture. There is no track, no thumb, no separate progress control — a whole control is deleted, and the artwork gets 400dp instead of being decorated by a bar underneath it.\n\nFORK 3 answered by removal: the only colour is the 2dp playhead, in the semantic accent, doing exactly the job the accent is allowed to do (progress). No art-derived colour anywhere.\n\nGreyscale-safe: brightness, a hard edge and a line, three codings that survive without hue.\n\nRATING is one bar, 0–5, with the threshold the faves query actually reads (>= 4) marked on it. Five 64x44 targets, no glyph, and favouriting stops being a hidden second control.\n\nTransport is five flush cells across the whole bottom edge — the one deliberate break of the 16dp spine, because these are the targets you hit without looking.\n\nDAY ONE is the surprise: with no cover the mechanism survives intact. The field is simply lighter where you have been, the playhead still reads, and the name fills the field as texture. The whole screen becomes one enormous progress bar, which is more legible than today's disc.\n\nCOSTS. Fourteen seconds into a track the played sliver is 8% wide and nearly invisible — see the day-one drawing; the playhead is carrying it alone. Dark covers may not survive being dimmed further. Drag-to-scrub on the artwork collides with the existing swipe-left/right-to-skip gesture on exactly the same surface: one of the two has to move (skip could go to the transport cells, which are now large). And 'held back' has to be tuned per cover — a fixed 0.66 scrim is a guess."
+    },
+    {
+      "id": "forks",
+      "x": 1400,
+      "y": 0,
+      "w": 360,
+      "text": "THE THREE FORKS, SIDE BY SIDE\n\nATMOSPHERE\n1 — none. Flat #141313, like the rest of the app.\n2 — kept, but opaque: one flat tone sampled from the cover, nothing translucent.\n3 — none, and no colour at all.\n4 — the cover itself is the atmosphere AND the instrument; no derived colour.\n\nAll four delete the blurred screenshot of the screen behind and the radial gradient. None of them proposes keeping a see-through ground: that is the one thing the library restyle removed everywhere else, and no argument for it survived being drawn.\n\nRATING\n1 — star + digit + word, expanding to five cells when unset.\n2 — five tappable stars, kept and squared.\n3 — five-step meter, no glyph.\n4 — one 0–5 bar with the faves threshold drawn on it.\n\nSEEK COLOUR\n1 — semantic accent (an extension of the allowed list, by one).\n2 — art-derived tint, at the seam where it touches the art.\n3 — neutral onSurface.\n4 — no seek bar; an accent playhead on the artwork.\n\nEVERY direction also: left-aligns to the 16dp spine, replaces the three pills with plain type, deletes the control pill and the diamond, codes playing state in a word, and spends the dead black gap at the bottom on an explicit UP NEXT — the queue is currently reachable only by an undiscoverable swipe-up."
+    },
+    {
+      "id": "heart",
+      "x": 1400,
+      "y": 700,
+      "w": 360,
+      "text": "THE HEART IS THE FIFTH STAR — verified, not proposed\n\nmodel/Song.kt: Rating is ONE 0–5 scale. NONE 0, POOR 1, FAIR 2, GOOD 3, GREAT 4, FAVORITE 5. FAVORITE is not a flag; it is the value 5.\n\nSo on today's screen the heart and the fifth star are the same datum, drawn twice, behaving differently:\n\n- tap the 5th star -> sets 5\n- tap the heart -> sets 5 (NowPlayingScreenContent.kt:397)\n- tap the heart while the song is rated 4 -> sets NONE, silently destroying the rating\n- FavoriteButton fills only when rating == FAVORITE, but SongDao's faves query is rating >= 4 — so a 4-star song IS in Faves while the heart shows unfilled. The 07a capture shows exactly that: four filled stars, hollow heart, song in Faves.\n\nEvery direction here drops the heart and states the threshold on the rating control instead. That is not a style choice; keeping both controls keeps a data bug on screen.\n\nIf you want a separate favourite flag, that is a schema change and a sync-conflict question, not a Now Playing question."
+    },
+    {
+      "id": "guesses",
+      "x": 1400,
+      "y": 1440,
+      "w": 360,
+      "text": "WHERE I GUESSED, AND WHAT NEEDS YOUR TASTE\n\nGUESSED\n- The UP NEXT strip is new material. Today the queue opens by a swipe-up at the bottom of the scroll with no affordance, and there is a black gap where a strip would sit. I added it to all four; say the word and it comes out.\n- Sample data is real: Strange Clouds / B.o.B, 1 play, rated 4 — the device's own leftover test state. Day one uses the song from the real day-one capture, Blah Blah Blah / Ke$ha, so the drawings compare directly against the screenshot.\n- 'NEVER PLAYED' and 'FIRST LISTEN' fill a slot the library would leave blank. The library omits zero counts and that is right in a list of 500 rows; on a screen about one song a hole reads as a bug. Still a proposal.\n- D2's #241B14 panel is my hand-mix of what a flattened lightVibrant off this cover would give. The real value comes from Palette and could easily be worse.\n\nNEEDS YOUR TASTE\n- Fork 3. Accent on the seek bar is an extension of the allowed list. I lean yes for D1 because progress is already an allowed role, but it is the rule this project has broken twice, so it should be your call and not mine.\n- Fork 2. Five targets set faster; a digit is what the library shows. D1's expand-on-tap tries to have both and might be too clever in the hand.\n- D4's scrub-the-artwork versus the existing swipe-to-skip. Two gestures, one surface. Cheap to feel and impossible to draw — if D4 interests you, that is what the spike is for.\n\nNOT ADDRESSED, deliberately: light theme (out of scope, undesigned), and the queue sheet, which is its own screen in the queue after this one."
+    },
+    {
+      "id": "iter2-header",
+      "x": 0,
+      "y": 4600,
+      "w": 800,
+      "text": "ITERATION 2 · COVER AS GROUND\n\nDirection 2 chosen. Everything above is now reference. All four below keep 2's premise — the cover is the ground, and whatever is sampled from it is FLAT AND OPAQUE — and split on how the cover becomes ground, where the seek bar lives, how the panel is structured, and above all on the thing 2 was weakest at: what day one looks like with no cover to sample. Each of 2B, 2C and 2D solves that a different way on purpose."
+    },
+    {
+      "id": "i2a",
+      "x": 960,
+      "y": 4800,
+      "w": 340,
+      "text": "2A · BEST-OF\nfull-bleed cover · seam is the seek bar · art tint · left-aligned\n\nDirection 2 with the strongest move from each of the other three folded in, and nothing else changed. If you want the safe build, this is it.\n\nFROM 1 — the rating collapses to one star, one digit and the enum's own word ('GREAT · IN FAVES') when set, and IS the five cells when unset. The heart is gone; see the note on iteration 1.\n\nFROM 3 — the title moves from 2's 26px/600 heading to the pivot header's own 36px/weight-200 lowercase, on the spine, bleeding off the right edge. That single change is most of what makes 2A not look like a stock player.\n\nFROM 4 — day one. Instead of retreating to a name watermark, the ground becomes THE PROGRESS FIELD: what you have played is lighter than what is left, with the playhead on the boundary. Nothing is invented and nothing is faked; the field says the one true thing it knows. The title is already at hero scale below it, so identity is carried and the watermark is not needed — which also avoids the duplicate-semantics problem the Album fallback had to solve.\n\nWEAKNESS: 14 seconds in, the field is 92% one flat tone. It is quiet to the point of being austere, and it is the drawing here I am least able to predict in the hand."
+    },
+    {
+      "id": "i2b",
+      "x": 960,
+      "y": 5720,
+      "w": 340,
+      "text": "2B · INSET BLOCK, SAMPLED EXTENSION\ncover inset · seek is the title's underline · art tint · accent ground on day one\n\nThe sampled tone is the WHOLE SCREEN and the cover is a hard block inset into it — one ground, one edge, nothing layered over anything. The cover is 296dp pinned to the top-right, so the 64dp left column is the sampled tone continuing past it: the picture reads as set INTO the colour rather than sitting on top of it.\n\nThe seek bar moves off the cover's edge and becomes the TITLE'S UNDERLINE (1's move), so progress reads against the thing that actually changes every three minutes, and the cover keeps a clean hard edge with nothing drawn on it. Five squared stars survive from 2, with the faves threshold ticked onto the row.\n\nDAY ONE — the ground is sampled from the APP instead of the song: onAccentColorContainerDark #40000E for the block, a darker mix under it. Both shipped tokens, no invention. Day one gets a committed identity of its own rather than a grey hole, and it is the only drawing here where the empty state is arguably the better-looking screen.\n\nWHICH IS ALSO THE OBJECTION: a song with no embedded art becomes MORE colourful and more branded than one with a cover, which is backwards. It also spends the accent on a 296dp field, which is the loosest reading of the accent rule anywhere in this canvas — closer to brandAccent behaviour than to the allowed list. Worth drawing; hard to defend."
+    },
+    {
+      "id": "i2c",
+      "x": 960,
+      "y": 6640,
+      "w": 340,
+      "text": "2C · COVER BEHIND EVERYTHING\nfixed full-screen ground · seek folded into the artwork · semantic accent · asymmetric · NO up-next strip\n\nAlbum and Artist detail's own structure brought to the player: the cover is fixed ground behind the entire screen and an opaque sampled panel rises over it, so a band of artwork is present at every position and never scrolls away. Structurally this is the direction that ties the player to the three merged detail screens.\n\nThe seek bar is folded INTO the ground (4's move): the played part of the visible band is at full brightness, the rest held back, and the playhead is the only coloured thing on the screen — the semantic accent doing exactly the job it is allowed to do.\n\nThe panel is asymmetric: prev/play/next are a flush hard group against the right edge; repeat and shuffle recede to the spine. This is also the one direction drawn WITHOUT the up-next strip — the queue count moved into the top bar — so you can judge what the strip is worth. The ~24dp it leaves above the transport is the honest answer.\n\nDAY ONE — no cover, and nothing is invented: the ground commits to plain #141313, the app's own surface, and the title at 56px carries the screen alone. The wipe still runs across it.\n\nCOSTS: a square cover cropped to 360x760 loses most of the image, which is a real price on the one screen that is about the artwork. And the day-one title appears twice, at two sizes — the Album fallback had to clear its watermark from the semantics tree for exactly that reason."
+    },
+    {
+      "id": "i2d",
+      "x": 960,
+      "y": 7560,
+      "w": 340,
+      "text": "2D · STEPPED WASH\nswatch steps, not a picture · full-bleed seek BAR · zero semantic accent · banded panel · token ramp on day one\n\nThe ground is not the cover, it is the cover's SWATCHES, stepped: darkVibrant, the cover's second hue, darkMuted — hard-edged full-width bands with the cover itself as one modest 200dp block straddling them at the right. Metro colour-blocking, and the most characterful of the four.\n\nThe staircase then continues all the way down: every band of information sits one tonal step below the one above it. Separation is carried entirely by ground colour, which is the house rule taken to its logical end.\n\nThe seek bar is a 6dp FULL-BLEED BAR of its own — not a seam, not an underline — the one horizontal crossing the whole composition. It is neutral: on this direction all the colour lives in the ground and none in a control, so the semantic accent appears nowhere at all.\n\nDAY ONE is the cleanest answer in the set: the staircase does not need the song. With no cover it is generated from the app's own surface ramp — surfaceContainerHighest #353434, High, Container, Low, Lowest #0E0E0E — every value a shipped token, identical for every track, no per-song colour anywhere. The missing cover becomes the DEEPEST step rather than a hole.\n\nCOSTS: the most colour-dependent of the four. A muted or monochrome cover gives three steps that barely differ and the whole idea flattens. Picking three swatches that always read as a deliberate ramp — never as three muddy browns — is a Palette-tuning problem, not a layout one."
+    },
+    {
+      "id": "i2-compare",
+      "x": 1400,
+      "y": 4800,
+      "w": 360,
+      "text": "READING THE FOUR\n\nHOW THE COVER BECOMES GROUND\n2A full-bleed square, panel below (2 unchanged) · 2B inset block in a sampled field · 2C fixed behind the whole screen · 2D not a picture at all, its swatches as steps.\n\nWHERE THE SEEK BAR IS\n2A the cover/panel seam · 2B the title's underline · 2C folded into the artwork · 2D a full-bleed bar of its own.\n\nCOLOUR\n2A and 2B art tint, no semantic accent. 2C semantic accent on the playhead only. 2D zero colour in any control — all of it in the ground. Fork 3 is still open and these four bracket it.\n\nDAY ONE — the whole point of this round\n2A the ground becomes the progress field · 2B an accent-token ground · 2C committed neutral, oversized title carries it · 2D the app's own surface ramp.\n2D's is the only one that is deterministic, per-app rather than per-song, and needs nothing from Palette. 2C's is the most restrained. 2B's is the boldest and the hardest to defend. 2A's is the quietest.\n\nUNCHANGED ACROSS ALL FOUR: square, no borders, 16dp spine, dark only, no heart, faves threshold stated on the rating control, playing state coded in weight, colour, glyph and the word.\n\nMY LEAN: 2A to build, 2D's day-one ramp to steal for it. 2A's field-as-progress and 2D's token staircase are not exclusive — a fallback that steps the app ramp instead of going flat is a small change to 2A and fixes its austerity.\n\nSPIKE QUESTIONS, not drawing questions:\n- Does a flat opaque panel changing colour on every skip read as alive or as seasick? Today's tint is a soft gradient; a committed tone is a much bigger visual event, and no drawing can answer it.\n- 2C's crop: what a real library of square covers looks like cropped to 360x760.\n- 2D: whether three swatches off an average cover ever read as a deliberate ramp.\n- 2A/2C day one: whether an 8%-elapsed field reads as progress at all, or just as a screen that failed to load."
+    }
+  ],
+  "launch": { "view": "canvas" }
+}
