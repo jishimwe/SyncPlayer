@@ -68,7 +68,7 @@ private val SeamThickness: Dp = 2.dp
 /**
  * Direction I+H -- fixed hero, travelling seam, ONE facet's list visible below it at a time.
  * Replaces the previous three-shelf layout (three always-visible, independently-expandable
- * `CollapsibleSectionHeader` sections) with the same structure Album/Artist/Playlist detail use:
+ * collapsible sections) with the same structure Album/Artist/Playlist detail use:
  * see `ArtistDetailScreenContent`'s kdoc for the shared seam mechanics, and
  * `docs/features/screen-refinement/history-tab-plan.md` for what is specific to this screen --
  * the event-driven hero flip ([HistoryHeroGround]) and the counted facet switch

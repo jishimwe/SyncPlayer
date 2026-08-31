@@ -55,7 +55,6 @@ import com.jpishimwe.syncplayer.ui.components.MiniPlayer
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.components.QueueSheet
-import com.jpishimwe.syncplayer.ui.effect.ScreenshotHolder
 import com.jpishimwe.syncplayer.ui.home.HomeScreen
 import com.jpishimwe.syncplayer.ui.player.NowPlayingScreen
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
@@ -137,13 +136,9 @@ fun NavGraph(
         }
 
         // Expand helper used by all screens that have a "go to now playing" action.
-        // Tap path: capture screenshot synchronously before animating.
         val expandNowPlaying: () -> Unit =
-            remember(scope, sheetState, view) {
-                {
-                    ScreenshotHolder.capture(view)
-                    scope.launch { sheetState.expand() }
-                }
+            remember(scope, sheetState) {
+                { scope.launch { sheetState.expand() } }
             }
 
         SharedTransitionLayout {
@@ -164,15 +159,12 @@ fun NavGraph(
                         onSelectedTabChanged = { libraryViewModel.selectTab(it) },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onNavigateToAlbumDetail = { id, name ->
-                            ScreenshotHolder.capture(view)
                             navController.navigate(Screen.AlbumDetail.createRoute(id, name))
                         },
                         onNavigateToArtistDetail = { name ->
-                            ScreenshotHolder.capture(view)
                             navController.navigate(Screen.ArtistDetail.createRoute(name))
                         },
                         onNavigateToPlaylistDetail = { id, name ->
-                            ScreenshotHolder.capture(view)
                             navController.navigate(Screen.PlaylistDetail.createRoute(id, name))
                         },
                         playerViewModel = playerViewModel,
@@ -198,7 +190,6 @@ fun NavGraph(
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onNavigateToArtistDetail = { name ->
-                            ScreenshotHolder.capture(view)
                             navController.navigate(Screen.ArtistDetail.createRoute(name))
                         },
                         onAddToPlaylist = { songIds -> pendingSongIds = songIds },
@@ -219,7 +210,6 @@ fun NavGraph(
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
                         onNavigateToAlbumDetail = { id, name ->
-                            ScreenshotHolder.capture(view)
                             navController.navigate(Screen.AlbumDetail.createRoute(id, name))
                         },
                         onAddToPlaylist = { songIds -> pendingSongIds = songIds },
@@ -332,10 +322,6 @@ fun NavGraph(
                                     val down = awaitFirstDown(requireUnconsumed = false)
                                     velocityTracker.resetTracking()
                                     velocityTracker.addPosition(down.uptimeMillis, down.position)
-                                    // Capture clean collapsed frame on DOWN, before any animation starts
-                                    if (sheetState.progress.value == 0f) {
-                                        ScreenshotHolder.capture(view)
-                                    }
                                     var dragStarted = false
                                     var prevY = down.position.y
                                     do {
@@ -371,10 +357,7 @@ fun NavGraph(
                     MiniPlayer(
                         uiState = playerState,
                         onEvent = playerViewModel::onEvent,
-                        onClick = {
-                            ScreenshotHolder.capture(view)
-                            scope.launch { sheetState.expand() }
-                        },
+                        onClick = { scope.launch { sheetState.expand() } },
                         navigationBarInset = navBarBottom,
                         onOpenQueue = { showMiniQueue = true },
                     )

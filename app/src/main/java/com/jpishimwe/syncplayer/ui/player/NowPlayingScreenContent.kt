@@ -64,9 +64,9 @@ private const val DRAG_ALPHA_FALLOFF = 0.4f
  *
  * The screen is two fields meeting at a seam. Above it, the cover full-bleed and square. Below it,
  * ONE flat opaque panel whose colour is sampled and darkened from the cover's own Palette swatch.
- * `BlurredBackground` and the radial palette gradient that used to stack under everything are both
- * gone: there is nothing translucent left to blur, and a screenshot of the previous screen was
- * never information -- it was texture standing in for a ground the screen did not have.
+ * The blurred screenshot layer and the radial palette gradient that used to stack under everything
+ * are both gone: there is nothing translucent left to blur, and a screenshot of the previous screen
+ * was never information -- it was texture standing in for a ground the screen did not have.
  *
  * The seek bar is that seam, tinted from the cover, not from the semantic accent. The accent
  * appears nowhere on this screen at all. Repeat and shuffle used to carry it in their ON state and
