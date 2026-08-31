@@ -262,10 +262,11 @@ private fun rotationYFor(progress: Float): Float =
  * centred for the full hero when there is no cover anywhere, and drawing "history" cramped into a
  * single small cell, up to three times over, does not fit cleanly the way the plan doc's Bug 1
  * write-up anticipated it might not. What it does reuse is `AlbumItem`'s own grid-tile fallback
- * (`surfaceVariant` ground, an inset `Icons.Default.Album` glyph) -- the same disc glyph
- * `SongItem`/`ArtistCatalogRow` already show for a missing row cover, just inset with padding
- * instead of cropped edge-to-edge, so a hero-sized cell doesn't blow the glyph up into another
- * solid shape.
+ * treatment (`surfaceVariant` ground, an `onSurfaceVariant`-tinted `Icons.Default.Album` glyph) --
+ * the same disc `SongItem`/`ArtistCatalogRow` show for a missing row cover, but tinted and pulled
+ * in from the edges rather than cropped edge-to-edge, so a hero-sized cell doesn't blow the glyph
+ * up into another solid shape. (`AlbumItem` centres its glyph at a fraction of the tile; this cell
+ * insets with `Spacing.xl` padding -- either way it reads as a mark, not a full-bleed disc.)
  */
 @Composable
 private fun HistoryHeroCellFallback(modifier: Modifier = Modifier) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -129,15 +130,22 @@ fun AlbumGridItem(
                             }
                         },
                 error = {
-                    Icon(
-                        Icons.Default.Album,
-                        contentDescription = null,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .padding(Spacing.xl),
-                    )
+                    // A no-artwork tile must recede on the list ground, not become the
+                    // heaviest object in the grid: the glyph is tinted onSurfaceVariant
+                    // (untinted, it inherited black) and centred at a fraction of the tile
+                    // so it reads as a mark, not a full-bleed disc -- matching
+                    // HistoryHeroCellFallback and MiniPlayerCoverFallback.
+                    Box(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.Album,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxSize(0.4f),
+                        )
+                    }
                 },
             )
 
