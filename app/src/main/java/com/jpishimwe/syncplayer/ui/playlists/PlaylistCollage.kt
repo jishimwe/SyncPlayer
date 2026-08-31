@@ -35,7 +35,7 @@ private const val B_H = 0.34f
 /**
  * Only the top [COLLAGE_SURVIVING_BAND_FRACTION] of the ground survives once the seam pins;
  * everything below is under the opaque panel at every scroll position. Mirrors
- * `GROUND_SURVIVING_BAND_FRACTION` in `PlaylistDetailScreen.kt` (0.221 / 0.618); duplicated here
+ * `GROUND_SURVIVING_BAND_FRACTION` in `ui/shared/DetailSeam.kt` (0.221 / 0.618); duplicated here
  * because prominence is defined by it and this file is meant to stand alone for testing.
  */
 internal const val COLLAGE_SURVIVING_BAND_FRACTION = 0.221f / 0.618f
