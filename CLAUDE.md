@@ -262,7 +262,8 @@ Before marking any work complete:
   `trackNumber`, `year`, `albumId`, `contentUri` and `dateAdded`; it now sets the
   metadata-backed fields and carries `albumId` / `dateAdded` / `contentUri` through
   `MediaMetadata` extras, guarded by `SongMediaItemTest` (unit, metadata-backed fields) and
-  `SongMediaItemInstrumentedTest` (device, the extras-backed fields — not device-run). This is
+  `SongMediaItemInstrumentedTest` (2/2 on a Galaxy S22 Ultra / Android 16, the extras-backed
+  fields). This is
   **not** the `MediaStoreScanner` disc-`TRACK` bug above — that one is about track numbers and
   still stands; the earlier note pinning the queue's `0:00` on it was wrong.
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
