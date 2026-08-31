@@ -30,4 +30,20 @@ class DetailSeamConstantsTest {
         assertTrue(GROUND_SURVIVING_BAND_FRACTION > 0f)
         assertTrue(GROUND_SURVIVING_BAND_FRACTION < 1f)
     }
+
+    @Test
+    fun `the straddling action block clears the 48dp touch minimum in every state`() {
+        // DRIFT-4: pinned was 40dp, under the Material / accessibility-scanner minimum. It
+        // animates arrival -> pinned, so both ends have to clear it.
+        assertTrue(BlockHeightArrival.value >= 48f)
+        assertTrue(BlockHeightPinned.value >= 48f)
+    }
+
+    @Test
+    fun `the pinned block's bottom sits exactly on the seam`() {
+        // Its top is locked BlockTopAboveSeam above the seam; equal pinned height means zero
+        // overhang once collapsed, so it never covers the first track row. This equality is the
+        // invariant that lets the pinned height grow safely.
+        assertEquals(BlockTopAboveSeam.value, BlockHeightPinned.value)
+    }
 }

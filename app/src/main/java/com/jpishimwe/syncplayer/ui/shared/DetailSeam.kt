@@ -45,11 +45,16 @@ internal const val GROUND_SURVIVING_BAND_FRACTION = PINNED_SEAM_FRACTION / ARRIV
 /** The accent rule drawn where the panel meets the ground. */
 internal val SeamThickness: Dp = 2.dp
 
-/** The straddling play block's top edge is locked this far above the seam at every scroll pos. */
-internal val BlockTopAboveSeam: Dp = 40.dp
+// The straddling play block's top edge is locked [BlockTopAboveSeam] above the seam at every
+// scroll position; only its height changes, from [BlockHeightArrival] to [BlockHeightPinned].
+// [BlockTopAboveSeam] == [BlockHeightPinned] by design: it makes the pinned block's bottom edge
+// land exactly on the seam (zero overhang), which is what stops it covering the first track row
+// once collapsed. Both are 48dp, not 40 -- the pinned block is a real touch target and 40dp was
+// under the Material / accessibility-scanner minimum. DRIFT-4.
+internal val BlockTopAboveSeam: Dp = 48.dp
 internal val BlockWidth: Dp = 56.dp
 internal val BlockHeightArrival: Dp = 56.dp
-internal val BlockHeightPinned: Dp = 40.dp
+internal val BlockHeightPinned: Dp = 48.dp
 
 internal val CornerBlockWidth: Dp = 52.dp
 internal val CornerBlockHeight: Dp = 48.dp

@@ -71,11 +71,16 @@ private val HairlineWidth = 1.dp
  *
  * With nothing queued the NEXT band is not rendered at all and NOW takes its height as well
  * ([NowBandHeightSolo] == [NowBandHeight] + [NextBandHeight]), so the seam stays 3dp and lands on
- * the bar's bottom edge instead of floating 27dp above an empty slot.
+ * the bar's bottom edge instead of floating 29dp above an empty slot.
+ *
+ * NOW is exactly 48dp -- the Material touch-target minimum -- so the transport controls' 48dp hit
+ * targets fit it without clipping; the 2dp that gave gets handed to NEXT (27 -> 29dp), the most
+ * that disclosure band can grow inside a fixed 80dp bar that must also seat a 48dp NOW and the
+ * 3dp seam. DRIFT-4.
  */
-private val NowBandHeight: Dp = 50.dp
+private val NowBandHeight: Dp = 48.dp
 private val SeamHeight: Dp = 3.dp
-private val NextBandHeight: Dp = 27.dp
+private val NextBandHeight: Dp = 29.dp
 private val NowBandHeightSolo: Dp = NowBandHeight + NextBandHeight
 
 /** The cover is the bar's left boundary: a hard 80dp square spanning every band. */
@@ -84,8 +89,14 @@ private val CoverSize: Dp = MiniPlayerHeight
 /** The disc that stands in for missing art, sized against the 80dp square, not IconSize. */
 private val CoverFallbackGlyphSize: Dp = 30.dp
 
-/** Transport blocks. 2A's `FlatControl` geometry: an exact square, no IconButton inflation. */
+/**
+ * Transport controls. [ControlSize] is 2A's `FlatControl` drawn geometry -- an exact 40dp square,
+ * no IconButton inflation. [ControlTouchSize] is the invisible hit target wrapped around it: 48dp,
+ * the Material / accessibility-scanner minimum. The glyph and the play block stay 40dp; only the
+ * tappable area grows. DRIFT-4.
+ */
 private val ControlSize: Dp = IconSize.xl
+private val ControlTouchSize: Dp = 48.dp
 private val ControlGap: Dp = Spacing.xs
 
 private val NextTitleSize = 13.sp
@@ -110,7 +121,7 @@ internal const val SEAM_MIN_CONTRAST = 3f
 /** The 80dp cover square, art or fallback disc. */
 const val MINI_PLAYER_COVER_TEST_TAG = "mini_player_cover"
 
-/** The NOW band: 50dp with a NEXT band below it, 77dp without. */
+/** The NOW band: 48dp with a NEXT band below it, 77dp without. */
 const val MINI_PLAYER_NOW_BAND_TEST_TAG = "mini_player_now_band"
 
 /** The full-width unfilled seek track, always present. */
@@ -258,9 +269,11 @@ fun MiniPlayer(
 
         if (navigationBarInset > 0.dp) {
             // The inset paints the bottom band's colour (via the Column background) and, when there
-            // is a NEXT band, it also opens the queue: the visible band is only 27dp and the dead
+            // is a NEXT band, it also opens the queue: the visible band is only 29dp and the dead
             // inset directly below it was swallowing near-misses. Contiguous, same colour, same
-            // action -- one ~42dp target rather than 27.
+            // action -- the band and the inset are one target rather than 29dp. On gesture nav the
+            // inset alone clears 48dp; on 3-button nav the pair lands a little short, the residual
+            // the 80dp bar forces on a disclosure (not action) target. DRIFT-4.
             Spacer(
                 Modifier
                     .fillMaxWidth()
@@ -327,7 +340,7 @@ private fun MiniPlayerCoverFallback(modifier: Modifier = Modifier) {
 /**
  * Title, remaining time, and two transport blocks.
  *
- * [stacked] is the no-queue layout: with the NEXT band gone the band is 77dp rather than 50dp, and
+ * [stacked] is the no-queue layout: with the NEXT band gone the band is 77dp rather than 48dp, and
  * the meta drops under the title instead of sitting beside it, which is what the day-one artboard
  * draws. Inline in a 77dp band leaves a single line floating in the middle of the bar.
  */
@@ -360,29 +373,38 @@ private fun MiniPlayerNowBand(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ControlGap),
         ) {
-            // The one filled block in the bar. It stays filled in both states: the glyph and the
-            // seam carry playing/paused, and a block that empties out reads as disabled at 40dp.
+            // 48dp hit targets (Material's minimum) wrapped around 40dp of drawn control -- see
+            // ControlTouchSize / ControlSize. The play block stays filled in both states: the glyph
+            // and the seam carry playing/paused, and a block that empties out reads as disabled.
             Box(
                 modifier =
                     Modifier
-                        .size(ControlSize)
-                        .clip(AppShapes.none)
-                        .background(MaterialTheme.colorScheme.onSurface)
+                        .size(ControlTouchSize)
                         .clickable { onEvent(PlayerEvent.PlayPause) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription =
-                        stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-                    modifier = Modifier.size(IconSize.md),
-                    tint = MaterialTheme.colorScheme.surface,
-                )
+                Box(
+                    modifier =
+                        Modifier
+                            .size(ControlSize)
+                            .clip(AppShapes.none)
+                            .background(MaterialTheme.colorScheme.onSurface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector =
+                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription =
+                            stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
+                        modifier = Modifier.size(IconSize.md),
+                        tint = MaterialTheme.colorScheme.surface,
+                    )
+                }
             }
             Box(
                 modifier =
                     Modifier
-                        .size(ControlSize)
+                        .size(ControlTouchSize)
                         .clickable { onEvent(PlayerEvent.SkipToNext) },
                 contentAlignment = Alignment.Center,
             ) {

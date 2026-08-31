@@ -119,19 +119,21 @@ class MiniPlayerBarTest {
     // ── the band split ──────────────────────────────────────────────────────────
 
     @Test
-    fun queued_nowBandIs50dp() {
+    fun queued_nowBandIs48dp() {
+        // DRIFT-4: exactly the Material touch-target minimum, so the transport controls' 48dp hit
+        // targets seat in it without clipping.
         setContent(queuedState())
         composeTestRule
             .onNodeWithTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
-            .assertHeightIsEqualTo(50.dp)
+            .assertHeightIsEqualTo(48.dp)
     }
 
     @Test
-    fun queued_nextBandIs27dp() {
+    fun queued_nextBandIs29dp() {
         setContent(queuedState())
         composeTestRule
             .onNodeWithTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
-            .assertHeightIsEqualTo(27.dp)
+            .assertHeightIsEqualTo(29.dp)
     }
 
     @Test
@@ -330,6 +332,27 @@ class MiniPlayerBarTest {
         assertEquals(PlayerEvent.PlayPause, event)
     }
 
+    // DRIFT-4: the drawn glyph is 40dp but the tappable area must clear 48dp. These measure the
+    // clickable node (the merge boundary contentDescription resolves to), not the icon.
+
+    @Test
+    fun playPauseHasA48dpTouchTarget() {
+        setContent(queuedState(playbackState = PlaybackState.PLAYING))
+        composeTestRule
+            .onNodeWithContentDescription("Pause")
+            .assertWidthIsEqualTo(48.dp)
+            .assertHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun skipNextHasA48dpTouchTarget() {
+        setContent(queuedState())
+        composeTestRule
+            .onNodeWithContentDescription("Skip next")
+            .assertWidthIsEqualTo(48.dp)
+            .assertHeightIsEqualTo(48.dp)
+    }
+
     @Test
     fun remainingTimeCountsDownFromTheDuration() {
         // 213s - 136s == 77s == -1:17.
@@ -374,9 +397,9 @@ class MiniPlayerBarTest {
         val inset =
             composeTestRule.onNodeWithTag(MINI_PLAYER_NAV_INSET_TEST_TAG).getUnclippedBoundsInRoot()
         assertEquals(next.bottom.value, inset.top.value, 0.5f)
-        // 27dp band + 24dp inset == a ~51dp reachable strip, over the 44dp minimum.
+        // 29dp band + 24dp inset == a ~53dp reachable strip, over the 48dp Material minimum.
         val reach = (next.bottom - next.top).value + (inset.bottom - inset.top).value
-        assertTrue("reachable NEXT strip $reach dp < 44dp", reach >= 44f)
+        assertTrue("reachable NEXT strip $reach dp < 48dp", reach >= 48f)
     }
 
     @Test

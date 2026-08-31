@@ -116,11 +116,19 @@ Freshly scanned library: no cover, playback at 0:00, nothing queued yet.
 
 ## Deliberate divergences / risks to weigh at COMPARE
 
-1. **NEXT band is 27dp -- below the 44dp touch minimum.** It is a *disclosure* target (opens the
-   queue), never an action target, and the whole band including its 16dp of vertical
-   neighbourhood is tappable, but it is still small. If it does not feel reachable on device,
-   the fallbacks are: grow NOW->NEXT split to 46/31, or make the chevron a proper 40dp button
-   and leave the band text as label only.
+1. **NEXT band is 27dp -- below the 48dp touch minimum.** (This plan first cited 44dp; that is
+   the iOS figure. Material and Android's accessibility scanner want 48dp. Corrected per
+   DRIFT-4, issue #32.) It is a *disclosure* target (opens the queue), never an action target,
+   and the whole band including its 16dp of vertical neighbourhood is tappable, but it is still
+   small. If it does not feel reachable on device, the fallbacks are: grow NOW->NEXT split to
+   46/31, or make the chevron a proper 40dp button and leave the band text as label only.
+
+   **DRIFT-4 outcome:** the split is 48/3/29 -- NOW dropped to exactly the 48dp minimum so the
+   transport controls' 48dp hit targets seat without clipping, and the 2dp went to NEXT (27 ->
+   29). 29dp is the most a disclosure band can take inside a fixed 80dp bar that must also seat
+   a 48dp NOW and the 3dp seam; combined with the nav-bar inset (which carries its `onClick`) it
+   clears 48dp on gesture nav and lands a little short on 3-button nav -- the one residual, and
+   it is on a disclosure, not an action, target.
 2. **No skip-previous in the bar.** Acceptable per 2A (previous lives in the full screen + the
    swipe). Note it explicitly so it is not "fixed" later.
 3. **Semantic accent leaves the mini-player progress underline.** [[screen-refinement-prompt]]
@@ -152,8 +160,12 @@ build rather than reading it:
    the accent. Orange covers (~4:1) and the no-art path (~5.4:1) are untouched.
 2. **The NEXT band's tap target reaches through the nav-bar inset.** The visible band is 27dp
    with the ~15dp inset dead below it swallowing near-misses. `40dadfd` gives the inset the
-   band's `onClick`, so the two are one contiguous ~42dp strip -- over the 44dp minimum on the
-   test device. The `46/31` and chevron-button fallbacks the plan named were not needed.
+   band's `onClick`, so the two are one contiguous ~42dp strip. This plan originally called that
+   "over the 44dp minimum on the test device" -- wrong twice: the minimum is 48dp, not 44, and
+   ~42dp does not clear even 44. Corrected under DRIFT-4 (issue #32), which took the split to
+   48/3/29; the band + inset now clears 48dp on gesture nav and stays a few dp short on 3-button
+   nav, the residual the 80dp bar forces on a disclosure target. The `46/31` and chevron-button
+   fallbacks the plan named were still not taken.
 3. **The top hairline had to be redrawn over the bands.** The plan never mentioned it though
    both artboards draw it; the rebuild reproduced the old `drawBehind`, and because each band
    now paints its own full-width ground the line was covered and never reached the screen. Only
