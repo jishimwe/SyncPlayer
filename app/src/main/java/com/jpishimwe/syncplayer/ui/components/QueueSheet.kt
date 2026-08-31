@@ -240,13 +240,19 @@ private fun QueueHeader(
     }
 }
 
-/** "12 UP NEXT - 33 MIN", or "NOTHING UP NEXT" when the slice is empty. */
+/**
+ * "12 UP NEXT - 33 MIN", or just "12 UP NEXT" when the slice's total rounds to zero minutes --
+ * which is what a queue of tracks with no duration metadata does, and "- ~0 MIN" is only noise
+ * there. "NOTHING UP NEXT" when the slice is empty.
+ */
 @Composable
 private fun queueHeaderSummary(upNext: List<QueueItem>): String {
     if (upNext.isEmpty()) return stringResource(R.string.queue_up_next_none)
 
     val count = pluralStringResource(R.plurals.queue_up_next_count, upNext.size, upNext.size)
     val minutes = queueMinutes(upNextTotalMillis(upNext))
+    if (minutes <= 0) return count
+
     val time =
         if (upNextHasUnknownDuration(upNext)) {
             stringResource(R.string.queue_minutes_approx, minutes)
