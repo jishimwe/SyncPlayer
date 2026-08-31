@@ -192,7 +192,12 @@ private fun LazyGridScope.albumTiles(
     }
 }
 
-/** Identical to `SongsTabScreen`'s letter header (task 24k): headlineSmall/200 at 50% onSurface. */
+/**
+ * Same type and colour as `SongsTabScreen`'s letter header (task 24k: headlineSmall/200 at 50%
+ * onSurface), but without its own horizontal spine padding. This grid's `contentPadding` already
+ * insets full-span items to the 16dp spine, so repeating it here put the header at 32dp
+ * (GRID-1, issue #27).
+ */
 @Composable
 private fun LetterHeader(letter: Char) {
     Text(
@@ -203,7 +208,7 @@ private fun LetterHeader(letter: Char) {
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                .padding(vertical = Spacing.sm),
     )
 }
 
