@@ -232,7 +232,8 @@ Before marking any work complete:
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
   headers, squared album/artist tiles; alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **307 unit passing** (the 297→307 gain was `QueueSheetHelpersTest` —
+- **Tests**: **310 unit passing** (the 307→310 gain was `SongMediaItemTest` — the DEF-2
+  `toMediaItem`/`toSong` round trip; the 297→307 before it was `QueueSheetHelpersTest` —
   `upNextTotalMillis` / `upNextHasUnknownDuration` / `queueMinutes`), verified post-merge on
   `main` with `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The
   instrumented suite is **not** fully device-run post-merge; component runs only —
@@ -246,17 +247,24 @@ Before marking any work complete:
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken);
   `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
-  (`disc * 1000 + track`), which needs a disc field and a rescan; and Artist detail's album rows do
-  not navigate — `ArtistCatalogRow` wires `onClick` to `onAlbumClick`, but `NavGraph.kt`'s
-  `ArtistDetailScreen(…)` call never passes `onNavigateToAlbumDetail`, so it hits the no-op default
-  (surfaced by the artist spike); and `Rating.FAVORITE` and five stars are the same enum value, so
-  a favourite cannot be rated anything else (left untouched by the Now Playing 2A spike, which
-  removed the heart — see [[now-playing-plan]]). **The empty-Playlist-renders-nothing defect is now
-  fixed** (Living Collage spike, Wave B2), **the mini player's missing-art gap is now fixed** —
-  it falls back to `Icons.Default.Album` like the song rows (DF1 spike) — and **the Queue-sheet
-  opacity defect is now fixed** (Direction B rebuild): the sheet is an opaque cover-sampled
-  panel, no `frostedGlassSurface`. Its per-row `0:00` on tracks with no duration metadata is the
-  same `MediaStoreScanner` bug above, not the sheet.
+  (`disc * 1000 + track`), which needs a disc field and a rescan; and `Rating.FAVORITE` and five
+  stars are the same enum value, so a favourite cannot be rated anything else (left untouched by
+  the Now Playing 2A spike, which removed the heart — see [[now-playing-plan]]). **The
+  empty-Playlist-renders-nothing defect is now fixed** (Living Collage spike, Wave B2), **the mini
+  player's missing-art gap is now fixed** — it falls back to `Icons.Default.Album` like the song
+  rows (DF1 spike) — **the Queue-sheet opacity defect is now fixed** (Direction B rebuild): the
+  sheet is an opaque cover-sampled panel, no `frostedGlassSurface`. **Artist detail's dead
+  album-row navigation is now fixed** (DEF-1, issue #24): `NavGraph.kt` now passes a real
+  `onNavigateToAlbumDetail` to `ArtistDetailScreen`, and the parameter's no-op default was
+  removed so a future omission is a compile error. **Every queue row reading `0:00` is now
+  fixed** (DEF-2, issue #25): `Song.toMediaItem()` wrote only four `MediaMetadata` fields, so
+  the `MediaController` round trip in `syncQueueState()` zeroed `duration`, `albumArtist`,
+  `trackNumber`, `year`, `albumId`, `contentUri` and `dateAdded`; it now sets the
+  metadata-backed fields and carries `albumId` / `dateAdded` / `contentUri` through
+  `MediaMetadata` extras, guarded by `SongMediaItemTest` (unit, metadata-backed fields) and
+  `SongMediaItemInstrumentedTest` (device, the extras-backed fields — not device-run). This is
+  **not** the `MediaStoreScanner` disc-`TRACK` bug above — that one is about track numbers and
+  still stands; the earlier note pinning the queue's `0:00` on it was wrong.
 - **Note**: Two limitations are deliberate and documented — **light theme is undesigned** (excluded
   from scope), and **no test in the suite can see a restyle**: icons never reach the semantics tree,
   so an inverted play/pause glyph shipped and survived undetected. A screenshot harness is proposed

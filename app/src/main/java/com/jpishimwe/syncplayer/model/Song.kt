@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.model
 
+import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -51,6 +52,13 @@ class RatingConverter {
     fun fromInt(value: Int): Rating = Rating.fromInt(value)
 }
 
+// Keys for fields MediaMetadata has no first-class slot for. Extras survive the
+// MediaController IPC round trip, so the queue can be rebuilt from the controller
+// without losing them (see PlayerRepositoryImpl.syncQueueState).
+private const val EXTRA_ALBUM_ID = "com.jpishimwe.syncplayer.ALBUM_ID"
+private const val EXTRA_DATE_ADDED = "com.jpishimwe.syncplayer.DATE_ADDED"
+private const val EXTRA_CONTENT_URI = "com.jpishimwe.syncplayer.CONTENT_URI"
+
 fun Song.toMediaItem(): MediaItem =
     MediaItem
         .Builder()
@@ -61,25 +69,40 @@ fun Song.toMediaItem(): MediaItem =
                 .Builder()
                 .setTitle(title)
                 .setArtist(artist)
+                .setAlbumArtist(albumArtist)
                 .setAlbumTitle(album)
                 .setArtworkUri(albumArtUri?.toUri())
-                .build(),
+                .setDurationMs(duration)
+                .apply {
+                    if (trackNumber > 0) setTrackNumber(trackNumber)
+                    if (year > 0) setReleaseYear(year)
+                }.setExtras(
+                    Bundle().apply {
+                        putLong(EXTRA_ALBUM_ID, albumId)
+                        putLong(EXTRA_DATE_ADDED, dateAdded)
+                        contentUri?.let { putString(EXTRA_CONTENT_URI, it) }
+                    },
+                ).build(),
         ).build()
 
 fun MediaItem.toSong(): Song? {
     val id = mediaId.toLongOrNull() ?: return null
+    val extras = mediaMetadata.extras
     return Song(
         id = id,
         title = mediaMetadata.title.toString(),
         artist = mediaMetadata.artist.toString(),
         albumArtist = mediaMetadata.albumArtist.toString(),
         album = mediaMetadata.albumTitle.toString(),
-        albumId = 0L,
+        albumId = extras?.getLong(EXTRA_ALBUM_ID) ?: 0L,
         albumArtUri = mediaMetadata.artworkUri?.toString(),
         duration = mediaMetadata.durationMs ?: 0,
         trackNumber = mediaMetadata.trackNumber ?: 0,
         year = mediaMetadata.releaseYear ?: 0,
-        contentUri = "",
-        dateAdded = 0,
+        contentUri =
+            extras?.getString(EXTRA_CONTENT_URI)
+                ?: localConfiguration?.uri?.toString()
+                ?: "",
+        dateAdded = extras?.getLong(EXTRA_DATE_ADDED) ?: 0,
     )
 }
