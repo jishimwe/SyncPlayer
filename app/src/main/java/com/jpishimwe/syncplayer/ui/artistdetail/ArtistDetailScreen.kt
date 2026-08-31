@@ -50,12 +50,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +74,7 @@ import com.jpishimwe.syncplayer.ui.shared.BlockTopAboveSeam
 import com.jpishimwe.syncplayer.ui.shared.BlockWidth
 import com.jpishimwe.syncplayer.ui.shared.CornerBlockHeight
 import com.jpishimwe.syncplayer.ui.shared.CornerBlockWidth
+import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
@@ -88,17 +86,13 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.util.formatDuration
-import java.util.Locale
 import kotlin.math.roundToInt
 
 // -- Proportions -------------------------------------------------------------
 //
 // The seam geometry (fractions, block and corner dimensions, scrim alpha) is shared with Album
-// and Playlist detail and lives in `DetailSeam.kt` beside the machinery it drives.
-
-/** The coverless ground's type: a tonal shift in the field, not a second title. */
-private val EmptyGroundTypeSize = 96.sp
-private const val EMPTY_GROUND_TYPE_ALPHA = 0.17f
+// and Playlist detail and lives in `DetailSeam.kt` beside the machinery it drives. The coverless
+// ground is `EmptyNameGround`, also in `ui/shared`.
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -159,7 +153,7 @@ fun ArtistDetailScreen(
  * - **A missing artist photo is the edge case, not the common one.** `SongDao`'s artist query
  *   coalesces the stored portrait URL to the newest `albumArtUri` among the artist's songs, so an
  *   artist with no fetched portrait still resolves to a cover as long as any of their tracks
- *   carries album art. [ArtistGroundFallback] is reached only when even that turns up nothing.
+ *   carries album art. [EmptyNameGround] is reached only when even that turns up nothing.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -423,57 +417,17 @@ private fun ArtistGround(
                 .height(height)
                 .clipToBounds()
                 .then(shared),
-        error = { ArtistGroundFallback(artistName) },
-    )
-}
-
-/**
- * No photo, and no cover to fall back to -- the edge case, not the common one. `SongDao`'s artist
- * query coalesces the stored portrait URL to the newest `albumArtUri` among the artist's songs, so
- * this is reached only when nothing fetched a portrait and none of the artist's tracks carry
- * embedded album art either. Same fix Album detail found for a missing cover: the ground
- * stays a committed flat field (never a gradient, never a placeholder glyph) and the name
- * becomes the ground -- texture, not a second heading, bleeding off the right edge exactly as
- * the pivot's labels do. Duplicated from `AlbumGroundFallback` rather than shared -- see the
- * file header note.
- *
- * The type sits inside [GROUND_SURVIVING_BAND_FRACTION] of this box, not centred on the whole of
- * it: this box is drawn at the arrival seam's height, but everything below the pinned seam is
- * covered by the panel at every scroll position, so a watermark centred on the full box vanishes
- * the moment the seam pins. Centring within the surviving band instead keeps it legible whether
- * the seam is at arrival or pinned.
- */
-@Composable
-private fun ArtistGroundFallback(artistName: String) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clipToBounds(),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(GROUND_SURVIVING_BAND_FRACTION),
-        ) {
-            Text(
-                text = artistName.lowercase(Locale.getDefault()),
-                style = MaterialTheme.typography.displayLarge,
-                fontSize = EmptyGroundTypeSize,
-                fontWeight = FontWeight.ExtraLight,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
-                maxLines = 1,
-                softWrap = false,
-                modifier =
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = Spacing.lg)
-                        // Texture, not a heading. The same string is already in the panel header
-                        // at full contrast, and leaving this one in the tree would give TalkBack
-                        // -- and onNodeWithText -- two matches for one artist name.
-                        .clearAndSetSemantics {},
+        // No photo and no cover to coalesce to (the edge case `SongDao`'s query rarely hits): the
+        // ground becomes the artist name as texture, inside the surviving band. See
+        // `EmptyNameGround`.
+        error = {
+            EmptyNameGround(
+                name = artistName,
+                modifier = Modifier.fillMaxSize(),
+                survivingBandFraction = GROUND_SURVIVING_BAND_FRACTION,
             )
-        }
-    }
+        },
+    )
 }
 
 /**

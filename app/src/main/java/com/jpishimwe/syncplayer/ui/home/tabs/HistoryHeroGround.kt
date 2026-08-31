@@ -16,30 +16,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
-import java.util.Locale
 
 /** One flip runs 0 -> 180 in this long, halved and swapped at the 90 crossing. */
 private const val FLIP_DURATION_MS = 900
@@ -53,9 +48,6 @@ private const val FLIP_DURATION_MS = 900
 private const val CELL_A_WIDTH_FRACTION = 216f / 360f
 private const val CELL_B_HEIGHT_FRACTION = 150f / 248f
 private const val CELL_C_HEIGHT_FRACTION = 98f / 248f
-
-private val EmptyGroundTypeSize = 96.sp
-private const val EMPTY_GROUND_TYPE_ALPHA = 0.17f
 
 /**
  * True exactly when [current]'s leading item is a different song than [previous]'s -- the signal
@@ -108,7 +100,16 @@ internal fun HistoryHeroGround(
         }
 
     if (initialCovers[0] == null) {
-        HistoryHeroFallback(height = height, modifier = modifier)
+        // No embedded art anywhere in `recentSongs` -- an edge case none of the drawn mockups
+        // show. Same answer as the detail screens: a committed flat field with the name as
+        // texture. History has no travelling seam over its hero, so the type centres on the whole
+        // box (no surviving band). "history" is the name here, since the mosaic has no single
+        // title the way an album or artist ground does. See `EmptyNameGround`.
+        EmptyNameGround(
+            name = stringResource(R.string.history_hero_fallback_label),
+            modifier = modifier.fillMaxWidth().height(height),
+            survivingBandFraction = null,
+        )
         return
     }
 
@@ -276,44 +277,4 @@ private fun HistoryHeroCellFallback(modifier: Modifier = Modifier) {
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(Spacing.xl),
     )
-}
-
-/**
- * No embedded art anywhere in `recentSongs` -- an edge case none of the drawn mockups show (they
- * all draw real covers), added here on the same precedent Album/Artist detail set for a missing
- * cover: the ground stays a committed flat field and a name becomes texture rather than a second
- * heading. "history" is the name here, since the mosaic itself has no single title the way an
- * album or artist ground does.
- */
-@Composable
-private fun HistoryHeroFallback(
-    height: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(height)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clipToBounds(),
-    ) {
-        Text(
-            text =
-                stringResource(
-                    R.string.history_hero_fallback_label,
-                ).lowercase(Locale.getDefault()),
-            style = MaterialTheme.typography.displayLarge,
-            fontSize = EmptyGroundTypeSize,
-            fontWeight = FontWeight.ExtraLight,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = EMPTY_GROUND_TYPE_ALPHA),
-            maxLines = 1,
-            softWrap = false,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = Spacing.lg)
-                    .clearAndSetSemantics {},
-        )
-    }
 }

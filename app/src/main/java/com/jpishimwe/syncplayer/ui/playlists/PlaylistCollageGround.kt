@@ -60,8 +60,8 @@ private const val FLIP_INITIAL_HOLD_MS = 4_000L
  * pinned only the top tile keeps moving.
  *
  * The caller gates the whole ground on [hasEnoughCoversForCollage]; fewer than four distinct
- * covers falls back to `PlaylistGroundFallback`. It costs no extra IO -- every cover belongs to a
- * song in the list below, so Coil has already cached that bitmap for the row.
+ * covers falls back to the shared `EmptyNameGround`. It costs no extra IO -- every cover belongs
+ * to a song in the list below, so Coil has already cached that bitmap for the row.
  */
 @Composable
 internal fun PlaylistCollageGround(
