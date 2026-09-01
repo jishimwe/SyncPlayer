@@ -20,10 +20,11 @@ tags:
 >
 > **Shipped 2026-08-29** on `main` in two commits — `9074c71` (rebuild) and `61626b4` (two
 > on-device fixes). **DRIFT-5** ([issue #33](https://github.com/jishimwe/SyncPlayer/issues/33))
-> is the follow-up for the missing artefacts: `HistoryTabScreenContent` is now extracted and the
-> mosaic geometry is unit-pinned, but the artboard is still uncommitted, the instrumented test is
-> on-disk-only (it hangs the suite), and the device COMPARE has never run — see
-> [§What shipped](#what-shipped).
+> is the follow-up for the missing artefacts: `HistoryTabScreenContent` is now extracted, the
+> mosaic geometry is unit-pinned, and the instrumented test's idle-hang was root-caused and fixed
+> (a vestigial `Modifier.animateItem()` on the rows). Still open: the artboard is uncommitted, the
+> test is on-disk-only until the fix is device-confirmed, and the device COMPARE has never run —
+> see [§What shipped](#what-shipped).
 
 ## What this is
 
@@ -155,21 +156,27 @@ Answers to the three open questions, from the on-device pass recorded in `61626b
   stacked cells summing to the full hero height. `CELL_A/B/C_*_FRACTION` promoted `private` →
   `internal` for it. 315→318 unit; see CLAUDE.md for the running count.
 - `HistoryTabScreenContentTest` was written (5 cases: empty state, default Songs facet, counted
-  caps switch, facet switch + re-count, row-click index) but is **kept on-disk only, un-tracked**
-  (`db00c30`). It drives `HistoryTabScreenContent` → `HistoryHeroGround`, whose flip animation
-  never reports idle, so `createAndroidComposeRule.waitForIdle()` blocks ~163s and wedges every
-  instrumented test after it. `isActivePage = false` (which the test already passes) is not
-  enough to settle it. Making `HistoryHeroGround` go idle is the remaining DRIFT-5 task —
-  until then the test cannot join the suite.
+  caps switch, facet switch + re-count, row-click index) and first landed then un-tracked in
+  `db00c30` because the screen never reached Compose idle, hanging `waitForIdle()` ~26s per test
+  (~163s across the five) and wedging the instrumented run.
+- **Idle-hang root cause found and removed.** It was **not** the hero flip (already gated by
+  `isActivePage`, and `EmptyNameGround` when there is no cover). It was `Modifier.animateItem()`
+  on the song / album / artist rows: `animateItem()`'s default `fadeInSpec` runs a `spring`
+  appearance animation on every row at first composition, and that kept the `LazyLayout`
+  reporting non-idle for the whole test. History was the **only** screen in the app using
+  `animateItem()` — every sibling list (Songs, Artists, Playlists, all three detail screens,
+  Queue) renders rows without it — and the accepted synthesis direction never asked for row
+  animation; it came from the superseded "preview-first" plan and was carried over vestigially in
+  the `9074c71` rebuild. Removed from all three row types.
 - `Synthesis.dc.html` under `.design/history/` — **still to be committed**, pending an export
   from the canvas artifact (`eae2940e-…`); `.design/.gitignore` tracks `.dc.html` sources per
   DRIFT-6.
 
 ### Outstanding
 
-- **Make `HistoryHeroGround` reach idle** so `HistoryTabScreenContentTest` can be tracked and
-  gated. The flip `Animatable` (or its `LaunchedEffect` loop) needs to stop leaving the Compose
-  clock busy once settled.
+- **Re-track `HistoryTabScreenContentTest`** once the `animateItem()` removal is confirmed on a
+  device to settle the screen (the fix landed against a secure-locked device, so the test's own
+  green run is unverified). The file is still on disk, un-tracked; re-tracking is one `git add`.
 - **Commit `.design/history/Synthesis.dc.html`** once exported.
 - **COMPARE the build against the drawing on a device** — the workflow's final gate, never run
   for this screen. Same gate the Now Playing 2A and mini-player DF1 landings left open.

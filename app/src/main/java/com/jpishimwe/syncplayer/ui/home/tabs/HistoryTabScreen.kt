@@ -245,6 +245,12 @@ fun HistoryTabScreenContent(
                 collapseFraction = { seam.collapseFraction },
             )
 
+            // Rows are NOT `Modifier.animateItem()`d. The accepted synthesis direction
+            // (docs/features/screen-refinement/history-tab-plan.md) asks only for the hero flip and
+            // the seam; per-row enter/exit came from the superseded "preview-first" plan and was
+            // carried over vestigially in the rebuild. It also made History the only list screen in
+            // the app with row animation, and its `fadeInSpec` spring kept the Compose test clock
+            // busy forever, hanging every instrumented test (DRIFT-5, issue #33 / `db00c30`).
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
@@ -280,7 +286,6 @@ fun HistoryTabScreenContent(
                                         else -> {}
                                     }
                                 },
-                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
@@ -293,8 +298,7 @@ fun HistoryTabScreenContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                                        .animateItem(),
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                             ) {
                                 rowAlbums.forEach { album ->
@@ -364,8 +368,7 @@ fun HistoryTabScreenContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                                        .animateItem(),
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                             ) {
                                 rowArtists.forEach { artist ->
