@@ -207,17 +207,27 @@ Before marking any work complete:
   gone. `MiniPlayerBarTest` 31/31 device-run; full instrumented suite not. It moves the
   mini-player progress indicator OFF the semantic accent onto the cover's Palette swatch — a
   deliberate override of the standing decision that sanctions accent there, to match 2A. **The
-  Library grids are Direction G "name as ground" ([[library-grids-plan]])** -- unified square `LibraryTile`
-  (+ stateless `LibraryTileContent`) for artists AND albums; per-cover contrast-targeted scrim
-  (`scrimAlphaForContrast`) over `Crop` cover art, flat `surfaceContainer` when coverless; fluid
-  `GridCells.Fixed(2)` geometry (12dp gutters, per-column 16dp outer margin) fixing the
-  right-spine defect; playing marker moves into the type block (`GraphicEq` + `PLAYING` + accent
-  name); `OverlayIconButton` scrim squared; `CircularArtistImage`, `ArtistItem` and `AlbumGridItem`
-  retired. Landed on main 2026-09-01 as a single reworked commit (GRID-3, issue #29) after a
-  first Gemini-agent pass was reset for not compiling and rewriting `MiniPlayer.kt`/`HistoryTabScreen.kt`
-  well beyond scope. **All four offline gates green (328 unit); device COMPARE on both tabs ×
-  both states NOT yet run — that gate is open**, as is a proper `library-grids-design.md` and the
-  `status: implemented` flip. **The Queue sheet is Direction B
+  Library grids are one `LibraryTile` (GRID-3, [[library-grids-plan]], superseded)** -- unified
+  for artists AND albums: a square, uncropped cover with overflow top-end / play bottom-end, and
+  the name + subtitle in a caption **below** the art on the list background. Direction G ("name
+  as ground", type over a per-cover contrast-computed scrim) was spiked first and **dropped at
+  device COMPARE** — unreadable over busy/bright covers, and its own artboard put both controls
+  at the top corners while the shipped prose put play at the bottom, which is what actually
+  collided with the two-line name. `scrimAlphaForContrast` removed with it (kept:
+  `relativeLuminance` / `contrastRatio` / `seamFillForContrast` in `ContrastUtils.kt`, still used
+  by the mini-player seam). Fluid `GridCells.Fixed(2)` geometry (12dp gutters, per-column 16dp
+  outer margin) fixes the right-spine defect; `OverlayIconButton` squared AND its scrim darkened
+  with a white glyph (was `onSurfaceVariant` grey on a 0.45 veil — read as a rendering artifact on
+  real covers); `CircularArtistImage`, `ArtistItem` and `AlbumGridItem` retired. Landed on main
+  2026-09-01 in three commits after a first Gemini-agent pass was reset for not compiling and
+  rewriting `MiniPlayer.kt`/`HistoryTabScreen.kt` well beyond scope, then reworked once more after
+  device COMPARE rejected Direction G. **All four offline gates green (324 unit); device COMPARE
+  now run on both tabs — Artists and Albums confirmed square, uncropped, readable, controls
+  visible.** Still open: no `library-grids-design.md` yet, the plan's `status: implemented` flip,
+  and the grid→detail shared-element transition (`ArtistItem`/`AlbumGridItem` threaded
+  `sharedTransitionScope`/`animatedVisibilityScope`; `LibraryTile` has no such hooks, so both tab
+  screens now pass those params nowhere — a real regression, not yet decided on). **The Queue
+  sheet is Direction B
   "opaque sectioned sheet"** ([[queue-redesign-plan]]) —
   fast-forwarded onto main 2026-08-31, 3 commits (`16137a6` plan+canvas, `d0563e4` rebuild,
   `e71b435` COMPARE fix); `spike/queue-redesign-b` and its worktree gone. The translucent
@@ -275,14 +285,17 @@ Before marking any work complete:
   3dp swatch seam / 29dp NEXT band that opens the queue, no skip-previous, missing-art now falls
   back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
-  headers, squared album + artist tiles (Direction G, GRID-3, issue #29, resolved);
+  headers, squared album + artist tiles (`LibraryTile`, GRID-3, issue #29, resolved);
   alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **328 unit passing** (the 318→328 gain was `ContrastUtilsTest` — the moved
-  `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases plus `scrimAlphaForContrast`
-  for Direction G's per-cover scrim; `LibraryTileContentTest` (9 instrumented cases) and the
-  pre-existing untracked `HistoryTabScreenContentTest` compile under `assembleDebugAndroidTest`
-  but are NOT device-run, S22 Ultra secure-locked). Earlier: the 315→318 gain was three DRIFT-5 assertions in
+- **Tests**: **324 unit passing** (the 318→324 gain was `ContrastUtilsTest` — the
+  `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases moved out of
+  `MiniPlayer.kt`; `scrimAlphaForContrast` and its 4 cases were added for Direction G's scrim
+  then removed with it. `LibraryTileTest` (8 instrumented cases, device-run on the S22 Ultra —
+  square cover, caption, playing/paused/none, play control). The untracked
+  `HistoryTabScreenContentTest` compiles under `assembleDebugAndroidTest` but hangs
+  `waitForIdle()` on `HistoryHeroGround`'s animation and wedges the instrumented run, so it is
+  deliberately un-tracked, not part of any gate). Earlier: the 315→318 gain was three DRIFT-5 assertions in
   `HistoryHeroGroundTest` pinning the hero-mosaic cell fractions against `Synthesis.dc.html` —
   lead-cell width divide at 0.600, A:BC width ratio 1.500, the two stacked cells summing to the
   full hero height; the 313→315 gain before it was two DRIFT-4 assertions in

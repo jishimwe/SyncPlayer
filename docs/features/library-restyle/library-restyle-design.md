@@ -64,9 +64,9 @@ detail, Playlist detail, and the Queue sheet.
   parity. Its "Plays" sort now actually sorts by plays.
 - **History** — section headers take the letter-header role; counts render in the numerals style
   rather than concatenated into the title. Keeps Play All, which the strip screens dropped.
-- **Albums / Artists** — unified square "name as ground" tiles (Direction G, GRID-3), over a
-  per-cover contrast-targeted scrim; 12dp grid geometry on a 16dp outer spine, fixing the
-  right-spine alignment defect. `CircularArtistImage` and `ArtistItem` are retired.
+- **Albums / Artists** — unified `LibraryTile` (GRID-3): square, uncropped cover, caption below
+  with the name + subtitle -- never text over the art; 12dp grid geometry on a 16dp outer spine,
+  fixing the right-spine alignment defect. `CircularArtistImage` and `ArtistItem` are retired.
 - **Playlists** — row matched to `SongItem`'s geometry, a square collage, a count label on the bar.
 
 ### Retired

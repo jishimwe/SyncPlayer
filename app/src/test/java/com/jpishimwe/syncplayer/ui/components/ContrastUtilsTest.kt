@@ -1,49 +1,15 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/**
+ * The luminance / contrast primitives lifted out of `MiniPlayer.kt` so `LibraryTile` and the
+ * mini-player seam can share them.
+ */
 class ContrastUtilsTest {
-    @Test
-    fun `scrimAlphaForContrast returns 0 for black cover and white ink`() {
-        val alpha = scrimAlphaForContrast(cover = Color.Black, ink = Color.White)
-        assertEquals(0f, alpha)
-    }
-
-    @Test
-    fun `scrimAlphaForContrast returns high alpha for white cover and white ink`() {
-        val alpha = scrimAlphaForContrast(cover = Color.White, ink = Color.White)
-        // println("ALPHA: $alpha")
-        assertTrue(alpha > 0.4f)
-        assertTrue(alpha <= 0.82f) // maxAlpha cap
-    }
-
-    @Test
-    fun `scrimAlphaForContrast is monotonic`() {
-        val darkGray = Color(0xFF222222)
-        val lightGray = Color(0xFFCCCCCC)
-        val alphaDark = scrimAlphaForContrast(cover = darkGray, ink = Color.White)
-        val alphaLight = scrimAlphaForContrast(cover = lightGray, ink = Color.White)
-        assertTrue(alphaLight >= alphaDark)
-    }
-
-    @Test
-    fun `scrimAlphaForContrast clears target ratio`() {
-        val lightGray = Color(0xFFDDDDDD)
-        val ink = Color.White
-        val target = 4.5f
-        val alpha = scrimAlphaForContrast(cover = lightGray, ink = ink, minRatio = target)
-
-        // Final contrast should be >= target (within some epsilon due to bisection)
-        val backdrop = lerp(lightGray, Color.Black, alpha)
-        assertTrue(contrastRatio(ink, backdrop) >= target - 0.1f)
-    }
-
-    // -- relativeLuminance / contrastRatio (moved here from MiniPlayer with the helpers) --------
-
     @Test
     fun `relativeLuminance is 0 for black and 1 for white`() {
         assertEquals(0f, relativeLuminance(Color.Black), 1e-4f)

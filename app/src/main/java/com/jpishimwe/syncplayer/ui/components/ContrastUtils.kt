@@ -51,25 +51,3 @@ internal fun seamFillForContrast(
     }
     return lerp(fill, toward, hi)
 }
-
-/**
- * Smallest alpha of a black veil over [cover] at which [ink] clears [minRatio] against the
- * veiled cover. 0f when the bare cover already clears it; capped at [maxAlpha]. Monotonic
- * (a black veil only darkens), so a bisection converges -- same shape as seamFillForContrast.
- */
-internal fun scrimAlphaForContrast(
-    cover: Color,
-    ink: Color,
-    minRatio: Float = 4.5f,
-    maxAlpha: Float = 0.82f,
-): Float {
-    if (contrastRatio(ink, cover) >= minRatio) return 0f
-    var lo = 0f
-    var hi = 1f
-    repeat(10) {
-        val mid = (lo + hi) / 2f
-        // lerp(cover, Black, mid) simulates a black veil with alpha 'mid' over an opaque 'cover'
-        if (contrastRatio(ink, lerp(cover, Color.Black, mid)) >= minRatio) hi = mid else lo = mid
-    }
-    return hi.coerceAtMost(maxAlpha)
-}

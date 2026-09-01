@@ -1,16 +1,29 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/screen-refinement
 ---
 
 # Library grids -- Direction G, "name as ground"
 
-> **Chosen at the DECIDE gate 2026-09-01. Not yet spiked.** Resolves audit finding **GRID-3**
+> **SUPERSEDED, 2026-09-01.** Direction G was spiked and device-COMPAREd on real covers: type
+> over cover art was unreadable on busy/bright images (risk 3 below, realized -- one sampled
+> swatch under-darkens a whole cover), and the artboard's own control layout (both chips at the
+> **top** corners) turned out to disagree with this doc's prose ("play bottom-left"), which is
+> what actually shipped first and collided with the two-line name. **GRID-3 shipped instead as
+> "square cover + caption below"**: a square, uncropped cover with overflow top-end / play
+> bottom-end, and the name + subtitle in a plain caption **under** the art, on the list
+> background -- never over it. Squaring the artist tile, the fixed grid geometry (12dp gutters,
+> per-column 16dp margin) and unifying `LibraryTile` for both tabs are UNCHANGED from this plan;
+> only the tile's anatomy (this doc's "The anatomy" and "The scrim" sections) differ from what
+> shipped. No new plan doc was written for the caption version -- this note plus the code and
+> `CLAUDE.md` are the record until a `library-grids-design.md` is written.
+>
+> **Chosen at the DECIDE gate 2026-09-01.** Resolves audit finding **GRID-3**
 > (issue #29). The workflow is [[screen-refinement-prompt]] and it is not optional: this plan is
 > the record, the spike goes in its own worktree, and the build is put beside the artboard at
 > COMPARE before anything merges.
