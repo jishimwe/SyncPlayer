@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/screen-refinement
 ---
 
@@ -14,8 +14,16 @@ tags:
 > four (H2, H6, H9, H10), a retitle pass over those four, then this synthesis of the four. See
 > <https://claude.ai/code/artifact/eae2940e-bcc0-4157-b3dc-eaef2754591f> (pages "12 options: mosaic
 > hero + facet list", "Retitled: title = active facet, not \"history\"", and "Synthesis: event flip
-> + counted switch" — `Synthesis.dc.html` is the drawn spec). See [[artist-detail-plan]] for the I+H
-> structure this reuses and [[screen-refinement-prompt]] for the workflow, which is not optional.
+> + counted switch" — `Synthesis.dc.html` is the drawn spec, to be committed under
+> `.design/history/`). See [[artist-detail-plan]] for the I+H structure this reuses and
+> [[screen-refinement-prompt]] for the workflow, which is not optional.
+>
+> **Shipped 2026-08-29** on `main` in two commits — `9074c71` (rebuild) and `61626b4` (two
+> on-device fixes). **DRIFT-5** ([issue #33](https://github.com/jishimwe/SyncPlayer/issues/33))
+> is the follow-up for the missing artefacts: `HistoryTabScreenContent` is now extracted and the
+> mosaic geometry is unit-pinned, but the artboard is still uncommitted, the instrumented test is
+> on-disk-only (it hangs the suite), and the device COMPARE has never run — see
+> [§What shipped](#what-shipped).
 
 ## What this is
 
@@ -101,3 +109,69 @@ Two things are new, one taken from each of two of the four narrowed directions:
   entry beside it for contrast?
 - With real embedded/Deezer covers instead of CSS-gradient stand-ins, does the mosaic composition
   still read as intentional at the honest 2/1/1 state?
+
+## What shipped
+
+Landed on `main` directly (no worktree survived to fast-forward — the spike branch was rebased and
+merged): `9074c71` rebuilt the screen, `61626b4` fixed two defects found verifying it on a Galaxy
+S22 Ultra. `HistoryHeroGround.kt` (event-flip mosaic), `HistorySeamHeader.kt` (counted switch,
+`HistoryFacet` enum) and a rewritten `HistoryTabScreen.kt` are the surface; `HomeScreen.kt` threads
+`isActivePage` down from `pagerState.settledPage`.
+
+Answers to the three open questions, from the on-device pass recorded in `61626b4`:
+
+- The flip reads at device speed and the settled-page gate holds — no flip fired while another
+  library tab was focused.
+- The two-entry switch reads as tappable; switching facets also now resets that facet's own scroll
+  position (the `61626b4` fix — one `LazyListState` per facet, not one shared).
+- The mosaic reads as intentional at the honest 2/1/1 state once real covers replace the CSS
+  stand-ins; a bad-but-non-null `albumArtUri` was rendering as a black cell and now falls back to
+  `Icons.Default.Album` on `surfaceVariant` (also `61626b4`).
+
+### Deviations from the drawing, all deliberate
+
+- **Hero cell ratio is 1.5×, not the plan prose's "twice".** `216×248` against `144×150 + 144×98`
+  is a 1.500 area ratio and a 216:144 width ratio (lead-cell divide at 0.600 of the width). Built
+  to `Synthesis.dc.html`'s literal pixels; the "twice" wording was a rounding. Pinned by
+  `HistoryHeroGroundTest` (`CELL_A_WIDTH_FRACTION` / `CELL_B_HEIGHT_FRACTION` /
+  `CELL_C_HEIGHT_FRACTION`, now `internal`).
+- **No straddling play/shuffle block.** None of H2/H6/H9/H10 drew one for History, so the old
+  `CollapsibleSectionHeader`'s per-facet shuffle/play-all is dropped, not carried forward. A real
+  behaviour change; tapping a row still plays it.
+- **`HistoryHeroFallback` (coverless history)** was added for a state no mockup draws, following
+  Album/Artist's missing-cover precedent.
+- **Seam fractions re-derived** (`272f/628f` arrival, `120f/628f` pinned) rather than reusing
+  Album/Artist's `0.618`/`0.221`, because History's `BoxWithConstraints` sits inside the pager, not
+  edge-to-edge. `SeamThickness` and the seam machinery are still shared from `DetailSeam.kt`.
+
+### DRIFT-5 follow-up (issue #33), 2026-08-31 → 2026-09-01
+
+- `HistoryTabScreenContent` extracted from `HistoryTabScreen` — the screen shipped without the
+  `FooScreen` / `FooScreenContent` split every other screen has. `HistoryTabScreen` is now a thin
+  `MetadataUiState.Loaded`-unwrapping forwarder, matching `SongsTabScreen`. Committed with the
+  Library-grids / `LibraryTile` work (`cf01a24`…`21dd1c5`), which the split landed alongside.
+- `HistoryHeroGroundTest` +3 unit cases pinning the mosaic geometry against `Synthesis.dc.html`:
+  lead-cell width divide at 0.600, A:BC width ratio 1.500 (not the plan prose's "2×"), the two
+  stacked cells summing to the full hero height. `CELL_A/B/C_*_FRACTION` promoted `private` →
+  `internal` for it. 315→318 unit; see CLAUDE.md for the running count.
+- `HistoryTabScreenContentTest` was written (5 cases: empty state, default Songs facet, counted
+  caps switch, facet switch + re-count, row-click index) but is **kept on-disk only, un-tracked**
+  (`db00c30`). It drives `HistoryTabScreenContent` → `HistoryHeroGround`, whose flip animation
+  never reports idle, so `createAndroidComposeRule.waitForIdle()` blocks ~163s and wedges every
+  instrumented test after it. `isActivePage = false` (which the test already passes) is not
+  enough to settle it. Making `HistoryHeroGround` go idle is the remaining DRIFT-5 task —
+  until then the test cannot join the suite.
+- `Synthesis.dc.html` under `.design/history/` — **still to be committed**, pending an export
+  from the canvas artifact (`eae2940e-…`); `.design/.gitignore` tracks `.dc.html` sources per
+  DRIFT-6.
+
+### Outstanding
+
+- **Make `HistoryHeroGround` reach idle** so `HistoryTabScreenContentTest` can be tracked and
+  gated. The flip `Animatable` (or its `LaunchedEffect` loop) needs to stop leaving the Compose
+  clock busy once settled.
+- **Commit `.design/history/Synthesis.dc.html`** once exported.
+- **COMPARE the build against the drawing on a device** — the workflow's final gate, never run
+  for this screen. Same gate the Now Playing 2A and mini-player DF1 landings left open.
+- **Full instrumented suite** device-run on `main` post-merge.
+- **Light theme** undesigned here as everywhere in this effort.

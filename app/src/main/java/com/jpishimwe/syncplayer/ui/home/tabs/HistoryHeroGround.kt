@@ -45,9 +45,12 @@ private const val FLIP_DURATION_MS = 900
 // rounding of these pixels, not exact -- 216*248=53,568 against B+C's 144*150+144*98=35,712 is a
 // 1.5x ratio, not 2x. Built to the literal pixel spec here rather than forced to a literal 2x,
 // since the drawing's numbers are the authority and the prose is describing them approximately.
-private const val CELL_A_WIDTH_FRACTION = 216f / 360f
-private const val CELL_B_HEIGHT_FRACTION = 150f / 248f
-private const val CELL_C_HEIGHT_FRACTION = 98f / 248f
+// `internal`, not `private`, so `HistoryHeroGroundTest` can pin the ratios against that spec
+// (the audit measured the lead-cell divide at 864/1440px = 0.600 and the A:BC width ratio at
+// 1.500 -- DRIFT-5, issue #33).
+internal const val CELL_A_WIDTH_FRACTION = 216f / 360f
+internal const val CELL_B_HEIGHT_FRACTION = 150f / 248f
+internal const val CELL_C_HEIGHT_FRACTION = 98f / 248f
 
 /**
  * True exactly when [current]'s leading item is a different song than [previous]'s -- the signal

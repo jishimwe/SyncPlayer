@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
 import com.jpishimwe.syncplayer.model.Song
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -69,5 +70,33 @@ class HistoryHeroGroundTest {
         val previous = listOf(song(1), song(2), song(3))
         val current = listOf(song(1), song(3), song(2))
         assertFalse(newPlayLanded(previous, current))
+    }
+
+    // -- Hero mosaic geometry (DRIFT-5, issue #33) ---------------------------------------------
+    //
+    // The three cell fractions are the drawn spec of Synthesis.dc.html (A 216x248, B 144x150,
+    // C 144x98 in a 360x248 hero). The audit re-measured the build and found the lead-cell
+    // divide at 864/1440px = 0.600 and the A:BC width ratio at 1.500; these pin both so a future
+    // edit to the mosaic can't drift off the drawing silently. A screenshot test would be the
+    // honest place for this, but none exists (see library-restyle-design.md), so the ratios are
+    // pinned where they can be -- the constants themselves.
+
+    @Test
+    fun `the lead cell divides the hero width at 0_600`() {
+        assertEquals(0.600f, CELL_A_WIDTH_FRACTION, 0.0005f)
+    }
+
+    @Test
+    fun `the lead cell is 1_5x the width of the stacked column, not 2x`() {
+        val stackedColumnWidthFraction = 1f - CELL_A_WIDTH_FRACTION
+        assertEquals(1.500f, CELL_A_WIDTH_FRACTION / stackedColumnWidthFraction, 0.0005f)
+    }
+
+    @Test
+    fun `the two stacked cells fill the hero height exactly`() {
+        // 150/248 + 98/248. Because they sum to 1, the lead cell's 1.5x width advantage is also
+        // its area advantage over B + C combined -- the drawing's real ratio, which the plan
+        // doc's prose rounds to "twice the other two's combined area".
+        assertEquals(1f, CELL_B_HEIGHT_FRACTION + CELL_C_HEIGHT_FRACTION, 0.0005f)
     }
 }
