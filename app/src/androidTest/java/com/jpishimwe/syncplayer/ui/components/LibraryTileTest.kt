@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,11 +15,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Behavioural coverage for Direction G's `LibraryTile`
- * (`docs/features/screen-refinement/library-grids-plan.md`). Drives the stateless
- * [LibraryTileContent] so the scrim alpha is an input, not a Coil/Palette result.
+ * Behavioural coverage for the unified square grid tile (GRID-3,
+ * `docs/features/screen-refinement/library-grids-plan.md`). Text lives in the opaque band, never
+ * over the cover.
  */
-class LibraryTileContentTest {
+class LibraryTileTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -28,18 +29,16 @@ class LibraryTileContentTest {
         name: String = "Red Velvet",
         subtitle: String = "K-pop · 42 songs",
         coverUri: String? = null,
-        scrimAlpha: Float = 0f,
         playbackState: LibraryPlaybackState = LibraryPlaybackState.None,
         onPlayPause: () -> Unit = {},
         onClick: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
-                LibraryTileContent(
+                LibraryTile(
                     name = name,
                     subtitle = subtitle,
                     coverUri = coverUri,
-                    scrimAlpha = scrimAlpha,
                     playbackState = playbackState,
                     onPlayPause = onPlayPause,
                     onClick = onClick,
@@ -57,42 +56,33 @@ class LibraryTileContentTest {
     }
 
     @Test
-    fun coverlessTile_rendersNameExactlyOnce_noWatermark() {
-        setTile(name = "Metallica", coverUri = null)
-
-        // A monogram/watermark of the same string would be a second node; Direction G drops it.
-        composeTestRule.onAllNodesWithText("Metallica").assertCountEquals(1)
-    }
-
-    @Test
-    fun longName_stillRenders_singleNode() {
+    fun name_isASingleNode_evenWhenLong() {
         setTile(name = longName)
 
-        // maxLines = 2 + ellipsis: the text node is still present and is the only one.
         composeTestRule.onAllNodesWithText(longName, substring = true).assertCountEquals(1)
     }
 
     @Test
-    fun playingState_showsEqualiserMarkerWord() {
+    fun playingState_marksTheTileWithTheEqualiserAndAccentName() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.Playing)
 
-        composeTestRule.onNodeWithText("PLAYING").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("PLAYING").assertIsDisplayed()
         composeTestRule.onNodeWithText("Red Velvet").assertIsDisplayed()
     }
 
     @Test
-    fun pausedState_dropsMarkerWord_keepsName() {
+    fun pausedState_dropsTheEqualiser_keepsTheName() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.Paused)
 
-        composeTestRule.onAllNodesWithText("PLAYING").assertCountEquals(0)
+        composeTestRule.onAllNodesWithContentDescription("PLAYING").assertCountEquals(0)
         composeTestRule.onNodeWithText("Red Velvet").assertIsDisplayed()
     }
 
     @Test
-    fun noneState_hasNoMarkerWord() {
+    fun noneState_hasNoEqualiser() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.None)
 
-        composeTestRule.onAllNodesWithText("PLAYING").assertCountEquals(0)
+        composeTestRule.onAllNodesWithContentDescription("PLAYING").assertCountEquals(0)
     }
 
     @Test
