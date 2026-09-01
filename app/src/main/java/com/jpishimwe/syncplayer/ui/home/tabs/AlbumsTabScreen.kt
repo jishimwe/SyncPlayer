@@ -94,6 +94,8 @@ fun AlbumsTabScreen(
                     onAlbumPlayPause = onAlbumPlayPause,
                     onAlbumAddToQueue = onAlbumAddToQueue,
                     onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
         }
@@ -125,6 +127,8 @@ private fun LazyGridScope.albumTiles(
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
     onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
     val tile: @Composable (index: Int, column: Int) -> Unit = { index, column ->
         val album = albums[index]
@@ -155,6 +159,9 @@ private fun LazyGridScope.albumTiles(
                     0 -> Modifier.padding(start = 16.dp)
                     else -> Modifier.padding(end = 16.dp)
                 },
+            sharedElementKey = "album_art_${album.id}",
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
             menuContent = { onDismiss ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.album_menu_add_to_queue)) },

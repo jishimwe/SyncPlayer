@@ -94,6 +94,8 @@ fun ArtistsTabScreen(
                     onArtistPlayPause = onArtistPlayPause,
                     onSongClick = onSongClick,
                     onAddToPlaylist = onAddToPlaylist,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
         }
@@ -125,6 +127,8 @@ private fun LazyGridScope.artistTiles(
     onArtistPlayPause: (artistName: String) -> Unit,
     onSongClick: (List<Song>, Int) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
     val tile: @Composable (index: Int, column: Int) -> Unit = { index, column ->
         val artist = artists[index]
@@ -161,6 +165,9 @@ private fun LazyGridScope.artistTiles(
                     0 -> Modifier.padding(start = 16.dp)
                     else -> Modifier.padding(end = 16.dp)
                 },
+            sharedElementKey = "artist_art_${artist.name}",
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
             menuContent = { onDismiss ->
                 listOf(
                     R.string.artist_menu_play_all to { onSongClick(artistSongs, 0) },

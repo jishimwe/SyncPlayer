@@ -1,5 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
@@ -65,7 +69,15 @@ private val PlayingGlyphSize = 14.dp
  * accent name in semibold; paused keeps the accent name only.
  *
  * Knows nothing of Artist vs Album -- the caller supplies the name, subtitle and menu items.
+ *
+ * When [sharedElementKey], [sharedTransitionScope] and [animatedVisibilityScope] are all supplied
+ * the **square cover only** (not the caption) is a shared element, so it morphs into the matching
+ * ground on Album/Artist detail. The caller owns the key so this component stays Artist/Album
+ * agnostic -- pass the same scheme the detail screens expect (`"album_art_<id>"`,
+ * `"artist_art_<name>"`). All three are null from History, previews and tests, where the modifier
+ * is a no-op.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun LibraryTile(
     name: String,
@@ -76,6 +88,9 @@ fun LibraryTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     menuContent: @Composable (ColumnScope.(onDismiss: () -> Unit) -> Unit)? = null,
+    sharedElementKey: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val isActive = playbackState != LibraryPlaybackState.None
     val isPlaying = playbackState == LibraryPlaybackState.Playing
@@ -88,6 +103,22 @@ fun LibraryTile(
         )
     val optionsCd = stringResource(R.string.cd_item_options, name)
 
+    val coverSharedModifier =
+        if (sharedElementKey != null &&
+            sharedTransitionScope != null &&
+            animatedVisibilityScope != null
+        ) {
+            with(sharedTransitionScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = sharedElementKey),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
+                )
+            }
+        } else {
+            Modifier
+        }
+
     Column(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
@@ -97,6 +128,7 @@ fun LibraryTile(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+                    .then(coverSharedModifier)
                     .background(MaterialTheme.colorScheme.surfaceContainer),
         ) {
             if (coverUri != null) {
