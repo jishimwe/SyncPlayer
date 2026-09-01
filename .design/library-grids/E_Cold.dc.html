@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .screen { width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden; color: #E5E2E1; }
+    .grow { flex: 1; }
+
+    /* --- sync status line --- */
+    .statusline { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: .12em; color: #8f8e92; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #8f8e92; flex: none; }
+
+    /* --- scrolling pivot: active label in the semantic accent --- */
+    .pivot { display: flex; align-items: baseline; gap: 18px; padding: 2px 16px 0; height: 46px; overflow: hidden; }
+    .pv-on { font-size: 29px; font-weight: 200; color: #FFB2B8; line-height: 1; white-space: nowrap; }
+    .pv-off { font-size: 29px; font-weight: 200; color: #E5E2E1; opacity: .5; line-height: 1; white-space: nowrap; }
+
+    /* --- LibraryStrip: 16dp spine, 4dp vertical pad --- */
+    .strip { display: flex; align-items: center; height: 44px; padding: 4px 16px; }
+    .strip .f { flex: 1; font-size: 16px; color: #C7C6CA; }
+    .strip .sortc { display: flex; align-items: center; gap: 4px; padding: 8px; }
+    .strip .srt { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; letter-spacing: .13em; color: #FFB2B8; }
+    .strip .shf { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
+
+    /* --- sticky LetterHeader: opaque surface fill, owns the 16dp spine --- */
+    .lh { font-size: 24px; line-height: 32px; font-weight: 200; color: rgba(229,226,225,.5); padding: 8px 16px; background: #141313; }
+
+    /* --- shared tile type block --- */
+    .nm { font-size: 16px; line-height: 24px; font-weight: 600; color: #E5E2E1; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nm.pl { color: #FFB2B8; }
+    .sub { font-size: 12px; line-height: 16px; font-weight: 300; color: #C7C6CA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub.num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+
+    /* --- overlay controls. .disc = today's CircleShape scrim, .blk = hard block --- */
+    .disc, .blk { position: absolute; width: 32px; height: 32px; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+    .disc { border-radius: 50%; }
+
+    /* --- drawing annotations (not app chrome) --- */
+    .callout { position: absolute; white-space: nowrap; background: rgba(20,19,19,.94); border-left: 2px solid #FFB2B8; padding: 5px 9px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; line-height: 13px; font-weight: 600; letter-spacing: .09em; color: #FFB2B8; }
+
+    /* --- mini player: DF1 now/next strip, 48/3/29 under DRIFT-4 --- */
+    .mini { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #1c1b1b; display: flex; }
+    .mini .cov { width: 80px; height: 80px; flex: none; background: linear-gradient(135deg,#b6612f,#5a2f1e); }
+    .mini .bands { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .mini .now { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+    .mini .seam { height: 3px; background: #b6612f; }
+    .mini .next { height: 29px; display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .12em; color: #8f8e92; }
+    .mini .pp { width: 40px; height: 40px; flex: none; background: #e9e6e6; display: flex; align-items: center; justify-content: center; }
+
+    .gridA { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 12px; padding: 0 16px; }
+    .tileA { position: relative; }
+    /* 2dp of GROUND between cells -- separation by ground colour and space, not a border. */
+    .mos { width: 100%; aspect-ratio: 1; display: grid; gap: 2px; background: #141313; position: relative; overflow: hidden; }
+    .mos.q { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .mos.h { grid-template-columns: 1fr 1fr; }
+    .mos.one { grid-template-columns: 1fr; }
+    .cell { position: relative; overflow: hidden; }
+    .cell.pad { background: #201f1f; display: flex; align-items: center; justify-content: center; }
+    .cell.pad span { font-size: 30px; font-weight: 200; color: #4c4b4b; line-height: 1; }
+
+  </style>
+</helmet>
+
+<div class="screen">
+
+  <div class="statusline"><span class="dot"></span><span>NOT SIGNED IN &middot; JUST SCANNED</span><span class="grow"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M20 12a8 8 0 0 1-.2 1.8l2 1.6-2 3.4-2.4-1a8 8 0 0 1-1.6.9l-.3 2.6h-4l-.3-2.6a8 8 0 0 1-1.6-.9l-2.4 1-2-3.4 2-1.6A8 8 0 0 1 4 12a8 8 0 0 1 .2-1.8l-2-1.6 2-3.4 2.4 1a8 8 0 0 1 1.6-.9l.3-2.6h4l.3 2.6a8 8 0 0 1 1.6.9l2.4-1 2 3.4-2 1.6A8 8 0 0 1 20 12z"/></svg></div>
+
+  <div class="pivot"><span class="pv-on">artists</span><span class="pv-off">playlists</span></div>
+
+  <div class="strip">
+    <span class="f">Filter</span>
+    <span class="sortc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB2B8" stroke-width="2"><path d="M3 6h18M5 12h14M8 18h8"/></svg><span class="srt">ARTIST</span></span>
+    <span class="shf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="1.8"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></span>
+  </div>
+  <div class="lh">A</div>
+  <div class="gridA">
+    <div class="tileA"><div class="mos q"><div style="position:absolute; inset:0; background:#201f1f; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:200; color:#4c4b4b; line-height:1;">A</div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">A2C</div><div class="sub num">4 &middot; 1</div></div>
+    <div class="tileA"><div class="mos q"><div style="position:absolute; inset:0; background:#201f1f; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:200; color:#4c4b4b; line-height:1;">A</div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">Aaron Smith</div><div class="sub num">2 &middot; 1</div></div>
+    <div class="tileA"><div class="mos q"><div class="cell" style="background:linear-gradient(150deg,#8a9fc0,#3a4a66 65%,#20283a);"><div style="position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); width:46%; height:46%; border-radius:50%; background:radial-gradient(circle at 50% 34%, #7c5c48, #2c211c);"></div></div><div class="cell" style="background:linear-gradient(150deg,#e6b8c8,#9a5a78 60%,#3a1e2c);"></div><div class="cell" style="background:linear-gradient(150deg,#6a7080,#33383f 60%,#16181c);"></div><div class="cell pad"><span>a</span></div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">aespa</div><div class="sub num">26 &middot; 3</div></div>
+    <div class="tileA"><div class="mos q"><div style="position:absolute; inset:0; background:#201f1f; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:200; color:#4c4b4b; line-height:1;">A</div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">Aimer</div><div class="sub num">1 &middot; 1</div></div>
+    <div class="tileA"><div class="mos q"><div style="position:absolute; inset:0; background:#201f1f; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:200; color:#4c4b4b; line-height:1;">A</div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">Ang&ccaron;le</div><div class="sub num">2 &middot; 1</div></div>
+    <div class="tileA"><div class="mos q"><div style="position:absolute; inset:0; background:#201f1f; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:200; color:#4c4b4b; line-height:1;">A</div><div class="blk" style="left:12px; bottom:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><path d="M8 5v14l11-7z"/></svg></div><div class="blk" style="right:12px; top:12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></div></div><div class="nm">Ang&egrave;le</div><div class="sub num">2 &middot; 1</div></div>
+  </div>
+
+  <div class="callout" style="left:16px; top:592px;">DAY ONE FALLS ALL THE WAY BACK TO A</div>
+  <div class="callout" style="left:16px; top:615px;">ArtistItem TAKES ONE artUri &mdash; A MOSAIC<br>NEEDS DATA THAT DOES NOT EXIST YET</div>
+
+
+  <div class="mini">
+    <div class="cov"></div>
+    <div class="bands">
+      <div class="now">
+        <div class="grow" style="min-width:0; font-size:15px;">Strange Clouds</div>
+        <div style="font-family:'JetBrains Mono',ui-monospace,monospace; font-size:11px; color:#C7C6CA;">-3:46</div>
+        <div class="pp"><svg width="18" height="18" viewBox="0 0 24 24" fill="#141313"><path d="M8 5v14l11-7z"/></svg></div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg>
+      </div>
+      <div class="seam"></div>
+      <div class="next"><span>NEXT</span><span style="color:#C7C6CA; letter-spacing:0; font-weight:400; font-size:12px;">Strange Clouds</span><span class="grow"></span><span>292 QUEUED</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8f8e92" stroke-width="2"><path d="M6 15l6-6 6 6"/></svg></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

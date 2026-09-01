@@ -1,0 +1,362 @@
+{
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Today + Albums"
+    },
+    {
+      "id": "page-2",
+      "name": "A · Square set"
+    },
+    {
+      "id": "page-3",
+      "name": "B · Portrait medallion"
+    },
+    {
+      "id": "page-4",
+      "name": "C · Artists as list"
+    },
+    {
+      "id": "page-5",
+      "name": "D · Name on the art"
+    },
+    {
+      "id": "page-6",
+      "name": "E · Artist as mosaic"
+    },
+    {
+      "id": "page-7",
+      "name": "F · Typographic index"
+    },
+    {
+      "id": "page-8",
+      "name": "G · Name as ground"
+    },
+    {
+      "id": "page-9",
+      "name": "H · Type block + footer"
+    },
+    {
+      "id": "page-10",
+      "name": "J · The ledger"
+    }
+  ],
+  "artboards": [
+    {
+      "file": "ArtistsToday.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Artists · today"
+    },
+    {
+      "file": "AlbumsToday.dc.html",
+      "page": "page-1",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Albums · today"
+    },
+    {
+      "file": "AlbumsRefined.dc.html",
+      "page": "page-1",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Albums · refined (shared by every direction)"
+    },
+    {
+      "file": "ColdToday.dc.html",
+      "page": "page-1",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Artists · today, just scanned"
+    },
+    {
+      "file": "Main.dc.html",
+      "page": "page-2",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "A · Artists — square set"
+    },
+    {
+      "file": "A_Cold.dc.html",
+      "page": "page-2",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "A · just scanned"
+    },
+    {
+      "file": "B_Artists.dc.html",
+      "page": "page-3",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "B · Artists — portrait medallion"
+    },
+    {
+      "file": "B_Cold.dc.html",
+      "page": "page-3",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "B · just scanned"
+    },
+    {
+      "file": "C_Artists.dc.html",
+      "page": "page-4",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "C · Artists — as a list"
+    },
+    {
+      "file": "C_Cold.dc.html",
+      "page": "page-4",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "C · just scanned"
+    },
+    {
+      "file": "D_Artists.dc.html",
+      "page": "page-5",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "D · Artists — name on the art"
+    },
+    {
+      "file": "D_Cold.dc.html",
+      "page": "page-5",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "D · just scanned"
+    },
+    {
+      "file": "E_Artists.dc.html",
+      "page": "page-6",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "E · Artists — as mosaic"
+    },
+    {
+      "file": "E_Cold.dc.html",
+      "page": "page-6",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "E · just scanned"
+    },
+    {
+      "file": "F_Artists.dc.html",
+      "page": "page-7",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "F · Artists — typographic index"
+    },
+    {
+      "file": "F_Cold.dc.html",
+      "page": "page-7",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "F · just scanned"
+    },
+    {
+      "file": "G_Artists.dc.html",
+      "page": "page-8",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "G · Artists — name as ground, art as fill"
+    },
+    {
+      "file": "G_Cold.dc.html",
+      "page": "page-8",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "G · just scanned"
+    },
+    {
+      "file": "H_Artists.dc.html",
+      "page": "page-9",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "H · Artists — type block + art footer"
+    },
+    {
+      "file": "H_Cold.dc.html",
+      "page": "page-9",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "H · just scanned"
+    },
+    {
+      "file": "J_Artists.dc.html",
+      "page": "page-10",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "J · Artists — the ledger, three columns"
+    },
+    {
+      "file": "J_Cold.dc.html",
+      "page": "page-10",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "J · just scanned"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "reframe",
+      "page": "page-1",
+      "x": 1780,
+      "y": 0,
+      "w": 340,
+      "text": "THE REFRAME\n\nGRID-3 is filed as a shape argument — circle vs square — and the shape is the least interesting thing about it.\n\nThe circle was DELIBERATE (library-restyle-design.md:68): a person's portrait is the one place the Zune vocabulary keeps a round mark, and squaring it would make artists and albums 'indistinguishable at a glance'.\n\nTwo things are wrong with that argument.\n\nFirst, it assumes artist art is portraits. In this library most of it is square album / promo / single art — Arcane, TRIO snova, the (여자)아이들 single, the Casseurs covers — and the circle eats the frame, the title and all four corners.\n\nSecond, 'at a glance' describes a comparison that never happens. Artists and Albums are separate pivot destinations. No screen in the app puts the two grids side by side, and the pivot label already says which one you are looking at. The only place album art and artist art meet is artist detail, where they are at different sizes doing different jobs.\n\nSo the real question is not 'round or square'. It is: what should an artist tile BE, given that the picture is usually not a face and often not there at all?\n\nSix answers, one per page. Whichever wins, the shipped shape and the standing-decisions list must end up agreeing — that agreement is the deliverable, not the drawing."
+    },
+    {
+      "id": "measured",
+      "page": "page-1",
+      "x": 1780,
+      "y": 900,
+      "w": 340,
+      "text": "MEASURED FROM THE DEVICE — two things the issue does not mention\n\n1. THE ARTIST GRID IS NOT ON THE SPINE. ArtistItem hard-codes width = 152dp (DefaultArtistImageSize) inside a fluid GridCells.Fixed(2). The left column carries the 16dp spine; the right column's tile just stops wherever 152dp ends. Measured on 03_artists.png: left margin 16dp, right margin ~49dp. It gets worse as the screen gets wider, and it is invisible in a 360dp preview (24dp there).\n\nAlbums has no fixed width, so both columns land on the spine. That is the drift — not the 8dp-vs-12dp gutter, which is the smaller half of it. Same cause: the artist tile is a fixed 152dp while the album tile is 158dp at 360dp and 184dp at 411dp, so the two tabs are also drawn at different scales.\n\n2. THE COVERLESS DISC DOES NOT RENDER WHAT THE CODE SAYS. CircularArtistImage.kt:53-68 specifies surfaceVariant (#46464A, a dark mid-grey) with a FILLED Icons.Default.Person tinted onSurfaceVariant (#C7C6CA). Sampled from the device, the disc is #EAE7EE and the person is a mid-grey OUTLINE — ground and ink swapped, and the wrong glyph.\n\nEvery artboard on this page draws what the device does, not what the file says. Someone should find out why before the spike: if the ground really is meant to be #46464A, 'the fallback is too loud' is a different bug with a different fix."
+    },
+    {
+      "id": "albums-note",
+      "page": "page-1",
+      "x": 1780,
+      "y": 1820,
+      "w": 340,
+      "text": "ALBUMS — one change, shared by every direction\n\nThe CircleShape scrim discs behind the play and overflow controls become hard-edged blocks. The detail screens already made that move; the grids are the last place the discs survive.\n\nA coverless album sits on the recessive #201F1F ground instead of mid-grey #46464A, so it stops being the heaviest object in the grid.\n\nNothing else on Albums moves. Its geometry is already right — square, 12dp gutter, both columns on the spine — which is exactly why it is the reference every direction pulls Artists onto."
+    },
+    {
+      "id": "dirA",
+      "page": "page-2",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "A — SQUARE SET\n\nSquare the artist tile onto the album grid spec: RectangleShape, a cell-filling width, 12dp gutter, both spines, same label rhythm. Square source art now renders whole. CircularArtistImage retires.\n\nCoverless artist = a large recessive monogram on #201F1F, set in the pivot's own extralight face. Never a disc.\n\nDifferentiation moves from shape to label: artists get mono 'songs · albums' numerals and no artist line; albums keep 'Artist · N songs'. That reads apart, and per THE REFRAME the two grids are never on screen together anyway.\n\nOverlay controls become hard blocks in the album corners, 12dp in — inside the tile, so the overhang is structurally impossible rather than merely fixed.\n\nTRADEOFF: gives up the round 'face' mark for good, and needs the standing-decisions list to say square governs artists too — plus CLAUDE.md's status line ('squared album/artist tiles') finally becomes true instead of aspirational.\n\nAnd look at the cold board before deciding. Six 'A' monograms under an 'A' header is the least informative mark A could have chosen: the letter is the one thing the reader already knows."
+    },
+    {
+      "id": "leaning",
+      "page": "page-2",
+      "x": 900,
+      "y": 720,
+      "w": 340,
+      "text": "THE LEAN — A still leads, D is the challenger\n\nA is lowest-regret. It makes the shipped screen match the rule instead of asking the rule to grow a permanent exception; it fixes crop, disc and overhang at once; it removes a component nothing else uses; and it is the smallest diff of the six.\n\nD is the one that beats it on something that matters. The workflow's own rule is DESIGN FOR THE INITIAL STATE, and on a just-scanned library D is plainly better: a coverless artist becomes a legible name block, where A's becomes a letter you can already read in the header above it. D also keeps the tabs distinguishable without keeping the circle, which is the thing the original rationale actually wanted.\n\nB keeps the round mark, but the round mark is what is on trial, and the corrected drawing makes its cost concrete — square art letterboxed into the inscribed square is 0.71d, so half the tile is ground.\n\nC and F both say an artist is an index entry. C is the safer version (it matches five other tabs); F is the more honest one (nothing waits on an image) and the more expensive one to be wrong about.\n\nE is the only direction that improves as the library grows rather than as it is scanned — and the only one that needs new data.\n\nWHAT TO DECIDE, IN ORDER:\n1. Is the artist tile a picture at all? (A/B/D/E yes — C small — F no.)\n2. If yes: circle or square? (B alone says circle.)\n3. Where does the name live — under the tile or on it? (A/B/C/E under, D on.)\n4. Then, regardless: the coverless fallback, and whether the playing mark stays 'accent name + EQ badge'."
+    },
+    {
+      "id": "dirB",
+      "page": "page-3",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "B — PORTRAIT MEDALLION (keep the circle, fix everything under it)\n\nThis is issue #29's option 1, done properly. The circle stays; everything broken around it goes.\n\n• Diameter = the album tile's width, 12dp gutter, both spines, so the two grids finally share a row pitch and a scale.\n• The chips move to 15% inset — the corner of the circle's INSCRIBED SQUARE, which is the exact boundary at which a 32dp scrim can never cross the curve. Today they sit 12dp in from the tile square, which puts a quarter of each chip out on black.\n• Coverless = a circular monogram on #201F1F, not the near-white disc.\n• Square art is letterboxed to the inscribed square rather than cropped.\n\nTRADEOFF, and the drawing is more honest about it than the last pass was. The inscribed square is 0.71 × the diameter, so letterboxed album art fills half the tile and reads like a coaster — B protects the corners of the artwork by throwing away half the tile instead. A circle also uses 79% of its cell, so at the same pitch B's grid reads sparser than Albums, which is worst on the cold board where nothing has a photo.\n\nAnd the exception has to be written into §Amendments and kept there forever, in a list whose whole purpose is telling a sanctioned exception from a regression."
+    },
+    {
+      "id": "dirC",
+      "page": "page-4",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "C — ARTISTS AS A LIST\n\nRethink the layout, not the shape. Artists become a single-column index on SongItem geometry: 64dp row, 40dp round avatar, name + 'N songs · M albums', overflow at the row end. Albums stays the only grid in the app.\n\nRationale: an artist is a NAME YOU NAVIGATE; an album is an OBJECT YOU RECOGNISE BY ITS COVER. Playlists, History, Songs and Faves are all lists already — Artists-as-grid was the odd one out, and it is the one grid whose pictures are least reliable.\n\nThe round mark survives at 40dp, where crop damage is invisible and a monogram avatar is a token rather than a searchlight. Crop, disc, overhang and the wasted right margin all disappear at once, and twice as many artists fit on a screen.\n\nTRADEOFF: artists lose visual presence. A wall of 64dp rows is the lowest-energy screen of the six, and the artists who DO have good photos never get to use them. It is also the biggest code change — ArtistItem stops being a tile — and it makes Artists structurally unlike Albums, which is either the point or the objection depending on which way you read the pair.\n\nNote it does NOT need a standing-decisions amendment: a 40dp round avatar in a row is the same token the mini player and the detail screens already use."
+    },
+    {
+      "id": "dirD",
+      "page": "page-5",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "D — NAME ON THE ART (the Metro move)\n\nSquare, full-bleed artist art with the name and counts set ON it, in a hard-edged bottom band. Albums keep their name BELOW the tile. The two tabs read apart by where the type lives, not by what shape the picture is — which is what the original circle rationale actually wanted.\n\nThis is the app's own Zune/WP7 heritage: type and hard-edged blocks over imagery. The band is a flat scrim, not a gradient — there is no gradient chrome anywhere in this app.\n\nThe cold state is the argument. With no art the band becomes the whole tile, so a coverless artist is a deliberate type block rather than a hole with a glyph in it. Compare A's cold board: D shows you the artist's name at size; A shows you the letter you can already read in the header.\n\nPlaying moves inline — accent name, weight, and the EQ glyph inside the band — because both corners are now spent on controls. Still four codings, still survives greyscale.\n\nTRADEOFF ONE, and it is a real one: this re-opens a question the detail-screens canvas already answered. That canvas ruled 'type never sits on an image — that is what makes today's artist screen unreadable'. The defence is that it was ruling on a 360dp hero carrying a title block and metadata, not a 16sp name on a 158dp tile behind a flat scrim. But it is the same rule, and someone has to decide it means something different at tile scale.\n\nTRADEOFF TWO: in-tile type has ~138dp against ~158dp under the tile, so names truncate about 13% sooner. 'A Tribe Called Quest' is drawn truncated on purpose; '65daysofstatic' was tried first and turned out to fit, which is the kind of thing only a render tells you.\n\nTRADEOFF THREE: the cold tile and the warm tile barely resemble each other. D's best state and D's normal state are two different designs."
+    },
+    {
+      "id": "dirE",
+      "page": "page-6",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "E — ARTIST AS MOSAIC\n\nThe tile is a 2×2 of the artist's OWN album covers, split by 2dp of ground (separation by ground colour and space — not a border). Sketched once before on the detail-screens canvas as ArtistE.\n\nThe argument is the strongest in the set on its own terms: this is the only direction where the artwork is genuinely OF THE ARTIST rather than of one of their albums. It cannot be confused with an album tile, so the pair stays distinguishable with no circle and no shape exception. And it gets better the more of the library you own.\n\nDEGRADE PATH, drawn rather than described:\n• 4+ albums → true 2×2.\n• 3 albums → fourth cell is a recessive monogram pad.\n• 2 albums → two half-width cells.\n• 1 album → a single full-bleed cover, which is exactly an album tile.\n• 0 covers → the monogram, i.e. direction A.\n\nTRADEOFF: look at the counts in this library. (G)I-DLE has 10 albums and <unknown> has 15, but A2C, Aimer, Angèle, Arcane and (여자)아이들 all have one. For most artists here the mosaic is not a mosaic, and E quietly becomes A with extra machinery.\nIt also needs data that does not exist: ArtistItem takes a single artUri. A mosaic needs this artist's album art URIs, which means a model and query change before any of it can be drawn — the only direction in the set with a data dependency.\n\nWorth keeping alive as a LATER enhancement to whichever tile wins, rather than as the tile itself."
+    },
+    {
+      "id": "dirF",
+      "page": "page-7",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "F — TYPOGRAPHIC INDEX GRID\n\nThe most extreme position that is still a grid: artists get no artwork slot at all. The tile IS the name, on #201F1F, with the counts in mono beneath and the controls as hard blocks.\n\nTwo things fall out of that, and neither is available to any other direction.\n\nFIRST, the name gets two lines. Every other direction in this set truncates 'A Tribe Called Quest' and 'Casseurs Flowters' to fit a tile sized for a picture. F is the only one where the artist's name is never abbreviated — which is a strange thing to have to argue for on a screen whose entire job is finding an artist by name.\n\nSECOND, the cold library and the full library are the same screen. Nothing here waits for an image to arrive, nothing fails to load, and there is no fallback to design. Against the workflow's DESIGN FOR THE INITIAL STATE rule, F is the only direction with no initial state to speak of. Ten artists per screen against today's four.\n\nTRADEOFF: this library HAS good portraits — 50 Cent, Angèle, aespa and 65daysofstatic all load real photos today — and F throws every one of them away to fix a fallback. It also makes the artists tab the least visual surface in a music player, and it drops the round mark and the picture in one move, which is a bigger cultural change to the app than squaring a tile.\n\nRead F as the honest floor of the argument: if the pictures are this unreliable, why are we reserving 152dp of every tile for them? Whatever wins should have an answer to that."
+    },
+    {
+      "id": "dirG",
+      "page": "page-8",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "G — NAME AS GROUND, ART AS FILL\n\nThe purest D+F merge. Every tile is F's block: the name at 20sp in the pivot's own light face, wrapped to two lines so it never truncates, mono counts under it, on #201F1F. When the artist HAS art, that art fills the same tile as a backdrop under a flat scrim. No art, no backdrop, same tile.\n\nWarm and cold are the SAME LAYOUT. That is the whole claim, and the two boards are drawn to be held against each other: nothing moves between them except whether a background image is present. There is no fallback to design because there is no slot to fall back from — F's win, kept, without discarding the pictures — and no second design for the cold state, which is exactly where D's cold and warm boards stop resembling each other.\n\nType is bottom-anchored, so a two-line name grows UP into the picture and the counts line never moves. Controls take the two top corners as hard blocks 12dp in — D's arrangement — which makes the chip overhang structurally impossible rather than merely fixed.\n\nTRADEOFF ONE: this re-opens the detail-screens ruling that type never sits on an image, and it re-opens it harder than D does. D scrims a band and leaves the top ~60% of the cover at full strength. G dims the ENTIRE picture, on every tile, always. 70% is what it takes for a light 20sp face to win over the covers in this library, and several of those covers have type of their own — look at the Help Me tile, two typefaces stacked one behind the other.\n\nTRADEOFF TWO: at that scrim the art is a texture, not a picture. G keeps the artwork the way F throws it away — quietly. Someone should ask whether a cover you can no longer read is worth loading at all, because if the answer is no, F is the same design with less machinery.\n\nTRADEOFF THREE: the scrim is one fixed value in this drawing. Real covers are not. A pale cover under a flat 70% veil still sits lighter than #201F1F, so the grid's ground shifts tile to tile and the coverless tiles read as the dark ones. The fix is a per-cover scrim computed for contrast — seamFillForContrast already does that arithmetic for the mini player — and it is real work, not a constant."
+    },
+    {
+      "id": "secondpass",
+      "page": "page-8",
+      "x": 900,
+      "y": 1400,
+      "w": 340,
+      "text": "THE SECOND PASS — WHY D AND F GET MERGED\n\nRead together, D and F are arguing the same case from opposite ends.\n\nD says the name belongs ON the tile, because that is what makes a just-scanned library legible and what keeps the two tabs apart without a circle.\n\nF says the tile should BE the name, because the picture is unreliable and a name that truncates on a screen whose entire job is finding an artist by name is a design failure.\n\nTheir actual disagreement is narrow: whether artwork gets to be present at all when it exists. On everything else they already agree — square, no disc, no monogram, the type carries the tile, the controls are hard blocks inside the frame, and the cold state is designed rather than degraded into.\n\nG, H and J are three ways of settling that one disagreement.\n\n  G — art is a backdrop UNDER the type.\n  H — art is a region BESIDE the type, never under it.\n  J — art is a 6dp signature, and the index gets a third column.\n\nAll three inherit F's two-line, never-truncated name and D's control placement. None needs new data (unlike E). None needs a shape exception in §Amendments (unlike B). What all three need is a ruling on the question D raised and did not settle: does 'type never sits on an image' mean anything at tile scale? G says no. H says yes and pays for it. J says the question is nearly moot because there is barely an image left.\n\nONE THING ALL THREE TAKE FROM NEITHER PARENT: the playing marker moves off the corners and into the type block — EQ glyph, the word PLAYING, accent name, heavier weight. All four codings on one line, no corner spent on them, and it reads identically whether or not the tile has art. A/B/D/E each spend a tile corner on the EQ badge; none of them can, once both top corners are controls."
+    },
+    {
+      "id": "dirH",
+      "page": "page-9",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "H — TYPE BLOCK + ART FOOTER\n\nThe same square tile, split into two hardware regions instead of layered: 105dp of flat #201F1F carrying the name and counts, then 53dp of the artist's art, bled to the tile's other three edges. The line between them is a change of ground, not a border.\n\nThis is the merge that does NOT re-open the detail-screens ruling. Type never touches an image anywhere in H — that is the entire reason it stands next to G. If the answer to D's question turns out to be 'the ruling means what it says', H is the direction that survives it.\n\nThe split is fixed, so the type region is pixel-identical whether the artist has a picture or not: nothing reflows when art arrives, the footer simply stops being #201F1F. And because the name lives INSIDE the tile footprint — unlike A, where the label hangs below the square — the artist grid is a wall of equal squares on a shorter row pitch than Albums. The two tabs read apart by rhythm rather than by shape, which is what the circle was for.\n\nTRADEOFF ONE: 53dp is not a picture. The board draws that honestly — the footer is a centre crop of the square cover, which for most covers is a band of colour and a fragment of something. H spends a third of every tile on a swatch. If a swatch is all it is worth, J spends 6dp on the same information and gives the difference back to the index.\n\nTRADEOFF TWO: a one-third band on a square has to look deliberate or it looks clipped, and the whole difference is in the execution — the crop centred, the footer bleeding to three edges, the split holding at every tile size. On a 411dp screen the tile is 184dp and the footer 61dp; the ratio holds, the absolute size does not, and 61dp of cover is no more readable than 53dp.\n\nTRADEOFF THREE: look at the cold board. With no art the footer is the same #201F1F as the type region, so the tile is one flat block — which is F, drawn at six artists per screen instead of eight. On a just-scanned library H is a worse F. That is the price of holding the ruling, and it should be paid on purpose or not at all."
+    },
+    {
+      "id": "dirJ",
+      "page": "page-10",
+      "x": 900,
+      "y": 0,
+      "w": 340,
+      "text": "J — THE LEDGER (three columns)\n\nF's scanning ethos taken to its conclusion, with D's use-the-art-if-there-is-any bolted on at the smallest size that still carries anything. Three columns, 8dp gutter, still on the 16dp spine. The name leads and wraps to two lines. The counts are bare mono numerals. The artist's art is a 6dp signature across the foot of the tile — a centre slice of the cover, and a recessive #2B2A2A bar where there is no cover, so the grid stays regular either way.\n\nEleven artists and two section breaks on one screen, against F's eight and A's four. If the artists tab exists to get you to an artist, J is the only direction that fully admits it.\n\nTHE OBJECTION IT HAS TO ANSWER FIRST: 'no borders — separation is carried by ground colour and space'. That 6dp bar is artwork, not a divider, and it is doing real work: this artist has art, and this is roughly what it looks like. But it will be READ as a divider by anyone who does not already know that, and a rule pinned to the bottom edge of every tile in a grid is the exact shape the standing decision exists to prevent. If J goes forward the bar has to be argued into §Amendments as content — or it has to move off the edge.\n\nTRADEOFF ONE: at 84dp of measure a long single word has nowhere to break, so J breaks it mid-word. See 65daysofstatic on the warm board. F's promise was that no artist name is ever abbreviated; J keeps the letter of it and loses the spirit.\n\nTRADEOFF TWO: no per-tile play or overflow. There is no room for a 32dp chip beside a 13sp name in 104dp. That fixes the chip-overhang defect by deleting the chips, which is either the cleanest fix in the set or a straight regression, depending on whether anyone actually plays an artist from the grid. Find that out before drawing this again; the fallback is long-press for the menu and no play-from-grid at all.\n\nTRADEOFF THREE: the counts collapse to '26 · 3'. Every other direction can afford 'songs' and 'albums'. Bare numerals are not a plurals resource and carry nothing to a screen reader, so J owes a content description that the wordier directions get for free from their own labels."
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "page-1"
+  }
+}
