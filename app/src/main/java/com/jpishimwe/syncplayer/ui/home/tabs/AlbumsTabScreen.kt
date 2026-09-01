@@ -14,25 +14,27 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
-import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
+import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
+import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -60,10 +62,6 @@ fun AlbumsTabScreen(
     val albums = libraryUiState.albums
     val runs = rememberAlbumLetterRuns(albums, sortOrder)
 
-    // The strip is a sibling above the grid, not an overlay on top of it. A sticky header pins
-    // to the top of the viewport behind an overlay's own content padding, which would hide it
-    // for as long as it is stuck (task 16f) -- Waves 3 and 4 both follow the arrangement task 16
-    // corrected Songs to.
     Column(modifier = modifier.fillMaxSize()) {
         LibraryStrip(
             query = query,
@@ -78,18 +76,14 @@ fun AlbumsTabScreen(
         )
 
         if (albums.isEmpty()) {
-            // Filtering to zero results must not strand the user without a way to clear the
-            // filter, so the strip above stays mounted -- only the grid area is replaced.
             EmptyState(isFiltered = query.isNotEmpty())
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                // No horizontal inset here: the full-span LetterHeader owns the 16dp spine
-                // (DEBT-2), and the tiles carry their own outer margin per column below.
                 contentPadding = PaddingValues(bottom = MiniPlayerPeek),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 albumTiles(
                     albums = albums,
@@ -100,19 +94,12 @@ fun AlbumsTabScreen(
                     onAlbumPlayPause = onAlbumPlayPause,
                     onAlbumAddToQueue = onAlbumAddToQueue,
                     onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
         }
     }
 }
 
-/**
- * The letter runs the sticky headers are built from. Both of this screen's sort options
- * ([SortOrder.BY_ALBUM], [SortOrder.BY_ARTIST]) are alphabetic, so unlike Songs and Artists there
- * is no numeric sort to hide headers under -- they always render.
- */
 @Composable
 private fun rememberAlbumLetterRuns(
     albums: List<Album>,
@@ -127,15 +114,8 @@ private fun rememberAlbumLetterRuns(
         albums.letterRuns(keySelector)
     }
 
-/** Keeps a header out of a tile's reuse pool; without it both sides share the null content type. */
 private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
 
-/**
- * Emits the tiles, headed by sticky letter headers when [runs] is non-empty.
- * `LazyGridScope.stickyHeader` is full-span (task 24k), so each letter starts a fresh row. The
- * grid addresses albums by [Album.id] rather than list position, so 16g's index hazard -- a
- * `groupBy` reordering rows out from under their own indices -- does not apply here.
- */
 private fun LazyGridScope.albumTiles(
     albums: List<Album>,
     runs: List<LetterRun>,
@@ -145,37 +125,52 @@ private fun LazyGridScope.albumTiles(
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
     onAlbumAddToPlaylist: (albumId: Long) -> Unit,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    // [column] is the tile's grid column (0 = left, 1 = right). The grid no longer applies a
-    // horizontal contentPadding, so each tile carries the 16dp spine on its outer edge only; the
-    // inter-column gutter is still the grid's own `horizontalArrangement`.
     val tile: @Composable (index: Int, column: Int) -> Unit = { index, column ->
         val album = albums[index]
         val playbackState =
             when {
-                album.id != currentAlbumId -> AlbumPlaybackState.Default
-                isCurrentlyPlaying -> AlbumPlaybackState.Playing
-                else -> AlbumPlaybackState.Paused
+                album.id != currentAlbumId -> LibraryPlaybackState.None
+                isCurrentlyPlaying -> LibraryPlaybackState.Playing
+                else -> LibraryPlaybackState.Paused
             }
-        AlbumGridItem(
-            album = album,
+
+        val subtitle =
+            album.artist + stringResource(R.string.song_separator) +
+                pluralStringResource(
+                    R.plurals.song_count_label,
+                    album.songCount,
+                    album.songCount,
+                )
+
+        LibraryTile(
+            name = album.name,
+            subtitle = subtitle,
+            coverUri = album.albumArtUri,
+            playbackState = playbackState,
+            onPlayPause = { onAlbumPlayPause(album.id) },
             onClick = { onAlbumClick(album.id, album.name) },
             modifier =
-                Modifier.padding(
-                    if (column == 0) {
-                        PaddingValues(start = Spacing.lg)
-                    } else {
-                        PaddingValues(end = Spacing.lg)
+                when (column) {
+                    0 -> Modifier.padding(start = 16.dp)
+                    else -> Modifier.padding(end = 16.dp)
+                },
+            menuContent = { onDismiss ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.album_menu_add_to_queue)) },
+                    onClick = {
+                        onDismiss()
+                        onAlbumAddToQueue(album.id)
                     },
-                ),
-            playbackState = playbackState,
-            onPlayClick = { onAlbumPlayPause(album.id) },
-            onAddToQueue = { onAlbumAddToQueue(album.id) },
-            onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.album_menu_add_to_playlist)) },
+                    onClick = {
+                        onDismiss()
+                        onAlbumAddToPlaylist(album.id)
+                    },
+                )
+            },
         )
     }
 
@@ -185,8 +180,6 @@ private fun LazyGridScope.albumTiles(
     }
 
     runs.forEach { run ->
-        // Keyed on the start index, not the letter: a letter can legitimately head two runs, and
-        // duplicate keys are a crash rather than a cosmetic problem.
         stickyHeader(
             key = "letter_${run.startIndex}",
             contentType = LETTER_HEADER_CONTENT_TYPE,
@@ -198,10 +191,6 @@ private fun LazyGridScope.albumTiles(
     }
 }
 
-/**
- * An empty library and a filter that matched nothing are different situations that read as one
- * another under a single message, so each gets its own wording.
- */
 @Composable
 private fun ColumnScope.EmptyState(isFiltered: Boolean) {
     Box(

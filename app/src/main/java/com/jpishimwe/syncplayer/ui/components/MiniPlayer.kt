@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -54,9 +53,6 @@ import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 
 // Referenced by other files for bottom padding calculations.
 // Full-bleed: the pill's own margin is gone, so peek == the bar's content height.
@@ -105,13 +101,9 @@ private val NextChevronSize: Dp = 16.dp
 /** The unfilled seek track. `onSurface` at this alpha is the artboard's rgba(255,255,255,.16). */
 private const val SEAM_TRACK_ALPHA = 0.16f
 
-/**
- * The seam fill wants at least this WCAG contrast ratio against the track it sits on. 3:1 is the
- * threshold for graphical objects, and a 3dp rule is exactly that. A saturated mid-luminance
- * swatch -- a purple cover measured 1.11:1 in the DF1 device capture -- otherwise reads by hue
- * alone and disappears in greyscale, breaking the standing rule that playing state survives it.
- */
-internal const val SEAM_MIN_CONTRAST = 3f
+// SEAM_MIN_CONTRAST and the seam/scrim contrast helpers (relativeLuminance, contrastRatio,
+// seamFillForContrast) live in ContrastUtils.kt so LibraryTile can share them without depending
+// on this file. Same package -- they resolve unqualified.
 
 // The bar is almost entirely geometry and colour, and neither reaches the semantics tree -- the
 // blind spot the library restyle documented after shipping an inverted play/pause glyph. These
@@ -594,43 +586,3 @@ internal fun buildMiniPlayerSecondLine(
     } else {
         remainingTime
     }
-
-// ── seam fill contrast — keeps the swatch playhead legible in greyscale ───────
-
-/** WCAG relative luminance of an opaque sRGB colour. */
-internal fun relativeLuminance(color: Color): Float {
-    fun lin(c: Float): Float = if (c <= 0.03928f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
-    return 0.2126f * lin(color.red) + 0.7152f * lin(color.green) + 0.0722f * lin(color.blue)
-}
-
-/** WCAG contrast ratio between two opaque colours; always >= 1, and symmetric in its arguments. */
-internal fun contrastRatio(
-    a: Color,
-    b: Color,
-): Float {
-    val la = relativeLuminance(a)
-    val lb = relativeLuminance(b)
-    return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
-}
-
-/**
- * [fill] unchanged when it already clears [minRatio] against [track]; otherwise lifted toward
- * [toward] (the seam's neutral end, `onSurface`) by the smallest fraction that does clear it, and
- * [toward] itself when even the full lift falls short. The lift is monotonic in contrast because
- * `onSurface` is far lighter than the dark track, so a bisection converges.
- */
-internal fun seamFillForContrast(
-    fill: Color,
-    track: Color,
-    toward: Color,
-    minRatio: Float = SEAM_MIN_CONTRAST,
-): Color {
-    if (contrastRatio(fill, track) >= minRatio) return fill
-    var lo = 0f
-    var hi = 1f
-    repeat(10) {
-        val mid = (lo + hi) / 2f
-        if (contrastRatio(lerp(fill, toward, mid), track) >= minRatio) hi = mid else lo = mid
-    }
-    return lerp(fill, toward, hi)
-}

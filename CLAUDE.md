@@ -207,16 +207,35 @@ Before marking any work complete:
   gone. `MiniPlayerBarTest` 31/31 device-run; full instrumented suite not. It moves the
   mini-player progress indicator OFF the semantic accent onto the cover's Palette swatch — a
   deliberate override of the standing decision that sanctions accent there, to match 2A. **The
-  Queue sheet is Direction B "opaque sectioned sheet"** ([[queue-redesign-plan]]) —
+  Library grids are Direction G "name as ground" ([[library-grids-plan]])** -- unified square `LibraryTile`
+  (+ stateless `LibraryTileContent`) for artists AND albums; per-cover contrast-targeted scrim
+  (`scrimAlphaForContrast`) over `Crop` cover art, flat `surfaceContainer` when coverless; fluid
+  `GridCells.Fixed(2)` geometry (12dp gutters, per-column 16dp outer margin) fixing the
+  right-spine defect; playing marker moves into the type block (`GraphicEq` + `PLAYING` + accent
+  name); `OverlayIconButton` scrim squared; `CircularArtistImage`, `ArtistItem` and `AlbumGridItem`
+  retired. Landed on main 2026-09-01 as a single reworked commit (GRID-3, issue #29) after a
+  first Gemini-agent pass was reset for not compiling and rewriting `MiniPlayer.kt`/`HistoryTabScreen.kt`
+  well beyond scope. **All four offline gates green (328 unit); device COMPARE on both tabs ×
+  both states NOT yet run — that gate is open**, as is a proper `library-grids-design.md` and the
+  `status: implemented` flip. **The Queue sheet is Direction B
+  "opaque sectioned sheet"** ([[queue-redesign-plan]]) —
   fast-forwarded onto main 2026-08-31, 3 commits (`16137a6` plan+canvas, `d0563e4` rebuild,
   `e71b435` COMPARE fix); `spike/queue-redesign-b` and its worktree gone. The translucent
   `frostedGlassSurface` sheet — the last frosted surface in the app — becomes an opaque
   cover-sampled panel with HISTORY / now-playing / UP-NEXT bands; `syncQueueState()` already
   carries played items so the split is pure UI. Adds `SongItem.playingTitleUsesAccent` (default
   true; the queue passes false to keep accent off the player, matching 2A/DF1). Component
-  COMPARE device-run, full instrumented suite not. **Settings is next.** **The shared-primitive
-  extraction backlog is being worked down:** `rememberCoverSwatch` is shared by Now Playing, the
-  mini player AND the queue sheet (all by import); **DEBT-2 (issue #36) is merged to `main`,
+  COMPARE device-run, full instrumented suite not. **The History tab is Direction "Synthesis"
+  (event-flip hero + counted switch)** ([[history-tab-plan]]) — the same I+H fixed-hero/travelling-seam
+  structure as the detail screens, carried to the library tab; shipped on `main` 2026-08-29 in
+  `9074c71` (rebuild) + `61626b4` (two on-device fixes), plan flipped to `implemented` and
+  `HistoryTabScreenContent` + `HistoryTabScreenContentTest` added 2026-08-31 (DRIFT-5, issue #33).
+  Its COMPARE-against-the-drawing pass was never device-run — that gate is open, and
+  `.design/history/Synthesis.dc.html` still needs committing. **Settings is next.** **The
+  shared-primitive extraction backlog is being worked down:** `ContrastUtils.kt` extracted from
+  `MiniPlayer.kt` (`relativeLuminance`, `contrastRatio`, `seamFillForContrast`) and added
+  `scrimAlphaForContrast`. `rememberCoverSwatch` is shared by Now Playing, the mini player, the
+  queue sheet, and now the library grids. **DEBT-2 (issue #36) is merged to `main`,
   3 code commits (`546b22f`…`52b90fe`) plus docs `23523c5`** — a shared
   `ui/components/LetterHeader` that owns the 16dp spine (both library grids reworked to carry
   their tile margin per-column so a full-span header no longer double-insets), the seam constants
@@ -229,7 +248,18 @@ Before marking any work complete:
 - **Before that**: the [[library-restyle-plan]] plan (Direction E) is COMPLETE — all seven waves
   landed 2026-08-23–26 in 37 code commits (`be06af7`…`abc8dd3`). See [[library-restyle-design]].
   Phase 8 (external integrations) is still the next feature phase.
-- **Recent**: DRIFT-4 (issue #32) — the mini-player transport controls and the detail screens'
+- **Recent**: DRIFT-5 (issue #33) — History shipped without the `FooScreen`/`FooScreenContent`
+  split, an instrumented test, or its committed artboard. `HistoryTabScreenContent` extracted
+  (`HistoryTabScreen` is now a thin `MetadataUiState.Loaded` forwarder like `SongsTabScreen`);
+  `HistoryTabScreenContentTest` added (instrumented, 5 cases — empty state, default Songs facet,
+  counted caps switch, facet switch + re-count, row-click index — compiled, **not device-run**,
+  the S22 Ultra is secure-locked); `HistoryHeroGroundTest` +3 unit cases pinning the mosaic
+  geometry (`CELL_A_WIDTH_FRACTION` etc. made `internal` — lead-cell divide 0.600, A:BC width
+  ratio 1.500, not the plan prose's "2×"). `screen-refinement/history-tab-plan.md` flipped to
+  `status: implemented` with a What-shipped section; the stale `history-tab-refactor/` plan
+  marked `status: superseded`. `Synthesis.dc.html` under `.design/history/` still to be committed
+  (pending export from the canvas artifact). Before it, DRIFT-4 (issue #32) — the mini-player
+  transport controls and the detail screens'
   pinned action block grew to 48dp touch targets (drawn glyphs unchanged): play/pause and
   skip-next wrap 40dp of art in a 48dp `.size` hit box, the mini-player band split went
   50/3/27 → 48/3/29 to seat them, and `BlockHeightPinned` / `BlockTopAboveSeam` went 40 → 48
@@ -245,10 +275,17 @@ Before marking any work complete:
   3dp swatch seam / 29dp NEXT band that opens the queue, no skip-previous, missing-art now falls
   back to the disc); before it, square flat library on a 16dp spine — corrected pivot, sync
   status line, restyled song row with play count and rating, inline filter strip, sticky letter
-  headers, squared album tiles (artist tiles are still circles — GRID-3, issue #29, open);
+  headers, squared album + artist tiles (Direction G, GRID-3, issue #29, resolved);
   alphabet rail, sort bar and docked search all retired;
   locale-aware sorting
-- **Tests**: **315 unit passing** (the 313→315 gain was two DRIFT-4 assertions in
+- **Tests**: **328 unit passing** (the 318→328 gain was `ContrastUtilsTest` — the moved
+  `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases plus `scrimAlphaForContrast`
+  for Direction G's per-cover scrim; `LibraryTileContentTest` (9 instrumented cases) and the
+  pre-existing untracked `HistoryTabScreenContentTest` compile under `assembleDebugAndroidTest`
+  but are NOT device-run, S22 Ultra secure-locked). Earlier: the 315→318 gain was three DRIFT-5 assertions in
+  `HistoryHeroGroundTest` pinning the hero-mosaic cell fractions against `Synthesis.dc.html` —
+  lead-cell width divide at 0.600, A:BC width ratio 1.500, the two stacked cells summing to the
+  full hero height; the 313→315 gain before it was two DRIFT-4 assertions in
   `DetailSeamConstantsTest` — the pinned action block clears 48dp in every state, and its bottom
   still lands on the seam; the 310→313 before it was `DetailSeamConstantsTest`'s original
   three assertions pinning the shared seam fractions and `GROUND_SURVIVING_BAND_FRACTION`; the
@@ -266,6 +303,8 @@ Before marking any work complete:
   Playing 2A spike rewrote `NowPlayingScreenContentTest` to 22 cases; the mini-player spike added
   `MiniPlayerBarTest` (31 cases, all dimensional/behavioural, + 2 for DRIFT-4's 48dp transport
   hit targets) plus pure `relativeLuminance` / `contrastRatio` / `seamFillForContrast` helpers.
+  DRIFT-5 added `HistoryTabScreenContentTest` (5 instrumented cases, `ui/home/tabs/`) — compiled
+  under `assembleDebugAndroidTest`, not yet device-run.
 - **Known defects, none fixed, each wanting its own commit**: duplicate albums (same album listed
   twice with disagreeing counts — the worst, it makes the library look broken);
   `MediaStoreScanner.kt:100` stores MediaStore's disc-encoded `TRACK` value raw
@@ -299,6 +338,8 @@ Before marking any work complete:
 - **Design canvases**: every refined screen keeps its direction canvas under `.design/<screen>/`
   (`.dc.html` artboards + `canvas.json`, seeded HTML payloads gitignored) — all committed, now
   including `.design/now-playing/` (2A was picked from `I2A.dc.html`) after DRIFT-6 (issue #34).
+  **`.design/history/` (`Synthesis.dc.html`) is still missing** — it lives only in the canvas
+  artifact and needs exporting (DRIFT-5, issue #33).
   Two canvases are seeded but **undecided, with no plan doc and no spike**: `.design/icons/` (six
   in-app iconography directions) and `.design/logo/` (four in-app logo metaphors — not the
   launcher icon). Pick one and write a plan before either goes further.

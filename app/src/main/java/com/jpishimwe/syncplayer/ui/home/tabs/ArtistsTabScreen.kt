@@ -14,26 +14,27 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.ArtistItem
-import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
-import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
+import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
+import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -60,8 +61,6 @@ fun ArtistsTabScreen(
     val artists = libraryUiState.artists
     val runs = rememberArtistLetterRuns(artists, sortOrder)
 
-    // The strip is a sibling above the grid, not an overlay (task 16f) -- same arrangement as
-    // Songs and Albums.
     Column(modifier = modifier.fillMaxSize()) {
         LibraryStrip(
             query = query,
@@ -76,20 +75,14 @@ fun ArtistsTabScreen(
         )
 
         if (artists.isEmpty()) {
-            // Filtering to zero results must not strand the user without a way to clear the
-            // filter, so the strip above stays mounted -- only the grid area is replaced.
             EmptyState(isFiltered = query.isNotEmpty())
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                // No horizontal inset here: the full-span LetterHeader owns the 16dp spine
-                // (DEBT-2), and the left-column tiles carry it themselves below. The tiles are
-                // fixed-width and start-aligned in their cell, so the right column's position is
-                // set by the cell geometry and needs no padding of its own.
                 contentPadding = PaddingValues(bottom = MiniPlayerPeek),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 artistTiles(
                     artists = artists,
@@ -101,21 +94,12 @@ fun ArtistsTabScreen(
                     onArtistPlayPause = onArtistPlayPause,
                     onSongClick = onSongClick,
                     onAddToPlaylist = onAddToPlaylist,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
                 )
             }
         }
     }
 }
 
-/**
- * The letter runs the sticky headers are built from. Under [SortOrder.BY_PLAY_COUNT] this is
- * empty -- 16b's rule, that a numeric sort gets no headers, since a letter over a
- * play-count-ordered list would be a lie. The rail this replaces got this wrong: it built its
- * letters from the name regardless of sort order, so the Artists tab used to show an A-Z rail
- * over a list actually ordered by play count (task 25h).
- */
 @Composable
 private fun rememberArtistLetterRuns(
     artists: List<Artist>,
@@ -129,14 +113,8 @@ private fun rememberArtistLetterRuns(
         }
     }
 
-/** Keeps a header out of a tile's reuse pool; without it both sides share the null content type. */
 private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
 
-/**
- * Emits the tiles, headed by sticky letter headers when [runs] is non-empty. The grid addresses
- * artists by [Artist.name] rather than list position, so 16g's index hazard does not apply here
- * either (task 25h).
- */
 private fun LazyGridScope.artistTiles(
     artists: List<Artist>,
     runs: List<LetterRun>,
@@ -147,47 +125,59 @@ private fun LazyGridScope.artistTiles(
     onArtistPlayPause: (artistName: String) -> Unit,
     onSongClick: (List<Song>, Int) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    // [column] is the tile's grid column (0 = left, 1 = right). With no horizontal grid
-    // contentPadding, the left column carries the 16dp spine itself; the right column's
-    // fixed-width tile is positioned by the cell and needs nothing.
     val tile: @Composable (index: Int, column: Int) -> Unit = { index, column ->
         val artist = artists[index]
         val playbackState =
             when {
                 artist.name == currentArtistName && isCurrentlyPlaying ->
-                    ArtistPlaybackState.Playing
-                artist.name == currentArtistName -> ArtistPlaybackState.Paused
-                else -> ArtistPlaybackState.Playable
+                    LibraryPlaybackState.Playing
+                artist.name == currentArtistName -> LibraryPlaybackState.Paused
+                else -> LibraryPlaybackState.None
             }
         val artistSongs =
             remember(songs, artist.name) {
                 songs.filter { it.artist == artist.name }
             }
-        ArtistItem(
-            artistName = artist.name,
-            imageUri = artist.artUri,
-            songCount = artist.songCount,
-            albumCount = artist.albumCount,
+
+        val subtitle =
+            pluralStringResource(R.plurals.song_count_label, artist.songCount, artist.songCount) +
+                stringResource(R.string.song_separator) +
+                pluralStringResource(
+                    R.plurals.album_count_label,
+                    artist.albumCount,
+                    artist.albumCount,
+                )
+
+        LibraryTile(
+            name = artist.name,
+            subtitle = subtitle,
+            coverUri = artist.artUri,
             playbackState = playbackState,
-            modifier = if (column == 0) Modifier.padding(start = Spacing.lg) else Modifier,
-            onClick = { onArtistClick(artist.name) },
             onPlayPause = { onArtistPlayPause(artist.name) },
-            onMenuAction = { action ->
-                when (action) {
-                    ArtistMenuAction.PlayAll -> onSongClick(artistSongs, 0)
-                    ArtistMenuAction.Shuffle -> onSongClick(artistSongs.shuffled(), 0)
-                    ArtistMenuAction.AddToPlaylist ->
-                        onAddToPlaylist(
-                            artistSongs.map { it.id },
-                        )
-                    ArtistMenuAction.GoToArtist -> onArtistClick(artist.name)
+            onClick = { onArtistClick(artist.name) },
+            modifier =
+                when (column) {
+                    0 -> Modifier.padding(start = 16.dp)
+                    else -> Modifier.padding(end = 16.dp)
+                },
+            menuContent = { onDismiss ->
+                listOf(
+                    R.string.artist_menu_play_all to { onSongClick(artistSongs, 0) },
+                    R.string.artist_menu_shuffle to { onSongClick(artistSongs.shuffled(), 0) },
+                    R.string.artist_menu_add_to_playlist to
+                        { onAddToPlaylist(artistSongs.map { it.id }) },
+                    R.string.artist_menu_go_to_artist to { onArtistClick(artist.name) },
+                ).forEach { (labelRes, action) ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(labelRes)) },
+                        onClick = {
+                            onDismiss()
+                            action()
+                        },
+                    )
                 }
             },
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
         )
     }
 
@@ -197,8 +187,6 @@ private fun LazyGridScope.artistTiles(
     }
 
     runs.forEach { run ->
-        // Keyed on the start index, not the letter: a letter can legitimately head two runs, and
-        // duplicate keys are a crash rather than a cosmetic problem.
         stickyHeader(
             key = "letter_${run.startIndex}",
             contentType = LETTER_HEADER_CONTENT_TYPE,
@@ -210,10 +198,6 @@ private fun LazyGridScope.artistTiles(
     }
 }
 
-/**
- * An empty library and a filter that matched nothing are different situations that read as one
- * another under a single message, so each gets its own wording.
- */
 @Composable
 private fun ColumnScope.EmptyState(isFiltered: Boolean) {
     Box(

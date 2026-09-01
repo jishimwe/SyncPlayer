@@ -143,6 +143,12 @@ whether anything is worth extracting. That order is the point.
   - Syncing status dot — the library sync line. A status colour, not a
     control. library-restyle/library-restyle-design.md.
 
+  TYPE OVER IMAGERY. Grid tiles set the name over a **per-cover contrast-computed** scrim --
+  sanctioned because the veil is measured to clear a legibility target, not decorative. The
+  detail screens' rule it appears to bend ("type on a soft gradient with no committed ground
+  is what made the old artist screen unreadable") still holds: a computed veil over an opaque
+  `Crop` cover **is** a committed, measured ground. `library-grids-plan.md`.
+
   ACCENT, DELIBERATELY REMOVED. Three player surfaces drop an accent the list
   sanctions, to keep colour off the "now playing" chrome entirely:
 
@@ -160,9 +166,10 @@ whether anything is worth extracting. That order is the point.
   a readout in a 64dp row. Scoped to Now Playing only. now-playing-plan.md,
   divergence 1 (decided 2026-08-30).
 
-  (GRID-3 — artist tiles are still circles against the square default — is a
-  fourth known exception. It is tracked separately in issue #29 because it
-  needs a design call before it is either fixed or amended in.)
+  GRID-3, RESOLVED (Direction G). Artist and album grid tiles are "name as ground": the
+  display name is the tile, over its own contrast-targeted scrim when there is cover art, on
+  `surfaceContainer` when there is not. The circle is retired; `RectangleShape` governs grid
+  artwork with no artist carve-out. library-grids-plan.md.
 
 ## Method rules, earned the hard way
 

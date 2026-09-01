@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,10 +14,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 
 /**
- * A 48dp tap target holding a fixed [IconSize.lg] (32dp) [NowPlayingScrim] circle around a
+ * A 48dp tap target holding a fixed [IconSize.lg] (32dp) [NowPlayingScrim] square around a
  * fixed [IconSize.sm] (20dp) icon, centred.
  *
  * `AlbumGridItem` and `ArtistItem` each built this stack twice, and not quite identically --
@@ -29,9 +29,8 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
  * Both icons are always [MaterialTheme.colorScheme.onSurfaceVariant] -- the accent is reserved
  * for the row/tile title alone (tasks 24g, 25f), so tint is not a parameter here.
  *
- * Clipped to a circle before its own default ripple is attached (task 29a/29b), so every
- * overlay control on both grids gets one bounded, circular tap indication instead of none --
- * this component was the reason all four former call sites carried no press feedback at all.
+ * Clipped to a rectangle before its own default ripple is attached (task 29a/29b), so every
+ * overlay control on both grids gets one bounded, square tap indication instead of none.
  */
 @Composable
 internal fun OverlayIconButton(
@@ -44,7 +43,7 @@ internal fun OverlayIconButton(
         modifier =
             modifier
                 .size(48.dp)
-                .clip(CircleShape)
+                .clip(AppShapes.none)
                 .clickable(onClick = onClick)
                 .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
@@ -53,7 +52,7 @@ internal fun OverlayIconButton(
             modifier =
                 Modifier
                     .size(IconSize.lg)
-                    .background(NowPlayingScrim, CircleShape),
+                    .background(NowPlayingScrim, AppShapes.none),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

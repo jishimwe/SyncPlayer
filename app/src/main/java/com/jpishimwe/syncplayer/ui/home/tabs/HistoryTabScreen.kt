@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,15 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.AlbumGridItem
-import com.jpishimwe.syncplayer.ui.components.AlbumPlaybackState
-import com.jpishimwe.syncplayer.ui.components.ArtistItem
-import com.jpishimwe.syncplayer.ui.components.ArtistMenuAction
-import com.jpishimwe.syncplayer.ui.components.ArtistPlaybackState
+import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
+import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
@@ -64,6 +65,50 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 private const val ARRIVAL_SEAM_FRACTION = 272f / 628f
 private const val PINNED_SEAM_FRACTION = 120f / 628f
 
+/** Thin `MetadataUiState.Loaded` forwarder onto [HistoryTabScreenContent], like `SongsTabScreen`. */
+@Composable
+fun HistoryTabScreen(
+    metadataUiState: MetadataUiState.Loaded,
+    currentSongId: Long?,
+    currentAlbumId: Long?,
+    currentArtistName: String?,
+    isPlaying: Boolean,
+    onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    onArtistClick: (artistName: String) -> Unit,
+    onArtistPlayPause: (artistName: String) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    modifier: Modifier = Modifier,
+    isActivePage: Boolean = true,
+) {
+    HistoryTabScreenContent(
+        recentSongs = metadataUiState.recentlyPlayed,
+        recentAlbums = metadataUiState.recentlyPlayedAlbums,
+        recentArtists = metadataUiState.recentlyPlayedArtists,
+        currentSongId = currentSongId,
+        currentAlbumId = currentAlbumId,
+        currentArtistName = currentArtistName,
+        isPlaying = isPlaying,
+        onSongClick = onSongClick,
+        onAlbumClick = onAlbumClick,
+        onAlbumPlayPause = onAlbumPlayPause,
+        onAlbumAddToQueue = onAlbumAddToQueue,
+        onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+        onArtistClick = onArtistClick,
+        onArtistPlayPause = onArtistPlayPause,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        modifier = modifier,
+        isActivePage = isActivePage,
+    )
+}
+
 /**
  * Direction I+H -- fixed hero, travelling seam, ONE facet's list visible below it at a time.
  * Replaces the previous three-shelf layout (three always-visible, independently-expandable
@@ -86,8 +131,10 @@ private const val PINNED_SEAM_FRACTION = 120f / 628f
  * while another library tab is on screen.
  */
 @Composable
-fun HistoryTabScreen(
-    metadataUiState: MetadataUiState.Loaded,
+fun HistoryTabScreenContent(
+    recentSongs: List<Song>,
+    recentAlbums: List<Album>,
+    recentArtists: List<Artist>,
     currentSongId: Long?,
     currentAlbumId: Long?,
     currentArtistName: String?,
@@ -105,12 +152,8 @@ fun HistoryTabScreen(
     modifier: Modifier = Modifier,
     isActivePage: Boolean = true,
 ) {
-    val recentSongs = metadataUiState.recentlyPlayed
-    val recentAlbums = metadataUiState.recentlyPlayedAlbums
-    val recentArtists = metadataUiState.recentlyPlayedArtists
-
-    // Unchanged from the pre-synthesis screen: the one place "history" legitimately remains as a
-    // title, since there is no active facet to name when all three are empty.
+    // The one place "history" legitimately remains as a title, since there is no active facet to
+    // name when all three are empty.
     if (recentSongs.isEmpty() && recentAlbums.isEmpty() && recentArtists.isEmpty()) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -252,25 +295,60 @@ fun HistoryTabScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
                                         .animateItem(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                             ) {
                                 rowAlbums.forEach { album ->
-                                    val albumPlaybackState =
+                                    val playbackState =
                                         when {
-                                            album.id == currentAlbumId && isPlaying ->
-                                                AlbumPlaybackState.Playing
-                                            album.id == currentAlbumId ->
-                                                AlbumPlaybackState.Paused
-                                            else -> AlbumPlaybackState.Default
+                                            album.id != currentAlbumId -> LibraryPlaybackState.None
+                                            isPlaying -> LibraryPlaybackState.Playing
+                                            else -> LibraryPlaybackState.Paused
                                         }
-                                    AlbumGridItem(
-                                        album = album,
-                                        playbackState = albumPlaybackState,
+
+                                    val subtitle =
+                                        album.artist + stringResource(R.string.song_separator) +
+                                            pluralStringResource(
+                                                R.plurals.song_count_label,
+                                                album.songCount,
+                                                album.songCount,
+                                            )
+
+                                    LibraryTile(
+                                        name = album.name,
+                                        subtitle = subtitle,
+                                        coverUri = album.albumArtUri,
+                                        playbackState = playbackState,
+                                        onPlayPause = { onAlbumPlayPause(album.id) },
                                         onClick = { onAlbumClick(album.id, album.name) },
-                                        onPlayClick = { onAlbumPlayPause(album.id) },
-                                        onAddToQueue = { onAlbumAddToQueue(album.id) },
-                                        onAddToPlaylist = { onAlbumAddToPlaylist(album.id) },
                                         modifier = Modifier.weight(1f),
+                                        menuContent = { onDismiss ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.album_menu_add_to_queue,
+                                                        ),
+                                                    )
+                                                },
+                                                onClick = {
+                                                    onDismiss()
+                                                    onAlbumAddToQueue(album.id)
+                                                },
+                                            )
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.album_menu_add_to_playlist,
+                                                        ),
+                                                    )
+                                                },
+                                                onClick = {
+                                                    onDismiss()
+                                                    onAlbumAddToPlaylist(album.id)
+                                                },
+                                            )
+                                        },
                                     )
                                 }
                                 if (rowAlbums.size < 2) Spacer(Modifier.weight(1f))
@@ -288,42 +366,64 @@ fun HistoryTabScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
                                         .animateItem(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                             ) {
                                 rowArtists.forEach { artist ->
                                     val thisArtistSongs =
                                         artistSongs.filter { it.artist == artist.name }
-                                    val artistPlaybackState =
+                                    val playbackState =
                                         when {
-                                            artist.name == currentArtistName && isPlaying ->
-                                                ArtistPlaybackState.Playing
-                                            artist.name == currentArtistName ->
-                                                ArtistPlaybackState.Paused
-                                            else -> ArtistPlaybackState.Default
+                                            artist.name != currentArtistName ->
+                                                LibraryPlaybackState.None
+                                            isPlaying -> LibraryPlaybackState.Playing
+                                            else -> LibraryPlaybackState.Paused
                                         }
-                                    ArtistItem(
-                                        artistName = artist.name,
-                                        imageUri = artist.artUri,
-                                        songCount = artist.songCount,
-                                        albumCount = artist.albumCount,
-                                        playbackState = artistPlaybackState,
-                                        onClick = { onArtistClick(artist.name) },
+
+                                    val subtitle =
+                                        pluralStringResource(
+                                            R.plurals.song_count_label,
+                                            artist.songCount,
+                                            artist.songCount,
+                                        ) +
+                                            stringResource(R.string.song_separator) +
+                                            pluralStringResource(
+                                                R.plurals.album_count_label,
+                                                artist.albumCount,
+                                                artist.albumCount,
+                                            )
+
+                                    LibraryTile(
+                                        name = artist.name,
+                                        subtitle = subtitle,
+                                        coverUri = artist.artUri,
+                                        playbackState = playbackState,
                                         onPlayPause = { onArtistPlayPause(artist.name) },
-                                        onMenuAction = { action ->
-                                            when (action) {
-                                                ArtistMenuAction.PlayAll ->
-                                                    onSongClick(thisArtistSongs, 0)
-                                                ArtistMenuAction.Shuffle ->
-                                                    onSongClick(thisArtistSongs.shuffled(), 0)
-                                                ArtistMenuAction.AddToPlaylist ->
-                                                    onAddToPlaylist(
-                                                        thisArtistSongs.map { it.id },
-                                                    )
-                                                ArtistMenuAction.GoToArtist ->
-                                                    onArtistClick(artist.name)
+                                        onClick = { onArtistClick(artist.name) },
+                                        modifier = Modifier.weight(1f),
+                                        menuContent = { onDismiss ->
+                                            listOf(
+                                                R.string.artist_menu_play_all to
+                                                    { onSongClick(thisArtistSongs, 0) },
+                                                R.string.artist_menu_shuffle to
+                                                    { onSongClick(thisArtistSongs.shuffled(), 0) },
+                                                R.string.artist_menu_add_to_playlist to
+                                                    {
+                                                        onAddToPlaylist(
+                                                            thisArtistSongs.map { it.id },
+                                                        )
+                                                    },
+                                                R.string.artist_menu_go_to_artist to
+                                                    { onArtistClick(artist.name) },
+                                            ).forEach { (labelRes, action) ->
+                                                DropdownMenuItem(
+                                                    text = { Text(stringResource(labelRes)) },
+                                                    onClick = {
+                                                        onDismiss()
+                                                        action()
+                                                    },
+                                                )
                                             }
                                         },
-                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                                 if (rowArtists.size < 2) Spacer(Modifier.weight(1f))
@@ -371,15 +471,10 @@ private fun HistoryTabScreenPreview() {
             ),
         )
     SyncPlayerTheme(darkTheme = true) {
-        HistoryTabScreen(
-            metadataUiState =
-                MetadataUiState.Loaded(
-                    favorites = emptyList(),
-                    mostPlayed = emptyList(),
-                    recentlyPlayed = songs,
-                    recentlyPlayedAlbums = emptyList(),
-                    recentlyPlayedArtists = emptyList(),
-                ),
+        HistoryTabScreenContent(
+            recentSongs = songs,
+            recentAlbums = emptyList(),
+            recentArtists = emptyList(),
             currentSongId = 2L,
             currentAlbumId = null,
             currentArtistName = null,
