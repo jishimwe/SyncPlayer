@@ -141,8 +141,9 @@ fun LibraryTile(
 ### Anatomy
 
 - **Square cover** — a `Box` (`fillMaxWidth().aspectRatio(1f)`) always filled with
-  `surfaceContainer`. If `coverUri != null`, an `AsyncImage` (`ContentScale.Crop`,
-  `contentDescription = null`) is drawn over it. **Coverless = the flat `surfaceContainer`
+  `surfaceContainer`. If `coverUri != null`, an `AsyncImage` (`ContentScale.Fit`,
+  `contentDescription = null`) is drawn over it — **uncropped**; non-square art letterboxes
+  onto the `surfaceContainer` square (GRID-5, issue #41). **Coverless = the flat `surfaceContainer`
   square, nothing else** — no monogram, no watermark. This is deliberate: a monogram of the
   same string is a redundant second node for TalkBack (the same call the album-detail empty
   state made). See [[library-grids-plan]].

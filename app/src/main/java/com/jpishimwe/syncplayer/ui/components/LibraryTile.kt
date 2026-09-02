@@ -62,8 +62,10 @@ private val PlayingGlyphSize = 14.dp
  * A **square cover** with the name and subtitle in a caption **below** it -- text is never drawn
  * over the artwork (Direction G's "name as ground" was tried and dropped at COMPARE: type over
  * real covers was unreadable; and cropping square art into a band left square covers letterboxed,
- * so the tile is taller than wide instead). No cover -> a flat `surfaceContainer` square, so a
- * just-scanned library is a legible A--Z index rather than a wall of fallback glyphs.
+ * so the tile is taller than wide instead). The cover art is drawn **uncropped**
+ * (`ContentScale.Fit`); non-square art letterboxes onto the `surfaceContainer` square (GRID-5,
+ * issue #41). No cover -> a flat `surfaceContainer` square, so a just-scanned library is a
+ * legible A--Z index rather than a wall of fallback glyphs.
  *
  * Overflow sits top-end, play bottom-end of the cover. Playing state: an equaliser glyph plus the
  * accent name in semibold; paused keeps the accent name only.
@@ -135,7 +137,7 @@ fun LibraryTile(
                 AsyncImage(
                     model = coverUri,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
