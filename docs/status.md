@@ -9,7 +9,7 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-02
+**Last updated**: 2026-09-02 — GRID-5 closed
 
 ---
 
@@ -35,7 +35,7 @@ behind it — what shipped, what is still open, and why decisions went the way t
 | Now Playing | 2A — "cover as ground" | [[now-playing-plan]] | 2026-08-30 | 3 code commits `4703459`…`33905f3` |
 | Mini player | DF1 — "the line between now and next" | [[mini-player-plan]] | 2026-08-30 | 4 code commits `4f1d25f`…`40dadfd`, docs `1638349` |
 | Queue sheet | B — "opaque sectioned sheet" | [[queue-redesign-plan]] | 2026-08-31 | `16137a6` plan+canvas, `d0563e4` rebuild, `e71b435` COMPARE fix |
-| Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | 2026-09-01 | 3 commits, then `449dcfb` design doc + `bbcde28` shared element |
+| Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | 2026-09-01 | 3 commits, then `449dcfb` design doc, `bbcde28` shared element, `001f498` uncropped fix |
 | Settings | — | — | not started | — |
 
 Every spike branch and worktree listed above is gone: `spike/album-detail-*`,
@@ -134,8 +134,12 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
 | GRID-4 (#40) | Dead overflow button when `menuContent` is null |
-| GRID-5 (#41) | `ContentScale.Crop` contradicts the "uncropped" docs — **undecided** |
 | GRID-6 (#42) | Grid scaffolding (letter runs, sticky headers, per-column spine inset, empty state) still copy-pasted across the two tab screens |
+
+**GRID-5 (#41) is closed** (`001f498`, 2026-09-02) — `ContentScale.Crop` centre-cropped non-square
+art, contradicting the "square, uncropped cover" the GRID-3 docs promised. Now `ContentScale.Fit`;
+non-square art letterboxes onto the cover Box's existing `surfaceContainer` ground. The KDoc and
+`library-grids-design.md` were reconciled to match.
 
 The instrumented suite is **not** fully device-run post-merge — component runs only.
 
