@@ -9,7 +9,7 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-02 — GRID-6 closed
+**Last updated**: 2026-09-02 — GRID-5 and GRID-6 closed
 
 ---
 
@@ -134,6 +134,7 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
 | GRID-4 (#40) | Dead overflow button when `menuContent` is null |
+| GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
 
 **GRID-6 (#42) is closed** (2026-09-02) — the grid scaffold copy-pasted into `ArtistsTabScreen`
 and `AlbumsTabScreen` (fixed columns, 12dp gutters, `MiniPlayerPeek` pad, sticky `LetterHeader`
@@ -154,7 +155,8 @@ and the grid COMPARE on both tabs (unchanged by this refactor, but the standing 
 **GRID-5 (#41) is closed** (`001f498`, 2026-09-02) — `ContentScale.Crop` centre-cropped non-square
 art, contradicting the "square, uncropped cover" the GRID-3 docs promised. Now `ContentScale.Fit`;
 non-square art letterboxes onto the cover Box's existing `surfaceContainer` ground. The KDoc and
-`library-grids-design.md` were reconciled to match.
+`library-grids-design.md` were reconciled to match. Four offline gates green. Not yet device-run:
+a COMPARE of a non-square cover in the Albums/Artists grid — no test can see `contentScale`.
 
 The instrumented suite is **not** fully device-run post-merge — component runs only.
 
