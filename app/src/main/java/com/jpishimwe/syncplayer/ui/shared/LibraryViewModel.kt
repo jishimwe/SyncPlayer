@@ -62,7 +62,16 @@ sealed interface LibraryUiState {
         val songs: List<Song>,
         val albums: List<Album>,
         val artists: List<Artist>,
-    ) : LibraryUiState
+    ) : LibraryUiState {
+        /**
+         * [songs] grouped by artist name. The Artists tab's tile menu needs one artist's songs
+         * per tile; scanning [songs] with `filter` inside each tile was O(artists × songs) and
+         * re-ran on every recomposition. Grouped once per [Loaded] instance (lazily, on first
+         * tile), then a map lookup. Built from the already-filtered [songs] so an active search
+         * query narrows an artist's "Play all" exactly as it did before (GRID-6, issue #42).
+         */
+        val songsByArtist: Map<String, List<Song>> by lazy { songs.groupBy { it.artist } }
+    }
 
     data class Error(
         val message: String,

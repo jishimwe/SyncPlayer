@@ -247,7 +247,7 @@ Before marking any work complete:
   queue sheet (B); the History tab (Synthesis); the library grids (one `LibraryTile`, GRID-3).
 - **Next screen**: **Settings**.
 - **Open gates**: the instrumented suite is not fully device-run post-merge (component runs only);
-  several COMPARE passes are still pending; GRID-4 (#40) and GRID-6 (#42) are filed and open;
+  several COMPARE passes are still pending; GRID-4 (#40) is filed and open;
   `.design/history/Synthesis.dc.html` is still uncommitted.
 - **Tests**: 324 unit passing.
 - **Known defects** — none fixed, each wants its own commit:

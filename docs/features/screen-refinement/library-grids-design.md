@@ -18,6 +18,8 @@ dropped at device COMPARE — see [[#History]].
 Source of record:
 
 - `app/src/main/java/com/jpishimwe/syncplayer/ui/components/LibraryTile.kt`
+- `app/src/main/java/com/jpishimwe/syncplayer/ui/components/LibraryGrid.kt` — the shared grid
+  scaffold, empty state and tile-subtitle builders (GRID-6, issue #42)
 - `app/src/main/java/com/jpishimwe/syncplayer/ui/components/OverlayIconButton.kt`
 - `app/src/main/java/com/jpishimwe/syncplayer/ui/components/LetterHeader.kt`
 - `app/src/main/java/com/jpishimwe/syncplayer/ui/home/tabs/ArtistsTabScreen.kt`
@@ -30,18 +32,30 @@ Source of record:
 ## 1. The grid system
 
 `ArtistsTabScreen` and `AlbumsTabScreen` are the same layout with different data. Each is a
-`Column` holding a `LibraryStrip` (search + sort, always mounted) above either an `EmptyState`
-or a `LazyVerticalGrid`.
+`Column` holding a `LibraryStrip` (search + sort, always mounted) above either a
+`LibraryEmptyState` or a `LibraryGrid` — both from `LibraryGrid.kt`.
+
+Since **GRID-6 (issue #42)** the grid scaffold lives in one place: `LibraryGrid(items, itemKey,
+letterRuns) { item, tileModifier -> … }` owns the fixed columns, the gutters, the bottom pad,
+the sticky-header runs with their empty-to-flat fallback, and the per-column spine inset; each
+tab supplies only its `tile` body (playback-state mapping, subtitle, menu, shared-element key)
+and its `rememberXLetterRuns` mapping. The geometry constants (`GRID_COLUMNS = 2`, the 16dp
+spine, the 12dp gutter, the `"letter_header"` content type) are defined once there. Before
+GRID-6 this was ~60 near-identical lines copy-pasted into each tab screen.
+
+Tile subtitles are built by `artistTileSubtitle(songCount, albumCount)` /
+`albumTileSubtitle(artist, songCount)` in the same file — one owner for the plural lookups and
+the ` · ` join, shared with the History tab's facets.
 
 ### Grid geometry
 
 ```kotlin
 LazyVerticalGrid(
-    columns = GridCells.Fixed(2),
-    modifier = Modifier.fillMaxWidth().weight(1f),
+    columns = GridCells.Fixed(GRID_COLUMNS),          // GRID_COLUMNS = 2
+    modifier = modifier.fillMaxWidth(),               // caller passes Modifier.weight(1f)
     contentPadding = PaddingValues(bottom = MiniPlayerPeek),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(Spacing.md),   // 12dp
+    horizontalArrangement = Arrangement.spacedBy(Spacing.md), // 12dp
 )
 ```
 
@@ -52,18 +66,21 @@ LazyVerticalGrid(
 
 ### Per-column 16dp outer margin
 
-The 16dp screen margin is applied to each tile by its column, not as grid `contentPadding`:
+The 16dp screen margin is applied to each tile by its column, not as grid `contentPadding`.
+`LibraryGrid` computes it (`columnSpineInset`) and hands it to the `tile` lambda as
+`tileModifier`:
 
 ```kotlin
-modifier = when (column) {
-    0    -> Modifier.padding(start = 16.dp)
-    else -> Modifier.padding(end = 16.dp)
+when (column) {
+    0                -> Modifier.padding(start = Spacing.lg /* 16dp */)
+    GRID_COLUMNS - 1 -> Modifier.padding(end = Spacing.lg)
+    else             -> Modifier   // interior columns, unreachable at GRID_COLUMNS = 2
 }
 ```
 
-`column` is `index % 2` for a flat grid, or `offset % 2` (the item's offset within its letter
-run) when headers are present — a full-span header resets the grid flow, so a run's first tile
-is always in column 0.
+`column` is `index % GRID_COLUMNS` for a flat grid, or `offset % GRID_COLUMNS` (the item's
+offset within its letter run) when headers are present — a full-span header resets the grid
+flow, so a run's first tile is always in column 0.
 
 This is the fix for the **right-spine drift** defect (plan defect 4). The retired `ArtistItem`
 hard-coded `width = 152.dp` inside a fluid `GridCells.Fixed(2)`: the left column carried the
@@ -104,8 +121,9 @@ letter-keyed (`album.name` or `album.artist`), so Albums always shows headers.
 
 ### Empty and filtered-empty states
 
-When the list is empty the grid is replaced by a centered `EmptyState` (`titleLarge`,
+When the list is empty the grid is replaced by a centered `LibraryEmptyState` (`titleLarge`,
 `onBackground` at 0.8 alpha) inside a `weight(1f)` box; `LibraryStrip` stays mounted above it.
+The caller resolves the wording; the shared composable is the box.
 `isFiltered = query.isNotEmpty()` picks the copy:
 
 | Tab     | Empty                 | Filtered-empty                  |

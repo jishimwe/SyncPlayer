@@ -9,7 +9,7 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-02 — GRID-5 closed
+**Last updated**: 2026-09-02 — GRID-6 closed
 
 ---
 
@@ -134,7 +134,22 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
 | GRID-4 (#40) | Dead overflow button when `menuContent` is null |
-| GRID-6 (#42) | Grid scaffolding (letter runs, sticky headers, per-column spine inset, empty state) still copy-pasted across the two tab screens |
+
+**GRID-6 (#42) is closed** (2026-09-02) — the grid scaffold copy-pasted into `ArtistsTabScreen`
+and `AlbumsTabScreen` (fixed columns, 12dp gutters, `MiniPlayerPeek` pad, sticky `LetterHeader`
+runs + empty-to-flat fallback, per-column 16dp spine inset, the `"letter_header"` content type —
+~60 lines each) moved into a shared `ui/components/LibraryGrid.kt`: a `LibraryGrid(items,
+itemKey, letterRuns) { item, tileModifier -> … }` composable plus `LibraryEmptyState` and the
+`artistTileSubtitle` / `albumTileSubtitle` builders. Each tab keeps only its `tile` body and its
+`rememberXLetterRuns` mapping. `GRID_COLUMNS = 2` is now one constant (`index % 2` and the spine
+inset both read it). Both "also seen" items folded in: the hand-concatenated `pluralStringResource`
+subtitles (Artists, Albums **and** both History facets) now call the shared builders, and
+`ArtistsTabScreen`'s per-tile `songs.filter { it.artist == … }` (O(artists × songs)) is replaced
+by `LibraryUiState.Loaded.songsByArtist`, a `by lazy` `groupBy` built once from the same filtered
+`songs`. 324 unit tests unchanged; four offline gates green. Not yet device-run: `LibraryTileTest`
+and the grid COMPARE on both tabs (unchanged by this refactor, but the standing post-merge gate).
+`HistoryTabScreen`'s own per-tile `artistSongs.filter` was left as-is — different, bounded
+(recent-only) list.
 
 **GRID-5 (#41) is closed** (`001f498`, 2026-09-02) — `ContentScale.Crop` centre-cropped non-square
 art, contradicting the "square, uncropped cover" the GRID-3 docs promised. Now `ContentScale.Fit`;

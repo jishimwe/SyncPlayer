@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
@@ -40,6 +39,8 @@ import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.albumTileSubtitle
+import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
@@ -309,17 +310,10 @@ fun HistoryTabScreenContent(
                                             else -> LibraryPlaybackState.Paused
                                         }
 
-                                    val subtitle =
-                                        album.artist + stringResource(R.string.song_separator) +
-                                            pluralStringResource(
-                                                R.plurals.song_count_label,
-                                                album.songCount,
-                                                album.songCount,
-                                            )
-
                                     LibraryTile(
                                         name = album.name,
-                                        subtitle = subtitle,
+                                        subtitle =
+                                            albumTileSubtitle(album.artist, album.songCount),
                                         coverUri = album.albumArtUri,
                                         playbackState = playbackState,
                                         onPlayPause = { onAlbumPlayPause(album.id) },
@@ -382,22 +376,10 @@ fun HistoryTabScreenContent(
                                             else -> LibraryPlaybackState.Paused
                                         }
 
-                                    val subtitle =
-                                        pluralStringResource(
-                                            R.plurals.song_count_label,
-                                            artist.songCount,
-                                            artist.songCount,
-                                        ) +
-                                            stringResource(R.string.song_separator) +
-                                            pluralStringResource(
-                                                R.plurals.album_count_label,
-                                                artist.albumCount,
-                                                artist.albumCount,
-                                            )
-
                                     LibraryTile(
                                         name = artist.name,
-                                        subtitle = subtitle,
+                                        subtitle =
+                                            artistTileSubtitle(artist.songCount, artist.albumCount),
                                         coverUri = artist.artUri,
                                         playbackState = playbackState,
                                         onPlayPause = { onArtistPlayPause(artist.name) },
