@@ -8,6 +8,8 @@ tags:
 
 Local Android music player that syncs metadata (play counts, playlists, favorites) across devices and across music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface.
 
+> **Where things stand right now → [[status]]** — current focus, what shipped, open gates, known defects.
+
 ---
 
 ## Guides
@@ -78,6 +80,27 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[logger-plan]] / [[logger-design]] ✅ *Zero-boilerplate caller-aware logger*
 - [[ci-cd-plan]] ✅ *GitHub Actions CI/CD pipeline*
 
+### Library Restyle ✅
+- [[library-restyle-plan]] / [[library-restyle-design]] ✅ *Direction E — square flat library on a 16dp spine, seven waves*
+
+### Screen Refinement 🔨 — current focus
+> Canvas → decide → spike in a worktree → COMPARE on device. The workflow is [[screen-refinement-prompt]] and it is **not optional**. Live status, open gates and commit ranges: [[status]].
+
+| Screen | Direction | Doc | Status |
+| ------ | --------- | --- | ------ |
+| Album detail | I+H | [[album-detail-plan]] | ✅ implemented |
+| Artist detail | I+H | [[artist-detail-plan]] | ✅ implemented |
+| Playlist detail | 2 — Living Collage | [[playlist-detail-plan]] | ✅ implemented |
+| History tab | Synthesis | [[history-tab-plan]] | ✅ implemented |
+| Now Playing | 2A — cover as ground | [[now-playing-plan]] | ✅ implemented |
+| Mini player | DF1 — now/next | [[mini-player-plan]] | ✅ implemented |
+| Queue sheet | B — opaque sectioned sheet | [[queue-redesign-plan]] | ✅ implemented |
+| Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | ✅ implemented |
+| Library grids | G — name as ground | [[library-grids-plan]] | ⛔ superseded *(dropped at device COMPARE)* |
+| Settings | — | — | 🔲 next |
+
+- [[session-2-handoff]] *(working notes)*
+
 ---
 
 ## Backlog
@@ -85,12 +108,13 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | Plan                          | Priority | Status     |
 | ----------------------------- | -------- | ---------- |
 | [[songs-tab-refactor-plan]]   | High     | 🔲 planned |
-| [[history-tab-refactor-plan]] | Medium   | 🔲 planned |
 | [[queue-sheet-plan]]          | Medium   | 🔲 planned |
 | [[letter-scrollbar-analysis]] | Medium   | 🔲 planned |
 | [[release-automation-plan]]   | Medium   | 🔲 planned |
 | [[github-app-plan]]           | Medium   | 🔲 planned |
 | [[improvements-plan]]         | Low      | 📋 backlog |
+
+**Superseded**: [[history-tab-refactor-plan]] ⛔ — the History tab was rebuilt instead under screen refinement ([[history-tab-plan]]).
 
 ---
 

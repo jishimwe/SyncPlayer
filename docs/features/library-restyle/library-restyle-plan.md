@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: library-restyle
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/library-restyle
 ---
 
