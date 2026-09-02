@@ -2,10 +2,10 @@
 type: plan
 feature: android-auto
 phase: 8
-status: complete
+status: in-progress
 tags:
   - type/plan
-  - status/complete
+  - status/in-progress
   - feature/android-auto
 ---
 

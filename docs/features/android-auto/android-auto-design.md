@@ -2,10 +2,10 @@
 type: design
 feature: android-auto
 phase: 8
-status: complete
+status: in-progress
 tags:
   - type/design
-  - status/complete
+  - status/in-progress
   - feature/android-auto
 ---
 
