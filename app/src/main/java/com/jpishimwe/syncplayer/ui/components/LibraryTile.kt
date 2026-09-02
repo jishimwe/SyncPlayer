@@ -142,21 +142,12 @@ fun LibraryTile(
                 )
             }
 
-            var menuExpanded by remember { mutableStateOf(false) }
-            Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm)) {
-                OverlayIconButton(
-                    icon = Icons.Default.MoreVert,
+            if (menuContent != null) {
+                TileOverflowMenu(
                     contentDescription = optionsCd,
-                    onClick = { menuExpanded = true },
+                    menuContent = menuContent,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
                 )
-                if (menuContent != null) {
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        menuContent { menuExpanded = false }
-                    }
-                }
             }
 
             OverlayIconButton(
@@ -198,6 +189,34 @@ fun LibraryTile(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(top = 1.dp),
         )
+    }
+}
+
+/**
+ * Top-end overflow control for [LibraryTile] -- the [OverlayIconButton] plus its [DropdownMenu],
+ * with the expanded state owned here so the tile body carries no menu bookkeeping. [LibraryTile]
+ * renders this only when the caller supplies `menuContent`: no menu items, no button, no phantom
+ * tap target in the cover's top-end corner (GRID-4, issue #40).
+ */
+@Composable
+private fun TileOverflowMenu(
+    contentDescription: String,
+    menuContent: @Composable ColumnScope.(onDismiss: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        OverlayIconButton(
+            icon = Icons.Default.MoreVert,
+            contentDescription = contentDescription,
+            onClick = { expanded = true },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            menuContent { expanded = false }
+        }
     }
 }
 

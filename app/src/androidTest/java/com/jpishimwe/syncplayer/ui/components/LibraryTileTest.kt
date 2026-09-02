@@ -1,6 +1,10 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +36,7 @@ class LibraryTileTest {
         playbackState: LibraryPlaybackState = LibraryPlaybackState.None,
         onPlayPause: () -> Unit = {},
         onClick: () -> Unit = {},
+        menuContent: @Composable (ColumnScope.(onDismiss: () -> Unit) -> Unit)? = null,
     ) {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
@@ -42,6 +47,7 @@ class LibraryTileTest {
                     playbackState = playbackState,
                     onPlayPause = onPlayPause,
                     onClick = onClick,
+                    menuContent = menuContent,
                 )
             }
         }
@@ -110,5 +116,37 @@ class LibraryTileTest {
         composeTestRule.onNodeWithText("Red Velvet").performClick()
 
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun noMenuContent_drawsNoOverflowButton() {
+        setTile(name = "Red Velvet", menuContent = null)
+
+        composeTestRule
+            .onAllNodesWithContentDescription("Options for Red Velvet")
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun withMenuContent_overflowButtonOpensTheMenu_andItemFires() {
+        var picked = 0
+        setTile(
+            name = "Red Velvet",
+            menuContent = { onDismiss ->
+                DropdownMenuItem(
+                    text = { Text("Add to queue") },
+                    onClick = {
+                        onDismiss()
+                        picked++
+                    },
+                )
+            },
+        )
+
+        composeTestRule.onNodeWithContentDescription("Options for Red Velvet").performClick()
+        composeTestRule.onNodeWithText("Add to queue").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Add to queue").performClick()
+
+        assertEquals(1, picked)
     }
 }
