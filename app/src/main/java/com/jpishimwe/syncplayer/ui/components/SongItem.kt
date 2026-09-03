@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -71,12 +70,14 @@ sealed interface SongMenuAction {
 sealed interface SongItemVariant {
     data object Default : SongItemVariant
 
-    data object Reorderable : SongItemVariant
-
-    // Deletable passes its action via onDelete rather than onMenuAction
-    data object Deletable : SongItemVariant
-
-    data object Checkable : SongItemVariant
+    /**
+     * A drag-handle row inside a `ReorderableColumn`. The variant carries the
+     * [ReorderableCollectionItemScope] the handle needs, so a `Reorderable` value cannot exist
+     * without one — the previously silent "reorderable but no scope" state is unrepresentable.
+     */
+    data class Reorderable(
+        val scope: ReorderableCollectionItemScope,
+    ) : SongItemVariant
 }
 
 /**
@@ -97,8 +98,6 @@ fun SongItem(
     variant: SongItemVariant = SongItemVariant.Default,
     menuActions: List<SongMenuAction> = emptyList(),
     onMenuAction: (SongMenuAction) -> Unit = {},
-    onDelete: () -> Unit = {},
-    reorderableScope: ReorderableCollectionItemScope? = null,
     // Task 33's unrated-song fallback repeats the same album on every row of a screen that
     // already names it (album detail) -- off there, on everywhere else (task 40).
     showAlbumFallback: Boolean = true,
@@ -166,51 +165,25 @@ fun SongItem(
                 }
             }
 
-            SongItemVariant.Deletable -> {
-                Row {
-                    if (menuActions.isNotEmpty()) {
-                        SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
-                    }
-                    Spacer(Modifier.width(Spacing.sm))
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_remove_song, song.title),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier
-                                .size(TouchTarget)
-                                // Ripple restored (task 29a/29b).
-                                .clickable { onDelete() }
-                                .padding(Spacing.md),
-                    )
-                }
-            }
-
-            SongItemVariant.Reorderable -> {
+            is SongItemVariant.Reorderable -> {
                 if (menuActions.isNotEmpty()) {
                     SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
                 }
                 Spacer(Modifier.width(Spacing.sm))
-                // Drag handle — scope must be provided by ReorderableLazyColumn caller
+                // Drag handle — the scope it needs is carried by the variant.
                 Icon(
                     imageVector = Icons.Default.DragIndicator,
                     contentDescription = stringResource(R.string.cd_reorder_song, song.title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier =
-                        Modifier
-                            .size(TouchTarget)
-                            .padding(Spacing.md)
-                            .then(
-                                if (reorderableScope != null) {
-                                    with(reorderableScope) { Modifier.draggableHandle() }
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                        with(variant.scope) {
+                            Modifier
+                                .size(TouchTarget)
+                                .padding(Spacing.md)
+                                .draggableHandle()
+                        },
                 )
             }
-
-            else -> {} // TODO: Add the other variants
         }
     }
 }

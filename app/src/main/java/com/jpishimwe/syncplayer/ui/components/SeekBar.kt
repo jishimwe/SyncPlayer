@@ -34,7 +34,8 @@ import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
-import java.util.Locale
+import com.jpishimwe.syncplayer.util.formatDuration
+import com.jpishimwe.syncplayer.util.formatRemainingTime
 
 /**
  * The seam is 3dp, drawn at the very top of a 48dp touch strip.
@@ -156,17 +157,6 @@ fun SeekBar(
     }
 }
 
-fun thisFormatTime(ms: Long): String {
-    val totalSeconds = (ms / 1000) % 60
-    val minutes = (ms / (1000 * 60)) % 60
-    val hours = (ms / (1000 * 60 * 60))
-    return if (hours > 0) {
-        String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, totalSeconds)
-    } else {
-        String.format(Locale.getDefault(), "%d:%02d", minutes, totalSeconds)
-    }
-}
-
 @Preview(showBackground = true, backgroundColor = 0xFF241B14)
 @Composable
 private fun SeekBarArtDerivedPreview() {
@@ -178,7 +168,7 @@ private fun SeekBarArtDerivedPreview() {
             progressColor = Color(0xFFEEB36B),
             labelColor = Color(0xFFB9A894),
             onSeek = {},
-            formatTime = ::thisFormatTime,
+            formatTime = ::formatDuration,
         )
     }
 }
@@ -194,7 +184,7 @@ private fun SeekBarDayOnePreview() {
             progressColor = Color(0xFFE5E2E1),
             labelColor = Color(0xFF8F8E92),
             onSeek = {},
-            formatTime = ::thisFormatTime,
+            formatTime = ::formatDuration,
         )
     }
 }

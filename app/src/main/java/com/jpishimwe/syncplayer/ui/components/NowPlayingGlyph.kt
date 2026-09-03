@@ -12,13 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-
-/** Scrim behind [NowPlayingGlyph]. Matches the overlay buttons in `LibraryTile`. */
-internal val NowPlayingScrim = Color.Black.copy(alpha = 0.45f)
+import com.jpishimwe.syncplayer.ui.theme.OverlayScrim
 
 /**
  * Marks the artwork of the item that is currently playing.
@@ -43,9 +40,9 @@ internal fun NowPlayingGlyph(
     Box(
         modifier =
             if (size != null) {
-                modifier.size(size).clip(CircleShape).background(NowPlayingScrim)
+                modifier.size(size).clip(CircleShape).background(OverlayScrim)
             } else {
-                modifier.fillMaxSize().background(NowPlayingScrim)
+                modifier.fillMaxSize().background(OverlayScrim)
             },
         contentAlignment = Alignment.Center,
     ) {

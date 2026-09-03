@@ -15,7 +15,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
 import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
 import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
@@ -24,6 +23,7 @@ import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.noRippleClickable
 import java.util.Locale
 
 /** Identical numbers to `ArtistSeamHeader`'s own trade -- see that file's kdoc for why. */

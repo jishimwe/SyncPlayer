@@ -28,7 +28,7 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 | `Icons.Default.KeyboardArrowDown`      | `NowPlayingScreenContent`, `QueueSheet`, `QueueSheetSections`                                    | Collapse/dismiss indicator                       |
 | `Icons.Default.KeyboardArrowRight`     | `QueueSheetSections`                                                                               | Navigate or expand right                         |
 | `Icons.Default.KeyboardArrowUp`        | `MiniPlayer`, `NowPlayingComponents`                                                               | Expand/raise indicator                           |
-| `Icons.Default.MoreVert`               | `AlbumDetailScreen`, `ArtistDetailScreen`, `LibraryTile`, `PlaylistDetailScreen`                 | Overflow menu                                    |
+| `Icons.Default.MoreVert`               | `AlbumDetailScreen`, `ArtistDetailScreen`, `LibraryTile`, `PlaylistDetailScreen`, `PlaylistItem`, `SongOverflowMenu` | Overflow menu                 |
 | `Icons.Default.MusicNote`              | `PlaylistCollage`                                                                                  | Music placeholder in collage                     |
 | `Icons.Default.Pause`                  | `LibraryTile`, `MiniPlayer`, `PlayerControls`                                                     | Pause playback                                   |
 | `Icons.Default.PlayArrow`              | `AlbumDetailScreen`, `ArtistDetailScreen`, `LibraryTile`, `MiniPlayer`, `PlayerControls`, `PlaylistDetailScreen` | Play playback                    |
@@ -49,7 +49,6 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 
 | Icon                                   | Used in                  | Purpose                                          |
 |----------------------------------------|--------------------------|------------------------------------------------------|
-| `Icons.Filled.MoreVert`                | `PlaylistItem`           | Overflow menu on playlist rows                     |
 | `Icons.Filled.Pause`                   | `PlaylistItem`           | Pause action on playlist rows                      |
 | `Icons.Filled.PlayArrow`               | `PlaylistItem`           | Play action on playlist rows                       |
 
@@ -62,12 +61,6 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 | `Icons.AutoMirrored.Filled.PlaylistPlay` | `PlaylistsTabScreen`                                         | Play playlist (RTL-aware)                  |
 | `Icons.AutoMirrored.Filled.QueueMusic`   | `NowPlayingScreenContent`, `PlaylistPickerSheet`, `QueueSheetSections` | Queue indicator (RTL-aware) |
 | `Icons.AutoMirrored.Filled.Sort`         | `LibraryStrip`                                               | Sort control (RTL-aware)                   |
-
-### Icons.Sharp
-
-| Icon                   | Used in            | Purpose                                    |
-|------------------------|--------------------|-------------------------------------------|
-| `Icons.Sharp.MoreVert` | `SongOverflowMenu` | Overflow menu (sharp style variant)        |
 
 ---
 

@@ -85,17 +85,9 @@ import kotlin.math.roundToInt
 // The seam geometry (fractions, block and corner dimensions, scrim alpha) is shared with Album
 // and Artist detail and lives in `DetailSeam.kt` beside the machinery it drives. The coverless
 // ground is `EmptyNameGround`, also in `ui/shared`.
-
-// Formats a total playlist duration (ms) as "Xh Ym" or "Ym" for values under an hour.
-// Kept as the `%2$s` argument to the playlist_song_summary plural (see PlaylistSeamHeader); an
-// album is minutes and a playlist can be hours, so it does not copy album_track_summary's raw
-// `%2$d min` tail. `internal` so the seam header in this package can reach it.
-internal fun formatPlaylistTotalDuration(totalMs: Long): String {
-    val totalSeconds = totalMs / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
-}
+//
+// The playlist total ("Xh Ym" / "Ym", the `%2$s` argument to the playlist_song_summary plural in
+// PlaylistSeamHeader) is `util/DurationFormatter.formatTotalDuration`.
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -342,11 +334,9 @@ fun PlaylistDetailScreenContent(
                                 SongItem(
                                     song = item,
                                     onClick = { onSongClick(index) },
-                                    onDelete = { onRemoveSong(item.id) },
                                     isPlaying = item.id == currentSongId,
                                     isDragging = isDragging,
-                                    variant = SongItemVariant.Reorderable,
-                                    reorderableScope = this@ReorderableItem,
+                                    variant = SongItemVariant.Reorderable(this@ReorderableItem),
                                 )
                             }
                         }

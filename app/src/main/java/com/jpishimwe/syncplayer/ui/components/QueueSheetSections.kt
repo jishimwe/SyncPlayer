@@ -285,8 +285,7 @@ internal fun QueueUpNextList(
                         isPlaying = false,
                         isSelected = isSwiping,
                         isDragging = isDragging,
-                        variant = SongItemVariant.Reorderable,
-                        reorderableScope = this@ReorderableItem,
+                        variant = SongItemVariant.Reorderable(this@ReorderableItem),
                     )
                 }
             }

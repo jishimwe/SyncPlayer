@@ -1,24 +1,20 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
+import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
@@ -26,7 +22,6 @@ import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -107,7 +102,13 @@ fun SongsTabScreenContent(
         if (songs.isEmpty()) {
             // Filtering to zero results must not strand the user without a way to clear the
             // filter, so the strip above stays mounted — only the list area is replaced.
-            EmptyState(isFiltered = query.isNotEmpty())
+            // An empty library and a filter that matched nothing read as one another under a
+            // single message, so each keeps its own wording.
+            LibraryEmptyState(
+                stringResource(
+                    if (query.isNotEmpty()) R.string.empty_songs_filtered else R.string.empty_songs,
+                ),
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -253,24 +254,6 @@ private fun SongRow(
             }
         },
     )
-}
-
-/**
- * An empty library and a filter that matched nothing are different situations that read as one
- * another under a single message, so each gets its own wording.
- */
-@Composable
-private fun ColumnScope.EmptyState(isFiltered: Boolean) {
-    Box(
-        modifier = Modifier.fillMaxWidth().weight(1f),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(if (isFiltered) R.string.empty_songs_filtered else R.string.empty_songs),
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = Opacity.emptyState),
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)

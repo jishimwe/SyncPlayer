@@ -68,17 +68,4 @@ class MiniPlayerTest {
             )
         assertEquals("-1:44 · UP NEXT 12", result)
     }
-
-    // ── formatRemainingTime ───────────────────────────────────────────────────
-
-    @Test
-    fun `formatRemainingTime formats minutes and seconds`() {
-        assertEquals("-1:44", formatRemainingTime(currentPosition = 104_000L, duration = 208_000L))
-    }
-
-    @Test
-    fun `formatRemainingTime does not crash when duration is 0`() {
-        val result = formatRemainingTime(currentPosition = 0L, duration = 0L)
-        assertEquals("-0:00", result)
-    }
 }

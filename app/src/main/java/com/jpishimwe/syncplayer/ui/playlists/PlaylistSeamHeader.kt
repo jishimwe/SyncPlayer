@@ -21,6 +21,7 @@ import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.formatTotalDuration
 import java.util.Locale
 
 /**
@@ -50,7 +51,7 @@ fun PlaylistSeamHeader(
             R.plurals.playlist_song_summary,
             songCount,
             songCount,
-            formatPlaylistTotalDuration(totalDurationMs),
+            formatTotalDuration(totalDurationMs),
         ).uppercase(Locale.getDefault())
 
     Column(
