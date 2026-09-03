@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -20,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -61,8 +65,9 @@ const val LIBRARY_STRIP_FILTER_FIELD_TEST_TAG = "library_strip_filter_field"
  * plain sibling in a `Column` it also needs no self-measured height fed back into `contentPadding`,
  * and so no first frame laid out at zero height.
  *
- * The `n of N` count (14e) renders as trailing content inside the filter field itself, only while
- * [query] is non-empty — it costs no extra horizontal room.
+ * The `n of N` count (14e) and a clear (×) control render as trailing content inside the filter
+ * field itself, only while [query] is non-empty. The IME Search key just dismisses the keyboard —
+ * filtering is already live on every keystroke.
  */
 @Composable
 fun LibraryStrip(
@@ -86,6 +91,7 @@ fun LibraryStrip(
     ) {
         val fieldTextStyle =
             MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+        val focusManager = LocalFocusManager.current
 
         BasicTextField(
             value = query,
@@ -94,11 +100,12 @@ fun LibraryStrip(
             textStyle = fieldTextStyle,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             // BasicTextField renders no placeholder and has no trailingIcon slot (34a/34b),
-            // so both the placeholder and the n of N count are drawn here by hand. The
-            // magnifier is not: E's mockup has none, and the placeholder already says
-            // "Filter", so the icon only restated the field's own label (34c).
+            // so the placeholder, the n of N count and the clear (×) control are all drawn
+            // here by hand. The magnifier is not: E's mockup has none, and the placeholder
+            // already says "Filter", so the icon only restated the field's own label (34c).
             decorationBox = { innerTextField ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.weight(1f)) {
@@ -122,6 +129,17 @@ fun LibraryStrip(
                             style = MonoTabularNumerals,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        IconButton(
+                            onClick = { onQueryChange("") },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.cd_clear),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(IconSize.sm),
+                            )
+                        }
                     }
                 }
             },

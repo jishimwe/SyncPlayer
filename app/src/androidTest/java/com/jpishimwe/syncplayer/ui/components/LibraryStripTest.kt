@@ -2,12 +2,16 @@ package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
@@ -67,6 +71,43 @@ class LibraryStripTest {
     fun nonEmptyQuery_showsCount() {
         setContent(query = "beat", filteredCount = 12, totalCount = 100)
         composeTestRule.onNodeWithText("12 of 100").assertIsDisplayed()
+    }
+
+    // ── clear (×) control (IX-02, #52) ──────────────────────────────────────────
+
+    @Test
+    fun emptyQuery_hidesClearControl() {
+        setContent(query = "")
+        composeTestRule.onNodeWithContentDescription("Clear").assertDoesNotExist()
+    }
+
+    @Test
+    fun nonEmptyQuery_showsClearControl() {
+        setContent(query = "beat")
+        composeTestRule.onNodeWithContentDescription("Clear").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingClearControl_emitsEmptyQuery() {
+        var lastQuery: String? = null
+        setContent(query = "beat", onQueryChange = { lastQuery = it })
+
+        composeTestRule.onNodeWithContentDescription("Clear").performClick()
+
+        assertEquals("", lastQuery)
+    }
+
+    @Test
+    fun clearControl_touchTargetIsAtLeast48dp() {
+        setContent(query = "beat")
+
+        val bounds =
+            composeTestRule
+                .onNodeWithContentDescription("Clear")
+                .getUnclippedBoundsInRoot()
+
+        assertTrue("width was ${bounds.width}", bounds.width >= 48.dp)
+        assertTrue("height was ${bounds.height}", bounds.height >= 48.dp)
     }
 
     // ── sort label (14g) ────────────────────────────────────────────────────────
