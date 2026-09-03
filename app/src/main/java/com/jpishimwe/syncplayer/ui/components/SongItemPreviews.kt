@@ -72,20 +72,9 @@ private fun SongItemPreview() {
                 menuActions = actions,
                 onMenuAction = {},
             )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                variant = SongItemVariant.Deletable,
-                menuActions = actions,
-                onDelete = {},
-            )
-            SongItem(
-                song = fakeSong,
-                onClick = {},
-                variant = SongItemVariant.Reorderable,
-                menuActions = actions,
-                onDelete = {},
-            )
+            // SongItemVariant.Reorderable is exercised in ReorderableColumn-hosted instrumented
+            // tests (QueueSheet, PlaylistDetail); a static @Preview cannot supply the
+            // ReorderableCollectionItemScope it now requires.
         }
     }
 }

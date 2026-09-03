@@ -334,11 +334,9 @@ fun PlaylistDetailScreenContent(
                                 SongItem(
                                     song = item,
                                     onClick = { onSongClick(index) },
-                                    onDelete = { onRemoveSong(item.id) },
                                     isPlaying = item.id == currentSongId,
                                     isDragging = isDragging,
-                                    variant = SongItemVariant.Reorderable,
-                                    reorderableScope = this@ReorderableItem,
+                                    variant = SongItemVariant.Reorderable(this@ReorderableItem),
                                 )
                             }
                         }
