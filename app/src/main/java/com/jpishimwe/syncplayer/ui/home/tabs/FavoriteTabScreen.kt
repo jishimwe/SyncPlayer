@@ -1,23 +1,19 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
@@ -25,7 +21,6 @@ import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
-import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
 
@@ -77,7 +72,18 @@ fun FavoriteTabScreen(
         )
 
         if (visible.isEmpty()) {
-            EmptyState(isFiltered = favorites.isNotEmpty())
+            // "No favourites yet" and "nothing matched your filter" are different situations, and
+            // the first is instructional — it tells you how to make a favourite. Showing that to
+            // someone who simply mistyped a filter would be misleading.
+            LibraryEmptyState(
+                stringResource(
+                    if (favorites.isNotEmpty()) {
+                        R.string.empty_favorites_filtered
+                    } else {
+                        R.string.empty_favorites
+                    },
+                ),
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -118,27 +124,6 @@ fun FavoriteTabScreen(
                 }
             }
         }
-    }
-}
-
-/**
- * "No favourites yet" and "nothing matched your filter" are different situations, and the first
- * one's message is instructional — it tells you how to make a favourite. Showing that to someone
- * who simply mistyped a filter would be misleading.
- */
-@Composable
-private fun ColumnScope.EmptyState(isFiltered: Boolean) {
-    Box(
-        modifier = Modifier.fillMaxWidth().weight(1f),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(
-                if (isFiltered) R.string.empty_favorites_filtered else R.string.empty_favorites,
-            ),
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = Opacity.emptyState),
-            style = MaterialTheme.typography.titleLarge,
-        )
     }
 }
 
