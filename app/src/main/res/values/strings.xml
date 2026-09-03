@@ -200,6 +200,15 @@
     <string name="np_state_playing">PLAYING</string>
     <string name="np_state_paused">PAUSED</string>
 
+    <!-- Now Playing playback-error line. Shown by NowPlayingStateLabel in place of the
+         PLAYING / PAUSED token when ExoPlayer reports an error. Sentence case, not the uppercase
+         mono token style, because these are explanations rather than state chips. -->
+    <string name="np_error_file_not_found">Can\'t play this track — its file is missing or unreadable.</string>
+    <string name="np_error_no_permission">Can\'t play this track — permission to read its file was denied.</string>
+    <string name="np_error_unsupported_format">Can\'t play this track — its format isn\'t supported.</string>
+    <string name="np_error_network">Can\'t play this track — a network problem interrupted loading.</string>
+    <string name="np_error_unknown">Something went wrong playing this track.</string>
+
     <!-- Now Playing accessibility. These were literals in the composables until 2A. -->
     <string name="cd_set_rating">Rate %1$d out of 5</string>
     <string name="cd_open_queue">Queue</string>

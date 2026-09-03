@@ -266,6 +266,7 @@ fun NowPlayingScreenContent(
             NowPlayingStateLabel(
                 isPlaying = uiState.playbackState == PlaybackState.PLAYING,
                 skin = skin,
+                playbackError = uiState.playbackError,
             )
             Spacer(Modifier.height(LabelToStripGap))
             if (nextTitle != null) {
