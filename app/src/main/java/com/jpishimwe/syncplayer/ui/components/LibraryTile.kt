@@ -166,7 +166,9 @@ fun LibraryTile(
             if (isPlaying) {
                 Icon(
                     imageVector = Icons.Default.GraphicEq,
-                    contentDescription = stringResource(R.string.np_state_playing),
+                    // Decorative: the overlay play/pause button already announces play state,
+                    // and it borrowed a Now-Playing uppercase string besides (A11Y, #62).
+                    contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(PlayingGlyphSize),
                 )

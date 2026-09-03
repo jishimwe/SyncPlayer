@@ -20,13 +20,11 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 |----------------------------------------|----------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | `Icons.Default.Add`                    | `PlaylistDetailScreen`, `PlaylistPickerSheet`                                                     | Add new playlist or item                          |
 | `Icons.Default.Album`                  | `ArtistCatalogRow`, `HistoryHeroGround`, `MiniPlayer`, `SongItem`                                | Album art fallback icon                          |
-| `Icons.Default.ArrowBack`              | `AlbumDetailScreen`, `ArtistDetailScreen`, `PlaylistDetailScreen`                                 | Back navigation                                  |
 | `Icons.Default.Delete`                 | `QueueSheetSections`, `SongItem`                                                                  | Delete song from queue or list                   |
 | `Icons.Default.DragIndicator`          | `SongItem`                                                                                         | Reorder indicator for queue                      |
 | `Icons.Default.FileDownload`           | `PlaylistsActionBar`                                                                               | Download action                                  |
 | `Icons.Default.GraphicEq`              | `LibraryTile`, `NowPlayingGlyph`                                                                  | Mark currently playing track                     |
 | `Icons.Default.KeyboardArrowDown`      | `NowPlayingScreenContent`, `QueueSheet`, `QueueSheetSections`                                    | Collapse/dismiss indicator                       |
-| `Icons.Default.KeyboardArrowRight`     | `QueueSheetSections`                                                                               | Navigate or expand right                         |
 | `Icons.Default.KeyboardArrowUp`        | `MiniPlayer`, `NowPlayingComponents`                                                               | Expand/raise indicator                           |
 | `Icons.Default.MoreVert`               | `AlbumDetailScreen`, `ArtistDetailScreen`, `LibraryTile`, `PlaylistDetailScreen`, `PlaylistItem`, `SongOverflowMenu` | Overflow menu                 |
 | `Icons.Default.MusicNote`              | `PlaylistCollage`                                                                                  | Music placeholder in collage                     |
@@ -56,7 +54,8 @@ All icons used in the project, sourced directly from the codebase. Grouped by or
 
 | Icon                                     | Used in                                                      | Purpose                                    |
 |------------------------------------------|--------------------------------------------------------------|--------------------------------------------|
-| `Icons.AutoMirrored.Filled.ArrowBack`    | `SettingsScreenContent`                                      | Back navigation (RTL-aware)                |
+| `Icons.AutoMirrored.Filled.ArrowBack`    | `AlbumDetailScreen`, `ArtistDetailScreen`, `PlaylistDetailScreen`, `SettingsScreenContent` | Back navigation (RTL-aware)                |
+| `Icons.AutoMirrored.Filled.KeyboardArrowRight` | `QueueSheetSections`                                   | Navigate or expand right (RTL-aware)       |
 | `Icons.AutoMirrored.Filled.PlaylistAdd`  | `PlaylistsActionBar`                                         | Add to playlist (RTL-aware)                |
 | `Icons.AutoMirrored.Filled.PlaylistPlay` | `PlaylistsTabScreen`                                         | Play playlist (RTL-aware)                  |
 | `Icons.AutoMirrored.Filled.QueueMusic`   | `NowPlayingScreenContent`, `PlaylistPickerSheet`, `QueueSheetSections` | Queue indicator (RTL-aware) |

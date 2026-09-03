@@ -177,10 +177,13 @@ fun SongItem(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier =
                         with(variant.scope) {
+                            // size -> draggableHandle -> padding, matching SongMenuOverflow's
+                            // size -> clickable -> padding: the whole 48dp is the drag target and
+                            // the padding only insets the drawn glyph (A11Y, #62).
                             Modifier
                                 .size(TouchTarget)
-                                .padding(Spacing.md)
                                 .draggableHandle()
+                                .padding(Spacing.md)
                         },
                 )
             }
