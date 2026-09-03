@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -184,7 +185,16 @@ fun HistoryTabScreenContent(
     val accent = LocalExtendedColorScheme.current.accentColor.color
 
     // Hoisted once, not per-row -- same reasoning the pre-synthesis screen already used for these.
-    val artistSongs = recentSongs.filter { song -> recentArtists.any { it.name == song.artist } }
+    // remember-keyed on the source lists so the O(n*m) membership scan, and the chunked() row
+    // splits below, don't re-run on every 500ms playback-position tick that recomposes this
+    // screen (#63). A name Set turns the inner any {} into a hash lookup; order is preserved.
+    val artistSongs =
+        remember(recentSongs, recentArtists) {
+            val artistNames = recentArtists.mapTo(HashSet()) { it.name }
+            recentSongs.filter { it.artist in artistNames }
+        }
+    val albumRows = remember(recentAlbums) { recentAlbums.chunked(2) }
+    val artistRows = remember(recentArtists) { recentArtists.chunked(2) }
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -279,7 +289,6 @@ fun HistoryTabScreenContent(
                     }
 
                     HistoryFacet.Albums -> {
-                        val albumRows = recentAlbums.chunked(2)
                         items(albumRows.size, key = { "album_row_$it" }) { rowIndex ->
                             val rowAlbums = albumRows[rowIndex]
                             Row(
@@ -342,7 +351,6 @@ fun HistoryTabScreenContent(
                     }
 
                     HistoryFacet.Artists -> {
-                        val artistRows = recentArtists.chunked(2)
                         items(artistRows.size, key = { "artist_row_$it" }) { rowIndex ->
                             val rowArtists = artistRows[rowIndex]
                             Row(
@@ -354,7 +362,9 @@ fun HistoryTabScreenContent(
                             ) {
                                 rowArtists.forEach { artist ->
                                     val thisArtistSongs =
-                                        artistSongs.filter { it.artist == artist.name }
+                                        remember(artistSongs, artist.name) {
+                                            artistSongs.filter { it.artist == artist.name }
+                                        }
                                     val playbackState =
                                         when {
                                             artist.name != currentArtistName ->

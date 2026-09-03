@@ -214,10 +214,22 @@ private fun SyncStatusLabel(
     syncStatus: SyncStatus,
     lastSyncTime: Long?,
 ) {
+    // SimpleDateFormat parses its pattern string in the constructor, so allocating one on every
+    // recomposition is wasted work. One per composition instance is safe -- it never leaves this
+    // composable (#63).
+    val syncTimeFormat =
+        remember {
+            java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault())
+        }
     when (syncStatus) {
         SyncStatus.Idle ->
             if (lastSyncTime != null) {
-                Text(stringResource(R.string.settings_last_sync, formatSyncTime(lastSyncTime)))
+                Text(
+                    stringResource(
+                        R.string.settings_last_sync,
+                        formatSyncTime(syncTimeFormat, lastSyncTime),
+                    ),
+                )
             } else {
                 Text(stringResource(R.string.settings_no_sync_history))
             }
@@ -225,7 +237,7 @@ private fun SyncStatusLabel(
         SyncStatus.Syncing -> Text(stringResource(R.string.settings_syncing))
 
         is SyncStatus.Success -> {
-            val at = formatSyncTime(syncStatus.syncedAt)
+            val at = formatSyncTime(syncTimeFormat, syncStatus.syncedAt)
             Text(stringResource(R.string.settings_last_sync, at))
         }
 
@@ -233,7 +245,7 @@ private fun SyncStatusLabel(
     }
 }
 
-private fun formatSyncTime(timestamp: Long): String {
-    val format = java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault())
-    return format.format(java.util.Date(timestamp))
-}
+private fun formatSyncTime(
+    format: java.text.SimpleDateFormat,
+    timestamp: Long,
+): String = format.format(java.util.Date(timestamp))

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,12 +67,16 @@ fun SeekBar(
     var trackWidthPx by remember { mutableFloatStateOf(1f) }
 
     val safeDuration = duration.coerceAtLeast(1L)
-    val displayFraction =
-        if (isDragging) {
-            dragFraction
-        } else {
-            progressFraction(currentPosition, safeDuration)
+    // derivedStateOf so the drag-state reads (isDragging / dragFraction can change many times
+    // between the 500ms position ticks) only invalidate the seam's drawBehind and progress
+    // semantics when the displayed fraction actually moves. Keyed on currentPosition /
+    // safeDuration because those arrive as plain params, not snapshot state -- the key keeps the
+    // derived value from going stale as playback advances (#63).
+    val displayFraction by remember(currentPosition, safeDuration) {
+        derivedStateOf {
+            if (isDragging) dragFraction else progressFraction(currentPosition, safeDuration)
         }
+    }
     val displayPosition =
         if (isDragging) {
             (dragFraction * safeDuration).toLong().coerceIn(0L, safeDuration)

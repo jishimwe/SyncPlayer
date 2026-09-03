@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -45,15 +46,26 @@ fun CustomTabRow(
     val density = LocalDensity.current
 
     var viewPortWidth by remember { mutableIntStateOf(0) }
-    val viewPortWidthDp = with(density) { viewPortWidth.toDp() }
     val lastTab = LibraryTab.entries.last()
-    val lastTabWidthDp = with(density) { (tabBounds[lastTab]?.width ?: 0).toDp() }
 
     // Under left-edge pinning the leading spacer (which used to let tab 0 reach centre) is
     // pure dead scroll range, so it's gone. This one keeps the last, widest tab reachable —
     // it was under-sized even before this change; the old centring formula just absorbed the
     // shortfall via the coerceIn below.
-    val trailingSpacerDp = (viewPortWidthDp - Spacing.lg - lastTabWidthDp).coerceAtLeast(0.dp)
+    //
+    // The viewPortWidth / tabBounds reads sit inside derivedStateOf so a tab-geometry callback
+    // (one onGloballyPositioned write per tab on entry, then again on every width change)
+    // invalidates only the trailing Spacer that reads trailingSpacerDp, not the whole
+    // CustomTabRow body and its per-tab forEach. viewPortWidth is still read directly by the
+    // LaunchedEffect below, which needs it as a key for scroll sync, so a viewport change still
+    // recomposes the row; taking that further is more than a derivedStateOf wrap (#63).
+    val trailingSpacerDp by remember(density) {
+        derivedStateOf {
+            val viewPortWidthDp = with(density) { viewPortWidth.toDp() }
+            val lastTabWidthDp = with(density) { (tabBounds[lastTab]?.width ?: 0).toDp() }
+            (viewPortWidthDp - Spacing.lg - lastTabWidthDp).coerceAtLeast(0.dp)
+        }
+    }
 
     Row(
         modifier =
