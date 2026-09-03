@@ -248,9 +248,10 @@ Before marking any work complete:
 - **Next screen**: **Settings**.
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
-- **Open gates**: manual device acceptance for #45, #50 and #53 — the interactions no test in the
-  suite performs; several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
-  still uncommitted. GRID-4 (#40) is closed.
+- **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
+  still uncommitted; Now Playing has no landscape layout and `PermissionHandler` only gates
+  `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
+  pass is **done** (2026-09-03) — see [[status]].
 - **Tests**: 342 unit and 187 instrumented, all passing. The instrumented suite is now **fully
   device-run** on the S22 Ultra / Android 16 (2026-09-03), not component runs only.
 - **Known defects** — none fixed, each wants its own commit:

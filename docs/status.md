@@ -134,9 +134,8 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
-| QUE-01 (#45) | Manual: queue one track twice, then remove and reorder each copy |
-| STA-01 (#50) | Manual: rotate and enter split-screen with the player expanded |
-| PRM-01 (#53) | Manual: revoke `READ_MEDIA_AUDIO` while backgrounded, then return |
+| STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
+| PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 
 **The instrumented gate is closed.** 187/187 device-run green on the S22 Ultra / Android 16
 (2026-09-03, 230s), which retires the four separate "never device-run" rows this table used to
@@ -144,10 +143,34 @@ carry for Now Playing 2A, the queue sheet, the mini player's DRIFT-4 cases and t
 whole. `HistoryTabScreenContentTest` — deliberately un-tracked for hanging `waitForIdle()` on
 `HistoryHeroGround` — is back in the suite and passes 5/5.
 
-The three rows added above are **not** test gaps that a harness could close. Each is an
-interaction no test in the suite performs, so each needs a person driving the device. Note that
-`connectedAndroidTest` uninstalls the app, so a fresh install and permission grant is needed
-before any manual pass.
+**The manual acceptance pass ran on 2026-09-03** (S22 Ultra / Android 16, driven over adb). All
+three fixes behave as intended:
+
+- **QUE-01 (#45)** — two copies of one track render as two rows with no crash; swiping the *first*
+  of two identical rows took the count 296 → 295 and left the *other* copy in place, which is the
+  case that mattered (pre-fix, `removeFromQueue` matched the first media item with that song id,
+  so removing either copy removed the first); drag-reorder moved the dragged row and left the
+  count and total duration unchanged.
+- **STA-01 (#50)** — rotating to landscape with the player expanded left it expanded, and the
+  portrait round trip restored the correct geometry. Split-screen was not exercised.
+- **PRM-01 (#53)** — with the app backgrounded and `READ_MEDIA_AUDIO` revoked, returning to Home
+  re-checked on resume and raised the system dialog over an empty content area: no stale library,
+  and no prompt UI flashing behind the dialog. Re-granting restored the library without a restart.
+
+Two things the pass turned up that are **not** regressions from this batch:
+
+1. `PermissionHandler` is mounted inside `HomeScreen`, not above the `NavGraph`. Navigate to album
+   detail, revoke the permission, and the screen keeps rendering its Room-cached track list — the
+   gate never applies there. Worth its own issue.
+2. Now Playing has no landscape layout. Expanded and rotated, the cover overflows and no transport
+   control is reachable. Previously invisible because rotation collapsed the sheet; STA-01 makes it
+   reachable.
+
+Driving this by adb has two traps worth recording: a horizontal swipe starting near the right edge
+is eaten by the system back gesture (it closes the sheet instead of dismissing the row), and
+swipe-to-dismiss needs a slow drag — `input swipe` under ~500ms reads as a fling and does nothing.
+Note also that `connectedAndroidTest` uninstalls the app, so a fresh install and permission grant
+is needed before any manual pass.
 
 **GRID-4 (#40) is closed** (`9247959`, 2026-09-03) — `LibraryTile`'s `MoreVert`
 `OverlayIconButton` drew unconditionally, so a null `menuContent` left a live-looking 48dp tap
