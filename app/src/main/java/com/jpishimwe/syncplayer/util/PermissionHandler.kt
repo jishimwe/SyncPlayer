@@ -2,6 +2,8 @@ package com.jpishimwe.syncplayer.util
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -18,7 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +32,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 enum class PermissionState {
     Granted,
@@ -38,83 +43,85 @@ enum class PermissionState {
     PermanentlyDenied,
 }
 
+internal fun Context.findActivity(): Activity {
+    var context = this
+    while (context is ContextWrapper) {
+        if (context is Activity) return context
+        context = context.baseContext
+    }
+    throw IllegalStateException("Context cannot be cast to Activity")
+}
+
 @Composable
 fun PermissionHandler(onPermissionGranted: @Composable () -> Unit) {
     val context = LocalContext.current
-    var permissionState by rememberSaveable {
-        mutableStateOf(
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.READ_MEDIA_AUDIO,
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                PermissionState.Granted
-            } else {
-                PermissionState.NotRequested
-            },
-        )
-    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val activity = context.findActivity()
+
+    // Current permission state (derived, not persisted)
+    var isPermissionGranted by mutableStateOf(
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_MEDIA_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED,
+    )
+
+    // Persisted state: whether the user has permanently denied the permission
+    var userPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     val settingsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            permissionState =
-                if (ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.READ_MEDIA_AUDIO,
-                    ) == PackageManager.PERMISSION_GRANTED
-                ) {
-                    PermissionState.Granted
-                } else {
-                    PermissionState.PermanentlyDenied
-                }
+            isPermissionGranted =
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_MEDIA_AUDIO,
+                ) == PackageManager.PERMISSION_GRANTED
+            if (!isPermissionGranted) {
+                userPermanentlyDenied = true
+            }
         }
-
-    val activity = context as Activity
 
     val launcher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission(),
         ) { granted ->
-            permissionState =
-                if (granted) {
-                    PermissionState.Granted
-                } else {
-                    val shouldShowRationale =
-                        ActivityCompat.shouldShowRequestPermissionRationale(
-                            activity,
-                            Manifest.permission.READ_MEDIA_AUDIO,
-                        )
-
-                    if (shouldShowRationale) {
-                        PermissionState.Denied
-                    } else {
-                        PermissionState.PermanentlyDenied
-                    }
+            isPermissionGranted = granted
+            if (!granted) {
+                val shouldShowRationale =
+                    ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        Manifest.permission.READ_MEDIA_AUDIO,
+                    )
+                if (!shouldShowRationale) {
+                    userPermanentlyDenied = true
                 }
-        }
-
-    when (permissionState) {
-        PermissionState.Granted -> {
-            onPermissionGranted()
-        }
-
-        PermissionState.NotRequested -> {
-            NotRequestedUI(onGrantClick = {
-                launcher.launch(Manifest.permission.READ_MEDIA_AUDIO)
-            })
-
-            LaunchedEffect(Unit) {
-                launcher.launch(Manifest.permission.READ_MEDIA_AUDIO)
             }
         }
 
-        PermissionState.Denied -> {
-            DeniedUI(onGrantClick = {
-                launcher.launch(Manifest.permission.READ_MEDIA_AUDIO)
-            })
+    // Re-check permission on ON_RESUME
+    DisposableEffect(lifecycle) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    isPermissionGranted =
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.READ_MEDIA_AUDIO,
+                        ) == PackageManager.PERMISSION_GRANTED
+                }
+            }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+        }
+    }
+
+    when {
+        isPermissionGranted -> {
+            onPermissionGranted()
         }
 
-        PermissionState.PermanentlyDenied -> {
+        userPermanentlyDenied -> {
             PermanentlyDeniedUI(onOpenSettingsClick = {
                 val intent =
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -123,50 +130,12 @@ fun PermissionHandler(onPermissionGranted: @Composable () -> Unit) {
                 settingsLauncher.launch(intent)
             })
         }
-    }
-}
 
-@Composable
-private fun NotRequestedUI(onGrantClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Please grant permission to access audio files")
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onGrantClick) {
-                Text("Grant permission")
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeniedUI(onGrantClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp),
-        ) {
-            Text(
-                text = "Music Library Access Required",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text =
-                    "SyncPlayer scans your device for music files to build your library. " +
-                        "Without this permission, the app cannot function.",
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onGrantClick) {
-                Text("Grant permission")
+        else -> {
+            // NotRequested or Denied: launch the permission dialog automatically
+            DisposableEffect(Unit) {
+                launcher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+                onDispose { }
             }
         }
     }
