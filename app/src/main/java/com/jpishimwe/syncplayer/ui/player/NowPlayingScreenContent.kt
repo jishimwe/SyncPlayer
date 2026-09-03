@@ -93,6 +93,9 @@ fun NowPlayingScreenContent(
     onSheetDrag: (deltaY: Float) -> Unit = {},
     onSheetDragEnd: (velocityY: Float) -> Unit = {},
     isFullyExpanded: Boolean = false,
+    queueRemovalSignal: QueueRemovalSignal? = null,
+    onUndoQueueRemoval: () -> Unit = {},
+    onQueueRemovalSignalConsumed: () -> Unit = {},
 ) {
     var showQueue by rememberSaveable { mutableStateOf(false) }
 
@@ -128,6 +131,9 @@ fun NowPlayingScreenContent(
             onRemove = { id -> onEvent(PlayerEvent.RemoveFromQueue(id)) },
             onReorder = { id, position -> onEvent(PlayerEvent.ReorderQueue(id, position)) },
             onClearQueue = { onEvent(PlayerEvent.ClearQueue) },
+            removalSignal = queueRemovalSignal,
+            onUndoRemoval = onUndoQueueRemoval,
+            onRemovalSignalConsumed = onQueueRemovalSignalConsumed,
         )
     }
 

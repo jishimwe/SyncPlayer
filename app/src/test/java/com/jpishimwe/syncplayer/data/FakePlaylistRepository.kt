@@ -25,6 +25,10 @@ class FakePlaylistRepository : PlaylistRepository {
     var reorderCallCount = 0
     var lastReorderedIds: List<Long>? = null
     var lastRemovedSongId: Long = 0
+    var addAtPositionCallCount = 0
+    var lastAddedAtPosition: Int? = null
+    var lastAddedAtSongId: Long? = null
+    private var lastRemovedSongObj: Song? = null
 
     private var nextId = 1L
 
@@ -100,6 +104,22 @@ class FakePlaylistRepository : PlaylistRepository {
     ) {
         removeSongCallCount++
         lastRemovedSongId = songId
+        lastRemovedSongObj = songsForPlaylistFlow.value.find { it.id == songId }
+        songsForPlaylistFlow.value = songsForPlaylistFlow.value.filterNot { it.id == songId }
+    }
+
+    override suspend fun addSongToPlaylistAtPosition(
+        playlistId: Long,
+        songId: Long,
+        position: Int,
+    ) {
+        addAtPositionCallCount++
+        lastAddedAtPosition = position
+        lastAddedAtSongId = songId
+        val song = lastRemovedSongObj?.takeIf { it.id == songId } ?: return
+        val list = songsForPlaylistFlow.value.toMutableList()
+        list.add(position.coerceIn(0, list.size), song)
+        songsForPlaylistFlow.value = list
     }
 
     override suspend fun reorderSongs(

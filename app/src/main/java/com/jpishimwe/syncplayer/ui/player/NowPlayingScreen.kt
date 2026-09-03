@@ -14,6 +14,7 @@ fun NowPlayingScreen(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val rating = viewModel.currentSongRating.collectAsStateWithLifecycle()
+    val queueRemovalSignal = viewModel.queueRemovalSignal.collectAsStateWithLifecycle()
 
     NowPlayingScreenContent(
         uiState = uiState.value,
@@ -24,5 +25,8 @@ fun NowPlayingScreen(
         onSheetDrag = onSheetDrag,
         onSheetDragEnd = onSheetDragEnd,
         isFullyExpanded = isFullyExpanded,
+        queueRemovalSignal = queueRemovalSignal.value,
+        onUndoQueueRemoval = { viewModel.onEvent(PlayerEvent.UndoQueueRemoval) },
+        onQueueRemovalSignalConsumed = viewModel::consumeQueueRemovalSignal,
     )
 }

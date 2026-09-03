@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.FakePlayerRepository
 import com.jpishimwe.syncplayer.data.FakeSongRepository
+import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
@@ -166,6 +167,70 @@ class PlayerViewModelTest {
         }
 
     @Test
+    fun `RemoveFromQueue publishes a removal signal carrying the removed song title`() =
+        runTest {
+            val q0 = queueItem(0L)
+            repository.emitState(
+                PlayerUiState(queue = listOf(q0), currentQueueIndex = 0),
+            )
+
+            viewModel.onEvent(PlayerEvent.RemoveFromQueue(q0.id))
+
+            assertEquals("Song 0", viewModel.queueRemovalSignal.value?.title)
+        }
+
+    @Test
+    fun `UndoQueueRemoval re-inserts the removed slot at its original index`() =
+        runTest {
+            val q0 = queueItem(0L)
+            val q1 = queueItem(1L)
+            val q2 = queueItem(2L)
+            repository.emitState(
+                PlayerUiState(queue = listOf(q0, q1, q2), currentQueueIndex = 0),
+            )
+
+            viewModel.onEvent(PlayerEvent.RemoveFromQueue(q1.id))
+            advanceUntilIdle()
+            assertEquals(listOf(0L, 2L), queueSongIds())
+
+            viewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+            advanceUntilIdle()
+
+            assertEquals(1, repository.insertIntoQueueCallCount)
+            assertEquals(1L, repository.lastInsertedSong?.id)
+            assertEquals(1, repository.lastInsertedIndex)
+            assertEquals(listOf(0L, 1L, 2L), queueSongIds())
+        }
+
+    @Test
+    fun `UndoQueueRemoval with no pending removal is a no-op`() =
+        runTest {
+            viewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+            advanceUntilIdle()
+
+            assertEquals(0, repository.insertIntoQueueCallCount)
+        }
+
+    @Test
+    fun `UndoQueueRemoval only restores the most recent removal once`() =
+        runTest {
+            val q0 = queueItem(0L)
+            val q1 = queueItem(1L)
+            repository.emitState(
+                PlayerUiState(queue = listOf(q0, q1), currentQueueIndex = 0),
+            )
+
+            viewModel.onEvent(PlayerEvent.RemoveFromQueue(q1.id))
+            advanceUntilIdle()
+            viewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+            advanceUntilIdle()
+            viewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+            advanceUntilIdle()
+
+            assertEquals(1, repository.insertIntoQueueCallCount)
+        }
+
+    @Test
     fun `ReorderQueue event calls playerRepository reorderQueue with correct id and position`() =
         runTest {
             viewModel.onEvent(PlayerEvent.ReorderQueue("queue-id-7", newPosition = 3))
@@ -324,6 +389,14 @@ class PlayerViewModelTest {
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
+
+    private fun queueItem(id: Long) =
+        QueueItem(song = testSong(id), index = id.toInt(), id = "slot-$id")
+
+    private fun queueSongIds(): List<Long> {
+        val queue = repository.playbackState.value.queue
+        return queue.map { it.song.id }
+    }
 
     private fun testSong(id: Long) =
         Song(

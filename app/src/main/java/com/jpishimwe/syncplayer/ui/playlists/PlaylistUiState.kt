@@ -11,6 +11,15 @@ sealed interface PlaylistUiState {
     ) : PlaylistUiState
 }
 
+/**
+ * One-shot marker that a playlist row was just deleted, carried to the NavGraph-level snackbar
+ * host so it can offer Undo. [id] increments per removal so a repeat of the same title re-triggers.
+ */
+data class PlaylistSongRemovalSignal(
+    val id: Long,
+    val title: String,
+)
+
 sealed interface M3uResult {
     data class Imported(
         val playlistName: String,

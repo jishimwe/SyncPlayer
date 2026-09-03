@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
@@ -48,6 +53,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.components.MiniPlayer
@@ -98,6 +104,29 @@ fun NavGraph(
     val playlistViewModel: PlaylistViewModel = activityViewModel()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
+
+    // --- Undo snackbars (IX-04, #68) ---
+    // The playlist-detail screen has no window of its own, so its Undo snackbar is hosted here at
+    // the NavGraph scaffold level. (The queue sheet is a ModalBottomSheet and hosts its own -- a
+    // host here would sit behind its scrim.)
+    val context = LocalContext.current
+    val playlistSnackbarHostState = remember { SnackbarHostState() }
+    val songRemovalSignal by playlistViewModel.songRemovalSignal.collectAsStateWithLifecycle()
+    val queueRemovalSignal by playerViewModel.queueRemovalSignal.collectAsStateWithLifecycle()
+
+    LaunchedEffect(songRemovalSignal) {
+        val signal = songRemovalSignal ?: return@LaunchedEffect
+        val result =
+            playlistSnackbarHostState.showSnackbar(
+                message = context.getString(R.string.removed_snackbar, signal.title),
+                actionLabel = context.getString(R.string.snackbar_undo),
+                duration = SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) {
+            playlistViewModel.onEvent(PlaylistEvent.UndoSongRemoval)
+        }
+        playlistViewModel.consumeSongRemovalSignal()
+    }
 
     // --- Queue sheet, opened from the mini player's NEXT band ---
     // NowPlayingScreenContent keeps its own `showQueue` for the expanded player's up-next strip.
@@ -428,6 +457,13 @@ fun NavGraph(
                             playerViewModel.onEvent(PlayerEvent.ReorderQueue(id, position))
                         },
                         onClearQueue = { playerViewModel.onEvent(PlayerEvent.ClearQueue) },
+                        removalSignal = queueRemovalSignal,
+                        onUndoRemoval = {
+                            playerViewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+                        },
+                        onRemovalSignalConsumed = {
+                            playerViewModel.consumeQueueRemovalSignal()
+                        },
                     )
                 }
             }
@@ -449,5 +485,10 @@ fun NavGraph(
                 onDismiss = { pendingSongIds = null },
             )
         }
+
+        SnackbarHost(
+            hostState = playlistSnackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }

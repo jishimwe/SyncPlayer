@@ -31,6 +31,9 @@ sealed interface PlaylistEvent {
         val songId: Long,
     ) : PlaylistEvent
 
+    /** Re-adds the most recently removed song at its original position (Undo). */
+    data object UndoSongRemoval : PlaylistEvent
+
     data class RemoveSongsFromPlaylist(
         val playlistId: Long,
         val songIds: List<Long>,

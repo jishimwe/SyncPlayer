@@ -13,13 +13,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
+import com.jpishimwe.syncplayer.ui.player.QueueRemovalSignal
 import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
@@ -70,8 +79,27 @@ fun QueueSheet(
     onReorder: (String, Int) -> Unit,
     onClearQueue: () -> Unit,
     modifier: Modifier = Modifier,
+    removalSignal: QueueRemovalSignal? = null,
+    onUndoRemoval: () -> Unit = {},
+    onRemovalSignalConsumed: () -> Unit = {},
 ) {
     val skin = rememberNowPlayingSkin(rememberCoverSwatch(albumArtUri))
+
+    // The Undo snackbar has to render *inside* the modal sheet's own window -- a host hoisted in
+    // NavGraph sits behind the sheet scrim and is never seen while the queue is open.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(removalSignal) {
+        val signal = removalSignal ?: return@LaunchedEffect
+        val result =
+            snackbarHostState.showSnackbar(
+                message = context.getString(R.string.removed_snackbar, signal.title),
+                actionLabel = context.getString(R.string.snackbar_undo),
+                duration = SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) onUndoRemoval()
+        onRemovalSignalConsumed()
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -81,17 +109,23 @@ fun QueueSheet(
         dragHandle = { QueueGrabber(skin) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        QueueSheetContent(
-            queue = queue,
-            currentIndex = currentIndex,
-            progressFraction = progressFraction(currentPosition, duration),
-            skin = skin,
-            onDismiss = onDismiss,
-            onSongClick = onSongClick,
-            onRemove = onRemove,
-            onReorder = onReorder,
-            onClearQueue = onClearQueue,
-        )
+        Box {
+            QueueSheetContent(
+                queue = queue,
+                currentIndex = currentIndex,
+                progressFraction = progressFraction(currentPosition, duration),
+                skin = skin,
+                onDismiss = onDismiss,
+                onSongClick = onSongClick,
+                onRemove = onRemove,
+                onReorder = onReorder,
+                onClearQueue = onClearQueue,
+            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
 
@@ -141,12 +175,18 @@ fun QueueSheetContent(
         }
 
     var historyExpanded by rememberSaveable { mutableStateOf(false) }
+    var showClearConfirm by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().background(skin.panel)) {
         QueueHeader(
             upNext = upNext,
             skin = skin,
-            onClearQueue = if (upNext.isEmpty()) null else onClearQueue,
+            onClearQueue =
+                if (upNext.isEmpty()) {
+                    null
+                } else {
+                    { showClearConfirm = true }
+                },
             onDismiss = onDismiss,
         )
 
@@ -203,6 +243,43 @@ fun QueueSheetContent(
             )
         }
     }
+
+    if (showClearConfirm) {
+        ClearQueueConfirmDialog(
+            onConfirm = {
+                showClearConfirm = false
+                onClearQueue()
+            },
+            onDismiss = { showClearConfirm = false },
+        )
+    }
+}
+
+/**
+ * Clear-queue is the one destructive queue action that is not per-item, so it keeps a confirm
+ * dialog on top of the Undo pattern the swipe-removal gets. Modelled on the sign-out dialog in
+ * Settings (same title / message / button string shape).
+ */
+@Composable
+private fun ClearQueueConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.queue_clear_confirm_title)) },
+        text = { Text(stringResource(R.string.queue_clear_confirm_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.queue_clear_confirm_button))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

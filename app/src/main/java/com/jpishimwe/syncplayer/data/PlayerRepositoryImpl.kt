@@ -366,6 +366,24 @@ class PlayerRepositoryImpl
             syncQueueState()
         }
 
+        override suspend fun insertIntoQueue(
+            song: Song,
+            index: Int,
+        ) {
+            val controller = mediaController ?: return
+            val queueId = UUID.randomUUID().toString()
+            val mediaIndex = index.coerceIn(0, controller.mediaItemCount)
+            controller.addMediaItem(mediaIndex, song.toMediaItem(queueId))
+
+            val queue = queueDao.getQueue()
+            val position = index.coerceIn(0, queue.size)
+            queue.filter { it.position >= position }.forEach { it.position++ }
+            queueDao.clearQueue()
+            queueDao.insertList(queue)
+            queueDao.addToQueue(QueueEntity(queueId, song.id, position))
+            syncQueueState()
+        }
+
         override suspend fun removeFromQueue(queueItemId: String) {
             val mediaIndex =
                 (0 until (mediaController?.mediaItemCount ?: 0)).find {

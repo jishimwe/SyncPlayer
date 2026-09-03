@@ -7,6 +7,7 @@ import com.jpishimwe.syncplayer.data.FakePlaylistRepository
 import com.jpishimwe.syncplayer.data.FakeSongRepository
 import com.jpishimwe.syncplayer.data.m3u.M3uSongResolver
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.model.Song
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -185,6 +186,49 @@ class PlaylistViewModelTest {
         }
 
     @Test
+    fun `RemoveSongFromPlaylist publishes a removal signal carrying the removed song title`() =
+        runTest {
+            playlistRepository.songsForPlaylistFlow.value = listOf(song(1L), song(2L))
+
+            viewModel.onEvent(
+                PlaylistEvent.RemoveSongFromPlaylist(playlistId = 7L, songId = 2L),
+            )
+            advanceUntilIdle()
+
+            assertEquals("Song 2", viewModel.songRemovalSignal.value?.title)
+        }
+
+    @Test
+    fun `UndoSongRemoval re-adds the removed song at its original position`() =
+        runTest {
+            playlistRepository.songsForPlaylistFlow.value =
+                listOf(song(1L), song(2L), song(3L))
+
+            viewModel.onEvent(
+                PlaylistEvent.RemoveSongFromPlaylist(playlistId = 7L, songId = 2L),
+            )
+            advanceUntilIdle()
+            assertEquals(listOf(1L, 3L), playlistSongIds())
+
+            viewModel.onEvent(PlaylistEvent.UndoSongRemoval)
+            advanceUntilIdle()
+
+            assertEquals(1, playlistRepository.addAtPositionCallCount)
+            assertEquals(1, playlistRepository.lastAddedAtPosition)
+            assertEquals(2L, playlistRepository.lastAddedAtSongId)
+            assertEquals(listOf(1L, 2L, 3L), playlistSongIds())
+        }
+
+    @Test
+    fun `UndoSongRemoval with no pending removal is a no-op`() =
+        runTest {
+            viewModel.onEvent(PlaylistEvent.UndoSongRemoval)
+            advanceUntilIdle()
+
+            assertEquals(0, playlistRepository.addAtPositionCallCount)
+        }
+
+    @Test
     fun `ReorderSongs event calls reorderSongs with correct playlistId and ordered list`() =
         runTest {
             val orderedIds = listOf(3L, 1L, 2L)
@@ -256,4 +300,25 @@ class PlaylistViewModelTest {
         createdAt = 1000L,
         songCount = 0,
     )
+
+    private fun playlistSongIds(): List<Long> {
+        val songs = playlistRepository.songsForPlaylistFlow.value
+        return songs.map { it.id }
+    }
+
+    private fun song(id: Long) =
+        Song(
+            id = id,
+            title = "Song $id",
+            artist = "Artist",
+            albumArtist = "Artist",
+            album = "Album",
+            albumId = 1,
+            duration = 200_000,
+            trackNumber = id.toInt(),
+            year = 2024,
+            dateAdded = 1000L,
+            contentUri = null,
+            albumArtUri = null,
+        )
 }

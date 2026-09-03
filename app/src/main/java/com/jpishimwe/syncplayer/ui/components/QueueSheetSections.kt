@@ -32,6 +32,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -233,17 +234,21 @@ internal fun QueueUpNextList(
             ReorderableItem(reorderableState, key = item.id) { isDragging ->
                 val dismissState =
                     rememberSwipeToDismissBoxState(
+                        // confirmValueChange is a state-validation hook: it only vets whether the
+                        // dismiss is allowed. The removal side effect runs from the settle
+                        // LaunchedEffect below, once the dismiss animation has landed (IX-04).
                         confirmValueChange = { value ->
-                            if (value == SwipeToDismissBoxValue.EndToStart) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onRemove(item.id)
-                                true
-                            } else {
-                                false
-                            }
+                            value == SwipeToDismissBoxValue.EndToStart
                         },
                         positionalThreshold = { with(density) { 80.dp.toPx() } },
                     )
+
+                LaunchedEffect(dismissState.currentValue) {
+                    if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onRemove(item.id)
+                    }
+                }
 
                 val isSwiping = dismissState.targetValue != SwipeToDismissBoxValue.Settled
                 val errorColor = MaterialTheme.colorScheme.error

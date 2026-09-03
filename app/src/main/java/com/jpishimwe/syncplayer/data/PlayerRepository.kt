@@ -37,6 +37,12 @@ interface PlayerRepository {
 
     suspend fun removeFromQueue(queueItemId: String)
 
+    /** Re-inserts [song] as a new queue slot at [index] (clamped). Used to undo a removal. */
+    suspend fun insertIntoQueue(
+        song: Song,
+        index: Int,
+    )
+
     suspend fun reorderQueue(
         queueItemId: String,
         newPosition: Int,
