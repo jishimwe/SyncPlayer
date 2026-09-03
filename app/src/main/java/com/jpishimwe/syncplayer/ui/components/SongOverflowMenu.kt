@@ -17,8 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @Composable
 fun SongMenuOverflow(
@@ -69,5 +71,29 @@ fun SongMenuOverflow(
                 )
             }
         }
+    }
+}
+
+/**
+ * The menu is collapsed in a static preview -- the [DropdownMenu] only mounts once [expanded], and
+ * preview cannot drive that -- so this shows the trigger's resting state and touch target. The
+ * item labels are exercised by `SongItemPreview`, which renders `SongItem` with a full action list.
+ */
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@Composable
+private fun SongMenuOverflowPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        SongMenuOverflow(
+            actions =
+                listOf(
+                    SongMenuAction.PlayNext,
+                    SongMenuAction.PlayNow,
+                    SongMenuAction.AddToQueue,
+                    SongMenuAction.AddToPlaylist,
+                    SongMenuAction.GoToArtist,
+                    SongMenuAction.GoToAlbum,
+                ),
+            onAction = {},
+        )
     }
 }

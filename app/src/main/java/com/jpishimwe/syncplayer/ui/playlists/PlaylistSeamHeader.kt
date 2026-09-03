@@ -13,13 +13,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
 /**
@@ -108,5 +111,28 @@ fun PlaylistSeamHeader(
                     .scaledFromTopStart { 1f - collapseFraction() }
                     .padding(top = TitleToMetaGap),
         )
+    }
+}
+
+/** Arrival and pinned both, plus a long name, so the single-line trade is visible. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
+@Composable
+private fun PlaylistSeamHeaderPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        Column {
+            PlaylistSeamHeader(
+                playlistName = "My Favourites",
+                songCount = 42,
+                totalDurationMs = 9_180_000L,
+                collapseFraction = { 0f },
+            )
+            PlaylistSeamHeader(
+                playlistName = "My Very Long and Detailed Playlist Name That Overflows",
+                songCount = 42,
+                totalDurationMs = 9_180_000L,
+                collapseFraction = { 1f },
+            )
+        }
     }
 }

@@ -129,7 +129,7 @@ fun CustomTabRow(
 
 @Preview
 @Composable
-fun CustomTabRowPreview() {
+private fun CustomTabRowPreview() {
     SyncPlayerTheme(darkTheme = true) {
         CustomTabRow(selectedTab = LibraryTab.SONGS, onSelectedTabChanged = {})
     }

@@ -5,9 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
 @Composable
 private fun SongItemPreview() {
     SyncPlayerTheme(darkTheme = true) {

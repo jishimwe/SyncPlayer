@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -21,7 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
 /** Identical numbers to `ArtistSeamHeader`'s own trade -- see that file's kdoc for why. */
@@ -154,6 +157,33 @@ fun HistorySeamHeader(
                     modifier = Modifier.noRippleClickable { onFacetChanged(facet) },
                 )
             }
+        }
+    }
+}
+
+/** The Songs facet active, at arrival and pinned, so the counted switch's trade is visible. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
+@Composable
+private fun HistorySeamHeaderPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        Column {
+            HistorySeamHeader(
+                activeFacet = HistoryFacet.Songs,
+                songCount = 24,
+                albumCount = 8,
+                artistCount = 5,
+                onFacetChanged = {},
+                collapseFraction = { 0f },
+            )
+            HistorySeamHeader(
+                activeFacet = HistoryFacet.Songs,
+                songCount = 24,
+                albumCount = 8,
+                artistCount = 5,
+                onFacetChanged = {},
+                collapseFraction = { 1f },
+            )
         }
     }
 }
