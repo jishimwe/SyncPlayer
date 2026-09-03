@@ -23,9 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Rating
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 private val RatingCellWidth: Dp = 56.dp
@@ -92,7 +93,7 @@ fun NowPlayingRatingRow(
         Box(modifier = Modifier.fillMaxWidth().height(FavesRowHeight)) {
             Text(
                 text = stringResource(ratingWordRes(rating)),
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = if (rating == Rating.NONE) skin.dim else skin.muted,
                 maxLines = 1,
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -110,7 +111,9 @@ fun NowPlayingRatingRow(
                 Spacer(Modifier.width(FavesLabelGap))
                 Text(
                     text = stringResource(R.string.np_faves_threshold),
-                    style = NowPlayingMetaLabel.copy(fontSize = 9.sp),
+                    // Was a 9sp copy of the meta label -- below the 11sp legibility floor, so
+                    // raised to the label's default 11sp (VIS-11).
+                    style = MetaLabelDefault,
                     color = skin.muted,
                     maxLines = 1,
                 )

@@ -10,15 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
@@ -26,6 +21,7 @@ import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
 import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
@@ -35,15 +31,9 @@ private const val SWITCH_PINNED_SCALE = 13f / 19f
 private val TitleToSwitchGap: Dp = 16.dp
 private val SwitchSeparatorGap: Dp = 6.dp
 
-/** Mono/caps/tracked -- H2's counted-switch register, carried over rather than reinvented. */
-private val SwitchLabelStyle: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        letterSpacing = 0.14.em,
-        fontFeatureSettings = "tnum",
-    )
+// The counted switch uses the shared 13sp meta label (`MetaLabelLarge`). It carried its own
+// near-copy before VIS-11 -- 0.14em / Medium against the token's 0.13em / SemiBold -- with no
+// artboard or plan-doc call for the difference, so it was folded into the shared token.
 
 /**
  * History's three facets. Unlike `ArtistSubTab`'s two, all three are also already the pivot's own
@@ -129,7 +119,7 @@ fun HistorySeamHeader(
                 if (index > 0) {
                     Text(
                         text = "·",
-                        style = SwitchLabelStyle,
+                        style = MetaLabelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = SwitchSeparatorGap),
                     )
@@ -151,7 +141,7 @@ fun HistorySeamHeader(
                     }
                 Text(
                     text = label.uppercase(Locale.getDefault()),
-                    style = SwitchLabelStyle,
+                    style = MetaLabelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.noRippleClickable { onFacetChanged(facet) },
                 )

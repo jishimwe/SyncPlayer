@@ -14,13 +14,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
@@ -31,6 +29,7 @@ import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.fontFamily
@@ -54,16 +53,6 @@ private const val FACET_WEIGHT_UNSELECTED_ARRIVAL = 200
 private const val FACET_WEIGHT_UNSELECTED_PINNED = 400
 private val MetaToFacetGap: Dp = 10.dp
 private val FacetLabelGap: Dp = 20.dp
-
-/** Uppercase and tracked -- duplicated from `AlbumSeamHeader`'s own `MetaLabel`, not shared. */
-private val MetaLabel: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        letterSpacing = 0.13.em,
-        fontFeatureSettings = "tnum",
-    )
 
 private val FacetLabelStyle: TextStyle =
     TextStyle(fontFamily = fontFamily, fontSize = 19.sp)
@@ -147,7 +136,7 @@ fun ArtistSeamHeader(
         // can act on which list you're looking at.
         Text(
             text = meta,
-            style = MetaLabel,
+            style = MetaLabelDefault,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

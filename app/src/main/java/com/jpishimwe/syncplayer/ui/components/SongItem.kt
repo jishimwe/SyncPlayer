@@ -40,6 +40,7 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 
@@ -261,7 +262,7 @@ private fun SongSubtitle(
     isPlaying: Boolean,
     showAlbumFallback: Boolean = true,
 ) {
-    val style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light)
+    val style = bodySmallLight
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val separator = stringResource(R.string.song_separator)
     val ratingDesc = stringResource(R.string.cd_rating, song.rating)

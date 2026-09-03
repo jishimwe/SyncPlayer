@@ -32,13 +32,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
-import com.jpishimwe.syncplayer.ui.player.NowPlayingMetaLabel
 import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
@@ -184,7 +184,7 @@ fun QueueSheetContent(
         } else {
             Text(
                 text = stringResource(R.string.queue_up_next_label),
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = skin.muted,
                 modifier =
                     Modifier.padding(
@@ -224,16 +224,16 @@ private fun QueueHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.queue_heading),
-                style = NowPlayingMetaLabel.copy(fontSize = 13.sp),
+                style = MetaLabelLarge,
                 color = skin.title,
             )
             Spacer(Modifier.height(3.dp))
-            Text(text = summary, style = NowPlayingMetaLabel, color = skin.muted)
+            Text(text = summary, style = MetaLabelSmall, color = skin.muted)
         }
         if (onClearQueue != null) {
             Text(
                 text = stringResource(R.string.queue_clear),
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = skin.dim,
                 modifier =
                     Modifier

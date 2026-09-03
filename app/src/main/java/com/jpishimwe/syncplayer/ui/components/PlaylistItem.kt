@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
@@ -39,6 +38,7 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 
 /**
  * Mirrors AlbumPlaybackState -- three visual states for a playlist row.
@@ -139,7 +139,7 @@ fun PlaylistItem(
                         playlist.songCount,
                         formatPlaylistDuration(playlist.totalDuration),
                     ),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
+                style = bodySmallLight,
                 color = secondaryTextColor,
                 maxLines = 1,
             )
