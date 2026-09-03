@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
+import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
+import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
+import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
@@ -32,13 +36,6 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.fontFamily
 import java.util.Locale
 import kotlin.math.roundToInt
-
-/**
- * The title's second size, as a fraction of its first -- identical numbers to Album detail's own
- * [PINNED_TITLE_SCALE], because both artboards trade the pivot's `displaySmall` (36sp) for the
- * same 17sp compact line.
- */
-private const val PINNED_TITLE_SCALE = 17f / 36f
 
 /** The facet switch's second size: 13sp against its own 19sp, straight off the artboards. */
 private const val FACET_LABEL_PINNED_SCALE = 13f / 19f
@@ -55,10 +52,6 @@ private const val FACET_WEIGHT_SELECTED_ARRIVAL = 200
 private const val FACET_WEIGHT_SELECTED_PINNED = 600
 private const val FACET_WEIGHT_UNSELECTED_ARRIVAL = 200
 private const val FACET_WEIGHT_UNSELECTED_PINNED = 400
-
-private val HeaderTopPadding: Dp = 18.dp
-private val HeaderBottomPadding: Dp = 12.dp
-private val TitleToMetaGap: Dp = 10.dp
 private val MetaToFacetGap: Dp = 10.dp
 private val FacetLabelGap: Dp = 20.dp
 

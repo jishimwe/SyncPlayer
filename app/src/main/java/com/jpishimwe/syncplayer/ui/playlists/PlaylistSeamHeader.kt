@@ -14,27 +14,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
+import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
+import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
+import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
-
-/**
- * The title's second size, as a fraction of its first. 17sp against the pivot's 36sp -- the same
- * trade Album and Artist detail make, so all three detail headers compact to one line at the same
- * scale. `PlaylistName2.dc.html` draws it too.
- */
-private const val PINNED_TITLE_SCALE = 17f / 36f
-
-private val HeaderTopPadding: Dp = 18.dp
-private val HeaderBottomPadding: Dp = 12.dp
-private val TitleToMetaGap: Dp = 10.dp
 
 /** Uppercase and tracked -- duplicated from `ArtistSeamHeader`'s own `MetaLabel`, not shared. */
 private val MetaLabel: TextStyle =

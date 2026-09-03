@@ -3,7 +3,6 @@ package com.jpishimwe.syncplayer.ui.playlists
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,13 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,22 +56,21 @@ import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
-import com.jpishimwe.syncplayer.ui.shared.BLOCK_SCRIM_ALPHA
+import com.jpishimwe.syncplayer.ui.shared.ActionBlock
 import com.jpishimwe.syncplayer.ui.shared.BlockHeightArrival
 import com.jpishimwe.syncplayer.ui.shared.BlockHeightPinned
 import com.jpishimwe.syncplayer.ui.shared.BlockTopAboveSeam
 import com.jpishimwe.syncplayer.ui.shared.BlockWidth
-import com.jpishimwe.syncplayer.ui.shared.CornerBlockHeight
-import com.jpishimwe.syncplayer.ui.shared.CornerBlockWidth
+import com.jpishimwe.syncplayer.ui.shared.CornerBlock
 import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.HardBlock
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
-import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import sh.calvin.reorderable.ReorderableItem
@@ -478,66 +470,6 @@ private fun ColumnScope.PlaylistEmptyPanel(
             container = LocalExtendedColorScheme.current.accentColor.color,
             tint = LocalExtendedColorScheme.current.accentColor.onColor,
             modifier = Modifier.size(BlockWidth),
-        )
-    }
-}
-
-@Composable
-private fun CornerBlock(
-    onClick: () -> Unit,
-    icon: ImageVector,
-    contentDescription: String,
-) {
-    HardBlock(
-        onClick = onClick,
-        icon = icon,
-        contentDescription = contentDescription,
-        container = MaterialTheme.colorScheme.background.copy(alpha = BLOCK_SCRIM_ALPHA),
-        tint = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.width(CornerBlockWidth).height(CornerBlockHeight),
-    )
-}
-
-/** Height comes from the parent Row, which travels with the seam. */
-@Composable
-private fun ActionBlock(
-    onClick: () -> Unit,
-    icon: ImageVector,
-    contentDescription: String,
-    container: Color,
-    tint: Color,
-) {
-    HardBlock(
-        onClick = onClick,
-        icon = icon,
-        contentDescription = contentDescription,
-        container = container,
-        tint = tint,
-        modifier = Modifier.width(BlockWidth).fillMaxHeight(),
-    )
-}
-
-@Composable
-private fun HardBlock(
-    onClick: () -> Unit,
-    icon: ImageVector,
-    contentDescription: String,
-    container: Color,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .background(container, RectangleShape)
-                .clickable(onClick = onClick, role = Role.Button),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(IconSize.sm),
         )
     }
 }

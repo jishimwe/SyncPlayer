@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
+import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
+import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
+import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -28,11 +31,7 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
 /** Identical numbers to `ArtistSeamHeader`'s own trade -- see that file's kdoc for why. */
-private const val PINNED_TITLE_SCALE = 17f / 36f
 private const val SWITCH_PINNED_SCALE = 13f / 19f
-
-private val HeaderTopPadding: Dp = 18.dp
-private val HeaderBottomPadding: Dp = 12.dp
 private val TitleToSwitchGap: Dp = 16.dp
 private val SwitchSeparatorGap: Dp = 6.dp
 

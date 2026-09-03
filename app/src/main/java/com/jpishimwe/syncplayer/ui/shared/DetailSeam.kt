@@ -1,5 +1,14 @@
 package com.jpishimwe.syncplayer.ui.shared
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -7,15 +16,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.ui.theme.IconSize
 import kotlin.math.roundToInt
 
 // ── Seam geometry ────────────────────────────────────────────────────────────
@@ -62,6 +77,19 @@ internal val CornerBlockHeight: Dp = 48.dp
 
 /** The scrim the corner blocks are cut from. Hard-edged, never a disc. */
 internal const val BLOCK_SCRIM_ALPHA = 0.86f
+
+// ── Seam header layout ───────────────────────────────────────────────────────
+//
+// The padding and pinned-title scale every seam header (Album, Artist, History, Playlist) shared
+// as a private copy. One definition now.
+
+/** Both artboards trade the pivot's 36sp display size for a 17sp pinned line. */
+internal const val PINNED_TITLE_SCALE = 17f / 36f
+internal val HeaderTopPadding: Dp = 18.dp
+internal val HeaderBottomPadding: Dp = 12.dp
+
+/** Gap below the title in the seam headers whose meta line is a single row (Album, Artist, Playlist). */
+internal val TitleToMetaGap: Dp = 10.dp
 
 /**
  * Drives the seam: the line where an opaque panel meets a fixed ground beneath it.
@@ -190,3 +218,71 @@ fun Modifier.scaledFromTopStart(scale: () -> Float): Modifier =
             placeable.place(0, 0)
         }
     }
+
+// ── Seam blocks ──────────────────────────────────────────────────────────────
+//
+// The hard-edged control blocks the I+H detail screens cut from the seam: the corner scrim
+// buttons and the straddling play/action block. They were private copies, byte-identical, in
+// Album, Artist and Playlist detail (VIS-33, #36's sibling drift again). One definition now,
+// beside the geometry it reads.
+
+/** A fixed-size corner button, cut from the [BLOCK_SCRIM_ALPHA] scrim. */
+@Composable
+internal fun CornerBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = MaterialTheme.colorScheme.background.copy(alpha = BLOCK_SCRIM_ALPHA),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.width(CornerBlockWidth).height(CornerBlockHeight),
+    )
+}
+
+/** Height comes from the parent Row, which travels with the seam. */
+@Composable
+internal fun ActionBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+) {
+    HardBlock(
+        onClick = onClick,
+        icon = icon,
+        contentDescription = contentDescription,
+        container = container,
+        tint = tint,
+        modifier = Modifier.width(BlockWidth).fillMaxHeight(),
+    )
+}
+
+@Composable
+internal fun HardBlock(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+    container: Color,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .background(container, RectangleShape)
+                .clickable(onClick = onClick, role = Role.Button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(IconSize.sm),
+        )
+    }
+}
