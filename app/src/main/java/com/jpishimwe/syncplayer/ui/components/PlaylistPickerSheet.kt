@@ -30,9 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 /**
  * Modal bottom sheet that lists all playlists for the user to pick one.
@@ -55,11 +56,11 @@ fun PlaylistPickerSheet(
     var newPlaylistName by remember { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
             Text(
                 text = stringResource(R.string.playlist_picker_title),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
 
             // Create new playlist
@@ -68,7 +69,7 @@ fun PlaylistPickerSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedTextField(
@@ -78,7 +79,7 @@ fun PlaylistPickerSheet(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Spacing.sm))
                     TextButton(
                         onClick = {
                             val trimmed = newPlaylistName.trim()
@@ -100,14 +101,14 @@ fun PlaylistPickerSheet(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(IconSize.md),
                         )
                     },
                     modifier = Modifier.clickable { showCreateField = true },
                 )
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.xs))
 
             // Existing playlists
             LazyColumn {
@@ -121,7 +122,7 @@ fun PlaylistPickerSheet(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.QueueMusic,
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(IconSize.md),
                             )
                         },
                         modifier = Modifier.clickable { onPlaylistSelected(playlist.id) },

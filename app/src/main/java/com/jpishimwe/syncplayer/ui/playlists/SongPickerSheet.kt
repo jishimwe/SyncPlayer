@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlaylistAddCheckCircle
 import androidx.compose.material3.Button
@@ -33,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.AppShapes
+import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,10 +83,10 @@ fun SongPickerSheet(
                     )
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
             ) {
                 Icon(Icons.Default.PlaylistAddCheckCircle, contentDescription = "Add songs")
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.sm))
                 Text("Confirm")
             }
         }
@@ -113,11 +114,12 @@ fun SongSelectorItem(
                     isSelected,
                     onCheckedChange = { onSelected(it) },
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.sm))
                 AsyncImage(
                     model = song.albumArtUri,
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
+                    // 40.dp: off-scale one-off (album-art thumbnail), no matching Spacing token.
+                    modifier = Modifier.size(40.dp).clip(AppShapes.subtle),
                 )
             }
         },

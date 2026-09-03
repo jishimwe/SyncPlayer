@@ -40,11 +40,13 @@ import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 
 private val RowHeight: Dp = 56.dp
-private val SmallButtonSize: Dp = 48.dp
+private val SmallButtonSize: Dp = TouchTarget
 private val MediumButtonSize: Dp = 56.dp
 private val SmallIconSize: Dp = 24.dp
 private val MediumIconSize: Dp = 28.dp
@@ -54,8 +56,6 @@ private val PlayIconSize: Dp = 26.dp
 private val ToggleRuleWidth: Dp = 24.dp
 private val ToggleRuleThickness: Dp = 2.dp
 private val ToggleRuleInset: Dp = 6.dp
-
-private const val DISABLED_ALPHA = 0.38f
 
 /**
  * Five square controls on a flat ground: repeat, previous, play/pause, next, shuffle.
@@ -123,7 +123,7 @@ fun PlayerControls(
             ControlIcon(
                 Icons.Default.SkipPrevious,
                 R.string.cd_skip_previous,
-                skin.title.copy(alpha = if (controlsEnabled) 1f else DISABLED_ALPHA),
+                skin.title.copy(alpha = if (controlsEnabled) 1f else Opacity.disabled),
                 MediumIconSize,
             )
         }
@@ -139,7 +139,7 @@ fun PlayerControls(
             ControlIcon(
                 Icons.Default.SkipNext,
                 R.string.cd_skip_next,
-                skin.title.copy(alpha = if (controlsEnabled) 1f else DISABLED_ALPHA),
+                skin.title.copy(alpha = if (controlsEnabled) 1f else Opacity.disabled),
                 MediumIconSize,
             )
         }
@@ -258,7 +258,7 @@ private fun PlayPauseBlock(
                 modifier = Modifier.size(PlayIconSize),
                 tint =
                     (if (playing) skin.panel else skin.title)
-                        .copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
+                        .copy(alpha = if (enabled) 1f else Opacity.disabled),
             )
         }
     }

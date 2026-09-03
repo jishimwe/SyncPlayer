@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.util.LetterRun
 
@@ -82,7 +83,7 @@ fun ColumnScope.LibraryEmptyState(message: String) {
     ) {
         Text(
             message,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = Opacity.emptyState),
             style = MaterialTheme.typography.titleLarge,
         )
     }

@@ -46,7 +46,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
@@ -75,6 +74,7 @@ import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 import com.jpishimwe.syncplayer.util.formatDuration
 import kotlin.math.roundToInt
 
@@ -446,7 +446,7 @@ private fun ArtistAlbumRowMenu(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier =
                 Modifier
-                    .size(48.dp)
+                    .size(TouchTarget)
                     .clickable { expanded = true }
                     .padding(Spacing.md),
         )

@@ -57,6 +57,7 @@ import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 import java.util.Locale
 
 // Referenced by other files for bottom padding calculations.
@@ -104,7 +105,7 @@ private val HairlineWidth = 1.dp
  * that disclosure band can grow inside a fixed 80dp bar that must also seat a 48dp NOW and the
  * 3dp seam. DRIFT-4.
  */
-private val NowBandHeight: Dp = 48.dp
+private val NowBandHeight: Dp = TouchTarget
 private val SeamHeight: Dp = 3.dp
 private val NextBandHeight: Dp = 29.dp
 private val NowBandHeightSolo: Dp = NowBandHeight + NextBandHeight
@@ -122,7 +123,7 @@ private val CoverFallbackGlyphSize: Dp = 30.dp
  * tappable area grows. DRIFT-4.
  */
 private val ControlSize: Dp = IconSize.xl
-private val ControlTouchSize: Dp = 48.dp
+private val ControlTouchSize: Dp = TouchTarget
 private val ControlGap: Dp = Spacing.xs
 
 private val NextTitleSize = 13.sp

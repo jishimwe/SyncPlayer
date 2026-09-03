@@ -7,6 +7,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * The Material minimum touch target. Any control a finger (or an accessibility service) must be
+ * able to hit reliably is sized to at least this, independent of the glyph drawn inside it.
+ */
+val TouchTarget: Dp = 48.dp
+
 /** Spacing scale used across the library restyle. */
 @Immutable
 object Spacing {
@@ -44,4 +50,10 @@ object AppShapes {
 @Immutable
 object Opacity {
     val inactivePivot: Float = 0.50f
+
+    /** Material's disabled-content alpha, applied to a control's ink while it cannot be actioned. */
+    val disabled: Float = 0.38f
+
+    /** The dimmed `onBackground` an empty tab/grid draws its "nothing here" line at. */
+    val emptyState: Float = 0.80f
 }

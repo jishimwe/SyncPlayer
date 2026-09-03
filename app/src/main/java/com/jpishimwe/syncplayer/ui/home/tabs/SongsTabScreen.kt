@@ -26,6 +26,7 @@ import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -266,7 +267,7 @@ private fun ColumnScope.EmptyState(isFiltered: Boolean) {
     ) {
         Text(
             stringResource(if (isFiltered) R.string.empty_songs_filtered else R.string.empty_songs),
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = Opacity.emptyState),
             style = MaterialTheme.typography.titleLarge,
         )
     }
