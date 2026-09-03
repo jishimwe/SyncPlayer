@@ -75,6 +75,8 @@ class PlayerRepositoryImpl
                         it.copy(
                             playbackState =
                                 if (isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED,
+                            // A successful start clears a stale error; a pause leaves it in place.
+                            playbackError = if (isPlaying) null else it.playbackError,
                         )
                     }
                     persistCurrentState()
@@ -96,6 +98,8 @@ class PlayerRepositoryImpl
                         it.copy(
                             currentSong = mediaItem?.toSong(),
                             currentQueueIndex = mediaController?.currentMediaItemIndex ?: -1,
+                            // A new track is a fresh start -- drop the previous track's error.
+                            playbackError = null,
                         )
                     }
                     persistCurrentState()
@@ -142,7 +146,7 @@ class PlayerRepositoryImpl
                     _playbackState.update {
                         it.copy(
                             playbackState = PlaybackState.ERROR,
-                            error = error.message,
+                            playbackError = playbackErrorFor(error.errorCode),
                         )
                     }
                 }
@@ -307,6 +311,7 @@ class PlayerRepositoryImpl
                     queue = songs.mapIndexed { i, song -> QueueItem(song, i, queueIds[i]) },
                     currentSong = songs[startIndex],
                     currentQueueIndex = startIndex,
+                    playbackError = null,
                 )
             }
 

@@ -12,6 +12,6 @@ data class PlayerUiState(
     val currentQueueIndex: Int = -1,
     val isShuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
-    val error: String? = null,
+    val playbackError: PlaybackError? = null,
     val currentPlaylistId: Long? = null,
 )

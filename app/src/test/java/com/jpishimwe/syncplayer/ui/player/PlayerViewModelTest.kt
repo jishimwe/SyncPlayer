@@ -270,6 +270,42 @@ class PlayerViewModelTest {
             }
         }
 
+    // ── playback error ────────────────────────────────────────────────────────
+
+    @Test
+    fun `uiState carries the playbackError reported by the repository`() =
+        runTest {
+            repository.emitState(
+                PlayerUiState(
+                    playbackState = PlaybackState.ERROR,
+                    playbackError = PlaybackError.FILE_NOT_FOUND,
+                ),
+            )
+
+            viewModel.uiState.test {
+                assertEquals(PlaybackError.FILE_NOT_FOUND, awaitItem().playbackError)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `uiState clears the playbackError once the repository clears it`() =
+        runTest {
+            viewModel.uiState.test {
+                awaitItem()
+
+                repository.emitState(PlayerUiState(playbackError = PlaybackError.NETWORK))
+                assertEquals(PlaybackError.NETWORK, awaitItem().playbackError)
+
+                repository.emitState(
+                    PlayerUiState(currentSong = testSong(1L), playbackError = null),
+                )
+                assertEquals(null, awaitItem().playbackError)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
     // ── formatTime ────────────────────────────────────────────────────────────
 
     @Test

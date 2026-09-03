@@ -2,6 +2,9 @@ package com.jpishimwe.syncplayer.ui.shared
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +69,61 @@ class LibraryScreenTest {
 
         composeTestRule.waitForIdle()
         // Loading state renders without crashing; no song text is visible
+        composeTestRule.onNodeWithText("My Song").assertDoesNotExist()
+    }
+
+    @Test
+    fun libraryLoadedButMetadataStillLoading_showsProgressIndicatorNotBlank() {
+        composeTestRule.setContent {
+            HomeScreenContent(
+                selectedTab = NavLibraryTab.SONGS,
+                onSelectedTabChanged = {},
+                libraryUiState =
+                    LibraryUiState.Loaded(
+                        songs = listOf(testSong(1, "My Song")),
+                        albums = emptyList(),
+                        artists = emptyList(),
+                    ),
+                // The normal first frames after a scan: library resolved, metadata still loading.
+                metadataUiState = MetadataUiState.Loading,
+                playerUiState = PlayerUiState(),
+                sortOrder = SortOrder.BY_TITLE,
+                onSortOrderChanged = {},
+                albumSortOrder = SortOrder.BY_TITLE,
+                onAlbumSortOrderChanged = {},
+                artistSortOrder = SortOrder.BY_TITLE,
+                onArtistSortOrderChanged = {},
+                favoriteSortOrder = SortOrder.BY_TITLE,
+                onFavoriteSortOrderChanged = {},
+                searchQuery = "",
+                onSearchQueryChanged = {},
+                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
+                onRetry = {},
+                onSongClick = { _, _ -> },
+                onAlbumClick = { _, _ -> },
+                onArtistClick = {},
+                onPlaylistClick = { _, _ -> },
+                onPlayPlaylist = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onPlayNow = {},
+                onAddToPlaylist = {},
+                onArtistPlayPause = {},
+                onAlbumPlayPause = {},
+                onAlbumAddToQueue = {},
+                onAlbumAddToPlaylist = { _ -> },
+                modifier = Modifier,
+            )
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNode(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.ProgressBarRangeInfo,
+                    ProgressBarRangeInfo.Indeterminate,
+                ),
+            ).assertExists()
         composeTestRule.onNodeWithText("My Song").assertDoesNotExist()
     }
 

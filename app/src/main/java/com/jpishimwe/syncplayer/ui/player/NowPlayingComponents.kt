@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.player
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -195,13 +196,28 @@ fun NowPlayingUpNextStrip(
  * The weight is not decoration. Word and glyph both vanish for anyone reading the screen at arm's
  * length; a bold line against a regular one is the coding that survives that, and it is the one the
  * transport row's own KDoc has always claimed without the label actually carrying it.
+ *
+ * When [playbackError] is non-null it takes this line over entirely: a greyed-out transport with
+ * the track title still showing is not an explanation, so the label -- which already owns the "say
+ * the state in words" job -- says the failure in words instead, in the error colour and in a
+ * readable size rather than the mono state token.
  */
 @Composable
 fun NowPlayingStateLabel(
     isPlaying: Boolean,
     skin: NowPlayingSkin,
+    playbackError: PlaybackError? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (playbackError != null) {
+        Text(
+            text = stringResource(playbackError.messageRes()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = modifier.padding(horizontal = Spacing.lg),
+        )
+        return
+    }
     Text(
         text =
             stringResource(
@@ -216,6 +232,16 @@ fun NowPlayingStateLabel(
         modifier = modifier.padding(start = Spacing.lg),
     )
 }
+
+@StringRes
+internal fun PlaybackError.messageRes(): Int =
+    when (this) {
+        PlaybackError.FILE_NOT_FOUND -> R.string.np_error_file_not_found
+        PlaybackError.NO_PERMISSION -> R.string.np_error_no_permission
+        PlaybackError.UNSUPPORTED_FORMAT -> R.string.np_error_unsupported_format
+        PlaybackError.NETWORK -> R.string.np_error_network
+        PlaybackError.UNKNOWN -> R.string.np_error_unknown
+    }
 
 /** The song after the current one, if the queue has one. */
 internal fun nextSongTitle(

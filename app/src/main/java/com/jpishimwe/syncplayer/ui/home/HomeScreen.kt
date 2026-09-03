@@ -435,6 +435,17 @@ fun HomeScreenContent(
                     }
                 }
             }
+
+            // Library is Loaded but metadata is still Loading -- the normal first frames after a
+            // scan. Without this branch nothing matched and the screen rendered blank (#69).
+            else -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
         }
     }
 }
