@@ -70,7 +70,7 @@ class QueueSheetHelpersTest {
     private fun item(
         id: Long,
         durationMs: Long,
-    ) = QueueItem(song = song(id, durationMs), index = id.toInt())
+    ) = QueueItem(song = song(id, durationMs), index = id.toInt(), id = id.toString())
 
     private fun song(
         id: Long,

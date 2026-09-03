@@ -71,8 +71,10 @@ class MiniPlayerBarTest {
     private val current = song(1L, "strange clouds")
 
     private fun queueOf(size: Int): List<QueueItem> =
-        listOf(QueueItem(current, 0)) +
-            List(size - 1) { QueueItem(song(10L + it, "Party at a Rich Dude's House"), it + 1) }
+        listOf(QueueItem(current, 0, id = "0")) +
+            List(size - 1) {
+                QueueItem(song(10L + it, "Party at a Rich Dude's House"), it + 1, id = "${it + 1}")
+            }
 
     private fun setContent(
         uiState: PlayerUiState,
@@ -112,7 +114,7 @@ class MiniPlayerBarTest {
             playbackState = PlaybackState.PAUSED,
             currentPosition = 0L,
             duration = 232_000L,
-            queue = listOf(QueueItem(song(1L, "Wild Ones"), 0)),
+            queue = listOf(QueueItem(song(1L, "Wild Ones"), 0, id = "0")),
             currentQueueIndex = 0,
         )
 

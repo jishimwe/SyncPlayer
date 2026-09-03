@@ -18,6 +18,7 @@ import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.model.toSong
 import com.jpishimwe.syncplayer.service.PlaybackService
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 class PlayerRepositoryImpl
@@ -287,45 +289,60 @@ class PlayerRepositoryImpl
             songs: List<Song>,
             startIndex: Int,
         ) {
+            val queueIds = songs.map { UUID.randomUUID().toString() }
             mediaController?.clearMediaItems()
-            mediaController?.addMediaItems(songs.map { it.toMediaItem() })
+            mediaController?.addMediaItems(
+                songs.mapIndexed {
+                    i,
+                    song,
+                    ->
+                    song.toMediaItem(queueIds[i])
+                },
+            )
             mediaController?.prepare()
             mediaController?.seekToDefaultPosition(startIndex)
             mediaController?.play()
-            var index = 0
             _playbackState.update {
                 it.copy(
-                    queue = songs.map { song -> QueueItem(song, index++) },
+                    queue = songs.mapIndexed { i, song -> QueueItem(song, i, queueIds[i]) },
                     currentSong = songs[startIndex],
                     currentQueueIndex = startIndex,
                 )
             }
 
-            index = 0
             queueDao.clearQueue()
-            queueDao.insertList(songs.map { QueueEntity(it.id.toString(), it.id, index++) })
+            queueDao.insertList(
+                songs.mapIndexed {
+                    i,
+                    song,
+                    ->
+                    QueueEntity(queueIds[i], song.id, i)
+                },
+            )
         }
 
         override suspend fun addToQueue(song: Song) {
-            mediaController?.addMediaItem(song.toMediaItem())
-            queueDao.addToQueue(QueueEntity(song.id.toString(), song.id, queueDao.getQueue().size))
+            val queueId = UUID.randomUUID().toString()
+            mediaController?.addMediaItem(song.toMediaItem(queueId))
+            queueDao.addToQueue(QueueEntity(queueId, song.id, queueDao.getQueue().size))
             syncQueueState()
         }
 
         override suspend fun playNext(song: Song) {
+            val queueId = UUID.randomUUID().toString()
             mediaController?.addMediaItem(
                 mediaController?.currentMediaItemIndex?.plus(1) ?: 0,
-                song.toMediaItem(),
+                song.toMediaItem(queueId),
             )
 
-            val currentSong = mediaController?.currentMediaItem?.toSong()
+            val currentQueueItemId = mediaController?.currentMediaItem?.queueItemId()
             val queue = queueDao.getQueue()
 
-            val currentPosition = queue.find { it.id == currentSong?.id.toString() }?.position ?: 0
+            val currentPosition = queue.find { it.id == currentQueueItemId }?.position ?: 0
             queue.filter { it.position > currentPosition }.forEach { it.position++ }
             queueDao.clearQueue()
             queueDao.insertList(queue)
-            queueDao.addToQueue(QueueEntity(song.id.toString(), song.id, currentPosition + 1))
+            queueDao.addToQueue(QueueEntity(queueId, song.id, currentPosition + 1))
             syncQueueState()
         }
 
@@ -333,7 +350,7 @@ class PlayerRepositoryImpl
             val mediaIndex =
                 (0 until (mediaController?.mediaItemCount ?: 0)).find {
                     logD("removeFromQueue: $it")
-                    mediaController?.getMediaItemAt(it)?.mediaId == queueItemId
+                    mediaController?.getMediaItemAt(it)?.queueItemId() == queueItemId
                 } ?: -1
 
             val queue = queueDao.getQueue()
@@ -354,7 +371,8 @@ class PlayerRepositoryImpl
          * Reorders an item within the playback queue and synchronizes the change with the media controller
          * and the local database.
          *
-         * @param queueItemId The unique identifier (media ID) of the song to be moved.
+         * @param queueItemId The unique identifier of the queue slot to be moved (see [QueueItem.id]),
+         *   not the song it holds -- distinguishes duplicate copies of the same track.
          * @param newPosition The target index in the queue where the item should be placed.
          */
         override suspend fun reorderQueue(
@@ -363,7 +381,7 @@ class PlayerRepositoryImpl
         ) {
             val mediaIndex =
                 (0 until (mediaController?.mediaItemCount ?: 0)).find {
-                    mediaController?.getMediaItemAt(it)?.mediaId == queueItemId
+                    mediaController?.getMediaItemAt(it)?.queueItemId() == queueItemId
                 } ?: -1
             if (mediaIndex < 0) return
 
@@ -444,17 +462,21 @@ class PlayerRepositoryImpl
 
         private suspend fun restoreQueue() {
             if ((mediaController?.mediaItemCount ?: 0) > 0) return // service alive — don't clobber
-            val queue = queueDao.getQueue()
+            val queue = queueDao.getQueue().sortedBy { it.position }
             val songIdList = queue.map { it.songId }
 
             val songsFlow = songRepository.getSongsByIds(songIdList)
-            val songs = songsFlow.first()
-            val songsQueueMap: Map<Long, QueueEntity> = queue.associateBy { it.songId }
+            val songsById = songsFlow.first().associateBy { it.id }
 
-            val sortedSongs = songs.sortedBy { song -> songsQueueMap[song.id]?.position }
+            // Walk the queue rows (not the deduped song list) so two rows sharing a songId --
+            // a duplicate track -- restore as two MediaItems, each stamped with its own row's id.
+            val mediaItems =
+                queue.mapNotNull { entity ->
+                    songsById[entity.songId]?.toMediaItem(entity.id)
+                }
 
             mediaController?.clearMediaItems()
-            mediaController?.addMediaItems(sortedSongs.map { it.toMediaItem() })
+            mediaController?.addMediaItems(mediaItems)
             mediaController?.prepare()
             mediaController?.seekToDefaultPosition(0)
         }
@@ -495,7 +517,13 @@ class PlayerRepositoryImpl
             val controller = mediaController ?: return
             val items =
                 (0 until controller.mediaItemCount).mapNotNull { index ->
-                    controller.getMediaItemAt(index).toSong()?.let { QueueItem(it, index) }
+                    val mediaItem = controller.getMediaItemAt(index)
+                    // Falls back to the (stable, but song-id-collision-prone) mediaId only for
+                    // MediaItems that never went through Song.toMediaItem() -- e.g. Android Auto's
+                    // own browse-tree items. Either way the id is read, never regenerated, so an
+                    // unchanged queue rebuilds into an equal PlayerUiState (QUE-01).
+                    val queueId = mediaItem.queueItemId() ?: mediaItem.mediaId
+                    mediaItem.toSong()?.let { QueueItem(it, index, queueId) }
                 }
 
             _playbackState.update {

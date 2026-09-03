@@ -1,7 +1,9 @@
 package com.jpishimwe.syncplayer.model
 
+import androidx.media3.common.MediaItem
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -52,5 +54,32 @@ class SongMediaItemInstrumentedTest {
         val song = sample.copy(contentUri = null).toMediaItem().toSong()
 
         assertEquals("", song?.contentUri)
+    }
+
+    // ── QUE-01: the queue-slot id carried in extras ─────────────────────────────
+
+    @Test
+    fun queueItemId_roundTripsThroughExtras() {
+        val mediaItem = sample.toMediaItem(queueItemId = "queue-slot-42")
+
+        assertEquals("queue-slot-42", mediaItem.queueItemId())
+    }
+
+    @Test
+    fun queueItemId_isNullWhenNeverStamped() {
+        val mediaItem = MediaItem.Builder().setMediaId("1").build()
+
+        assertEquals(null, mediaItem.queueItemId())
+    }
+
+    @Test
+    fun queueItemId_distinguishesTwoMediaItemsForTheSameSong() {
+        // Two copies of one track queued twice: same mediaId (song identity), different
+        // queue-item ids (slot identity) -- the pairing QUE-01 fixes.
+        val first = sample.toMediaItem(queueItemId = "slot-a")
+        val second = sample.toMediaItem(queueItemId = "slot-b")
+
+        assertEquals(first.mediaId, second.mediaId)
+        assertNotEquals(first.queueItemId(), second.queueItemId())
     }
 }

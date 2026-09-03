@@ -125,7 +125,7 @@ class PlaybackService : MediaLibraryService() {
                     val orderedMediaItems =
                         queue
                             .sortedBy { it.position }
-                            .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem() }
+                            .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem(entity.id) }
                     logD("onPlaybackResumption: restoring ${orderedMediaItems.size} items")
                     MediaSession.MediaItemsWithStartPosition(orderedMediaItems, 0, 0L)
                 }
@@ -406,7 +406,7 @@ class PlaybackService : MediaLibraryService() {
         val items =
             queue
                 .sortedBy { it.position }
-                .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem() }
+                .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem(entity.id) }
         if (items.isEmpty()) {
             logD("Widget: cold start — queue songs not found in library")
             return

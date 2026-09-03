@@ -228,15 +228,15 @@ internal fun QueueUpNextList(
     LazyColumn(state = lazyListState, modifier = modifier) {
         itemsIndexed(
             items = upNext,
-            key = { _, item -> item.song.id },
+            key = { _, item -> item.id },
         ) { index, item ->
-            ReorderableItem(reorderableState, key = item.song.id) { isDragging ->
+            ReorderableItem(reorderableState, key = item.id) { isDragging ->
                 val dismissState =
                     rememberSwipeToDismissBoxState(
                         confirmValueChange = { value ->
                             if (value == SwipeToDismissBoxValue.EndToStart) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onRemove(item.song.id.toString())
+                                onRemove(item.id)
                                 true
                             } else {
                                 false

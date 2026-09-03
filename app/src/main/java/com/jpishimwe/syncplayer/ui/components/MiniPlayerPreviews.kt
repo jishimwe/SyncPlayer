@@ -48,9 +48,12 @@ private fun MiniPlayerPreview() {
         val current = previewSong(1L, "strange clouds")
         val queue =
             listOf(
-                QueueItem(current, 0),
-                QueueItem(previewSong(2L, "Party at a Rich Dude's House"), 1),
-            ) + List(10) { QueueItem(previewSong(10L + it, "Track ${it + 3}"), it + 2) }
+                QueueItem(current, 0, id = "0"),
+                QueueItem(previewSong(2L, "Party at a Rich Dude's House"), 1, id = "1"),
+            ) +
+                List(
+                    10,
+                ) { QueueItem(previewSong(10L + it, "Track ${it + 3}"), it + 2, id = "${it + 2}") }
 
         Column(
             modifier =
@@ -103,7 +106,7 @@ private fun MiniPlayerPreview() {
                         playbackState = PlaybackState.PAUSED,
                         currentPosition = 0L,
                         duration = 232_000L,
-                        queue = listOf(QueueItem(previewSong(1L, "Wild Ones"), 0)),
+                        queue = listOf(QueueItem(previewSong(1L, "Wild Ones"), 0, id = "0")),
                         currentQueueIndex = 0,
                     ),
                 onEvent = {},

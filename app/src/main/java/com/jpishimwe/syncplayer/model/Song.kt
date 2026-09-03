@@ -7,6 +7,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
+import java.util.UUID
 
 @Entity(tableName = "songs")
 data class Song(
@@ -59,7 +60,14 @@ private const val EXTRA_ALBUM_ID = "com.jpishimwe.syncplayer.ALBUM_ID"
 private const val EXTRA_DATE_ADDED = "com.jpishimwe.syncplayer.DATE_ADDED"
 private const val EXTRA_CONTENT_URI = "com.jpishimwe.syncplayer.CONTENT_URI"
 
-fun Song.toMediaItem(): MediaItem =
+// The queue slot's identity (see QueueItem.id), not the song's. `mediaId` stays `song.id`
+// so MediaItem.toSong() and the existing round-trip tests are untouched -- two queued copies
+// of one track share a mediaId but carry distinct queue-item ids here, which is what lets the
+// queue list, its reorder handle and PlayerEvent.RemoveFromQueue/ReorderQueue key on the slot
+// instead of the song (QUE-01).
+private const val EXTRA_QUEUE_ITEM_ID = "com.jpishimwe.syncplayer.QUEUE_ITEM_ID"
+
+fun Song.toMediaItem(queueItemId: String = UUID.randomUUID().toString()): MediaItem =
     MediaItem
         .Builder()
         .setMediaId(id.toString())
@@ -81,9 +89,13 @@ fun Song.toMediaItem(): MediaItem =
                         putLong(EXTRA_ALBUM_ID, albumId)
                         putLong(EXTRA_DATE_ADDED, dateAdded)
                         contentUri?.let { putString(EXTRA_CONTENT_URI, it) }
+                        putString(EXTRA_QUEUE_ITEM_ID, queueItemId)
                     },
                 ).build(),
         ).build()
+
+/** The queue-item id stamped by [Song.toMediaItem], or null for a MediaItem that never carried one. */
+fun MediaItem.queueItemId(): String? = mediaMetadata.extras?.getString(EXTRA_QUEUE_ITEM_ID)
 
 fun MediaItem.toSong(): Song? {
     val id = mediaId.toLongOrNull() ?: return null
