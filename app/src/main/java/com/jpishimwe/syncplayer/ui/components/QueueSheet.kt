@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
@@ -314,7 +316,10 @@ private fun QueueHeader(
                 color = skin.dim,
                 modifier =
                     Modifier
-                        .clickable(onClick = onClearQueue)
+                        // Announce as a button and clear the 48dp minimum -- a bare clickable
+                        // Text read as text and measured ~32dp (A11Y, #62).
+                        .minimumInteractiveComponentSize()
+                        .clickable(role = Role.Button, onClick = onClearQueue)
                         .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             )
         }

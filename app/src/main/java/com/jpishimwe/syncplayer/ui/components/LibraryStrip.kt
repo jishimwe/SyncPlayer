@@ -186,6 +186,9 @@ private fun SortControl(
         Row(
             modifier =
                 Modifier
+                    // Reserve the 48dp Material minimum around the tap target -- the drawn
+                    // icon + label stay their size, centred in it (A11Y, #62).
+                    .minimumInteractiveComponentSize()
                     .clickable(onClickLabel = sortDescription) { expanded = true }
                     .padding(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -164,7 +165,16 @@ private fun ToggleControl(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.size(SmallButtonSize).clickable(onClick = onClick),
+        // A stateful toggle: TalkBack needs the ToggleableState, not just a swapped
+        // contentDescription. The description still names which control it is (A11Y, #62).
+        modifier =
+            Modifier
+                .size(SmallButtonSize)
+                .toggleable(
+                    value = isOn,
+                    role = Role.Switch,
+                    onValueChange = { onClick() },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         ControlIcon(

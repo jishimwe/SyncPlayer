@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.navigation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
@@ -32,7 +36,6 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.ui.theme.noRippleClickable
 
 @Composable
 fun CustomTabRow(
@@ -71,6 +74,7 @@ fun CustomTabRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .onGloballyPositioned { viewPortWidth = it.size.width }
                 .horizontalScroll(scrollState)
                 .padding(start = Spacing.lg, end = 0.dp),
@@ -110,8 +114,15 @@ fun CustomTabRow(
                             // it a second time.
                             val pos = coordinates.positionInParent()
                             tabBounds[tab] = TabBounds(pos.x.toInt(), coordinates.size.width)
-                        }.noRippleClickable { onSelectedTabChanged(tab) }
-                        .padding(vertical = Spacing.sm),
+                        }.selectable(
+                            selected = isSelected,
+                            interactionSource = remember { MutableInteractionSource() },
+                            // No ripple -- the label's own colour/alpha animation is the press
+                            // feedback, as noRippleClickable gave before (A11Y, #62).
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelectedTabChanged(tab) },
+                        ).padding(vertical = Spacing.sm),
                 // One size for active and inactive alike — opacity marks selection instead.
                 // Identical line boxes under Alignment.Bottom align by construction, so no
                 // baseline hack is needed here any more.
