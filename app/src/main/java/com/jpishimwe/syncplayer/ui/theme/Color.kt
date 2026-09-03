@@ -303,3 +303,11 @@ val onPrimaryGreyContainerDarkHighContrast = Color(0xFF060A1A)
 // in Theme.kt, which are initialised from these same constants so there is one source of truth.
 val BrandAccent = Color(0xFFFF1D58)
 val FrostedGlassSurface = Color(0xFF1C1C1E)
+
+/**
+ * The one scrim an overlay glyph sits on when it is drawn over unpredictable artwork -- the grid
+ * tile's overlay controls (`OverlayIconButton`) and the now-playing marker (`NowPlayingGlyph`).
+ * Black at 0.55: dark enough that a white glyph clears bright art, which is the constraint that
+ * used to be justified separately in two places at two different alphas.
+ */
+val OverlayScrim = Color.Black.copy(alpha = 0.55f)

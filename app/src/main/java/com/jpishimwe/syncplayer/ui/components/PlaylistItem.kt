@@ -200,7 +200,7 @@ fun PlaylistItem(
         Box {
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
-                    imageVector = Icons.Filled.MoreVert,
+                    imageVector = Icons.Default.MoreVert,
                     contentDescription = "More options",
                     tint = iconTint,
                 )

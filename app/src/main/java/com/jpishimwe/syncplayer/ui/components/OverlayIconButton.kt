@@ -15,10 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.OverlayScrim
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
-
-/** Scrim behind an overlay glyph. Darker than [NowPlayingScrim] so a white glyph clears bright art. */
-private val OverlayScrim = Color.Black.copy(alpha = 0.55f)
 
 /**
  * A 48dp tap target holding a fixed [IconSize.lg] (32dp) [OverlayScrim] square around a
