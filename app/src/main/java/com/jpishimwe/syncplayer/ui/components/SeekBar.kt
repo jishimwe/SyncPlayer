@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,16 +36,16 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
 /**
- * The seam is 3dp, drawn at the very top of a 16dp touch strip.
+ * The seam is 3dp, drawn at the very top of a 48dp touch strip.
  *
  * Those two numbers are doing different jobs and must not be reconciled: 3dp is what the artboard
  * draws -- a hairline where the cover meets the panel, not a control sitting in the panel -- and
- * 16dp is the smallest strip a finger can find. Drawing the rule at the top of the strip puts it
- * flush against the cover's bottom edge while leaving the rest of the target in the panel, where
- * nothing else is competing for the touch.
+ * 48dp is the minimum touch target a finger (or an accessibility service) can reliably hit.
+ * Drawing the rule at the top of the strip puts it flush against the cover's bottom edge while
+ * leaving the rest of the target in the panel, where nothing else is competing for the touch.
  */
 private val SeamThickness: Dp = 3.dp
-private val SeamTouchHeight: Dp = 16.dp
+private val SeamTouchHeight: Dp = 48.dp
 
 /** No thumb. The filled fraction IS the playhead -- see the 2A artboards, both of which omit one. */
 @Composable
@@ -106,6 +107,18 @@ fun SeekBar(
                         )
                     }.semantics {
                         progressBarRangeInfo = ProgressBarRangeInfo(displayFraction, 0f..1f)
+                        // progressBarRangeInfo + setProgress is what makes an accessibility
+                        // service treat this as an adjustable slider. Same fraction -> position
+                        // conversion the tap/drag path uses, so a screen reader lands on exactly
+                        // the frame a tap at that point would.
+                        setProgress { targetFraction ->
+                            onSeek(
+                                (targetFraction.coerceIn(0f, 1f) * safeDuration)
+                                    .toLong()
+                                    .coerceIn(0L, safeDuration),
+                            )
+                            true
+                        }
                     },
             contentAlignment = Alignment.TopStart,
         ) {
