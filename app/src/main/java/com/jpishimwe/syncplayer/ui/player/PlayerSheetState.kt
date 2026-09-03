@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.player
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
@@ -27,10 +28,20 @@ class PlayerSheetState(
     miniPeekPx: Float,
     initialProgress: Float = 0f,
 ) {
-    var screenHeightPx = screenHeightPx
-        private set
-    var miniPeekPx = miniPeekPx
-        private set
+    private val screenHeightPxState = mutableFloatStateOf(screenHeightPx)
+    private val miniPeekPxState = mutableFloatStateOf(miniPeekPx)
+
+    var screenHeightPx: Float
+        get() = screenHeightPxState.value
+        private set(value) {
+            screenHeightPxState.value = value
+        }
+
+    var miniPeekPx: Float
+        get() = miniPeekPxState.value
+        private set(value) {
+            miniPeekPxState.value = value
+        }
 
     val progress = Animatable(initialProgress)
 
@@ -124,13 +135,16 @@ class PlayerSheetState(
     }
 }
 
-private fun playerSheetStateSaver(): Saver<PlayerSheetState, Boolean> =
+private fun playerSheetStateSaver(
+    screenHeightPx: Float,
+    miniPeekPx: Float,
+): Saver<PlayerSheetState, Boolean> =
     Saver(
         save = { it.isExpanded },
         restore = { wasExpanded ->
             PlayerSheetState(
-                screenHeightPx = 0f, // placeholder; will be updated by SideEffect
-                miniPeekPx = 0f, // placeholder; will be updated by SideEffect
+                screenHeightPx = screenHeightPx,
+                miniPeekPx = miniPeekPx,
                 initialProgress = if (wasExpanded) 1f else 0f,
             )
         },
@@ -142,7 +156,7 @@ fun rememberPlayerSheetState(
     miniPeekPx: Float,
 ): PlayerSheetState {
     val state =
-        rememberSaveable(saver = playerSheetStateSaver()) {
+        rememberSaveable(saver = playerSheetStateSaver(screenHeightPx, miniPeekPx)) {
             PlayerSheetState(screenHeightPx = screenHeightPx, miniPeekPx = miniPeekPx)
         }
     SideEffect {

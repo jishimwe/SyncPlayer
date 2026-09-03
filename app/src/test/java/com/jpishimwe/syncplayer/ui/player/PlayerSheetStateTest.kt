@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.player
 
+import androidx.compose.runtime.saveable.Saver
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -248,4 +249,38 @@ class PlayerSheetStateTest {
             val expected = (16f * (1f - 0.5f)).coerceAtLeast(0f)
             assertEquals(expected, state.cornerRadius.value, 0.001f)
         }
+
+    // ── Saver restore path (process death) ──────────────────────────────────
+
+    @Test
+    fun `restored collapsed state has correct translateY immediately (before updateDimensions)`() {
+        val saver = createPlayerSheetStateSaver(screenHeightPx, miniPeekPx)
+        val restoredState = saver.restore(false)!!
+        val expected = screenHeightPx - miniPeekPx
+        assertEquals(expected, restoredState.translateY, 0.001f)
+    }
+
+    @Test
+    fun `restored expanded state has correct translateY immediately (before updateDimensions)`() {
+        val saver = createPlayerSheetStateSaver(screenHeightPx, miniPeekPx)
+        val restoredState = saver.restore(true)!!
+        assertEquals(0f, restoredState.translateY, 0.001f)
+    }
+
+    // ── Helper function for saver testing ──────────────────────────────────
+
+    private fun createPlayerSheetStateSaver(
+        screenHeightPx: Float,
+        miniPeekPx: Float,
+    ): Saver<PlayerSheetState, Boolean> =
+        Saver(
+            save = { it.isExpanded },
+            restore = { wasExpanded ->
+                PlayerSheetState(
+                    screenHeightPx = screenHeightPx,
+                    miniPeekPx = miniPeekPx,
+                    initialProgress = if (wasExpanded) 1f else 0f,
+                )
+            },
+        )
 }
