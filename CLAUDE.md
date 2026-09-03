@@ -247,8 +247,8 @@ Before marking any work complete:
   queue sheet (B); the History tab (Synthesis); the library grids (one `LibraryTile`, GRID-3).
 - **Next screen**: **Settings**.
 - **Open gates**: the instrumented suite is not fully device-run post-merge (component runs only);
-  several COMPARE passes are still pending; GRID-4 (#40) is filed and open;
-  `.design/history/Synthesis.dc.html` is still uncommitted.
+  several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is still
+  uncommitted. GRID-4 (#40) is closed.
 - **Tests**: 324 unit passing.
 - **Known defects** — none fixed, each wants its own commit:
   1. **Duplicate albums** — same album listed twice with disagreeing counts. The worst; it makes

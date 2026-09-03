@@ -9,7 +9,7 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-02 — GRID-5 and GRID-6 closed
+**Last updated**: 2026-09-03 — GRID-4 closed
 
 ---
 
@@ -133,8 +133,18 @@ Being worked down deliberately.
 | Mini player | `MiniPlayerBarTest` 31/31 device-run; the 2 DRIFT-4 touch-target cases (→33) not |
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
-| GRID-4 (#40) | Dead overflow button when `menuContent` is null |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
+
+**GRID-4 (#40) is closed** (`9247959`, 2026-09-03) — `LibraryTile`'s `MoreVert`
+`OverlayIconButton` drew unconditionally, so a null `menuContent` left a live-looking 48dp tap
+target in the cover's top-end corner that set `menuExpanded` with no `DropdownMenu` behind it (a
+latent bug — all four callers pass `menuContent`, so it was never on screen). The button is now
+gated on `menuContent != null`, and the button + menu moved into a private `TileOverflowMenu` that
+owns the `expanded` state, clearing the `var menuExpanded` that sat wedged between the `AsyncImage`
+and the overlay `Box`. `LibraryTileTest` gained two cases — the null path draws no button, the
+non-null path opens the menu and fires an item — bringing it to 10, all device-run on the S22
+Ultra / Android 16. Four offline gates green. The DEBT-2 caption-padding note in the issue was left
+as-is: spine alignment is deliberately the caller's job.
 
 **GRID-6 (#42) is closed** (2026-09-02) — the grid scaffold copy-pasted into `ArtistsTabScreen`
 and `AlbumsTabScreen` (fixed columns, 12dp gutters, `MiniPlayerPeek` pad, sticky `LetterHeader`
@@ -147,8 +157,8 @@ inset both read it). Both "also seen" items folded in: the hand-concatenated `pl
 subtitles (Artists, Albums **and** both History facets) now call the shared builders, and
 `ArtistsTabScreen`'s per-tile `songs.filter { it.artist == … }` (O(artists × songs)) is replaced
 by `LibraryUiState.Loaded.songsByArtist`, a `by lazy` `groupBy` built once from the same filtered
-`songs`. 324 unit tests unchanged; four offline gates green. Not yet device-run: `LibraryTileTest`
-and the grid COMPARE on both tabs (unchanged by this refactor, but the standing post-merge gate).
+`songs`. 324 unit tests unchanged; four offline gates green. `LibraryTileTest` is now device-run
+(GRID-4, 2026-09-03); the grid COMPARE on both tabs remains the standing post-merge gate.
 `HistoryTabScreen`'s own per-tile `artistSongs.filter` was left as-is — different, bounded
 (recent-only) list.
 
@@ -179,8 +189,9 @@ earlier gains post-merge on `main`).
 
 **Instrumented**, by spike:
 
-- `LibraryTileTest` — 8 cases, device-run on the S22 Ultra (square cover, caption,
-  playing/paused/none, play control).
+- `LibraryTileTest` — 10 cases, 10/10 device-run on the S22 Ultra / Android 16 (square cover,
+  caption, playing/paused/none, play control, and the two GRID-4 menu cases — no button when
+  `menuContent` is null, button opens the menu and an item fires when it is not).
 - `MiniPlayerBarTest` — 31 cases, all dimensional or behavioural, 31/31 on a Galaxy S22 Ultra,
   plus 2 for DRIFT-4's 48dp transport hit targets (not device-run).
 - `PlaylistCollageTest` (`visibleGroundFraction` / `eligibleCells` / `collageParallax` /
