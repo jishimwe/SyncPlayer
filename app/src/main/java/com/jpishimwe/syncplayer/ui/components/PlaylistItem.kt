@@ -1,5 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
@@ -68,6 +72,7 @@ private val PlaylistItemHeight = 64.dp
  *   empty list to show the music-note fallback until per-playlist art URIs are
  *   wired through the data layer.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlaylistItem(
     playlist: Playlist,
@@ -78,6 +83,9 @@ fun PlaylistItem(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     artUris: List<String?> = emptyList(),
+    sharedElementKey: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val isActive = playbackState != PlaylistPlaybackState.Default
 
@@ -98,6 +106,25 @@ fun PlaylistItem(
 
     var menuExpanded by remember { mutableStateOf(false) }
 
+    // The 2x2 collage is the shared element when the caller supplies a key and both scopes,
+    // keyed the same "playlist_collage_<id>" way PlaylistCollageGround keys the detail-side
+    // mosaic, so opening a playlist morphs one into the other (NAV-02, #66). Mirrors LibraryTile.
+    val collageSharedModifier =
+        if (sharedElementKey != null &&
+            sharedTransitionScope != null &&
+            animatedVisibilityScope != null
+        ) {
+            with(sharedTransitionScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = sharedElementKey),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
+                )
+            }
+        } else {
+            Modifier
+        }
+
     Row(
         modifier =
             modifier
@@ -108,7 +135,7 @@ fun PlaylistItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Leading: 2x2 collage, overlaid with the playing glyph while this playlist plays
-        Box(modifier = Modifier.size(IconSize.xl)) {
+        Box(modifier = Modifier.size(IconSize.xl).then(collageSharedModifier)) {
             PlaylistCollage(
                 artUris = artUris,
                 modifier = Modifier.fillMaxSize(),

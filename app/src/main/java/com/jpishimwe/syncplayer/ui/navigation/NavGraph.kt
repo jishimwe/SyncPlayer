@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,7 +40,6 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -107,9 +107,12 @@ fun NavGraph(
     // would couple the sheet's lifetime to a screen the bar deliberately lives outside of.
     var showMiniQueue by rememberSaveable { mutableStateOf(false) }
 
-    // Measured at runtime — no hardcoding
+    // Measured at runtime — no hardcoding. `lastOverlayHeightPx` holds the last non-zero
+    // measurement so the NavHost's top inset can stay reserved through the overlay's fade-out
+    // instead of collapsing to 0 on the frame the route flag flips (NAV-02, #66).
     var overlayHeightPx by remember { mutableIntStateOf(0) }
-    val overlayHeightDp = with(LocalDensity.current) { overlayHeightPx.toDp() }
+    var lastOverlayHeightPx by remember { mutableIntStateOf(0) }
+    if (overlayHeightPx > 0) lastOverlayHeightPx = overlayHeightPx
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
@@ -121,6 +124,18 @@ fun NavGraph(
         val miniPeekPx = with(density) { MiniPlayerPeek.toPx() } + navBarBottomPx
         val sheetState = rememberPlayerSheetState(screenHeightPx, miniPeekPx)
         val scope = rememberCoroutineScope()
+
+        // Overlay (status line + tab row) visibility, tracked through its fade so the NavHost's
+        // top inset is held at the measured overlay height until the fade-out completes rather
+        // than dropping to 0 the moment the route flag flips (NAV-02, #66).
+        val overlayVisible = isOnHomeScreen && !sheetState.isExpanded
+        val overlayTransition = remember { MutableTransitionState(overlayVisible) }
+        overlayTransition.targetState = overlayVisible
+        val reserveOverlaySpace = overlayTransition.currentState || overlayTransition.targetState
+        val navHostTopPadding =
+            with(density) {
+                (if (reserveOverlaySpace) lastOverlayHeightPx else 0).toDp()
+            }
 
         // Flip status bar icon color at the 50% progress crossover.
         // Now Playing has a dark blurred background regardless of theme, so icons must be light.
@@ -155,7 +170,7 @@ fun NavGraph(
                 popExitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
                 // Fix 1: no bottom padding here — each screen applies its own contentPadding
                 // to its lazy list so content can scroll behind the mini player.
-                modifier = modifier.padding(top = if (isOnHomeScreen) overlayHeightDp else 0.dp),
+                modifier = modifier.padding(top = navHostTopPadding),
             ) {
                 composable(Screen.Home.route) {
                     HomeScreen(
@@ -237,6 +252,8 @@ fun NavGraph(
                         playlistName = args.getString("playlistName")!!,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateToNowPlaying = expandNowPlaying,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this@composable,
                     )
                 }
 
@@ -247,13 +264,16 @@ fun NavGraph(
         }
 
         // Overlay: title bar + tab row, measures itself and reports height.
-        // Hidden while the sheet is expanded.
-        if (isOnHomeScreen && !sheetState.isExpanded) {
+        // Fades with the NavHost cross-fade (in = DURATION_MEDIUM_2, out = DURATION_SHORT_4) and
+        // is hidden while the sheet is expanded.
+        AnimatedVisibility(
+            visibleState = overlayTransition,
+            modifier = Modifier.align(Alignment.TopStart),
+            enter = fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)),
+            exit = fadeOut(tween(MotionTokens.DURATION_SHORT_4)),
+        ) {
             Column(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .onGloballyPositioned { overlayHeightPx = it.size.height },
+                modifier = Modifier.onGloballyPositioned { overlayHeightPx = it.size.height },
             ) {
                 LibraryStatusLineContent(
                     status = libraryStatus,

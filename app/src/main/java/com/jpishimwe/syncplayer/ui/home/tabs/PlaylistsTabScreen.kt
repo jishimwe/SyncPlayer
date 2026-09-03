@@ -2,6 +2,8 @@ package com.jpishimwe.syncplayer.ui.home.tabs
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +76,8 @@ fun PlaylistsTabScreen(
     modifier: Modifier = Modifier,
     currentPlaylistId: Long? = null, // null = no playlist active
     isPlaying: Boolean = false,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: PlaylistViewModel = activityViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,6 +104,8 @@ fun PlaylistsTabScreen(
                 playlistArtUris = loaded.playlistArtUris,
                 currentPlaylistId = currentPlaylistId,
                 isPlaying = isPlaying,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
                 onPlaylistClick = onPlaylistClick,
                 onPlayPlaylist = onPlayPlaylist,
                 onCreatePlaylist = { name ->
@@ -149,6 +155,8 @@ fun PlaylistsTabScreenContent(
     onDeletePlaylist: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onImportPlaylist: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -198,6 +206,9 @@ fun PlaylistsTabScreenContent(
                         onRename = { renameTarget = playlist.id to playlist.name },
                         onDelete = { onDeletePlaylist(playlist.id) },
                         artUris = playlistArtUris[playlist.id] ?: emptyList(),
+                        sharedElementKey = "playlist_collage_${playlist.id}",
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
                     )
                 }
             }

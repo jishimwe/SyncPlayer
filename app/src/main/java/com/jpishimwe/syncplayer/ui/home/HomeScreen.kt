@@ -404,6 +404,8 @@ fun HomeScreenContent(
                                 onPlayPlaylist = onPlayPlaylist,
                                 currentPlaylistId = playerUiState.currentPlaylistId,
                                 isPlaying = isCurrentlyPlaying,
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
                             )
                         }
 

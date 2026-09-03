@@ -1,6 +1,9 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -63,6 +66,7 @@ private const val FLIP_INITIAL_HOLD_MS = 4_000L
  * covers falls back to the shared `EmptyNameGround`. It costs no extra IO -- every cover belongs
  * to a song in the list below, so Coil has already cached that bitmap for the row.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun PlaylistCollageGround(
     playlistId: Long,
@@ -71,6 +75,8 @@ internal fun PlaylistCollageGround(
     collapseFraction: () -> Float,
     collageAtRest: () -> Boolean,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val cells = remember { collageCells() }
     val ranked = remember(songs) { rankCoversForCollage(songs) }
@@ -133,11 +139,28 @@ internal fun PlaylistCollageGround(
         }
     }
 
+    // The whole mosaic is the shared element keyed on the playlist id, mirroring how LibraryTile
+    // and AlbumGround key the cover on the album id -- the tile side (PlaylistItem's collage) uses
+    // the same "playlist_collage_<id>" key (NAV-02, #66).
+    val collageSharedModifier =
+        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            with(sharedTransitionScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = "playlist_collage_$playlistId"),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
+                )
+            }
+        } else {
+            Modifier
+        }
+
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(height)
+                .then(collageSharedModifier)
                 .clearAndSetSemantics {},
     ) {
         BoxWithConstraints {
