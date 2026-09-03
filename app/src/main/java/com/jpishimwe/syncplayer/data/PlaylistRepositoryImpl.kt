@@ -89,6 +89,32 @@ class PlaylistRepositoryImpl
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
         }
 
+        override suspend fun addSongToPlaylistAtPosition(
+            playlistId: Long,
+            songId: Long,
+            position: Int,
+        ) {
+            if (playlistDao.isSongInPlaylist(playlistId, songId)) return
+            val orderedIds =
+                playlistDao
+                    .getSongsForPlaylistList(playlistId)
+                    .map { it.id }
+                    .toMutableList()
+            val target = position.coerceIn(0, orderedIds.size)
+            orderedIds.add(target, songId)
+            playlistDao.reorderPlaylistSongs(
+                playlistId,
+                orderedIds.mapIndexed { index, id ->
+                    PlaylistSongCrossRef(
+                        playlistId = playlistId,
+                        songId = id,
+                        position = index,
+                    )
+                },
+            )
+            playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
+        }
+
         override suspend fun reorderSongs(
             playlistId: Long,
             orderedSongsId: List<Long>,

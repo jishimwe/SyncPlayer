@@ -37,6 +37,16 @@ interface PlaylistRepository {
         songId: Long,
     )
 
+    /**
+     * Re-inserts [songId] into the playlist at [position] (clamped to the current size). Used to
+     * undo a removal; a no-op if the song is already in the playlist.
+     */
+    suspend fun addSongToPlaylistAtPosition(
+        playlistId: Long,
+        songId: Long,
+        position: Int,
+    )
+
     suspend fun reorderSongs(
         playlistId: Long,
         orderedSongsId: List<Long>,

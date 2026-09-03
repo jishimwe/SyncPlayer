@@ -134,6 +134,9 @@
     </plurals>
     <string name="queue_history_more">… %1$d EARLIER</string>
     <string name="queue_clear">CLEAR</string>
+    <string name="queue_clear_confirm_title">Clear queue?</string>
+    <string name="queue_clear_confirm_message">This removes every upcoming track. The song playing now keeps going.</string>
+    <string name="queue_clear_confirm_button">Clear</string>
     <string name="queue_nothing_queued">NOTHING QUEUED</string>
     <string name="queue_nothing_queued_hint">Songs you play next show up here</string>
     <string name="cd_clear_queue">Clear queue</string>
@@ -141,6 +144,10 @@
     <string name="cd_remove_from_queue">Remove from queue</string>
     <string name="cd_expand_history">Show played songs</string>
     <string name="cd_collapse_history">Hide played songs</string>
+
+    <!-- Undo for destructive actions (IX-04, #68) -->
+    <string name="removed_snackbar">Removed %1$s</string>
+    <string name="snackbar_undo">Undo</string>
 
     <!-- Song row -->
     <string name="song_now_playing">now playing</string>

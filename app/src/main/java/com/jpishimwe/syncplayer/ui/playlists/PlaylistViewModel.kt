@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -68,6 +69,23 @@ class PlaylistViewModel
 
         private val _m3uResult = MutableStateFlow<M3uResult?>(null)
         val m3uResult: StateFlow<M3uResult?> = _m3uResult.asStateFlow()
+
+        // Undo state for a removed playlist song. Held on the ViewModel so it outlives the row.
+        private var lastRemovedPlaylistSong: RemovedPlaylistSong? = null
+        private var songRemovalCounter = 0L
+        private val _songRemovalSignal = MutableStateFlow<PlaylistSongRemovalSignal?>(null)
+        val songRemovalSignal: StateFlow<PlaylistSongRemovalSignal?> =
+            _songRemovalSignal.asStateFlow()
+
+        fun consumeSongRemovalSignal() {
+            _songRemovalSignal.value = null
+        }
+
+        private data class RemovedPlaylistSong(
+            val playlistId: Long,
+            val songId: Long,
+            val position: Int,
+        )
 
         fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> =
             playlistRepository.getSongsForPlaylist(playlistId)
@@ -136,9 +154,32 @@ class PlaylistViewModel
 
                 is PlaylistEvent.RemoveSongFromPlaylist -> {
                     viewModelScope.launch {
+                        val songs =
+                            playlistRepository.getSongsForPlaylist(event.playlistId).first()
+                        val position = songs.indexOfFirst { it.id == event.songId }
+                        val title = songs.getOrNull(position)?.title
                         playlistRepository.removeSongFromPlaylist(
                             event.playlistId,
                             event.songId,
+                        )
+                        if (position >= 0) {
+                            lastRemovedPlaylistSong =
+                                RemovedPlaylistSong(event.playlistId, event.songId, position)
+                            _songRemovalSignal.value =
+                                PlaylistSongRemovalSignal(songRemovalCounter++, title.orEmpty())
+                        }
+                    }
+                }
+
+                is PlaylistEvent.UndoSongRemoval -> {
+                    val removed = lastRemovedPlaylistSong ?: return
+                    lastRemovedPlaylistSong = null
+                    _songRemovalSignal.value = null
+                    viewModelScope.launch {
+                        playlistRepository.addSongToPlaylistAtPosition(
+                            removed.playlistId,
+                            removed.songId,
+                            removed.position,
                         )
                     }
                 }

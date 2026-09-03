@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.PlayerRepository
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.model.Rating
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -39,6 +41,22 @@ class PlayerViewModel
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = PlayerUiState(),
             )
+
+        // Undo state for a swiped-out queue slot. The holder is the ViewModel's, not the sheet's,
+        // so it survives the sheet closing; the signal drives the Undo snackbar.
+        private var lastRemovedQueueItem: RemovedQueueItem? = null
+        private var queueRemovalCounter = 0L
+        private val _queueRemovalSignal = MutableStateFlow<QueueRemovalSignal?>(null)
+        val queueRemovalSignal: StateFlow<QueueRemovalSignal?> = _queueRemovalSignal.asStateFlow()
+
+        fun consumeQueueRemovalSignal() {
+            _queueRemovalSignal.value = null
+        }
+
+        private data class RemovedQueueItem(
+            val song: Song,
+            val index: Int,
+        )
 
         init {
             viewModelScope.launch {
@@ -107,8 +125,24 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.RemoveFromQueue -> {
+                    val queue = playerRepository.playbackState.value.queue
+                    val index = queue.indexOfFirst { it.id == event.queueItemId }
+                    queue.getOrNull(index)?.let { removed ->
+                        lastRemovedQueueItem = RemovedQueueItem(removed.song, index)
+                        _queueRemovalSignal.value =
+                            QueueRemovalSignal(queueRemovalCounter++, removed.song.title)
+                    }
                     viewModelScope.launch {
                         playerRepository.removeFromQueue(event.queueItemId)
+                    }
+                }
+
+                PlayerEvent.UndoQueueRemoval -> {
+                    val removed = lastRemovedQueueItem ?: return
+                    lastRemovedQueueItem = null
+                    _queueRemovalSignal.value = null
+                    viewModelScope.launch {
+                        playerRepository.insertIntoQueue(removed.song, removed.index)
                     }
                 }
 

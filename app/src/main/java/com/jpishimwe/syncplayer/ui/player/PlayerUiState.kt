@@ -15,3 +15,13 @@ data class PlayerUiState(
     val playbackError: PlaybackError? = null,
     val currentPlaylistId: Long? = null,
 )
+
+/**
+ * A one-shot marker that a queue slot was just removed, carried to the queue sheet so it can offer
+ * an Undo snackbar. [id] increments on every removal so a second removal of a same-titled track
+ * still re-triggers the snackbar's [androidx.compose.runtime.LaunchedEffect].
+ */
+data class QueueRemovalSignal(
+    val id: Long,
+    val title: String,
+)

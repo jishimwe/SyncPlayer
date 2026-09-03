@@ -51,6 +51,8 @@ sealed interface PlayerEvent {
         val queueItemId: String,
     ) : PlayerEvent
 
+    data object UndoQueueRemoval : PlayerEvent
+
     data class ReorderQueue(
         val queueItemId: String,
         val newPosition: Int,

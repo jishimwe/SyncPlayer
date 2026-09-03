@@ -1,11 +1,13 @@
 package com.jpishimwe.syncplayer.data
 
+import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class FakePlayerRepository : PlayerRepository {
     private val _playbackState = MutableStateFlow(PlayerUiState())
@@ -24,6 +26,9 @@ class FakePlayerRepository : PlayerRepository {
     var addSongsToQueueCallCount = 0
     var lastPlayNextSong: Song? = null
     var lastRemovedId: String? = null
+    var insertIntoQueueCallCount = 0
+    var lastInsertedSong: Song? = null
+    var lastInsertedIndex: Int? = null
     var lastReorderedId: String? = null
     var lastReorderPosition: Int? = null
     var shuffleToggleCount = 0
@@ -92,6 +97,24 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun removeFromQueue(queueItemId: String) {
         lastRemovedId = queueItemId
+        _playbackState.update { state ->
+            state.copy(queue = state.queue.filterNot { it.id == queueItemId })
+        }
+    }
+
+    override suspend fun insertIntoQueue(
+        song: Song,
+        index: Int,
+    ) {
+        insertIntoQueueCallCount++
+        lastInsertedSong = song
+        lastInsertedIndex = index
+        _playbackState.update { state ->
+            val list = state.queue.toMutableList()
+            val at = index.coerceIn(0, list.size)
+            list.add(at, QueueItem(song = song, index = at, id = "restored-${song.id}-$at"))
+            state.copy(queue = list)
+        }
     }
 
     override suspend fun reorderQueue(
