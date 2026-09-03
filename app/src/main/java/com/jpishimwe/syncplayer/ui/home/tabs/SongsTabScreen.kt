@@ -20,10 +20,10 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
-import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -110,7 +110,12 @@ fun SongsTabScreenContent(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+                // currentSongId is null exactly when playerUiState.currentSong is (HomeScreen.kt),
+                // which is the same condition NavGraph.kt gates the mini player's presence on.
+                contentPadding =
+                    PaddingValues(
+                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                    ),
             ) {
                 songRows(
                     songs = songs,

@@ -8,7 +8,8 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @Composable
 fun SyncPlayerApp(modifier: Modifier = Modifier) {
-    SyncPlayerTheme {
+    // Light theme is undesigned; see docs/status.md. Force dark until design is complete.
+    SyncPlayerTheme(darkTheme = true) {
         val navController = rememberNavController()
         NavGraph(
             navController = navController,

@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jpishimwe.syncplayer.data.sync.AuthState
@@ -22,6 +23,7 @@ class SettingsScreenContentTest {
         composeTestRule.setContent {
             SettingsScreenContent(
                 uiState = SettingsUiState.Loaded(authState = AuthState.SignedOut),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -39,6 +41,7 @@ class SettingsScreenContentTest {
         composeTestRule.setContent {
             SettingsScreenContent(
                 uiState = SettingsUiState.Loaded(authState = AuthState.SignedOut),
+                onNavigateBack = {},
                 onSignIn = { signInCalled = true },
                 onSignOut = {},
                 onSyncNow = {},
@@ -67,6 +70,7 @@ class SettingsScreenContentTest {
                                 photoUrl = null,
                             ),
                     ),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -88,6 +92,7 @@ class SettingsScreenContentTest {
                     SettingsUiState.Loaded(
                         authState = AuthState.SignedIn("uid-1", "Alice", "alice@example.com", null),
                     ),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = { signOutCalled = true },
                 onSyncNow = {},
@@ -111,6 +116,7 @@ class SettingsScreenContentTest {
                         authState = AuthState.SignedIn("uid-1", null, null, null),
                         syncStatus = SyncStatus.Error("Network unavailable"),
                     ),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -132,6 +138,7 @@ class SettingsScreenContentTest {
                         authState = AuthState.SignedIn("uid-1", null, null, null),
                         syncStatus = SyncStatus.Error("Timeout"),
                     ),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = { syncNowCalled = true },
@@ -153,6 +160,7 @@ class SettingsScreenContentTest {
                         authState = AuthState.SignedIn("uid-1", null, null, null),
                         syncStatus = SyncStatus.Syncing,
                     ),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -169,6 +177,7 @@ class SettingsScreenContentTest {
         composeTestRule.setContent {
             SettingsScreenContent(
                 uiState = SettingsUiState.Loaded(authState = AuthState.SignedOut),
+                onNavigateBack = {},
                 onSignIn = {},
                 onSignOut = {},
                 onSyncNow = {},
@@ -179,5 +188,55 @@ class SettingsScreenContentTest {
 
         // "Sync" section label should not be visible when signed out
         composeTestRule.onNodeWithText("Sync").assertDoesNotExist()
+    }
+
+    // ── regressions ───────────────────────────────────────────────────────────
+
+    /**
+     * Issue #44. The trailing control used to render only while `Syncing`, so a signed-in user at
+     * rest — the state they are in essentially all the time — had no way to start a sync at all.
+     * None of the tests above covered it, which is how it shipped.
+     */
+    @Test
+    fun syncIdle_showsSyncNowButton() {
+        var syncNowCalled = false
+        composeTestRule.setContent {
+            SettingsScreenContent(
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", null, null, null),
+                        syncStatus = SyncStatus.Idle,
+                    ),
+                onNavigateBack = {},
+                onSignIn = {},
+                onSignOut = {},
+                onSyncNow = { syncNowCalled = true },
+                snackbarMessage = null,
+                onSnackbarDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Sync now").performClick()
+        assertTrue(syncNowCalled)
+    }
+
+    /** Issue #43. Settings was a back-stack destination with no way out but the system gesture. */
+    @Test
+    fun clickBack_invokesOnNavigateBack() {
+        var backCalled = false
+        composeTestRule.setContent {
+            SettingsScreenContent(
+                uiState = SettingsUiState.Loaded(authState = AuthState.SignedOut),
+                onNavigateBack = { backCalled = true },
+                onSignIn = {},
+                onSignOut = {},
+                onSyncNow = {},
+                snackbarMessage = null,
+                onSnackbarDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        assertTrue(backCalled)
     }
 }

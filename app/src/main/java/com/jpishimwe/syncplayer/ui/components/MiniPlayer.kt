@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -21,8 +24,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +64,31 @@ import java.util.Locale
 // The navigation-bar inset is added separately where it's needed (NavGraph.kt).
 val MiniPlayerHeight = 80.dp
 val MiniPlayerPeek = MiniPlayerHeight
+
+/**
+ * The true bottom inset a scrolling list must reserve so its last row clears the bar, issue #46.
+ *
+ * [MiniPlayerPeek] alone under-counts: the bar draws its own trailing `Spacer` -- the
+ * [MINI_PLAYER_NAV_INSET_TEST_TAG] one, around the `navigationBarInset > 0.dp` branch below --
+ * that continues the bar's ground colour down through the navigation-bar inset. That Spacer is
+ * real bar height a list sitting behind it must also clear, and [MiniPlayerPeek] never counted it
+ * (by design -- see its own comment), so every list that padded by [MiniPlayerPeek] alone left its
+ * final row sitting under the bar by the navigation-bar inset itself, roughly 48dp on three-button
+ * navigation.
+ *
+ * [isPlayerVisible] matters because the bar's presence is conditional (`playerState.currentSong !=
+ * null` in `NavGraph.kt`): with nothing loaded the bar is not in the tree at all, so a list that
+ * always reserved [MiniPlayerHeight] plus the inset was leaving 80dp of dead space below its last
+ * row for no reason. With nothing playing this returns just the navigation-bar inset -- the amount
+ * every edge-to-edge screen must reserve regardless of the bar.
+ */
+@Composable
+fun rememberMiniPlayerInset(isPlayerVisible: Boolean): Dp {
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return remember(isPlayerVisible, navigationBarInset) {
+        if (isPlayerVisible) MiniPlayerHeight + navigationBarInset else navigationBarInset
+    }
+}
 
 private val HairlineWidth = 1.dp
 
@@ -175,7 +205,7 @@ fun MiniPlayer(
 
     // The bar's ground is its BOTTOM band's colour, so the navigation-bar inset below the content
     // continues whichever band actually reaches the bar's edge.
-    val groundColor = if (hasNext) scheme.surfaceContainer else scheme.surfaceContainerHigh
+    val groundColor = if (hasNext) scheme.surfaceContainerHigh else scheme.surfaceContainerHighest
 
     val seamTrack = scheme.onSurface.copy(alpha = SEAM_TRACK_ALPHA)
 
@@ -185,100 +215,115 @@ fun MiniPlayer(
     // swatch that survives but reads too faint against the track is lifted toward onSurface until
     // it clears SEAM_MIN_CONTRAST; the neutral end is still never the accent.
     val swatch = rememberCoverSwatch(uiState.currentSong?.albumArtUri)
+    // Position updates every 500ms (PlayerRepositoryImpl), which recomposes this whole bar twice a
+    // second -- but the seam fill only ever depends on these four inputs, none of which move on
+    // that clock. Unmemoised, every one of those recompositions re-ran seamFillForContrast's
+    // 10-iteration bisection (up to ~60 Float.pow calls) for a colour that had not changed (#63).
     val seamFill =
-        swatch?.let {
-            seamFillForContrast(it, seamTrack.compositeOver(groundColor), scheme.onSurface)
-        } ?: scheme.onSurfaceVariant
+        remember(swatch, seamTrack, groundColor, scheme.onSurface) {
+            swatch?.let {
+                seamFillForContrast(it, seamTrack.compositeOver(groundColor), scheme.onSurface)
+            } ?: scheme.onSurfaceVariant
+        }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(AppShapes.none)
-                .background(groundColor)
-                // Over the content, not behind it. Every band and the cover paint their own
-                // ground across the bar's full width, so a hairline drawn behind them is covered
-                // by the NOW band and never reaches the screen -- which is precisely what the
-                // first device capture of this spike showed. The old bar got away with
-                // drawBehind because its single content Box had no background of its own.
-                .drawWithContent {
-                    drawContent()
-                    drawLine(
-                        color = hairlineColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = HairlineWidth.toPx(),
-                    )
-                },
+    Surface(
+        tonalElevation = 1.dp,
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Row(modifier = Modifier.fillMaxWidth().height(MiniPlayerHeight)) {
-            MiniPlayerCover(
-                albumArtUri = uiState.currentSong?.albumArtUri,
-                modifier =
-                    Modifier
-                        .size(CoverSize)
-                        .testTag(MINI_PLAYER_COVER_TEST_TAG)
-                        .clickable(onClickLabel = openNowPlayingLabel, onClick = onClick),
-            )
-
-            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                MiniPlayerNowBand(
-                    title = uiState.currentSong?.title.orEmpty(),
-                    remaining = formatRemainingTime(uiState.currentPosition, uiState.duration),
-                    isPlaying = isPlaying,
-                    stacked = !hasNext,
-                    onEvent = onEvent,
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(AppShapes.none)
+                    .background(groundColor)
+                    // Over the content, not behind it. Every band and the cover paint their own
+                    // ground across the bar's full width, so a hairline drawn behind them is covered
+                    // by the NOW band and never reaches the screen -- which is precisely what the
+                    // first device capture of this spike showed. The old bar got away with
+                    // drawBehind because its single content Box had no background of its own.
+                    .drawWithContent {
+                        drawContent()
+                        drawLine(
+                            color = hairlineColor,
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, 0f),
+                            strokeWidth = HairlineWidth.toPx(),
+                        )
+                    },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().height(MiniPlayerHeight)) {
+                MiniPlayerCover(
+                    albumArtUri = uiState.currentSong?.albumArtUri,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .height(if (hasNext) NowBandHeight else NowBandHeightSolo)
-                            .testTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
-                            .background(scheme.surfaceContainerHigh)
+                            .size(CoverSize)
+                            .testTag(MINI_PLAYER_COVER_TEST_TAG)
                             .clickable(onClickLabel = openNowPlayingLabel, onClick = onClick),
                 )
 
-                MiniPlayerSeam(
-                    fraction = fraction,
-                    track = seamTrack,
-                    fill = seamFill,
-                )
-
-                if (hasNext) {
-                    MiniPlayerNextBand(
-                        nextTitle = nextTitle.orEmpty(),
-                        upNextCount = upNext,
-                        onOpenQueue = onOpenQueue,
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    MiniPlayerNowBand(
+                        title = uiState.currentSong?.title.orEmpty(),
+                        remaining = formatRemainingTime(uiState.currentPosition, uiState.duration),
+                        isPlaying = isPlaying,
+                        stacked = !hasNext,
+                        onEvent = onEvent,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .height(NextBandHeight)
-                                .testTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
-                                .background(scheme.surfaceContainer),
+                                .height(if (hasNext) NowBandHeight else NowBandHeightSolo)
+                                .testTag(MINI_PLAYER_NOW_BAND_TEST_TAG)
+                                .background(scheme.surfaceContainerHighest)
+                                .clickable(onClickLabel = openNowPlayingLabel, onClick = onClick),
                     )
+
+                    MiniPlayerSeam(
+                        fraction = fraction,
+                        track = seamTrack,
+                        fill = seamFill,
+                    )
+
+                    if (hasNext) {
+                        MiniPlayerNextBand(
+                            nextTitle = nextTitle.orEmpty(),
+                            upNextCount = upNext,
+                            onOpenQueue = onOpenQueue,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(NextBandHeight)
+                                    .testTag(MINI_PLAYER_NEXT_BAND_TEST_TAG)
+                                    .background(scheme.surfaceContainerHigh),
+                        )
+                    }
                 }
             }
-        }
 
-        if (navigationBarInset > 0.dp) {
-            // The inset paints the bottom band's colour (via the Column background) and, when there
-            // is a NEXT band, it also opens the queue: the visible band is only 29dp and the dead
-            // inset directly below it was swallowing near-misses. Contiguous, same colour, same
-            // action -- the band and the inset are one target rather than 29dp. On gesture nav the
-            // inset alone clears 48dp; on 3-button nav the pair lands a little short, the residual
-            // the 80dp bar forces on a disclosure (not action) target. DRIFT-4.
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(navigationBarInset)
-                    .testTag(MINI_PLAYER_NAV_INSET_TEST_TAG)
-                    .then(
-                        if (hasNext) {
-                            Modifier.clickable(onClickLabel = openQueueLabel, onClick = onOpenQueue)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            )
+            if (navigationBarInset > 0.dp) {
+                // The inset paints the bottom band's colour (via the Column background) and, when there
+                // is a NEXT band, it also opens the queue: the visible band is only 29dp and the dead
+                // inset directly below it was swallowing near-misses. Contiguous, same colour, same
+                // action -- the band and the inset are one target rather than 29dp. On gesture nav the
+                // inset alone clears 48dp; on 3-button nav the pair lands a little short, the residual
+                // the 80dp bar forces on a disclosure (not action) target. DRIFT-4.
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(navigationBarInset)
+                        .testTag(MINI_PLAYER_NAV_INSET_TEST_TAG)
+                        .then(
+                            if (hasNext) {
+                                Modifier.clickable(
+                                    onClickLabel = openQueueLabel,
+                                    onClick = onOpenQueue,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
+            }
         }
     }
 }

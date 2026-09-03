@@ -1,9 +1,12 @@
 package com.jpishimwe.syncplayer.ui.settings
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -18,22 +21,43 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+
+private val SyncSpinnerSize = 24.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreenContent(
     uiState: SettingsUiState,
+    onNavigateBack: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit,
     snackbarMessage: String?,
     onSnackbarDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Settings") }) },
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         LaunchedEffect(snackbarMessage) {
@@ -50,36 +74,15 @@ fun SettingsScreenContent(
             is SettingsUiState.Loaded -> {
                 LazyColumn(contentPadding = padding) {
                     item {
-                        // Account section
-                        when (val auth = uiState.authState) {
-                            is AuthState.SignedOut -> {
-                                ListItem(
-                                    headlineContent = { Text("Sign in with Google") },
-                                    supportingContent = {
-                                        Text(
-                                            "Sign in to sync your music library",
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Button(onClick = onSignIn) { Text("Sign in") }
-                                    },
-                                )
-                            }
-
-                            is AuthState.SignedIn -> {
-                                ListItem(
-                                    headlineContent = { Text(auth.displayName ?: "Signed in") },
-                                    supportingContent = { Text(auth.email ?: auth.userId) },
-                                    trailingContent = {
-                                        Button(onClick = onSignOut) { Text("Sign out") }
-                                    },
-                                )
-                            }
-                        }
+                        AccountRow(
+                            authState = uiState.authState,
+                            onSignIn = onSignIn,
+                            onSignOut = onSignOut,
+                        )
                     }
                     item { HorizontalDivider() }
                     item {
-                        // Sync section (only shown when signed in)
+                        // Sync section — only meaningful once there is an account to sync with.
                         if (uiState.authState is AuthState.SignedIn) {
                             SyncStatusCard(
                                 syncStatus = uiState.syncStatus,
@@ -95,44 +98,112 @@ fun SettingsScreenContent(
 }
 
 @Composable
+private fun AccountRow(
+    authState: AuthState,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    when (authState) {
+        is AuthState.SignedOut -> {
+            ListItem(
+                headlineContent = {
+                    Text(stringResource(R.string.settings_sign_in_headline))
+                },
+                supportingContent = {
+                    Text(stringResource(R.string.settings_sign_in_supporting))
+                },
+                trailingContent = {
+                    Button(onClick = onSignIn) {
+                        Text(stringResource(R.string.settings_sign_in_button))
+                    }
+                },
+            )
+        }
+
+        is AuthState.SignedIn -> {
+            ListItem(
+                headlineContent = {
+                    Text(authState.displayName ?: stringResource(R.string.settings_signed_in))
+                },
+                supportingContent = { Text(authState.email ?: authState.userId) },
+                trailingContent = {
+                    Button(onClick = onSignOut) {
+                        Text(stringResource(R.string.settings_sign_out_button))
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The trailing control is a three-way branch, and the order matters: SYNCING shows progress
+ * instead of an action, ERROR offers Retry, and everything else -- crucially including IDLE --
+ * offers Sync now.
+ *
+ * It used to render the button *only* while `Syncing`, which meant a signed-in user at rest had
+ * no way to start a sync at all, and the one moment the control did appear was the one moment
+ * pressing it would start a second one. Issue #44.
+ */
+@Composable
 private fun SyncStatusCard(
     syncStatus: SyncStatus,
     lastSyncTime: Long?,
     onSyncNow: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text("Sync") },
-        supportingContent = {
-            when (syncStatus) {
-                SyncStatus.Idle ->
-                    if (lastSyncTime !=
-                        null
-                    ) {
-                        Text("Last sync: ${formatSyncTime(lastSyncTime)}")
-                    } else {
-                        Text("No sync history")
-                    }
-                SyncStatus.Syncing -> Text("Syncing...")
-                is SyncStatus.Success -> Text("Last sync: ${formatSyncTime(syncStatus.syncedAt)}")
-                is SyncStatus.Error -> Text(syncStatus.message)
-            }
-        },
+        headlineContent = { Text(stringResource(R.string.settings_sync_section)) },
+        supportingContent = { SyncStatusLabel(syncStatus, lastSyncTime) },
         trailingContent = {
-            val syncing = syncStatus is SyncStatus.Syncing
-            val syncError = syncStatus is SyncStatus.Error
-            if (syncing) {
-                IconButton(onClick = onSyncNow) {
-                    Icon(Icons.Default.Sync, contentDescription = "Sync now")
+            when (syncStatus) {
+                SyncStatus.Syncing -> {
+                    CircularProgressIndicator(modifier = Modifier.size(SyncSpinnerSize))
                 }
-            }
-            if (syncError) {
-                TextButton(onClick = onSyncNow) { Text("Retry") }
+
+                is SyncStatus.Error -> {
+                    TextButton(onClick = onSyncNow) {
+                        Text(stringResource(R.string.settings_retry))
+                    }
+                }
+
+                else -> {
+                    IconButton(onClick = onSyncNow) {
+                        Icon(
+                            imageVector = Icons.Default.Sync,
+                            contentDescription = stringResource(R.string.settings_sync_now),
+                        )
+                    }
+                }
             }
         },
     )
 }
 
+@Composable
+private fun SyncStatusLabel(
+    syncStatus: SyncStatus,
+    lastSyncTime: Long?,
+) {
+    when (syncStatus) {
+        SyncStatus.Idle ->
+            if (lastSyncTime != null) {
+                Text(stringResource(R.string.settings_last_sync, formatSyncTime(lastSyncTime)))
+            } else {
+                Text(stringResource(R.string.settings_no_sync_history))
+            }
+
+        SyncStatus.Syncing -> Text(stringResource(R.string.settings_syncing))
+
+        is SyncStatus.Success -> {
+            val at = formatSyncTime(syncStatus.syncedAt)
+            Text(stringResource(R.string.settings_last_sync, at))
+        }
+
+        is SyncStatus.Error -> Text(syncStatus.message)
+    }
+}
+
 private fun formatSyncTime(timestamp: Long): String {
-    val sdf = java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault())
-    return sdf.format(java.util.Date(timestamp))
+    val format = java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault())
+    return format.format(java.util.Date(timestamp))
 }

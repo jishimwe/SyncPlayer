@@ -22,6 +22,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -120,14 +121,24 @@ fun QueueSheetContent(
 ) {
     val hasCurrent = currentIndex in queue.indices
     val firstUpNext = if (currentIndex >= 0) currentIndex + 1 else 0
-    val history =
-        if (currentIndex > 0) {
-            queue.take(currentIndex.coerceAtMost(queue.size))
-        } else {
-            emptyList()
+
+    // `take`/`drop` each allocate a new List, and this function recomposes at [progressFraction]'s
+    // ~500ms cadence even though the partition itself only ever depends on `queue` and
+    // `currentIndex` -- so without remembering it, every tick re-sliced a queue that can run into
+    // the hundreds of items for no reason (#63). Keying on both means a real queue change (a skip,
+    // a reorder, a removal) still repartitions immediately.
+    val (history, current, upNext) =
+        remember(queue, currentIndex) {
+            val history =
+                if (currentIndex > 0) {
+                    queue.take(currentIndex.coerceAtMost(queue.size))
+                } else {
+                    emptyList()
+                }
+            val current = if (hasCurrent) queue[currentIndex] else null
+            val upNext = if (firstUpNext <= queue.size) queue.drop(firstUpNext) else emptyList()
+            Triple(history, current, upNext)
         }
-    val current = if (hasCurrent) queue[currentIndex] else null
-    val upNext = if (firstUpNext <= queue.size) queue.drop(firstUpNext) else emptyList()
 
     var historyExpanded by rememberSaveable { mutableStateOf(false) }
 

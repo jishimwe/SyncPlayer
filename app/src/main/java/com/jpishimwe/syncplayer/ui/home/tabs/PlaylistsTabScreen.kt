@@ -39,10 +39,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
-import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistItem
 import com.jpishimwe.syncplayer.ui.components.PlaylistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.PlaylistsActionBar
+import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.playlists.M3uResult
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
@@ -169,9 +169,19 @@ fun PlaylistsTabScreenContent(
         if (playlists.isEmpty()) {
             EmptyPlaylistsState()
         } else {
+            // TODO(#46): unconditional -- worst-case inset (bar present) rather than the correct
+            // conditional one. This screen only receives `currentPlaylistId`/`isPlaying`, neither
+            // of which tells us whether `playerUiState.currentSong` is non-null (a song can be
+            // playing outside any playlist context) -- that lives in `HomeScreen.kt`, out of this
+            // change's file list. Threading an `isPlayerVisible: Boolean` through
+            // `PlaylistsTabScreen`/`PlaylistsTabScreenContent` (from `HomeScreen.kt`'s
+            // `playerUiState.currentSong != null`) would close the gap; until then this over-pads
+            // by up to `MiniPlayerHeight` when nothing is playing rather than under-pad, which is
+            // the safer of the two wrong answers.
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+                contentPadding =
+                    PaddingValues(bottom = rememberMiniPlayerInset(isPlayerVisible = true)),
             ) {
                 items(playlists, key = { it.id }) { playlist ->
                     val playbackState =

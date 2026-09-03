@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.credentials.CredentialManager
@@ -16,7 +17,11 @@ import com.jpishimwe.syncplayer.R
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
@@ -28,6 +33,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val clientId = stringResource(R.string.default_web_client_id)
 
     SettingsScreenContent(
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
         uiState = uiState,
         onSignIn = {
             scope.launch {

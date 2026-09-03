@@ -20,9 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +58,15 @@ private const val DRAG_SCALE_FALLOFF = 0.08f
 private const val DRAG_ALPHA_FALLOFF = 0.4f
 
 /**
+ * A mutable box for a value that needs to persist across recompositions but that nothing should
+ * ever recompose in response to -- unlike a `mutableStateOf`, writing [value] does not invalidate
+ * any snapshot reader. Used to remember the previous queue index for the song-slide direction.
+ */
+private class PlainHolder<T>(
+    var value: T,
+)
+
+/**
  * Direction 2A -- "cover as ground".
  *
  * The screen is two fields meeting at a seam. Above it, the cover full-bleed and square. Below it,
@@ -91,12 +98,17 @@ fun NowPlayingScreenContent(
 
     // Track which direction the last skip went so AnimatedContent can slide accordingly.
     // +1 = forward (new enters from right), -1 = backward (new enters from left).
-    var slideDirection by remember { mutableIntStateOf(1) }
-    var prevQueueIndex by remember { mutableIntStateOf(uiState.currentQueueIndex) }
-    LaunchedEffect(uiState.currentSong?.id) {
-        slideDirection = if (uiState.currentQueueIndex >= prevQueueIndex) 1 else -1
-        prevQueueIndex = uiState.currentQueueIndex
-    }
+    //
+    // Computed here, in composition, rather than in a LaunchedEffect keyed on the song id:
+    // `AnimatedContent`'s transitionSpec below is evaluated in the same composition pass that
+    // introduces the new target state, but a LaunchedEffect's body only runs *after* that
+    // composition commits -- one frame too late, so the transition always used the previous
+    // skip's direction (#47). `prevQueueIndex` is a plain (non-state) holder: writing a
+    // mutableStateOf here would invalidate a snapshot reader and schedule a redundant
+    // recomposition on every frame this runs, for a value nothing else needs to observe.
+    val prevQueueIndex = remember { PlainHolder(uiState.currentQueueIndex) }
+    val slideDirection = if (uiState.currentQueueIndex >= prevQueueIndex.value) 1 else -1
+    prevQueueIndex.value = uiState.currentQueueIndex
 
     if (showQueue) {
         QueueSheet(

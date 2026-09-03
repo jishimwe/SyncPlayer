@@ -36,27 +36,47 @@ fun rememberSheetScrollConnection(
     onSheetDragEnd: (velocityY: Float) -> Unit,
     onFlingUp: () -> Unit,
 ): NestedScrollConnection {
+    // Wrapped in rememberUpdatedState (as onFlingUp already was) so the connection object itself
+    // can be keyed on `scrollState` alone -- these three all arrive as freshly allocated lambdas
+    // from NavGraph on every recomposition (it recomposes on every playback-position tick), and
+    // keying `remember` on them defeated the remember entirely, rebuilding the NestedScrollConnection
+    // on every tick (#63).
+    val sheetDrag = rememberUpdatedState(onSheetDrag)
+    val sheetDragEnd = rememberUpdatedState(onSheetDragEnd)
     val flingUp = rememberUpdatedState(onFlingUp)
-    return remember(onSheetDrag, onSheetDragEnd) {
+    return remember(scrollState) {
         object : NestedScrollConnection {
+            // Set whenever onPreScroll actually drags the sheet during this gesture, so onPreFling
+            // knows to settle it even when the release velocity doesn't clearly say "open" or
+            // "close" (GST-01). Cleared once consumed, so an ordinary content scroll -- which never
+            // sets it -- still falls through to Velocity.Zero and flings normally.
+            var didDragSheet = false
+
             override fun onPreScroll(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
                 if (available.y > 0f && scrollState.value == 0) {
-                    onSheetDrag(available.y)
+                    didDragSheet = true
+                    sheetDrag.value(available.y)
                     return available.copy(x = 0f)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (available.y > 0f && scrollState.value == 0) {
-                    onSheetDragEnd(available.y)
-                    return available
-                }
                 if (available.y < 0f && scrollState.value == scrollState.maxValue) {
                     flingUp.value()
+                    return available
+                }
+                // Always settle a gesture that dragged the sheet, regardless of the release
+                // velocity's sign: a drag released near zero -- or one that reverses direction
+                // right before lift-off -- must still resolve to open or closed rather than
+                // stranding the sheet wherever the finger left it. PlayerSheetState.onDragEnd
+                // already falls back to the nearer anchor when velocity is below its threshold.
+                if (didDragSheet) {
+                    didDragSheet = false
+                    sheetDragEnd.value(available.y)
                     return available
                 }
                 return Velocity.Zero

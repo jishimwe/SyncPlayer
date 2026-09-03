@@ -236,7 +236,7 @@ fun NavGraph(
                 }
 
                 composable(Screen.Settings.route) {
-                    SettingsScreen()
+                    SettingsScreen(onNavigateBack = { navController.navigateUp() })
                 }
             }
         }

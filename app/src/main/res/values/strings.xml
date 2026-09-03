@@ -211,4 +211,18 @@
     <string name="cd_repeat_off">Repeat off</string>
     <string name="cd_shuffle_on">Shuffle on</string>
     <string name="cd_shuffle_off">Shuffle off</string>
+
+    <!-- Settings screen (ui/settings/SettingsScreenContent.kt) -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_sign_in_headline">Sign in with Google</string>
+    <string name="settings_sign_in_supporting">Sign in to sync your music library</string>
+    <string name="settings_sign_in_button">Sign in</string>
+    <string name="settings_signed_in">Signed in</string>
+    <string name="settings_sign_out_button">Sign out</string>
+    <string name="settings_sync_section">Sync</string>
+    <string name="settings_last_sync">Last sync: %1$s</string>
+    <string name="settings_no_sync_history">No sync history</string>
+    <string name="settings_syncing">Syncing...</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_retry">Retry</string>
 </resources>

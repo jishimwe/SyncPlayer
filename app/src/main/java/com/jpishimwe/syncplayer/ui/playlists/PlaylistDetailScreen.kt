@@ -59,9 +59,9 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
+import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
@@ -307,12 +307,22 @@ fun PlaylistDetailScreenContent(
             )
 
             if (playlistSongs.isEmpty()) {
-                PlaylistEmptyPanel(onAddSongs = { showSongPicker = true })
+                PlaylistEmptyPanel(
+                    onAddSongs = { showSongPicker = true },
+                    isPlayerVisible = currentSongId != null,
+                )
             } else {
                 LazyColumn(
                     state = lazyListState,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+                    // currentSongId is null exactly when playerUiState.currentSong is
+                    // (PlaylistDetailScreen above), the same condition NavGraph.kt gates the mini
+                    // player's presence on.
+                    contentPadding =
+                        PaddingValues(
+                            bottom =
+                                rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                        ),
                 ) {
                     itemsIndexed(
                         items = playlistSongs,
@@ -435,19 +445,24 @@ fun PlaylistDetailScreenContent(
  * consistent with the straddle pair and the rest of the Metro vocabulary. The shuffle/play pair is
  * simply absent when there is nothing to play -- matching Album and Artist detail.
  *
- * The [MiniPlayerPeek] bottom inset matters here: this panel fills the whole region below the seam
- * header, which runs under the floating mini player, so centring without it drops the action behind
- * the mini player -- exactly what it did the first time round.
+ * The [rememberMiniPlayerInset] bottom inset matters here: this panel fills the whole region below
+ * the seam header, which runs under the floating mini player, so centring without it drops the
+ * action behind the mini player -- exactly what it did the first time round. [isPlayerVisible] is
+ * the caller's `currentSongId != null` -- a song can still be playing while this playlist itself
+ * is empty, so the inset is not simply skipped along with the list.
  */
 @Composable
-private fun ColumnScope.PlaylistEmptyPanel(onAddSongs: () -> Unit) {
+private fun ColumnScope.PlaylistEmptyPanel(
+    onAddSongs: () -> Unit,
+    isPlayerVisible: Boolean,
+) {
     Column(
         modifier =
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg)
-                .padding(bottom = MiniPlayerPeek),
+                .padding(bottom = rememberMiniPlayerInset(isPlayerVisible)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

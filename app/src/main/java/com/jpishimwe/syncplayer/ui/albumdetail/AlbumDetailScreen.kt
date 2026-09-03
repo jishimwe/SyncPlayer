@@ -57,9 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
+import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
@@ -221,7 +221,13 @@ fun AlbumDetailScreenContent(
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+                // currentSongId is null exactly when playerUiState.currentSong is
+                // (AlbumDetailScreen above), the same condition NavGraph.kt gates the mini
+                // player's presence on.
+                contentPadding =
+                    PaddingValues(
+                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                    ),
             ) {
                 itemsIndexed(songs, key = { _, s -> "song_" + s.id }) { index, song ->
                     AlbumTrackRow(

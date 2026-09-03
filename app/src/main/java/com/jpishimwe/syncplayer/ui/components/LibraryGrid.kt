@@ -26,7 +26,7 @@ import com.jpishimwe.syncplayer.util.LetterRun
  * The two-column grid that the **Artists** and **Albums** library tabs share (GRID-6, issue #42).
  *
  * `LibraryTile` unified the *tile* (GRID-3, #29); this unifies the *grid around it* — the fixed
- * columns, the [LibraryGridGutter] gutters, the [MiniPlayerPeek] bottom pad, the sticky
+ * columns, the [LibraryGridGutter] gutters, the [rememberMiniPlayerInset] bottom pad, the sticky
  * [LetterHeader] runs with their empty-to-flat fallback, the per-column spine inset, and the
  * header content-type constant were ~60 near-identical lines in each tab screen. Each tab now
  * supplies only its [tile] body — playback-state mapping, subtitle, menu items, shared-element
@@ -49,10 +49,19 @@ fun <T> LibraryGrid(
     modifier: Modifier = Modifier,
     tile: @Composable (item: T, tileModifier: Modifier) -> Unit,
 ) {
+    // TODO(#46): unconditional -- worst-case inset (bar present) rather than the correct
+    // conditional one. `AlbumsTabScreen.kt` and `ArtistsTabScreen.kt`, this composable's only
+    // callers, know only `currentAlbumId`/`isCurrentlyPlaying`, neither of which tells us whether
+    // `playerUiState.currentSong` is non-null -- that lives in `HomeScreen.kt`, out of this
+    // change's file list. Threading an `isPlayerVisible: Boolean` through both tab screens (from
+    // `HomeScreen.kt`'s `playerUiState.currentSong != null`) down to this `LibraryGrid` call would
+    // close the gap; until then this over-pads by up to `MiniPlayerHeight` when nothing is playing
+    // rather than under-pad, which is the safer of the two wrong answers.
+    val miniPlayerInset = rememberMiniPlayerInset(isPlayerVisible = true)
     LazyVerticalGrid(
         columns = GridCells.Fixed(GRID_COLUMNS),
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+        contentPadding = PaddingValues(bottom = miniPlayerInset),
         verticalArrangement = Arrangement.spacedBy(LibraryGridGutter),
         horizontalArrangement = Arrangement.spacedBy(LibraryGridGutter),
     ) {

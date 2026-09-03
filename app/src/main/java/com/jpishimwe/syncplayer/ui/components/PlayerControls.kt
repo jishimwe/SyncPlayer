@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -199,7 +200,7 @@ private fun FlatControl(
         modifier =
             Modifier
                 .size(size)
-                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -239,7 +240,7 @@ private fun PlayPauseBlock(
             Modifier
                 .size(MediumButtonSize)
                 .background(if (isPlaying) skin.title else skin.pausedBlock)
-                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(

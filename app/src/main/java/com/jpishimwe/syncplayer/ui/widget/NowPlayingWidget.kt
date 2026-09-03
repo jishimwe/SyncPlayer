@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -52,11 +53,12 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.theme.BrandAccent
 import com.jpishimwe.syncplayer.util.logE
 import java.io.InputStream
 
-/** Accent color matching the app theme (#FF1D58) */
-private val AccentColor = "#FFFF1D58".toColorInt()
+/** Accent color matching the app theme, derived from BrandAccent */
+private val AccentColor = BrandAccent.toArgb()
 private val TextPrimary = "#FFFFFFFF".toColorInt()
 private val TextSecondary = "#B3FFFFFF".toColorInt()
 
