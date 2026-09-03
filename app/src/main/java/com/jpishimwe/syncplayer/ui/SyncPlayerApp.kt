@@ -7,12 +7,16 @@ import com.jpishimwe.syncplayer.ui.navigation.NavGraph
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 @Composable
-fun SyncPlayerApp(modifier: Modifier = Modifier) {
+fun SyncPlayerApp(
+    modifier: Modifier = Modifier,
+    openNowPlayingSignal: Int = 0,
+) {
     // Light theme is undesigned; see docs/status.md. Force dark until design is complete.
     SyncPlayerTheme(darkTheme = true) {
         val navController = rememberNavController()
         NavGraph(
             navController = navController,
+            openNowPlayingSignal = openNowPlayingSignal,
             modifier = modifier,
         )
     }
