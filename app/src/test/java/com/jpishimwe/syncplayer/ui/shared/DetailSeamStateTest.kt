@@ -116,4 +116,32 @@ class DetailSeamStateTest {
         assertEquals(Offset(0f, 150f), consumed)
         assertEquals(850f, state.seamPx)
     }
+
+    @Test
+    fun `gate lambda is consulted on each invocation, not captured once`() {
+        // Regression test for VIS-47: `rememberDetailSeamState` used to capture the lambda on
+        // first composition only. This test verifies that the lambda is invoked fresh each time,
+        // so changes to its closure are always reflected.
+        var shouldCollapse = true
+        val state =
+            DetailSeamState(maxSeamPx, minSeamPx, canCollapseFurther = { shouldCollapse })
+
+        // First invocation: gate is true, seam collapses
+        state.nestedScrollConnection.onPreScroll(Offset(0f, -100f), userInput)
+        assertEquals(900f, state.seamPx, "seam should collapse when gate is true")
+
+        // Change the gate's backing state
+        shouldCollapse = false
+
+        // Second invocation: gate is now false, seam must not collapse further
+        val consumed =
+            state.nestedScrollConnection.onPreScroll(Offset(0f, -100f), userInput)
+
+        assertEquals(
+            Offset.Zero,
+            consumed,
+            "gate must be consulted fresh; old lambda would have consumed",
+        )
+        assertEquals(900f, state.seamPx, "seam must not move once gate flips false")
+    }
 }

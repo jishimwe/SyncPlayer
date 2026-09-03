@@ -199,21 +199,7 @@ fun HistoryTabScreenContent(
             rememberDetailSeamState(
                 maxSeamPx = with(density) { arrivalSeam.toPx() },
                 minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
-                // Reads selectedFacet and the three named states directly, NOT the `lazyListState`
-                // local above -- `rememberDetailSeamState` memoizes on (maxSeamPx, minSeamPx) only,
-                // so this lambda is captured once and never re-supplied. Closing over a `val`
-                // re-derived by `when (selectedFacet)` every recomposition would freeze this gate
-                // on whichever facet was active the first time the seam state was created; closing
-                // over the stable per-facet state objects and re-reading `selectedFacet` (a
-                // `rememberSaveable` property, not a fresh local) inside the lambda body instead
-                // means each invocation still sees the CURRENT facet, however old the lambda is.
-                canCollapseFurther = {
-                    when (selectedFacet) {
-                        HistoryFacet.Songs -> songsListState.canScrollForward
-                        HistoryFacet.Albums -> albumsListState.canScrollForward
-                        HistoryFacet.Artists -> artistsListState.canScrollForward
-                    }
-                },
+                canCollapseFurther = { lazyListState.canScrollForward },
             )
 
         HistoryHeroGround(

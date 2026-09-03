@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -139,8 +140,10 @@ fun rememberDetailSeamState(
     maxSeamPx: Float,
     minSeamPx: Float,
     canCollapseFurther: () -> Boolean,
-): DetailSeamState =
-    remember(maxSeamPx, minSeamPx) { DetailSeamState(maxSeamPx, minSeamPx, canCollapseFurther) }
+): DetailSeamState {
+    val gate by rememberUpdatedState(canCollapseFurther)
+    return remember(maxSeamPx, minSeamPx) { DetailSeamState(maxSeamPx, minSeamPx) { gate() } }
+}
 
 // ── Modifiers ────────────────────────────────────────────────────────────────
 //
