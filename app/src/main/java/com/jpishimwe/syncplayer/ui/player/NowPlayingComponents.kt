@@ -23,33 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
-
-/**
- * The uppercase tracked mono label, the same one Album detail's seam header sets. Both halves
- * matter: the style does not uppercase anything, so every call site transforms its own text.
- */
-internal val NowPlayingMetaLabel: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
-        letterSpacing = 0.13.em,
-        fontFeatureSettings = "tnum",
-    )
 
 private val ArtistSize = 17.sp
 private val TitleToArtistGap: Dp = 10.dp
@@ -117,7 +102,7 @@ fun NowPlayingTrackInfo(
         ) {
             Text(
                 text = meta,
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = skin.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -163,7 +148,7 @@ fun NowPlayingUpNextStrip(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.mini_player_up_next, upNextCount),
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = skin.muted,
                 maxLines = 1,
             )
@@ -224,7 +209,7 @@ fun NowPlayingStateLabel(
                 if (isPlaying) R.string.np_state_playing else R.string.np_state_paused,
             ),
         style =
-            NowPlayingMetaLabel.copy(
+            MetaLabelSmall.copy(
                 fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
             ),
         color = skin.muted,

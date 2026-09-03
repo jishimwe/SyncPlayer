@@ -52,8 +52,8 @@ import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.player.NowPlayingMetaLabel
 import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.util.formatDuration
@@ -98,7 +98,7 @@ internal fun QueueHistorySection(
         Spacer(Modifier.width(Spacing.sm))
         Text(
             text = pluralStringResource(R.plurals.queue_history_count, history.size, history.size),
-            style = NowPlayingMetaLabel,
+            style = MetaLabelSmall,
             color = skin.dim,
         )
     }
@@ -132,7 +132,7 @@ private fun QueueHistoryList(
         if (earlier > 0) {
             Text(
                 text = stringResource(R.string.queue_history_more, earlier),
-                style = NowPlayingMetaLabel,
+                style = MetaLabelSmall,
                 color = skin.dim,
                 modifier = Modifier.padding(start = 56.dp, bottom = Spacing.sm),
             )
@@ -305,7 +305,7 @@ internal fun NothingQueued(
         Spacer(Modifier.height(Spacing.md))
         Text(
             text = stringResource(R.string.queue_nothing_queued),
-            style = NowPlayingMetaLabel,
+            style = MetaLabelSmall,
             color = skin.muted,
         )
         Spacer(Modifier.height(Spacing.sm))

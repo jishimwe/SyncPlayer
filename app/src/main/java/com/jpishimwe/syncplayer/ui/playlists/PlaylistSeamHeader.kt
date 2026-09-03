@@ -9,13 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
 import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
@@ -23,19 +18,10 @@ import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
 import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
-
-/** Uppercase and tracked -- duplicated from `ArtistSeamHeader`'s own `MetaLabel`, not shared. */
-private val MetaLabel: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        letterSpacing = 0.13.em,
-        fontFeatureSettings = "tnum",
-    )
 
 /**
  * The playlist name at the pivot's own scale, trading down to a compact line as the seam travels,
@@ -93,7 +79,7 @@ fun PlaylistSeamHeader(
 
         Text(
             text = meta,
-            style = MetaLabel,
+            style = MetaLabelDefault,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

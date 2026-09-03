@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.googlefonts.GoogleFont
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 
@@ -149,3 +151,42 @@ val MonoTabularNumerals: TextStyle =
         fontWeight = FontWeight.Medium,
         fontFeatureSettings = "tnum",
     )
+
+/**
+ * The uppercase, tracked, monospace meta label -- one line of secondary facts under a title. Used
+ * by the four seam headers, Now Playing, the mini player, the queue sheet, and the
+ * library/playlists strips; it replaced five hand-rolled copies of this same recipe (VIS-11).
+ *
+ * The style uppercases nothing: every call site still transforms its own text with `.uppercase()`,
+ * because a transform asked for in a `TextStyle` is not applied to the string the way the function
+ * is. [size] is the only axis that varies between call sites; [weight] steps down only where a call
+ * site animates it. `fontFeatureSettings = "tnum"` is inert on a monospace face (every figure
+ * already shares an advance) but kept so the recipe is whole.
+ */
+fun metaLabel(
+    size: TextUnit = 11.sp,
+    weight: FontWeight = FontWeight.SemiBold,
+): TextStyle =
+    TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = weight,
+        fontSize = size,
+        letterSpacing = 0.13.em,
+        fontFeatureSettings = "tnum",
+    )
+
+/** Now Playing / mini-player / queue-sheet register -- 10sp. */
+val MetaLabelSmall: TextStyle = metaLabel(10.sp)
+
+/** Album / Artist / Playlist seam-header register -- 11sp. */
+val MetaLabelDefault: TextStyle = metaLabel()
+
+/** Queue-sheet heading and History's counted switch -- 13sp. */
+val MetaLabelLarge: TextStyle = metaLabel(13.sp)
+
+/**
+ * `bodySmall` at Light weight -- the recessive subtitle line on song, playlist and artist-catalog
+ * rows. Named rather than folded into `bodySmall` itself: two other `bodySmall` call sites (the
+ * playlist empty state, the song-picker sheet) keep the role's own weight.
+ */
+val bodySmallLight: TextStyle = AppTypography.bodySmall.copy(fontWeight = FontWeight.Light)

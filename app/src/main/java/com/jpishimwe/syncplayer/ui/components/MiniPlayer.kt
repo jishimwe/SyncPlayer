@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.player.NowPlayingMetaLabel
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
@@ -56,6 +55,7 @@ import com.jpishimwe.syncplayer.ui.player.nextSongTitle
 import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
 import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.IconSize
+import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import java.util.Locale
 
@@ -475,7 +475,7 @@ private fun MiniPlayerTitle(
 private fun MiniPlayerRemaining(remaining: String) {
     Text(
         text = remaining,
-        style = NowPlayingMetaLabel,
+        style = MetaLabelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
     )
@@ -542,7 +542,7 @@ private fun MiniPlayerNextBand(
     ) {
         Text(
             text = stringResource(R.string.mini_player_next),
-            style = NowPlayingMetaLabel,
+            style = MetaLabelSmall,
             color = scheme.outline,
             maxLines = 1,
         )
@@ -556,7 +556,7 @@ private fun MiniPlayerNextBand(
         )
         Text(
             text = pluralStringResource(R.plurals.mini_player_queued, upNextCount, upNextCount),
-            style = NowPlayingMetaLabel,
+            style = MetaLabelSmall,
             color = scheme.outline,
             maxLines = 1,
         )

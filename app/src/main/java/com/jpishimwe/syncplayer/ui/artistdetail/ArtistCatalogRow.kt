@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 
 /**
  * A row on either of the artist's own facets -- Albums or Songs.
@@ -112,7 +113,7 @@ fun ArtistCatalogRow(
             // AlbumTrackRow's own kdoc states for its numeral column).
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Light),
+                style = bodySmallLight,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

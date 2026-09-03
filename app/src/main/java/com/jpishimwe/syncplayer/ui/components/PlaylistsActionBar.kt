@@ -18,14 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.metaLabel
 
 /**
  * Sticky action bar for the Playlists tab. Square, opaque, borderless -- the same treatment
@@ -56,12 +55,9 @@ fun PlaylistsActionBar(
             text =
                 pluralStringResource(R.plurals.playlists_count_label, playlistCount, playlistCount)
                     .uppercase(),
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.13.em,
-                ),
+            // `labelSmall`'s size (12sp) and line height, the shared meta-label recipe for the
+            // rest -- unchanged from the inline copy this replaced (VIS-11).
+            style = metaLabel(12.sp).copy(lineHeight = 16.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
