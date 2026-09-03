@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.player
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
+import com.jpishimwe.syncplayer.util.formatDuration
 
 @Composable
 fun NowPlayingScreen(
@@ -20,7 +21,7 @@ fun NowPlayingScreen(
         uiState = uiState.value,
         onEvent = viewModel::onEvent,
         onNavigateBack = onNavigateBack,
-        formatTime = viewModel::formatTime,
+        formatTime = ::formatDuration,
         rating = rating.value,
         onSheetDrag = onSheetDrag,
         onSheetDragEnd = onSheetDragEnd,

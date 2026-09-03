@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -185,17 +184,6 @@ class PlayerViewModel
                 playerRepository.pause()
             } else {
                 playerRepository.play()
-            }
-        }
-
-        fun formatTime(ms: Long): String {
-            val totalSeconds = (ms / 1000) % 60
-            val minutes = (ms / (1000 * 60)) % 60
-            val hours = (ms / (1000 * 60 * 60))
-            return if (hours > 0) {
-                String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, totalSeconds)
-            } else {
-                String.format(Locale.getDefault(), "%d:%02d", minutes, totalSeconds)
             }
         }
     }

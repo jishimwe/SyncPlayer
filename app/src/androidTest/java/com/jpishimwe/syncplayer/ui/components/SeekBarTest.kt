@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.util.formatDuration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +38,7 @@ class SeekBarTest {
                     progressColor = Color.White,
                     labelColor = Color.White,
                     onSeek = onSeek,
-                    formatTime = ::thisFormatTime,
+                    formatTime = ::formatDuration,
                 )
             }
         }

@@ -58,7 +58,7 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
-import java.util.Locale
+import com.jpishimwe.syncplayer.util.formatRemainingTime
 
 // Referenced by other files for bottom padding calculations.
 // Full-bleed: the pill's own margin is gone, so peek == the bar's content height.
@@ -594,24 +594,6 @@ internal fun upNextCount(
 ): Int {
     if (currentQueueIndex < 0) return 0
     return (queueSize - currentQueueIndex - 1).coerceAtLeast(0)
-}
-
-/** Time remaining until the track ends, e.g. "-1:44". Guarded the same way as [progressFraction]. */
-internal fun formatRemainingTime(
-    currentPosition: Long,
-    duration: Long,
-): String {
-    val safeDuration = duration.coerceAtLeast(1L)
-    val remainingMs = (safeDuration - currentPosition).coerceIn(0L, safeDuration)
-    val totalSeconds = remainingMs / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        String.format(Locale.getDefault(), "-%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.getDefault(), "-%d:%02d", minutes, seconds)
-    }
 }
 
 /**

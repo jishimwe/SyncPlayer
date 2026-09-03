@@ -371,23 +371,6 @@ class PlayerViewModelTest {
             }
         }
 
-    // ── formatTime ────────────────────────────────────────────────────────────
-
-    @Test
-    fun `formatTime formats seconds correctly`() {
-        assertEquals("0:32", viewModel.formatTime(32000))
-    }
-
-    @Test
-    fun `formatTime formats minutes and seconds correctly`() {
-        assertEquals("3:45", viewModel.formatTime(225000))
-    }
-
-    @Test
-    fun `formatTime formats hours correctly`() {
-        assertEquals("1:02:15", viewModel.formatTime(3735000))
-    }
-
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun queueItem(id: Long) =

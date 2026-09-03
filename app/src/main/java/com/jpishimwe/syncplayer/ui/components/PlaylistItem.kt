@@ -43,6 +43,7 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
+import com.jpishimwe.syncplayer.util.formatDuration
 
 /**
  * Mirrors AlbumPlaybackState -- three visual states for a playlist row.
@@ -164,7 +165,7 @@ fun PlaylistItem(
                         R.plurals.playlist_item_subtitle,
                         playlist.songCount,
                         playlist.songCount,
-                        formatPlaylistDuration(playlist.totalDuration),
+                        formatDuration(playlist.totalDuration),
                     ),
                 style = bodySmallLight,
                 color = secondaryTextColor,
@@ -224,25 +225,6 @@ fun PlaylistItem(
                 )
             }
         }
-    }
-}
-
-// -- Duration formatting -----------------------------------------------------
-
-/**
- * Formats a duration in milliseconds as "m:ss" (< 1 hr) or "h:mm:ss" (>= 1 hr).
- *
- * Examples: 185_000 ms -> "3:05", 4_200_000 ms -> "1:10:00"
- */
-private fun formatPlaylistDuration(ms: Long): String {
-    val totalSeconds = ms / 1_000
-    val hours = totalSeconds / 3_600
-    val minutes = (totalSeconds % 3_600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
-    } else {
-        "%d:%02d".format(minutes, seconds)
     }
 }
 
