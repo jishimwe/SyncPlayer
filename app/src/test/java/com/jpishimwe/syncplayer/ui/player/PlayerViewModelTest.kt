@@ -139,6 +139,16 @@ class PlayerViewModelTest {
         }
 
     @Test
+    fun `AddSongsToQueue event calls playerRepository addSongsToQueue once with all songs`() =
+        runTest {
+            val songs = listOf(testSong(1L), testSong(2L), testSong(3L))
+            viewModel.onEvent(PlayerEvent.AddSongsToQueue(songs))
+            advanceUntilIdle()
+            assertEquals(1, repository.addSongsToQueueCallCount)
+            assertEquals(songs, repository.lastQueuedSongs)
+        }
+
+    @Test
     fun `PlayNext event calls playerRepository playNext with correct song`() =
         runTest {
             val song = testSong(11L)

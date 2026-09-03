@@ -25,7 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +45,10 @@ fun SongPickerSheet(
     modifier: Modifier = Modifier,
 ) {
     val lazyListState = rememberLazyListState()
-    var songsToAdd by remember { mutableStateOf(selectedSongs.map { it.id }) }
+    // rememberSaveable so an in-progress selection survives rotation / process death while the
+    // sheet is open. Stored as a List<Long> (a Bundle-serialisable ArrayList) so the default
+    // saver can persist it.
+    var songsToAdd by rememberSaveable { mutableStateOf(selectedSongs.map { it.id }) }
     val selectedSongIds = selectedSongs.map { it.id }.toSet()
 
     ModalBottomSheet(

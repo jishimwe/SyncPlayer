@@ -96,6 +96,12 @@ class PlayerViewModel
                     }
                 }
 
+                is PlayerEvent.AddSongsToQueue -> {
+                    viewModelScope.launch {
+                        playerRepository.addSongsToQueue(event.songs)
+                    }
+                }
+
                 is PlayerEvent.PlayNext -> {
                     viewModelScope.launch { playerRepository.playNext(event.song) }
                 }

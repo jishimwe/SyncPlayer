@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -42,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,8 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
@@ -76,6 +74,7 @@ import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
@@ -109,8 +108,8 @@ fun PlaylistDetailScreen(
     playlistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
-    viewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    viewModel: PlaylistViewModel = activityViewModel(),
+    playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
     val allSongs by viewModel.getAllSongs().collectAsStateWithLifecycle(emptyList())
     val playlistSongs by viewModel
@@ -223,8 +222,8 @@ fun PlaylistDetailScreenContent(
     currentSongId: Long? = null,
     onExportPlaylist: (() -> Unit)? = null,
 ) {
-    var showSongPicker by remember { mutableStateOf(false) }
-    var overflowExpanded by remember { mutableStateOf(false) }
+    var showSongPicker by rememberSaveable { mutableStateOf(false) }
+    var overflowExpanded by rememberSaveable { mutableStateOf(false) }
 
     val extended = LocalExtendedColorScheme.current
     val accent = extended.accentColor.color

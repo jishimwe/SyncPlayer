@@ -1,14 +1,12 @@
 package com.jpishimwe.syncplayer.ui.player
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 
 @Composable
 fun NowPlayingScreen(
-    viewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    viewModel: PlayerViewModel = activityViewModel(),
     onNavigateBack: () -> Unit,
     onSheetDrag: (deltaY: Float) -> Unit = {},
     onSheetDragEnd: (velocityY: Float) -> Unit = {},

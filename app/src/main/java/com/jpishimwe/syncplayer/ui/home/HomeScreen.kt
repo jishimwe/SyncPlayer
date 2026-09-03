@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.home
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
@@ -16,22 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
@@ -43,8 +35,6 @@ import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
-import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
 import com.jpishimwe.syncplayer.ui.shared.LibraryCounts
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
@@ -52,6 +42,7 @@ import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.MetadataViewModel
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.util.PermissionHandler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,22 +55,19 @@ fun HomeScreen(
     onNavigateToAlbumDetail: (Long, String) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    libraryViewModel: LibraryViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    metadataViewModel: MetadataViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playlistViewModel: PlaylistViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    libraryViewModel: LibraryViewModel = activityViewModel(),
+    metadataViewModel: MetadataViewModel = activityViewModel(),
+    playerViewModel: PlayerViewModel = activityViewModel(),
+    playlistViewModel: PlaylistViewModel = activityViewModel(),
 ) {
     PermissionHandler {
         val libraryUiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
         val metadataUiState by metadataViewModel.uiState.collectAsStateWithLifecycle()
         val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
-        val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
         val sortOrder by libraryViewModel.sortOrder.collectAsStateWithLifecycle()
         val albumSortOrder by libraryViewModel.albumSortOrder.collectAsStateWithLifecycle()
         val artistSortOrder by libraryViewModel.artistSortOrder.collectAsStateWithLifecycle()
@@ -88,8 +76,6 @@ fun HomeScreen(
         val searchQuery by libraryViewModel.searchQuery.collectAsStateWithLifecycle()
         val totalCounts by libraryViewModel.totalCounts.collectAsStateWithLifecycle()
 
-        // Playlist picker state — song IDs waiting to be added
-        var pendingSongIds by remember { mutableStateOf<List<Long>?>(null) }
         val scope = rememberCoroutineScope()
 
         LaunchedEffect(Unit) {
@@ -107,7 +93,6 @@ fun HomeScreen(
             lifeCycleOwner.lifecycle.addObserver(observer)
             onDispose { lifeCycleOwner.lifecycle.removeObserver(observer) }
         }
-        val view = LocalView.current
 
         Column {
             HomeScreenContent(
@@ -155,7 +140,7 @@ fun HomeScreen(
                 onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
                 onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
                 onPlayNow = { playerViewModel.onEvent(PlayerEvent.PlaySongs(listOf(it), 0)) },
-                onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                onAddToPlaylist = onAddToPlaylist,
                 onArtistPlayPause = { artistName ->
                     if (playerViewModel.uiState.value.currentSong
                             ?.artist == artistName
@@ -200,7 +185,9 @@ fun HomeScreen(
                             ?.filter { it.albumId == albumId }
                             ?.sortedBy { it.trackNumber }
                             .orEmpty()
-                    songs.forEach { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) }
+                    if (songs.isNotEmpty()) {
+                        playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(songs))
+                    }
                 },
                 onAlbumAddToPlaylist = { albumId ->
                     val songIds =
@@ -209,28 +196,11 @@ fun HomeScreen(
                             ?.filter { it.albumId == albumId }
                             ?.map { it.id }
                             .orEmpty()
-                    if (songIds.isNotEmpty()) pendingSongIds = songIds
+                    if (songIds.isNotEmpty()) onAddToPlaylist(songIds)
                 },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 modifier = modifier,
-            )
-        }
-
-        // Playlist picker bottom sheet
-        val playlists = (playlistUiState as? PlaylistUiState.Loaded)?.playlists ?: emptyList()
-        pendingSongIds?.let { songIds ->
-            PlaylistPickerSheet(
-                playlists = playlists,
-                onPlaylistSelected = { playlistId ->
-                    playlistViewModel.onEvent(PlaylistEvent.AddSongsToPlaylist(playlistId, songIds))
-                    pendingSongIds = null
-                },
-                onCreatePlaylist = { name ->
-                    playlistViewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs(name, songIds))
-                    pendingSongIds = null
-                },
-                onDismiss = { pendingSongIds = null },
             )
         }
     }

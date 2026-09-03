@@ -20,6 +20,8 @@ class FakePlayerRepository : PlayerRepository {
     var lastPlayedSongs: List<Song>? = null
     var lastPlayedStartIndex: Int? = null
     var lastQueuedSong: Song? = null
+    var lastQueuedSongs: List<Song>? = null
+    var addSongsToQueueCallCount = 0
     var lastPlayNextSong: Song? = null
     var lastRemovedId: String? = null
     var lastReorderedId: String? = null
@@ -77,6 +79,11 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun addToQueue(song: Song) {
         lastQueuedSong = song
+    }
+
+    override suspend fun addSongsToQueue(songs: List<Song>) {
+        addSongsToQueueCallCount++
+        lastQueuedSongs = songs
     }
 
     override suspend fun playNext(song: Song) {
