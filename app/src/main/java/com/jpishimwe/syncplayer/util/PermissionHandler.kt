@@ -37,13 +37,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-enum class PermissionState {
-    Granted,
-    Denied,
-    NotRequested,
-    PermanentlyDenied,
-}
-
 internal fun Context.findActivity(): Activity? {
     var context = this
     while (context is ContextWrapper) {
