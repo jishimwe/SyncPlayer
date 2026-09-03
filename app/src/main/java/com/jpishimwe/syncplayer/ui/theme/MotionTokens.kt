@@ -46,7 +46,7 @@ object MotionTokens {
 
     // ── Reusable AnimationSpec instances ─────────────────────────────────
 
-    /** Shared-element bounds transform (AlbumItem, ArtistItem, AlbumDetailScreen). */
+    /** Shared-element bounds transform (LibraryTile, AlbumDetailScreen). */
     val SharedElementBoundsSpec: FiniteAnimationSpec<Rect> =
         tween(DURATION_MEDIUM_2, easing = EasingStandard)
 

@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 
-/** Scrim behind [NowPlayingGlyph]. Matches the overlay buttons in `AlbumItem`. */
+/** Scrim behind [NowPlayingGlyph]. Matches the overlay buttons in `LibraryTile`. */
 internal val NowPlayingScrim = Color.Black.copy(alpha = 0.45f)
 
 /**
@@ -29,9 +29,9 @@ internal val NowPlayingScrim = Color.Black.copy(alpha = 0.45f)
  *
  * Fills its parent by default (give the parent the artwork's size), which is what `SongItem`
  * and `PlaylistItem` still get since neither passes [size]. On a tile large enough that a
- * full-cover scrim would read as *dimmed* rather than *marked* -- `AlbumGridItem`'s and
- * `ArtistItem`'s tiles -- task 24f instead fixes [size] to a small circular chip, matching the
- * scrim these files already build for their own overlay buttons.
+ * full-cover scrim would read as *dimmed* rather than *marked* -- `LibraryTile` -- task 24f
+ * instead fixes [size] to a small circular chip, matching the scrim these files already build for
+ * their own overlay buttons.
  *
  * Carries no content description: the artwork it covers already announces "Now playing".
  */

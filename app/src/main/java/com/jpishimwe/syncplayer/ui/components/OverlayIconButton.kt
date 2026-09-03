@@ -24,10 +24,9 @@ private val OverlayScrim = Color.Black.copy(alpha = 0.55f)
  * A 48dp tap target holding a fixed [IconSize.lg] (32dp) [OverlayScrim] square around a
  * fixed [IconSize.sm] (20dp) icon, centred.
  *
- * `AlbumGridItem` and `ArtistItem` each built this stack twice, and not quite identically --
- * task 24h found the icon sizes (20dp vs 16dp) were never a considered choice, just the smaller
- * of two values nobody had compared. Extracted with the 32dp scrim and 20dp icon both fixed, so
- * every overlay control on a grid tile now reads as one control, not several near-misses.
+ * `LibraryTile` builds this stack for both album and artist grid items. Extracted with the 32dp
+ * scrim and 20dp icon both fixed, so every overlay control on a grid tile now reads as one
+ * control, not several near-misses.
  *
  * The glyph is white -- an overlay control sits on unpredictable artwork, so it does not borrow
  * a theme ink that only has contrast against a theme surface. The accent stays reserved for the

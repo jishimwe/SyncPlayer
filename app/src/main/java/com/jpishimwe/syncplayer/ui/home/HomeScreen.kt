@@ -280,11 +280,10 @@ fun HomeScreenContent(
         )
 
     // Pager swipe → update selected tab in NavGraph
-    // IMPORTANT: use settledPage, NOT currentPage.
-    // currentPage updates mid-animation (passing through intermediate pages),
-    // which causes a race: tap PLAYLISTS → animates → passes ARTISTS →
-    // currentPage fires → selectedTab overwritten to ARTISTS.
-    // settledPage only fires once the pager has fully come to rest.
+    // Use targetPage, not settledPage or currentPage: targetPage fires when the user intends to
+    // navigate (on swipe/tap), while currentPage changes mid-animation and settledPage delays
+    // until animation finishes. For tab sync, immediacy matters; for the hero animation below (see
+    // line 463), settledPage is correct because the cover flip must not animate behind other tabs.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.targetPage }.collect { page ->
             onSelectedTabChanged(tab[page])

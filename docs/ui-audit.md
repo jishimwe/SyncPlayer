@@ -3,9 +3,18 @@ type: reference
 tags:
   - type/reference
   - ui/audit
+status: superseded
 ---
 
-# UI Consistency Audit
+# UI Consistency Audit (Superseded)
+
+> **Status**: This audit is **superseded**. The complaints identified here have been largely resolved:
+> - `myAccentColor` is removed and accent reads route through `LocalExtendedColorScheme`
+> - `dp` literals in spacing have been consolidated into `Spacing`, `IconSize`, and `AppShapes` tokens
+> - Action bars (`AlbumActionBar`, `PlaylistActionBar`, etc.) have been extracted into reusable components
+> - Icon sizes are standardized
+>
+> The current audit tracker is GitHub issue #78. This document is retained for historical reference.
 
 Audit of `app/src/main/java/com/jpishimwe/syncplayer/ui` covering spacing, sizing, shapes, colors, typography, and componentization. Groups findings by theme, quantifies the drift, and lists concrete consolidation opportunities.
 
