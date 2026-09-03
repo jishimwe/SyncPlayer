@@ -140,9 +140,7 @@ fun NowPlayingScreenContent(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(skin.panel)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .background(skin.panel),
     ) {
         // Hoisted so both the Column's pointerInput and the ground's graphicsLayer can read them.
         val swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() }
@@ -170,6 +168,7 @@ fun NowPlayingScreenContent(
                     .fillMaxSize()
                     .nestedScroll(sheetScrollConnection)
                     .verticalScroll(scrollState)
+                    .navigationBarsPadding()
                     .swipeToSkip(
                         enabled = isFullyExpanded,
                         artOffset = artOffset,
@@ -241,13 +240,13 @@ fun NowPlayingScreenContent(
                     icon = Icons.Default.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.cd_back),
                     onClick = onNavigateBack,
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                 )
                 NowPlayingCornerBlock(
                     icon = Icons.AutoMirrored.Filled.QueueMusic,
                     contentDescription = stringResource(R.string.cd_open_queue),
                     onClick = { showQueue = true },
-                    modifier = Modifier.align(Alignment.TopEnd),
+                    modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding(),
                 )
             }
 

@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.albumdetail
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -51,8 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
@@ -75,6 +72,7 @@ import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
@@ -101,8 +99,8 @@ fun AlbumDetailScreen(
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    viewModel: LibraryViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    viewModel: LibraryViewModel = activityViewModel(),
+    playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
     val songs by viewModel.getSongsByAlbum(albumId).collectAsStateWithLifecycle(emptyList())
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()

@@ -31,6 +31,8 @@ interface PlayerRepository {
 
     suspend fun addToQueue(song: Song)
 
+    suspend fun addSongsToQueue(songs: List<Song>)
+
     suspend fun playNext(song: Song)
 
     suspend fun removeFromQueue(queueItemId: String)

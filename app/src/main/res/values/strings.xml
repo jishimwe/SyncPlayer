@@ -220,6 +220,9 @@
     <string name="settings_sign_in_button">Sign in</string>
     <string name="settings_signed_in">Signed in</string>
     <string name="settings_sign_out_button">Sign out</string>
+    <string name="settings_sign_out_confirm_title">Sign out?</string>
+    <string name="settings_sign_out_confirm_message">Syncing stops on this device until you sign in again. Your local library is untouched.</string>
+    <string name="settings_sign_out_confirm_button">Sign out</string>
     <string name="settings_sync_section">Sync</string>
     <string name="settings_last_sync">Last sync: %1$s</string>
     <string name="settings_no_sync_history">No sync history</string>

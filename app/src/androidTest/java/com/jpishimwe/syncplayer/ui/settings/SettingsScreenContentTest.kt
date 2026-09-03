@@ -2,12 +2,16 @@ package com.jpishimwe.syncplayer.ui.settings
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -84,7 +88,28 @@ class SettingsScreenContentTest {
     }
 
     @Test
-    fun signedIn_clickSignOut_invokesCallback() {
+    fun signedIn_clickSignOut_showsConfirmationDialog() {
+        composeTestRule.setContent {
+            SettingsScreenContent(
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", "Alice", "alice@example.com", null),
+                    ),
+                onNavigateBack = {},
+                onSignIn = {},
+                onSignOut = {},
+                onSyncNow = {},
+                snackbarMessage = null,
+                onSnackbarDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("Sign out").performClick()
+        composeTestRule.onNodeWithText("Sign out?").assertIsDisplayed()
+    }
+
+    @Test
+    fun signedIn_confirmSignOut_invokesCallback() {
         var signOutCalled = false
         composeTestRule.setContent {
             SettingsScreenContent(
@@ -102,7 +127,34 @@ class SettingsScreenContentTest {
         }
 
         composeTestRule.onNodeWithText("Sign out").performClick()
+        // The row button and the dialog's confirm button share the label; disambiguate by ancestor.
+        composeTestRule
+            .onNode(hasText("Sign out") and hasAnyAncestor(isDialog()))
+            .performClick()
         assertTrue(signOutCalled)
+    }
+
+    @Test
+    fun signedIn_dismissSignOut_doesNotInvokeCallback() {
+        var signOutCalled = false
+        composeTestRule.setContent {
+            SettingsScreenContent(
+                uiState =
+                    SettingsUiState.Loaded(
+                        authState = AuthState.SignedIn("uid-1", "Alice", "alice@example.com", null),
+                    ),
+                onNavigateBack = {},
+                onSignIn = {},
+                onSignOut = { signOutCalled = true },
+                onSyncNow = {},
+                snackbarMessage = null,
+                onSnackbarDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("Sign out").performClick()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        assertFalse(signOutCalled)
     }
 
     // ── sync status ───────────────────────────────────────────────────────────

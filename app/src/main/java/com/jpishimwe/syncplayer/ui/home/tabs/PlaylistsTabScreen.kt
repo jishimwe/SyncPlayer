@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.home.tabs
 
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -34,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
@@ -47,6 +44,7 @@ import com.jpishimwe.syncplayer.ui.playlists.M3uResult
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
@@ -76,7 +74,7 @@ fun PlaylistsTabScreen(
     modifier: Modifier = Modifier,
     currentPlaylistId: Long? = null, // null = no playlist active
     isPlaying: Boolean = false,
-    viewModel: PlaylistViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    viewModel: PlaylistViewModel = activityViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val m3uResult by viewModel.m3uResult.collectAsStateWithLifecycle()

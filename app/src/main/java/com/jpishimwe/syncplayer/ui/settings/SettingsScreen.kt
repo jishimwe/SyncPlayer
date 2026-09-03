@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -59,9 +61,13 @@ fun SettingsScreen(
                             ).idToken
 
                     viewModel.onEvent(SettingsEvent.SignInWithToken(googleIdToken))
-                } catch (e: Exception) {
-                    viewModel.onEvent(SettingsEvent.SignInError(e.message ?: "Sign-in cancelled"))
+                } catch (e: GetCredentialCancellationException) {
+                    // User dismissed the Credential Manager sheet — a silent no-op, not a failure.
+                } catch (e: GetCredentialException) {
+                    viewModel.onEvent(SettingsEvent.SignInError(e.message ?: "Sign-in failed"))
                 }
+                // CancellationException is deliberately not caught: it must propagate so a
+                // cancelled sign-in coroutine unwinds normally rather than raising a fake error.
             }
         },
         onSignOut = { viewModel.onEvent(SettingsEvent.SignOut) },

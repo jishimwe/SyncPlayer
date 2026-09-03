@@ -328,6 +328,21 @@ class PlayerRepositoryImpl
             syncQueueState()
         }
 
+        // One batched controller call + one Room insert + one syncQueueState(), instead of the
+        // per-song addToQueue() fan-out that read the whole queue back and re-synced on every track.
+        override suspend fun addSongsToQueue(songs: List<Song>) {
+            if (songs.isEmpty()) return
+            val basePosition = queueDao.getQueue().size
+            val queueIds = songs.map { UUID.randomUUID().toString() }
+            mediaController?.addMediaItems(
+                songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
+            )
+            queueDao.insertList(
+                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, basePosition + i) },
+            )
+            syncQueueState()
+        }
+
         override suspend fun playNext(song: Song) {
             val queueId = UUID.randomUUID().toString()
             mediaController?.addMediaItem(

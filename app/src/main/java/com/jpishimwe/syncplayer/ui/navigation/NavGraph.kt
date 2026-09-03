@@ -40,8 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -66,6 +64,7 @@ import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
 import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -74,9 +73,8 @@ import kotlin.math.abs
 fun NavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    libraryViewModel: LibraryViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    playerViewModel: PlayerViewModel = activityViewModel(),
+    libraryViewModel: LibraryViewModel = activityViewModel(),
 ) {
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentRoute =
@@ -91,13 +89,11 @@ fun NavGraph(
 
     val selectedTab by libraryViewModel.selectedTab.collectAsStateWithLifecycle()
 
-    val libraryStatusViewModel: LibraryStatusViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+    val libraryStatusViewModel: LibraryStatusViewModel = activityViewModel()
     val libraryStatus by libraryStatusViewModel.status.collectAsStateWithLifecycle()
 
     // --- Playlist picker state (shared across detail screens) ---
-    val playlistViewModel: PlaylistViewModel =
-        hiltViewModel(LocalActivity.current as ViewModelStoreOwner)
+    val playlistViewModel: PlaylistViewModel = activityViewModel()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
 
@@ -167,6 +163,7 @@ fun NavGraph(
                         onNavigateToPlaylistDetail = { id, name ->
                             navController.navigate(Screen.PlaylistDetail.createRoute(id, name))
                         },
+                        onAddToPlaylist = { songIds -> pendingSongIds = songIds },
                         playerViewModel = playerViewModel,
                         libraryViewModel = libraryViewModel,
                         sharedTransitionScope = this@SharedTransitionLayout,
