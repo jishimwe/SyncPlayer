@@ -171,4 +171,81 @@ class PlayerSheetStateTest {
             state.onDragDelta(-500f)
             assertEquals(1f, state.progress.value, 0.001f)
         }
+
+    // ── Dimension updates and rotation/resize ──────────────────────────────
+
+    @Test
+    fun `updateDimensions preserves progress value across rotation`() =
+        runTest {
+            state.progress.snapTo(0.75f)
+            val initialProgress = state.progress.value
+            state.updateDimensions(screenHeightPx = 1080f, miniPeekPx = 200f)
+            assertEquals(initialProgress, state.progress.value, 0.001f)
+        }
+
+    @Test
+    fun `updateDimensions preserves isExpanded across rotation`() =
+        runTest {
+            state.progress.snapTo(0.75f)
+            assertTrue(state.isExpanded)
+            state.updateDimensions(screenHeightPx = 1080f, miniPeekPx = 200f)
+            assertTrue(state.isExpanded)
+        }
+
+    @Test
+    fun `translateY recalculates correctly after updateDimensions`() =
+        runTest {
+            state.progress.snapTo(0.5f)
+            val newScreenHeight = 1080f
+            val newPeekHeight = 200f
+            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
+            val expected = (newScreenHeight - newPeekHeight) * (1f - 0.5f)
+            assertEquals(expected, state.translateY, 0.001f)
+        }
+
+    @Test
+    fun `onDragDelta works correctly with updated dimensions`() =
+        runTest {
+            val newScreenHeight = 1080f
+            val newPeekHeight = 200f
+            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
+            state.progress.snapTo(0.5f)
+            state.onDragDelta(-200f)
+            val expected =
+                0.5f + (200f / (newScreenHeight - newPeekHeight))
+            assertEquals(expected, state.progress.value, 0.001f)
+        }
+
+    @Test
+    fun `state maintains expanded status through rotation to different dimensions`() =
+        runTest {
+            state.progress.snapTo(0.8f)
+            assertTrue(state.isExpanded)
+            val newScreenHeight = 1080f
+            val newPeekHeight = 200f
+            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
+            assertTrue(state.isExpanded)
+            assertEquals(0.8f, state.progress.value, 0.001f)
+        }
+
+    @Test
+    fun `state maintains collapsed status through rotation to different dimensions`() =
+        runTest {
+            state.progress.snapTo(0.3f)
+            assertFalse(state.isExpanded)
+            val newScreenHeight = 1080f
+            val newPeekHeight = 200f
+            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
+            assertFalse(state.isExpanded)
+            assertEquals(0.3f, state.progress.value, 0.001f)
+        }
+
+    @Test
+    fun `cornerRadius updates after dimension change`() =
+        runTest {
+            state.progress.snapTo(0.5f)
+            state.updateDimensions(screenHeightPx = 1080f, miniPeekPx = 200f)
+            val expected = (16f * (1f - 0.5f)).coerceAtLeast(0f)
+            assertEquals(expected, state.cornerRadius.value, 0.001f)
+        }
 }
