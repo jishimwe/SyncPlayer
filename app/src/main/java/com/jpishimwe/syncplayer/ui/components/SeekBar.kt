@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 import java.util.Locale
 
 /**
@@ -44,8 +45,8 @@ import java.util.Locale
  * Drawing the rule at the top of the strip puts it flush against the cover's bottom edge while
  * leaving the rest of the target in the panel, where nothing else is competing for the touch.
  */
-private val SeamThickness: Dp = 3.dp
-private val SeamTouchHeight: Dp = 48.dp
+private val SeekTrackThickness: Dp = 3.dp
+private val SeamTouchHeight: Dp = TouchTarget
 
 /** No thumb. The filled fraction IS the playhead -- see the 2A artboards, both of which omit one. */
 @Composable
@@ -126,7 +127,7 @@ fun SeekBar(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(SeamThickness)
+                        .height(SeekTrackThickness)
                         .drawBehind {
                             drawRect(trackColor)
                             drawRect(

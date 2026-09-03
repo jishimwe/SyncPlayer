@@ -40,6 +40,7 @@ import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 import com.jpishimwe.syncplayer.util.formatDuration
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -48,7 +49,7 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 private val SongItemHeight = 64.dp
 
 /** Sized to sit on the subtitle's baseline rather than to be tapped — the rating is read-only here. */
-private val RatingStarSize = 12.dp
+private val RatingStarSizeInline = 12.dp
 
 sealed interface SongMenuAction {
     // Place it next in queue
@@ -177,7 +178,7 @@ fun SongItem(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier =
                             Modifier
-                                .size(48.dp)
+                                .size(TouchTarget)
                                 // Ripple restored (task 29a/29b).
                                 .clickable { onDelete() }
                                 .padding(Spacing.md),
@@ -197,7 +198,7 @@ fun SongItem(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier =
                         Modifier
-                            .size(48.dp)
+                            .size(TouchTarget)
                             .padding(Spacing.md)
                             .then(
                                 if (reorderableScope != null) {
@@ -295,7 +296,7 @@ private fun SongSubtitle(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(RatingStarSize),
+                    modifier = Modifier.size(RatingStarSizeInline),
                 )
                 Text(text = song.rating.toString(), style = style, color = color)
             }

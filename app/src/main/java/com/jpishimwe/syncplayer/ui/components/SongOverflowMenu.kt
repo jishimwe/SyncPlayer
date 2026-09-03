@@ -18,9 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 
 @Composable
 fun SongMenuOverflow(
@@ -39,7 +39,8 @@ fun SongMenuOverflow(
             tint = iconTint,
             modifier =
                 Modifier
-                    .size(48.dp) // Accessibility touch-target minimum, not spacing (task 27c).
+                    // TouchTarget, not spacing: the Material minimum hit area (task 27c).
+                    .size(TouchTarget)
                     // Ripple restored (task 29a/29b) -- this icon drew no pressed state of its own.
                     .clickable { expanded = true }
                     .padding(Spacing.md),

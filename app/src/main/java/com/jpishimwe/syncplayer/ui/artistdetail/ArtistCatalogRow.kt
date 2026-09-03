@@ -51,7 +51,7 @@ import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
  * seven callers this spike must not destabilise, and playlist detail hasn't been designed yet, so
  * nothing here is shared with it pending that decision.
  */
-private val RowHeight: Dp = 60.dp
+private val CatalogRowHeight: Dp = 60.dp
 private val ArtworkSize: Dp = 44.dp
 private val ArtworkToTitleGap: Dp = 14.dp
 
@@ -82,7 +82,7 @@ fun ArtistCatalogRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(RowHeight)
+                .height(CatalogRowHeight)
                 .clickable(onClick = onClick)
                 .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
