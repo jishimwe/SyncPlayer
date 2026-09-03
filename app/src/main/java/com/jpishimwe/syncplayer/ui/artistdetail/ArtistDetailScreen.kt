@@ -73,6 +73,7 @@ import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 import com.jpishimwe.syncplayer.util.formatDuration
@@ -396,6 +397,7 @@ private fun ArtistGround(
                 Modifier.sharedElement(
                     rememberSharedContentState(key = "artist_art_$artistName"),
                     animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
                 )
             }
         } else {

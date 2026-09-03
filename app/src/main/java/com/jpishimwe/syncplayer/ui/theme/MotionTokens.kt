@@ -22,7 +22,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.IntOffset
 
 /**
  * Centralized motion tokens for SyncPlayer, aligned with Material 3 motion guidelines.
@@ -70,10 +69,6 @@ object MotionTokens {
     val TabColorTransition: AnimationSpec<Color> =
         tween(DURATION_SHORT_4, easing = EasingStandard)
 
-    /** Now Playing overlay slide (enter & exit). */
-    val OverlaySlide: FiniteAnimationSpec<IntOffset> =
-        tween(DURATION_MEDIUM_4, easing = EasingStandard)
-
     /** Standard fade-in for overlays. */
     val FadeInSpec: FiniteAnimationSpec<Float> =
         tween(DURATION_MEDIUM_2)
@@ -83,7 +78,7 @@ object MotionTokens {
         tween(DURATION_SHORT_4)
 
     /** Play/Pause diamond rotation + icon crossfade. */
-    val PlayPauseToggle: AnimationSpec<Float> =
+    val PlayPauseToggle: FiniteAnimationSpec<Float> =
         tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate)
 
     // ── Transition combinations ─────────────────────────────────────────
@@ -99,24 +94,6 @@ object MotionTokens {
         slideOutVertically(
             animationSpec = tween(DURATION_SHORT_4, easing = EasingStandardAccelerate),
         ) { it / 3 } + fadeOut(animationSpec = FadeOutSpec)
-
-    /** Now Playing fade-in: spans the full slide duration so they finish together. */
-    private val NowPlayingFadeIn: FiniteAnimationSpec<Float> =
-        tween(DURATION_MEDIUM_4, easing = EasingStandard)
-
-    /** Now Playing fade-out: spans the full slide duration so the ghost doesn't linger. */
-    private val NowPlayingFadeOut: FiniteAnimationSpec<Float> =
-        tween(DURATION_MEDIUM_4, easing = EasingStandardAccelerate)
-
-    /** Now Playing full-screen overlay enter. */
-    val NowPlayingEnter: EnterTransition =
-        slideInVertically(animationSpec = OverlaySlide) { it } +
-            fadeIn(animationSpec = NowPlayingFadeIn)
-
-    /** Now Playing full-screen overlay exit. */
-    val NowPlayingExit: ExitTransition =
-        slideOutVertically(animationSpec = OverlaySlide) { it } +
-            fadeOut(animationSpec = NowPlayingFadeOut)
 
     // ── Player sheet ────────────────────────────────────────────────────
 

@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -273,122 +274,142 @@ fun NavGraph(
         // --- Player sheet panel (NowPlayingScreen only) ---
         // graphicsLayer translationY is render-only — layout bounds stay at (0,0,w,h),
         // which is fine because the MiniPlayer lives outside this panel as a sibling.
-        if (playerState.currentSong != null) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            translationY = sheetState.translateY
-                            shape = RoundedCornerShape(sheetState.cornerRadius)
-                            clip = true
-                        },
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = sheetState.playerAlpha },
-                ) {
-                    NowPlayingScreen(
-                        onNavigateBack = { scope.launch { sheetState.collapse() } },
-                        onSheetDrag = { deltaY -> scope.launch { sheetState.onDragDelta(deltaY) } },
-                        onSheetDragEnd = { velocityY ->
-                            scope.launch { sheetState.onDragEnd(velocityY) }
-                        },
-                        isFullyExpanded = sheetState.isExpanded,
-                    )
-                }
-            }
-
-            // --- MiniPlayer overlay ---
-            // Lives at its actual screen position (BottomCenter), not inside the translated
-            // panel. This means its touch target is always where it appears visually, with
-            // no coordinate-system feedback from the panel's graphicsLayer translation.
-            //
-            // Left out of the tree entirely once the sheet is more than half open. Alpha alone
-            // is not enough: this Box stayed hit-testable at miniAlpha == 0, so both its drag
-            // gesture (awaitFirstDown(requireUnconsumed = false)) and MiniPlayer's own
-            // clickable swallowed every touch in the bottom 80dp of the EXPANDED player. That
-            // cost nothing while nothing tappable lived down there -- it was invisible until
-            // Now Playing's up-next strip landed on the screen's bottom edge and drew
-            // correctly while never receiving a click. miniAlpha already reaches 0 at
-            // progress 0.33, well before isExpanded flips at 0.5, so nothing visibly pops.
-            if (!sheetState.isExpanded) {
+        //
+        // The whole playback branch is gated by AnimatedVisibility so the collapsed bar slides in
+        // on first playback and slides out when the queue empties, instead of snapping. The inner
+        // `!sheetState.isExpanded` gate below stays a hard cut on purpose (see its comment).
+        AnimatedVisibility(
+            visible = playerState.currentSong != null,
+            enter = MotionTokens.MiniPlayerEnter,
+            exit = MotionTokens.MiniPlayerExit,
+        ) {
+            // Wrapper restores BoxScope inside the AnimatedVisibility content lambda so the
+            // MiniPlayer overlay below can still align itself to BottomCenter.
+            Box(Modifier.fillMaxSize()) {
                 Box(
                     modifier =
                         Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .graphicsLayer { alpha = sheetState.miniAlpha }
-                            .pointerInput(Unit) {
-                                val velocityTracker = VelocityTracker()
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    velocityTracker.resetTracking()
-                                    velocityTracker.addPosition(down.uptimeMillis, down.position)
-                                    var dragStarted = false
-                                    var prevY = down.position.y
-                                    do {
-                                        val event = awaitPointerEvent()
-                                        val change =
-                                            event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        velocityTracker.addPosition(
-                                            change.uptimeMillis,
-                                            change.position,
-                                        )
-                                        val dy = change.position.y - prevY
-                                        prevY = change.position.y
-                                        if (!dragStarted &&
-                                            abs(change.position.y - down.position.y) >
-                                            viewConfiguration.touchSlop
-                                        ) {
-                                            dragStarted = true
-                                        }
-                                        if (dragStarted) {
-                                            change.consume()
-                                            scope.launch { sheetState.onDragDelta(dy) }
-                                        }
-                                    } while (true)
-                                    val vel = velocityTracker.calculateVelocity()
-                                    // Always settle on drag; also settle on fling (fast swipe without slop)
-                                    if (dragStarted || abs(vel.y) > 300f) {
-                                        scope.launch { sheetState.onDragEnd(vel.y) }
-                                    }
-                                }
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationY = sheetState.translateY
+                                shape = RoundedCornerShape(sheetState.cornerRadius)
+                                clip = true
                             },
                 ) {
-                    MiniPlayer(
-                        uiState = playerState,
-                        onEvent = playerViewModel::onEvent,
-                        onClick = { scope.launch { sheetState.expand() } },
-                        navigationBarInset = navBarBottom,
-                        onOpenQueue = { showMiniQueue = true },
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = sheetState.playerAlpha },
+                    ) {
+                        NowPlayingScreen(
+                            onNavigateBack = { scope.launch { sheetState.collapse() } },
+                            onSheetDrag = { deltaY ->
+                                scope.launch { sheetState.onDragDelta(deltaY) }
+                            },
+                            onSheetDragEnd = { velocityY ->
+                                scope.launch { sheetState.onDragEnd(velocityY) }
+                            },
+                            isFullyExpanded = sheetState.isExpanded,
+                        )
+                    }
+                }
+
+                // --- MiniPlayer overlay ---
+                // Lives at its actual screen position (BottomCenter), not inside the translated
+                // panel. This means its touch target is always where it appears visually, with
+                // no coordinate-system feedback from the panel's graphicsLayer translation.
+                //
+                // Left out of the tree entirely once the sheet is more than half open. Alpha alone
+                // is not enough: this Box stayed hit-testable at miniAlpha == 0, so both its drag
+                // gesture (awaitFirstDown(requireUnconsumed = false)) and MiniPlayer's own
+                // clickable swallowed every touch in the bottom 80dp of the EXPANDED player. That
+                // cost nothing while nothing tappable lived down there -- it was invisible until
+                // Now Playing's up-next strip landed on the screen's bottom edge and drew
+                // correctly while never receiving a click. miniAlpha already reaches 0 at
+                // progress 0.33, well before isExpanded flips at 0.5, so nothing visibly pops.
+                if (!sheetState.isExpanded) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .graphicsLayer { alpha = sheetState.miniAlpha }
+                                .pointerInput(Unit) {
+                                    val velocityTracker = VelocityTracker()
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        velocityTracker.resetTracking()
+                                        velocityTracker.addPosition(
+                                            down.uptimeMillis,
+                                            down.position,
+                                        )
+                                        var dragStarted = false
+                                        var prevY = down.position.y
+                                        do {
+                                            val event = awaitPointerEvent()
+                                            val change =
+                                                event.changes.firstOrNull { it.id == down.id }
+                                                    ?: break
+                                            if (!change.pressed) break
+                                            velocityTracker.addPosition(
+                                                change.uptimeMillis,
+                                                change.position,
+                                            )
+                                            val dy = change.position.y - prevY
+                                            prevY = change.position.y
+                                            if (!dragStarted &&
+                                                abs(change.position.y - down.position.y) >
+                                                viewConfiguration.touchSlop
+                                            ) {
+                                                dragStarted = true
+                                            }
+                                            if (dragStarted) {
+                                                change.consume()
+                                                scope.launch { sheetState.onDragDelta(dy) }
+                                            }
+                                        } while (true)
+                                        val vel = velocityTracker.calculateVelocity()
+                                        // Always settle on drag; also settle on fling (fast swipe)
+                                        if (dragStarted || abs(vel.y) > 300f) {
+                                            scope.launch { sheetState.onDragEnd(vel.y) }
+                                        }
+                                    }
+                                },
+                    ) {
+                        MiniPlayer(
+                            uiState = playerState,
+                            onEvent = playerViewModel::onEvent,
+                            onClick = { scope.launch { sheetState.expand() } },
+                            navigationBarInset = navBarBottom,
+                            onOpenQueue = { showMiniQueue = true },
+                        )
+                    }
+                }
+
+                if (showMiniQueue) {
+                    QueueSheet(
+                        queue = playerState.queue,
+                        currentIndex = playerState.currentQueueIndex,
+                        currentPosition = playerState.currentPosition,
+                        duration = playerState.duration,
+                        albumArtUri = playerState.currentSong?.albumArtUri,
+                        onDismiss = { showMiniQueue = false },
+                        onSongClick = { index ->
+                            if (index == playerState.currentQueueIndex) {
+                                showMiniQueue = false
+                            } else {
+                                playerViewModel.onEvent(PlayerEvent.SeekToQueueItem(index))
+                            }
+                        },
+                        onRemove = { id ->
+                            playerViewModel.onEvent(PlayerEvent.RemoveFromQueue(id))
+                        },
+                        onReorder = { id, position ->
+                            playerViewModel.onEvent(PlayerEvent.ReorderQueue(id, position))
+                        },
+                        onClearQueue = { playerViewModel.onEvent(PlayerEvent.ClearQueue) },
                     )
                 }
-            }
-
-            if (showMiniQueue) {
-                QueueSheet(
-                    queue = playerState.queue,
-                    currentIndex = playerState.currentQueueIndex,
-                    currentPosition = playerState.currentPosition,
-                    duration = playerState.duration,
-                    albumArtUri = playerState.currentSong?.albumArtUri,
-                    onDismiss = { showMiniQueue = false },
-                    onSongClick = { index ->
-                        if (index == playerState.currentQueueIndex) {
-                            showMiniQueue = false
-                        } else {
-                            playerViewModel.onEvent(PlayerEvent.SeekToQueueItem(index))
-                        }
-                    },
-                    onRemove = { id -> playerViewModel.onEvent(PlayerEvent.RemoveFromQueue(id)) },
-                    onReorder = { id, position ->
-                        playerViewModel.onEvent(PlayerEvent.ReorderQueue(id, position))
-                    },
-                    onClearQueue = { playerViewModel.onEvent(PlayerEvent.ClearQueue) },
-                )
             }
         }
 
