@@ -13,6 +13,7 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 internal val previewSong =
@@ -124,6 +125,7 @@ private fun NowPlayingScreenContentDayOnePreview() {
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF141313)
+@HardCasePreviews
 @Composable
 private fun NowPlayingRatingRowPreview() {
     SyncPlayerTheme(darkTheme = true) {

@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -8,8 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
  * The sticky letter header the Songs, Albums and Artists library tabs share.
@@ -41,4 +45,17 @@ internal fun LetterHeader(
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
                 .then(modifier),
     )
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
+@Composable
+private fun LetterHeaderPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        Column {
+            LetterHeader(letter = 'A')
+            LetterHeader(letter = 'M')
+            LetterHeader(letter = 'W')
+        }
+    }
 }

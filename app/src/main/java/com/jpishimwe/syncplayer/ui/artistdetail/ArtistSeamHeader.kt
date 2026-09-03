@@ -17,6 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -24,8 +25,10 @@ import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.effect.noRippleClickable
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.fontFamily
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -230,3 +233,30 @@ private fun lerpInt(
     stop: Int,
     fraction: Float,
 ): Int = (start + (stop - start) * fraction).roundToInt()
+
+/** Both facets selected, at arrival and pinned, so the switch's weight/scale trade is visible. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
+@Composable
+private fun ArtistSeamHeaderPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        Column {
+            ArtistSeamHeader(
+                artistName = "The Weeknd",
+                albumCount = 5,
+                songCount = 42,
+                selectedFacet = ArtistSubTab.Albums,
+                onFacetChanged = {},
+                collapseFraction = { 0f },
+            )
+            ArtistSeamHeader(
+                artistName = "The Weeknd",
+                albumCount = 5,
+                songCount = 42,
+                selectedFacet = ArtistSubTab.Songs,
+                onFacetChanged = {},
+                collapseFraction = { 1f },
+            )
+        }
+    }
+}

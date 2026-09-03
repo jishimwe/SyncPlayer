@@ -15,13 +15,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import java.util.Locale
 
 /**
@@ -115,5 +118,32 @@ fun AlbumSeamHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** Arrival (seam expanded) and pinned (seam travelled) both, so the title trade is visible. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113)
+@HardCasePreviews
+@Composable
+private fun AlbumSeamHeaderPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        Column {
+            AlbumSeamHeader(
+                albumName = "After Hours",
+                artist = "The Weeknd",
+                year = 2020,
+                trackCount = 14,
+                totalDurationMs = 3_360_000L,
+                collapseFraction = { 0f },
+            )
+            AlbumSeamHeader(
+                albumName = "After Hours",
+                artist = "The Weeknd",
+                year = 2020,
+                trackCount = 14,
+                totalDurationMs = 3_360_000L,
+                collapseFraction = { 1f },
+            )
+        }
     }
 }

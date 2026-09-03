@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -232,9 +233,10 @@ private val samplePlaylist =
 
 /** Default state: white text, grey icons. */
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Default")
+@HardCasePreviews
 @Composable
 private fun PlaylistItemDefaultPreview() {
-    SyncPlayerTheme {
+    SyncPlayerTheme(darkTheme = true) {
         PlaylistItem(
             playlist = samplePlaylist,
             playbackState = PlaylistPlaybackState.Default,
@@ -250,7 +252,7 @@ private fun PlaylistItemDefaultPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Playing")
 @Composable
 private fun PlaylistItemPlayingPreview() {
-    SyncPlayerTheme {
+    SyncPlayerTheme(darkTheme = true) {
         PlaylistItem(
             playlist = samplePlaylist,
             playbackState = PlaylistPlaybackState.Playing,
@@ -266,7 +268,7 @@ private fun PlaylistItemPlayingPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Paused")
 @Composable
 private fun PlaylistItemPausedPreview() {
-    SyncPlayerTheme {
+    SyncPlayerTheme(darkTheme = true) {
         PlaylistItem(
             playlist = samplePlaylist,
             playbackState = PlaylistPlaybackState.Paused,
