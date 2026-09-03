@@ -136,6 +136,16 @@ Being worked down deliberately.
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
+| WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **Open design question: accent on the widget's play button.** |
+
+### WID-01 open question — accent on the widget transport
+
+Now Playing 2A and mini-player DF1 deliberately took the semantic accent **off** the transport
+controls. The Glance widget's play/pause button still paints `BrandAccent` (`NowPlayingWidget.kt`,
+`MediaControls`). The WID-01 fix left it as-is on purpose — changing it is a visual-design call,
+not a bug fix. **Decision needed**: bring the widget in line with 2A/DF1 (accent off transport,
+e.g. white glyph on the neutral `widget_control_bg`), or keep the accent play button as a
+deliberate widget-only exception. Until decided, the widget diverges from the in-app players.
 
 **The instrumented gate is closed.** 187/187 device-run green on the S22 Ultra / Android 16
 (2026-09-03, 230s), which retires the four separate "never device-run" rows this table used to

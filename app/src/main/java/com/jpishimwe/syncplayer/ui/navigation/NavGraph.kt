@@ -73,6 +73,7 @@ import kotlin.math.abs
 fun NavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    openNowPlayingSignal: Int = 0,
     playerViewModel: PlayerViewModel = activityViewModel(),
     libraryViewModel: LibraryViewModel = activityViewModel(),
 ) {
@@ -136,6 +137,12 @@ fun NavGraph(
             remember(scope, sheetState) {
                 { scope.launch { sheetState.expand() } }
             }
+
+        // Intent-driven entry: the widget body and the media notification tap send an
+        // EXTRA_OPEN_NOW_PLAYING intent, which MainActivity turns into a bumped signal.
+        LaunchedEffect(openNowPlayingSignal) {
+            if (openNowPlayingSignal > 0) sheetState.expand()
+        }
 
         SharedTransitionLayout {
             NavHost(

@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.service
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -18,6 +19,7 @@ import androidx.media3.session.MediaSession.ConnectionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.model.toMediaItem
@@ -78,11 +80,24 @@ class PlaybackService : MediaLibraryService() {
         mediaSession =
             MediaLibrarySession
                 .Builder(this, player, librarySessionCallback)
+                .setSessionActivity(nowPlayingActivityIntent())
                 .build()
 
         player.addListener(widgetListener)
         registerCallListener()
     }
+
+    // Tapping the media notification opens Now Playing, matching the widget body.
+    private fun nowPlayingActivityIntent(): PendingIntent =
+        PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     // ─── Issue 1 & 2 fix: onConnect + onPlaybackResumption ───────────────────
 

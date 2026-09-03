@@ -62,10 +62,11 @@ private val AccentColor = BrandAccent.toArgb()
 private val TextPrimary = "#FFFFFFFF".toColorInt()
 private val TextSecondary = "#B3FFFFFF".toColorInt()
 
-private fun openAppIntent(context: Context) =
+private fun openNowPlayingIntent(context: Context) =
     actionStartActivity(
         Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
         },
     )
 
@@ -100,7 +101,7 @@ class NowPlayingWidget : GlanceAppWidget() {
                         GlanceModifier
                             .fillMaxSize()
                             .background(ImageProvider(R.drawable.widget_background))
-                            .clickable(openAppIntent(context)),
+                            .clickable(openNowPlayingIntent(context)),
                 ) {
                     val size = LocalSize.current
                     if (size.height >= EXPANDED.height) {
@@ -282,7 +283,7 @@ private fun MediaControls(isPlaying: Boolean) {
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_previous,
             contentDescription = "Previous",
-            btnSize = 40.dp,
+            btnSize = 48.dp,
             iconSize = 22.dp,
             action = actionRunCallback<SkipPreviousCallback>(),
             backgroundRes = R.drawable.widget_control_bg,
@@ -308,7 +309,7 @@ private fun MediaControls(isPlaying: Boolean) {
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_next,
             contentDescription = "Next",
-            btnSize = 40.dp,
+            btnSize = 48.dp,
             iconSize = 22.dp,
             action = actionRunCallback<SkipNextCallback>(),
             backgroundRes = R.drawable.widget_control_bg,
