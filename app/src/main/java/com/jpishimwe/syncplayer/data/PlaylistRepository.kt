@@ -15,6 +15,11 @@ interface PlaylistRepository {
 
     suspend fun createPlaylist(name: String): Long
 
+    suspend fun createPlaylistWithSongs(
+        name: String,
+        songIds: List<Long>,
+    ): Long
+
     suspend fun renamePlaylist(
         playlistId: Long,
         newName: String,

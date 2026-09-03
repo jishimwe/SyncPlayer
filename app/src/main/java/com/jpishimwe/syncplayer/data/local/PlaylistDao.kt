@@ -161,4 +161,18 @@ interface PlaylistDao {
         clearPlaylistSongs(playlistId)
         replacePlaylistSongs(orderedSongs)
     }
+
+    @Transaction
+    suspend fun createPlaylistWithSongs(
+        playlist: PlaylistEntity,
+        songIds: List<Long>,
+    ): Long {
+        val playlistId = insertPlaylist(playlist)
+        replacePlaylistSongs(
+            songIds.mapIndexed { index, songId ->
+                PlaylistSongCrossRef(playlistId = playlistId, songId = songId, position = index)
+            },
+        )
+        return playlistId
+    }
 }

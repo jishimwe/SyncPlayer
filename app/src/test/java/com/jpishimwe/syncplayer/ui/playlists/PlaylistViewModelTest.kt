@@ -92,6 +92,37 @@ class PlaylistViewModelTest {
         }
 
     @Test
+    fun `CreatePlaylistWithSongs event creates playlist and populates it`() =
+        runTest {
+            val songIds = listOf(1L, 2L, 3L)
+            viewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs("My Playlist", songIds))
+            advanceUntilIdle()
+
+            assertEquals(1, playlistRepository.createWithSongsCallCount)
+            assertEquals("My Playlist", playlistRepository.lastCreatedWithSongsName)
+            assertEquals(songIds, playlistRepository.lastCreatedWithSongsIds)
+            assertEquals(0, playlistRepository.createCallCount)
+        }
+
+    @Test
+    fun `CreatePlaylistWithSongs with blank name does NOT call repository`() =
+        runTest {
+            viewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs("   ", listOf(1L, 2L)))
+            advanceUntilIdle()
+
+            assertEquals(0, playlistRepository.createWithSongsCallCount)
+        }
+
+    @Test
+    fun `CreatePlaylistWithSongs trims the name before creating`() =
+        runTest {
+            viewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs("  Road Trip  ", listOf(5L)))
+            advanceUntilIdle()
+
+            assertEquals("Road Trip", playlistRepository.lastCreatedWithSongsName)
+        }
+
+    @Test
     fun `RenamePlaylist event calls repository`() =
         runTest {
             viewModel.onEvent(PlaylistEvent.RenamePlaylist(playlistId = 1L, newName = "New Name"))

@@ -37,6 +37,21 @@ class PlaylistRepositoryImpl
             )
         }
 
+        override suspend fun createPlaylistWithSongs(
+            name: String,
+            songIds: List<Long>,
+        ): Long {
+            val now = System.currentTimeMillis()
+            return playlistDao.createPlaylistWithSongs(
+                PlaylistEntity(
+                    name = name,
+                    createdAt = now,
+                    lastModified = now,
+                ),
+                songIds,
+            )
+        }
+
         override suspend fun renamePlaylist(
             playlistId: Long,
             newName: String,

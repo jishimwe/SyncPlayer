@@ -85,6 +85,15 @@ class PlaylistViewModel
                     }
                 }
 
+                is PlaylistEvent.CreatePlaylistWithSongs -> {
+                    viewModelScope.launch {
+                        val trimmed = event.name.trim()
+                        if (trimmed.isNotBlank()) {
+                            playlistRepository.createPlaylistWithSongs(trimmed, event.songIds)
+                        }
+                    }
+                }
+
                 is PlaylistEvent.RenamePlaylist -> {
                     viewModelScope.launch {
                         val trimmed = event.newName.trim()

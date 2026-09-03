@@ -227,7 +227,8 @@ fun HomeScreen(
                     pendingSongIds = null
                 },
                 onCreatePlaylist = { name ->
-                    playlistViewModel.onEvent(PlaylistEvent.CreatePlaylist(name))
+                    playlistViewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs(name, songIds))
+                    pendingSongIds = null
                 },
                 onDismiss = { pendingSongIds = null },
             )

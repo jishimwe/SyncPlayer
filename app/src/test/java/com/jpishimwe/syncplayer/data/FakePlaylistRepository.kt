@@ -12,6 +12,9 @@ class FakePlaylistRepository : PlaylistRepository {
 
     var createCallCount = 0
     var lastCreatedName: String? = null
+    var createWithSongsCallCount = 0
+    var lastCreatedWithSongsName: String? = null
+    var lastCreatedWithSongsIds: List<Long>? = null
     var renameCallCount = 0
     var lastRenamedId: Long? = null
     var lastRenamedName: String? = null
@@ -47,6 +50,25 @@ class FakePlaylistRepository : PlaylistRepository {
         lastCreatedName = name
         val id = nextId++
         val playlist = Playlist(id = id, name = name, createdAt = System.currentTimeMillis())
+        playlistsFlow.value += playlist
+        return id
+    }
+
+    override suspend fun createPlaylistWithSongs(
+        name: String,
+        songIds: List<Long>,
+    ): Long {
+        createWithSongsCallCount++
+        lastCreatedWithSongsName = name
+        lastCreatedWithSongsIds = songIds
+        val id = nextId++
+        val playlist =
+            Playlist(
+                id = id,
+                name = name,
+                createdAt = System.currentTimeMillis(),
+                songCount = songIds.size,
+            )
         playlistsFlow.value += playlist
         return id
     }

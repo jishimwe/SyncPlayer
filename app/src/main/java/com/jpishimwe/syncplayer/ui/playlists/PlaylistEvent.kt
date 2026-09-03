@@ -7,6 +7,11 @@ sealed interface PlaylistEvent {
         val name: String,
     ) : PlaylistEvent
 
+    data class CreatePlaylistWithSongs(
+        val name: String,
+        val songIds: List<Long>,
+    ) : PlaylistEvent
+
     data class RenamePlaylist(
         val playlistId: Long,
         val newName: String,

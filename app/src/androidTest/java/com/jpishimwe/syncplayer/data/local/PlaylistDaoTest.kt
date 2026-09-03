@@ -241,6 +241,40 @@ class PlaylistDaoTest {
             assertEquals(listOf(3L, 1L, 2L), songs.map { it.id })
         }
 
+    // ── createPlaylistWithSongs ───────────────────────────────────────────────
+
+    @Test
+    fun createPlaylistWithSongs_createsPlaylistAndAddsSongsInOrder() =
+        runTest {
+            songDao.insertAll(listOf(testSong(1, "A"), testSong(2, "B"), testSong(3, "C")))
+
+            val playlistId =
+                dao.createPlaylistWithSongs(
+                    PlaylistEntity(name = "Road Trip", createdAt = 1000L),
+                    listOf(3L, 1L, 2L),
+                )
+
+            val playlist = dao.getPlaylistById(playlistId).first()
+            assertNotNull(playlist)
+            assertEquals("Road Trip", playlist?.name)
+
+            val songs = dao.getSongsForPlaylist(playlistId).first()
+            assertEquals(listOf(3L, 1L, 2L), songs.map { it.id })
+        }
+
+    @Test
+    fun createPlaylistWithSongs_withNoSongs_createsEmptyPlaylist() =
+        runTest {
+            val playlistId =
+                dao.createPlaylistWithSongs(
+                    PlaylistEntity(name = "Empty", createdAt = 1000L),
+                    emptyList(),
+                )
+
+            val songs = dao.getSongsForPlaylist(playlistId).first()
+            assertTrue(songs.isEmpty())
+        }
+
     // ── getSongCountForPlaylist ───────────────────────────────────────────────
 
     @Test
