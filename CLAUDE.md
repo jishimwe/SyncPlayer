@@ -246,10 +246,13 @@ Before marking any work complete:
 - **Shipped**: album, artist and playlist detail; Now Playing (2A); the mini player (DF1); the
   queue sheet (B); the History tab (Synthesis); the library grids (one `LibraryTile`, GRID-3).
 - **Next screen**: **Settings**.
-- **Open gates**: the instrumented suite is not fully device-run post-merge (component runs only);
-  several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is still
-  uncommitted. GRID-4 (#40) is closed.
-- **Tests**: 324 unit passing.
+- **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
+  pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
+- **Open gates**: manual device acceptance for #45, #50 and #53 — the interactions no test in the
+  suite performs; several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
+  still uncommitted. GRID-4 (#40) is closed.
+- **Tests**: 342 unit and 187 instrumented, all passing. The instrumented suite is now **fully
+  device-run** on the S22 Ultra / Android 16 (2026-09-03), not component runs only.
 - **Known defects** — none fixed, each wants its own commit:
   1. **Duplicate albums** — same album listed twice with disagreeing counts. The worst; it makes
      the library look broken.

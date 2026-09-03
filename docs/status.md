@@ -9,7 +9,8 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-03 — GRID-4 closed
+**Last updated**: 2026-09-03 — audit batch (#61, #53, #50, #51, #45) merged; instrumented suite
+fully device-run and green
 
 ---
 
@@ -20,7 +21,9 @@ behind it — what shipped, what is still open, and why decisions went the way t
 - **Focus**: **Screen refinement** — the successor the library restyle handed off. Prototype each
   screen in a design canvas, decide, spike it in a worktree, then COMPARE the build against the
   drawing. The workflow is in [[screen-refinement-prompt]] and **it is not optional**.
-- **Next screen**: **Settings**.
+- **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
+  was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
+  canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
 
 ---
 
@@ -127,13 +130,24 @@ Being worked down deliberately.
 
 | Item | What is open |
 |------|--------------|
-| Now Playing 2A | Instrumented suite never device-run |
 | History tab | COMPARE-against-the-drawing pass never device-run |
-| Queue sheet | Component COMPARE device-run; full instrumented suite not |
-| Mini player | `MiniPlayerBarTest` 31/31 device-run; the 2 DRIFT-4 touch-target cases (→33) not |
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
+| QUE-01 (#45) | Manual: queue one track twice, then remove and reorder each copy |
+| STA-01 (#50) | Manual: rotate and enter split-screen with the player expanded |
+| PRM-01 (#53) | Manual: revoke `READ_MEDIA_AUDIO` while backgrounded, then return |
+
+**The instrumented gate is closed.** 187/187 device-run green on the S22 Ultra / Android 16
+(2026-09-03, 230s), which retires the four separate "never device-run" rows this table used to
+carry for Now Playing 2A, the queue sheet, the mini player's DRIFT-4 cases and the suite as a
+whole. `HistoryTabScreenContentTest` — deliberately un-tracked for hanging `waitForIdle()` on
+`HistoryHeroGround` — is back in the suite and passes 5/5.
+
+The three rows added above are **not** test gaps that a harness could close. Each is an
+interaction no test in the suite performs, so each needs a person driving the device. Note that
+`connectedAndroidTest` uninstalls the app, so a fresh install and permission grant is needed
+before any manual pass.
 
 **GRID-4 (#40) is closed** (`9247959`, 2026-09-03) — `LibraryTile`'s `MoreVert`
 `OverlayIconButton` drew unconditionally, so a null `menuContent` left a live-looking 48dp tap
@@ -174,12 +188,13 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**324 unit tests passing**, verified with
-`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` (DEBT-2 on its branch,
-earlier gains post-merge on `main`).
+**342 unit tests and 187 instrumented tests passing**, verified with
+`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` plus a full
+`connectedAndroidTest` run on the S22 Ultra / Android 16 (2026-09-03, 187/187 in 230s).
 
 | Delta | Source |
 |-------|--------|
+| 324→342 | The 2026-09-03 audit batch, +18 across five branches: `PlayerSheetStateTest` +9 (STA-01, incl. 2 restore-path cases), `PlaylistViewModelTest` +3 (IX-01), `QueueItemTest` +3 (QUE-01), `PermissionHandlerTest` +2 (PRM-01, the `findActivity()` walk), `DetailSeamStateTest` +1 (VIS-47, the stale-gate regression) |
 | 318→324 | `ContrastUtilsTest` — `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases moved out of `MiniPlayer.kt`. `scrimAlphaForContrast` and its 4 cases were added for Direction G's scrim, then removed with it |
 | 315→318 | Three DRIFT-5 assertions in `HistoryHeroGroundTest` pinning the hero-mosaic cell fractions against `Synthesis.dc.html` — lead-cell width divide 0.600, A:BC width ratio 1.500, the two stacked cells summing to the full hero height |
 | 313→315 | Two DRIFT-4 assertions in `DetailSeamConstantsTest` — the pinned action block clears 48dp in every state, and its bottom still lands on the seam |
@@ -187,22 +202,34 @@ earlier gains post-merge on `main`).
 | 307→310 | `SongMediaItemTest` — the DEF-2 `toMediaItem` / `toSong` round trip |
 | 297→307 | `QueueSheetHelpersTest` — `upNextTotalMillis` / `upNextHasUnknownDuration` / `queueMinutes` |
 
-**Instrumented**, by spike:
+**Instrumented — 187/187, the whole suite device-run in one pass** (2026-09-03). Previously this
+list tracked which spike had managed a device run; that bookkeeping is retired, because the answer
+is now "all of them". Per class:
 
-- `LibraryTileTest` — 10 cases, 10/10 device-run on the S22 Ultra / Android 16 (square cover,
-  caption, playing/paused/none, play control, and the two GRID-4 menu cases — no button when
-  `menuContent` is null, button opens the menu and an item fires when it is not).
-- `MiniPlayerBarTest` — 31 cases, all dimensional or behavioural, 31/31 on a Galaxy S22 Ultra,
-  plus 2 for DRIFT-4's 48dp transport hit targets (not device-run).
-- `PlaylistCollageTest` (`visibleGroundFraction` / `eligibleCells` / `collageParallax` /
-  `rotationYFor`), `PlaylistCollageSchedulerTest`, and the 7-case
-  `PlaylistDetailScreenContentTest`.
-- `NowPlayingScreenContentTest` — rewritten to 22 cases by the 2A spike.
-- `SongMediaItemInstrumentedTest` — 2/2 on a Galaxy S22 Ultra / Android 16 (the extras-backed
-  fields).
-- `HistoryTabScreenContentTest` — 5 cases in `ui/home/tabs/`. It compiles under
-  `assembleDebugAndroidTest` but hangs `waitForIdle()` on `HistoryHeroGround`'s animation and
-  wedges the instrumented run, so it is **deliberately un-tracked** and is not part of any gate.
+| Class | Cases | | Class | Cases |
+|-------|-------|--|-------|-------|
+| `MiniPlayerBarTest` | 33 | | `PlaylistDetailScreenContentTest` | 7 |
+| `SongDaoTest` | 28 | | `LibraryStatusLineContentTest` | 7 |
+| `NowPlayingScreenContentTest` | 22 | | `LibraryStripTest` | 6 |
+| `PlaylistDaoTest` | 21 | | `ArtistDetailScreenContentTest` | 6 |
+| `SongItemTest` | 13 | | `LibraryScreenTest` | 5 |
+| `SettingsScreenContentTest` | 10 | | `HistoryTabScreenContentTest` | 5 |
+| `LibraryTileTest` | 10 | | `SongMediaItemInstrumentedTest` | 5 |
+| `AlbumDetailScreenContentTest` | 4 | | `QueueDaoTest` | 5 |
+
+Two entries worth calling out:
+
+- `HistoryTabScreenContentTest` is **no longer un-tracked**. The `waitForIdle()` hang on
+  `HistoryHeroGround`'s animation was fixed in `206012e` and it now passes 5/5 as part of the gate.
+- `QueueDaoTest` is new with QUE-01 and is what pins the fix: two queue rows sharing one `songId`
+  persist and delete independently.
+
+**A locked or dozing device fails ~110 of these, not 0.** Every Compose class throws
+`IllegalStateException: No compose hierarchies found in the app` while the DAO classes still pass,
+which reads like a mass regression and is not one. Before a run: `adb shell input keyevent
+KEYCODE_WAKEUP`, `adb shell svc power stayon usb`, and confirm `isKeyguardShowing=false` in
+`adb shell dumpsys window`. This device is secure-locked, so `wm dismiss-keyguard` will not clear
+it — it needs a physical unlock.
 
 ---
 
@@ -271,6 +298,35 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
 ---
 
 ## Recently closed
+
+### The 2026-09-03 audit batch — five issues, merged linearly
+
+Five open audit issues were fixed in parallel worktrees, then rebased onto `main` and merged
+fast-forward one at a time, with the four offline gates re-run after every merge. All five GitHub
+issues remain **open** on purpose: their manual acceptance boxes are not ticked (see the gates
+table).
+
+| Commit | Issue | What changed |
+|--------|-------|--------------|
+| `def2a7b` | VIS-47 (#61) | `rememberDetailSeamState` wraps the gate in `rememberUpdatedState`, so the lambda is always current. History's nine-line workaround is gone and it passes `{ lazyListState.canScrollForward }` plainly |
+| `a699808`…`bba6929` | PRM-01 (#53) | Permission re-checked on `ON_RESUME` instead of trusting a saved verdict; `context as Activity` replaced by a nullable `findActivity()` `ContextWrapper` walk; the `NotRequested` prompt no longer flashes behind the system dialog |
+| `32b4320`…`f1ab557` | STA-01 (#50) | Viewport dimensions dropped from `rememberPlayerSheetState`'s saveable **keys** (they were discarding the state the `Saver` existed to preserve) and fed in via `SideEffect` as `mutableFloatStateOf` properties |
+| `b1dd508` | IX-01 (#51) | `@Transaction createPlaylistWithSongs` plus `PlaylistEvent.CreatePlaylistWithSongs`; both picker call sites populate the new playlist and clear `pendingSongIds` |
+| `d37d6c9` | QUE-01 (#45) | The queue slot gets its own identity, carried in `MediaMetadata` extras (`mediaId` untouched, so `toSong()` and its round-trip tests were unaffected). Keys the list, reorder and remove on it; `syncQueueState()` reads it back instead of minting a UUID, which also fixes the per-tick `PlayerUiState` churn |
+
+`5e0399d` landed alongside them: a settings pass that had accumulated uncommitted in the working
+tree, carrying NAV-01 (#43), LAY-01 (#46), DED-01 (#54), VIS-01 (#56), VIS-02 (#57), VIS-03 (#58)
+and parts of I18N (#70) and WID-01 (#71). It is **not code-reviewed**. It needed two fixes to
+build at all: a missing `androidx.compose.ui.graphics.toArgb` import in `NowPlayingWidget.kt`, and
+`ktlintFormat` for six violations. `12bc6e2` adds the foojay toolchain resolver; the generated
+`gradle/gradle-daemon-jvm.properties` was deliberately left untracked.
+
+**What the delegation actually cost.** Three of the five agent branches needed correction, and two
+of those carried defects that passed all four gates cleanly: an un-`remember`ed `mutableStateOf`
+whose every write was discarded on recomposition, and a deleted `DeniedUI` that left a
+soft-denied user on a blank screen with no retry. A third restored a `Saver` with `0f` placeholder
+dimensions, which would have flashed the sheet fully-expanded for one frame on every
+process-death restore. The gates do not catch this class of bug — the diffs have to be read.
 
 - **DRIFT-5 (issue #33)** — History shipped without the `FooScreen` / `FooScreenContent` split, an
   instrumented test, or its committed artboard. `HistoryTabScreenContent` was extracted
