@@ -68,6 +68,7 @@ import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
+import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import kotlin.math.roundToInt
 
@@ -338,6 +339,7 @@ private fun AlbumGround(
                 Modifier.sharedElement(
                     rememberSharedContentState(key = "album_art_" + albumId),
                     animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
                 )
             }
         } else {

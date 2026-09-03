@@ -44,22 +44,22 @@ class MotionTokensTest {
     fun `animation spec objects are not null`() {
         // DetailContentFadeIn was removed here -- Artist detail's I+H rebuild was its last
         // consumer once the fixed-ground direction dropped the fade-in it drove, and it had no
-        // consumer of its own.
+        // consumer of its own. OverlaySlide / NowPlayingEnter / NowPlayingExit were removed the
+        // same way (ANM, #65): the player sheet drives its own translate/alpha, so nothing
+        // consumed them.
         requireNotNull(MotionTokens.SharedElementBoundsSpec)
         requireNotNull(MotionTokens.BackgroundColorCrossFade)
         requireNotNull(MotionTokens.SwipeExitFling)
         requireNotNull(MotionTokens.SnapBackSpring)
         requireNotNull(MotionTokens.TabSizeTransition)
-        requireNotNull(MotionTokens.OverlaySlide)
         requireNotNull(MotionTokens.FadeInSpec)
         requireNotNull(MotionTokens.FadeOutSpec)
+        requireNotNull(MotionTokens.PlayPauseToggle)
     }
 
     @Test
     fun `transition combinations are not null`() {
         requireNotNull(MotionTokens.MiniPlayerEnter)
         requireNotNull(MotionTokens.MiniPlayerExit)
-        requireNotNull(MotionTokens.NowPlayingEnter)
-        requireNotNull(MotionTokens.NowPlayingExit)
     }
 }

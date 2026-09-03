@@ -2,6 +2,9 @@ package com.jpishimwe.syncplayer.ui.playlists
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,12 +97,15 @@ internal fun formatPlaylistTotalDuration(totalMs: Long): String {
     return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlaylistDetailScreen(
     playlistId: Long,
     playlistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: PlaylistViewModel = activityViewModel(),
     playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
@@ -155,6 +161,8 @@ fun PlaylistDetailScreen(
         },
         onExportPlaylist = { exportLauncher.launch("$playlistName.m3u8") },
         onNavigateBack = onNavigateBack,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
     )
 
     when (val result = m3uResult) {
@@ -197,6 +205,7 @@ fun PlaylistDetailScreen(
  * - **It is the only detail screen you edit.** The list stays a reorderable `SongItem` list with
  *   its drag handle, exactly as before -- the seam rebuild is around it, not through it.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlaylistDetailScreenContent(
     playlistId: Long,
@@ -213,6 +222,8 @@ fun PlaylistDetailScreenContent(
     onNavigateBack: () -> Unit,
     currentSongId: Long? = null,
     onExportPlaylist: (() -> Unit)? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     var showSongPicker by rememberSaveable { mutableStateOf(false) }
     var overflowExpanded by rememberSaveable { mutableStateOf(false) }
@@ -256,6 +267,8 @@ fun PlaylistDetailScreenContent(
                 songs = playlistSongs,
                 height = arrivalSeam,
                 collapseFraction = { seam.collapseFraction },
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
                 // The mosaic knows nothing about the list beyond this one predicate: flips run
                 // only while the user is not scrolling, dragging a row, or picking songs.
                 collageAtRest = {

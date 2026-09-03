@@ -1,7 +1,6 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -246,8 +245,8 @@ private fun PlayPauseBlock(
         AnimatedContent(
             targetState = isPlaying,
             transitionSpec = {
-                fadeIn(tween(MotionTokens.DURATION_SHORT_4)) togetherWith
-                    fadeOut(tween(MotionTokens.DURATION_SHORT_4))
+                fadeIn(MotionTokens.PlayPauseToggle) togetherWith
+                    fadeOut(MotionTokens.PlayPauseToggle)
             },
             label = "playPauseIcon",
         ) { playing ->
