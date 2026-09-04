@@ -92,6 +92,7 @@ fun ArtistDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
     onNavigateToAlbumDetail: (Long, String) -> Unit,
+    modifier: Modifier = Modifier,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -123,6 +124,7 @@ fun ArtistDetailScreen(
         onNavigateBack = onNavigateBack,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
+        modifier = modifier,
     )
 }
 
@@ -161,6 +163,7 @@ fun ArtistDetailScreenContent(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     // Albums leads by default (see the class kdoc). Exposed rather than hard-coded so the Songs
@@ -175,7 +178,7 @@ fun ArtistDetailScreenContent(
     var menuExpanded by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val density = LocalDensity.current
         val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION

@@ -51,11 +51,12 @@ fun PlaylistPickerSheet(
     onPlaylistSelected: (playlistId: Long) -> Unit,
     onCreatePlaylist: (name: String) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var showCreateField by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
             Text(
                 text = stringResource(R.string.playlist_picker_title),
