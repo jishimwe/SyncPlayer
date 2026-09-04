@@ -35,6 +35,7 @@ fun FavoriteTabScreen(
     onSortOrderChanged: (SortOrder) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -66,7 +67,8 @@ fun FavoriteTabScreen(
             totalCount = favorites.size,
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
-            onShuffle = { onSongClick(visible.shuffled(), 0) },
+            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+            onShuffle = { onShufflePlay(visible) },
             sortOptions = faveSortOptions,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -162,6 +164,7 @@ private fun FavoriteTabScreenPreview() {
             onSortOrderChanged = {},
             query = "",
             onQueryChange = {},
+            onShufflePlay = {},
             onSongClick = { _, _ -> },
             onPlayNext = {},
             onAddToQueue = {},

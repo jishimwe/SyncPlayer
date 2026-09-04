@@ -37,6 +37,7 @@ fun ArtistsTabScreen(
     onSortOrderChanged: (SortOrder) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
     totalCount: Int,
     onArtistClick: (String) -> Unit,
     onArtistPlayPause: (artistName: String) -> Unit,
@@ -57,7 +58,8 @@ fun ArtistsTabScreen(
             totalCount = totalCount,
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
-            onShuffle = { onSongClick(libraryUiState.songs.shuffled(), 0) },
+            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+            onShuffle = { onShufflePlay(libraryUiState.songs) },
             modifier = Modifier.fillMaxWidth(),
             sortOptions = listOf(SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT),
         )
@@ -96,8 +98,7 @@ fun ArtistsTabScreen(
                     menuContent = { onDismiss ->
                         listOf(
                             R.string.artist_menu_play_all to { onSongClick(artistSongs, 0) },
-                            R.string.artist_menu_shuffle to
-                                { onSongClick(artistSongs.shuffled(), 0) },
+                            R.string.artist_menu_shuffle to { onShufflePlay(artistSongs) },
                             R.string.artist_menu_add_to_playlist to
                                 { onAddToPlaylist(artistSongs.map { it.id }) },
                             R.string.artist_menu_go_to_artist to { onArtistClick(artist.name) },
@@ -161,6 +162,7 @@ private fun ArtistsTabScreenPreview() {
             onSortOrderChanged = {},
             query = "",
             onQueryChange = {},
+            onShufflePlay = {},
             totalCount = 2,
             onArtistClick = {},
             onArtistPlayPause = {},

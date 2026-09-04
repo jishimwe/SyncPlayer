@@ -22,6 +22,10 @@ interface PlayerRepository {
 
     fun toggleShuffle()
 
+    /** Sets shuffle mode explicitly, so a "shuffle" action can play an ordered list and let the
+     *  player own the ordering (rather than pre-shuffling the list and leaving the toggle off). */
+    fun setShuffle(enabled: Boolean)
+
     fun toggleRepeat()
 
     suspend fun playSongs(

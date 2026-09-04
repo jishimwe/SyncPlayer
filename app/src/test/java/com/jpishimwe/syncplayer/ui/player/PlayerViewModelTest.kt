@@ -83,6 +83,26 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `SkipToPrevious restarts the current track when past the 3s threshold`() {
+        repository.emitState(PlayerUiState(currentPosition = 5_000L))
+
+        viewModel.onEvent(PlayerEvent.SkipToPrevious)
+
+        assertEquals(0L, repository.lastSeekPosition)
+        assertEquals(0, repository.skipPreviousCallCount)
+    }
+
+    @Test
+    fun `SkipToPrevious steps to the previous track when within the 3s threshold`() {
+        repository.emitState(PlayerUiState(currentPosition = 1_500L))
+
+        viewModel.onEvent(PlayerEvent.SkipToPrevious)
+
+        assertEquals(1, repository.skipPreviousCallCount)
+        assertEquals(null, repository.lastSeekPosition)
+    }
+
+    @Test
     fun `SeekTo updates seek position on repository`() {
         viewModel.onEvent(PlayerEvent.SeekTo(30000L))
         assertEquals(30000L, repository.lastSeekPosition)
@@ -107,6 +127,21 @@ class PlayerViewModelTest {
         viewModel.onEvent(PlayerEvent.ToggleRepeat)
         assertEquals(1, repository.repeatToggleCount)
     }
+
+    @Test
+    fun `ShuffleSongs plays the list in order then enables shuffle mode`() =
+        runTest {
+            val songs = listOf(testSong(1L), testSong(2L), testSong(3L))
+
+            viewModel.onEvent(PlayerEvent.ShuffleSongs(songs))
+            advanceUntilIdle()
+
+            // Ordered list handed to the player, start at 0, and shuffle turned on — the player
+            // owns the shuffled ordering and the toggle reflects it.
+            assertEquals(songs, repository.lastPlayedSongs)
+            assertEquals(0, repository.lastPlayedStartIndex)
+            assertEquals(true, repository.lastSetShuffle)
+        }
 
     // ── Queue management ──────────────────────────────────────────────────────
 

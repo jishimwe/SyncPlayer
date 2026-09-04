@@ -137,12 +137,48 @@ class LibraryViewModelTest {
     @Test
     fun `non-blank search query uses searchSongs`() =
         runTest {
-            viewModel.onSearchQueryChanged("Beatles")
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "Beatles")
             viewModel.uiState.test {
                 awaitItem() // non-blank query → searchSongs called
                 assertTrue(repository.searchSongsCallCount > 0)
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `search query is per tab - a Songs query does not filter Albums or Artists`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "beat")
+            viewModel.uiState.test {
+                awaitItem()
+                assertTrue(repository.searchSongsCallCount > 0)
+                assertEquals(0, repository.searchAlbumsCallCount)
+                assertEquals(0, repository.searchArtistsCallCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `search query for the Albums tab drives searchAlbums, not searchSongs`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.ALBUMS, "road")
+            viewModel.uiState.test {
+                awaitItem()
+                assertTrue(repository.searchAlbumsCallCount > 0)
+                assertEquals(0, repository.searchSongsCallCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `searchQueries exposes each tab's own query independently`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "abc")
+            viewModel.onSearchQueryChanged(LibraryTab.ARTISTS, "xyz")
+
+            assertEquals("abc", viewModel.searchQueries.value[LibraryTab.SONGS])
+            assertEquals("xyz", viewModel.searchQueries.value[LibraryTab.ARTISTS])
+            assertEquals(null, viewModel.searchQueries.value[LibraryTab.ALBUMS])
         }
 
     // ── Sort ──────────────────────────────────────────────────────────────────
@@ -386,7 +422,7 @@ class LibraryViewModelTest {
             repository.songCountFlow.value = 1284
             repository.songsFlow.value = listOf(testSong(1), testSong(2))
 
-            viewModel.onSearchQueryChanged("abc")
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "abc")
 
             viewModel.uiState.test {
                 val state = awaitItem() as LibraryUiState.Loaded

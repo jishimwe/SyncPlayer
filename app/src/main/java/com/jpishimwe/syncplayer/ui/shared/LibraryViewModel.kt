@@ -23,11 +23,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -104,7 +106,11 @@ class LibraryViewModel
         }
 
         private val _isRefreshing = MutableStateFlow(false)
-        private val _searchQuery = MutableStateFlow("")
+
+        // Per-tab filter query, matching the per-tab sort orders below. A single shared query flow
+        // let a filter typed on Songs also narrow Albums/Artists/Faves while appearing to be each
+        // tab's own field (issue #67 part 3). Absent key ⇒ empty query for that tab.
+        private val _searchQueries = MutableStateFlow<Map<LibraryTab, String>>(emptyMap())
         private val _sortOrder = MutableStateFlow(SortOrder.BY_TITLE)
         private val _albumSortOrder = MutableStateFlow(SortOrder.BY_ALBUM)
         private val _artistSortOrder = MutableStateFlow(SortOrder.BY_ARTIST)
@@ -113,14 +119,18 @@ class LibraryViewModel
 
         val selectedTab: StateFlow<LibraryTab> = _selectedTab.asStateFlow()
         val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
-        val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+        val searchQueries: StateFlow<Map<LibraryTab, String>> = _searchQueries.asStateFlow()
         val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
         val albumSortOrder: StateFlow<SortOrder> = _albumSortOrder.asStateFlow()
         val artistSortOrder: StateFlow<SortOrder> = _artistSortOrder.asStateFlow()
 
+        /** The live filter query for [tab], defaulting to blank when the tab has never been typed in. */
+        private fun queryFor(tab: LibraryTab) =
+            _searchQueries.map { it[tab].orEmpty() }.distinctUntilChanged()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         private val songsFlow =
-            combine(_searchQuery, _sortOrder) { query, sortOrder ->
+            combine(queryFor(LibraryTab.SONGS), _sortOrder) { query, sortOrder ->
                 Pair(query, sortOrder)
             }.flatMapLatest { (query, sortOrder) ->
                 val flow =
@@ -143,7 +153,7 @@ class LibraryViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         private val albumsFlow =
-            combine(_searchQuery, _albumSortOrder) { query, sortOrder ->
+            combine(queryFor(LibraryTab.ALBUMS), _albumSortOrder) { query, sortOrder ->
                 Pair(query, sortOrder)
             }.flatMapLatest { (query, sortOrder) ->
                 val flow =
@@ -166,7 +176,7 @@ class LibraryViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         private val artistsFlow =
-            combine(_searchQuery, _artistSortOrder) { query, sortOrder ->
+            combine(queryFor(LibraryTab.ARTISTS), _artistSortOrder) { query, sortOrder ->
                 Pair(query, sortOrder)
             }.flatMapLatest { (query, sortOrder) ->
                 val flow =
@@ -209,7 +219,7 @@ class LibraryViewModel
                 initialValue = LibraryUiState.Loading,
             )
 
-        /** Unfiltered totals for the library strip — independent of [_searchQuery] by design. */
+        /** Unfiltered totals for the library strip — independent of [_searchQueries] by design. */
         val totalCounts: StateFlow<LibraryCounts> =
             combine(
                 songRepository.getSongCount(),
@@ -266,8 +276,11 @@ class LibraryViewModel
         fun getArtistByName(artistName: String): Flow<Artist?> =
             songRepository.getArtistByName(artistName)
 
-        fun onSearchQueryChanged(query: String) {
-            _searchQuery.value = query
+        fun onSearchQueryChanged(
+            tab: LibraryTab,
+            query: String,
+        ) {
+            _searchQueries.update { it + (tab to query) }
         }
 
         fun onSortOrder(order: SortOrder) {
