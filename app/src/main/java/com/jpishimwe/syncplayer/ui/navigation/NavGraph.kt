@@ -147,7 +147,7 @@ fun NavGraph(
     if (overlayHeightPx > 0) lastOverlayHeightPx = overlayHeightPx
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
+        modifier = modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
     ) {
         val density = LocalDensity.current
         val screenHeightPx = with(density) { maxHeight.toPx() }
@@ -226,7 +226,9 @@ fun NavGraph(
                 popExitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
                 // Fix 1: no bottom padding here — each screen applies its own contentPadding
                 // to its lazy list so content can scroll behind the mini player.
-                modifier = modifier.padding(top = navHostTopPadding),
+                // The caller's `modifier` is consumed once, on the root BoxWithConstraints; this
+                // NavHost only carries the measured top inset (NAV-02, #66).
+                modifier = Modifier.padding(top = navHostTopPadding),
             ) {
                 composable(Screen.Home.route) {
                     HomeScreen(
@@ -247,7 +249,6 @@ fun NavGraph(
                         libraryViewModel = libraryViewModel,
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this@composable,
-                        modifier = modifier,
                     )
                 }
 

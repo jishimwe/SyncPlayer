@@ -90,6 +90,7 @@ fun NowPlayingScreenContent(
     onNavigateBack: () -> Unit,
     formatTime: (Long) -> String,
     rating: Rating,
+    modifier: Modifier = Modifier,
     onSheetDrag: (deltaY: Float) -> Unit = {},
     onSheetDragEnd: (velocityY: Float) -> Unit = {},
     isFullyExpanded: Boolean = false,
@@ -144,7 +145,7 @@ fun NowPlayingScreenContent(
 
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .background(skin.panel),
     ) {

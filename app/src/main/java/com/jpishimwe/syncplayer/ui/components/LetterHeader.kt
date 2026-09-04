@@ -39,11 +39,10 @@ internal fun LetterHeader(
         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                .then(modifier),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
     )
 }
 

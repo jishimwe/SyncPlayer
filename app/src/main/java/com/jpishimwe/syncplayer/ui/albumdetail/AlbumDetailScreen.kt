@@ -86,6 +86,7 @@ fun AlbumDetailScreen(
     albumName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateToArtistDetail: (String) -> Unit = {},
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -113,6 +114,7 @@ fun AlbumDetailScreen(
         onNavigateBack = onNavigateBack,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
+        modifier = modifier,
     )
 }
 
@@ -144,6 +146,7 @@ fun AlbumDetailScreenContent(
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     onNavigateToArtist: (String) -> Unit,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     albumId: Long = 0L,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -158,7 +161,7 @@ fun AlbumDetailScreenContent(
     var menuExpanded by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val density = LocalDensity.current
         val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION

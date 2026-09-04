@@ -96,6 +96,7 @@ fun PlaylistDetailScreen(
     playlistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
+    modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: PlaylistViewModel = activityViewModel(),
@@ -155,6 +156,7 @@ fun PlaylistDetailScreen(
         onNavigateBack = onNavigateBack,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
+        modifier = modifier,
     )
 
     when (val result = m3uResult) {
@@ -212,6 +214,7 @@ fun PlaylistDetailScreenContent(
     onReorderSongs: (orderedSongsIds: List<Long>) -> Unit,
     onAddSongs: (songIds: List<Long>) -> Unit,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     currentSongId: Long? = null,
     onExportPlaylist: (() -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -237,7 +240,7 @@ fun PlaylistDetailScreenContent(
     val totalDuration = remember(playlistSongs) { playlistSongs.sumOf { it.duration } }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val density = LocalDensity.current
         val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
