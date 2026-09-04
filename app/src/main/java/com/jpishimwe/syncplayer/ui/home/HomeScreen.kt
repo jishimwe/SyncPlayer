@@ -19,10 +19,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
@@ -291,7 +293,7 @@ fun HomeScreenContent(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(libraryUiState.message)
                         Button(onClick = onRetry) {
-                            Text("Retry")
+                            Text(stringResource(R.string.button_retry))
                         }
                     }
                 }
@@ -305,7 +307,7 @@ fun HomeScreenContent(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(metadataUiState.message)
                         Button(onClick = onRetry) {
-                            Text("Retry")
+                            Text(stringResource(R.string.button_retry))
                         }
                     }
                 }

@@ -277,12 +277,15 @@ private fun ExpandedContent(
 // ── Media controls row ──────────────────────────────────────────────────────
 
 @Composable
-private fun MediaControls(isPlaying: Boolean) {
+private fun MediaControls(
+    isPlaying: Boolean,
+    context: Context = androidx.glance.LocalContext.current,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Previous — subtle background
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_previous,
-            contentDescription = "Previous",
+            contentDescription = context.getString(R.string.cd_skip_previous),
             btnSize = 48.dp,
             iconSize = 22.dp,
             action = actionRunCallback<SkipPreviousCallback>(),
@@ -294,8 +297,14 @@ private fun MediaControls(isPlaying: Boolean) {
 
         // Play/Pause — accent background, larger
         ControlButton(
-            iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-            contentDescription = if (isPlaying) "Pause" else "Play",
+            iconRes =
+                if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+            contentDescription =
+                if (isPlaying) {
+                    context.getString(R.string.cd_pause)
+                } else {
+                    context.getString(R.string.cd_play)
+                },
             btnSize = 52.dp,
             iconSize = 28.dp,
             action = actionRunCallback<PlayPauseCallback>(),
@@ -308,7 +317,7 @@ private fun MediaControls(isPlaying: Boolean) {
         // Next — subtle background
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_next,
-            contentDescription = "Next",
+            contentDescription = context.getString(R.string.cd_skip_next),
             btnSize = 48.dp,
             iconSize = 22.dp,
             action = actionRunCallback<SkipNextCallback>(),
@@ -371,14 +380,14 @@ private fun AlbumArt(
         if (bitmap != null) {
             Image(
                 provider = ImageProvider(bitmap),
-                contentDescription = "Album art",
+                contentDescription = context.getString(R.string.cd_album_art),
                 modifier = GlanceModifier.fillMaxSize().cornerRadius(8.dp),
                 contentScale = ContentScale.Crop,
             )
         } else {
             Image(
                 provider = ImageProvider(R.drawable.album_default_foreground),
-                contentDescription = "No album art",
+                contentDescription = context.getString(R.string.cd_no_album_art),
                 modifier = GlanceModifier.size(32.dp),
                 colorFilter =
                     ColorFilter.tint(

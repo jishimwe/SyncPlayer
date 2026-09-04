@@ -77,7 +77,7 @@ fun PlaylistsActionBar(
         IconButton(onClick = onCreatePlaylist) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                contentDescription = "New playlist",
+                contentDescription = stringResource(R.string.playlist_new),
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(IconSize.md),
             )

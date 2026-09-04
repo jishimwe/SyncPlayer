@@ -29,9 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.AppShapes
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -86,9 +88,12 @@ fun SongPickerSheet(
                 },
                 modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
             ) {
-                Icon(Icons.Default.PlaylistAddCheckCircle, contentDescription = "Add songs")
+                Icon(
+                    Icons.Default.PlaylistAddCheckCircle,
+                    contentDescription = stringResource(R.string.cd_add_songs_picker),
+                )
                 Spacer(Modifier.width(Spacing.sm))
-                Text("Confirm")
+                Text(stringResource(R.string.button_confirm))
             }
         }
     }
@@ -138,7 +143,8 @@ fun SongSelectorItem(
         supportingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${song.artist} • ${song.album}",
+                    text =
+                        "${song.artist}${stringResource(R.string.song_separator)}${song.album}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
