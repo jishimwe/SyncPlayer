@@ -132,7 +132,7 @@ Being worked down deliberately.
 |------|--------------|
 | History tab | COMPARE-against-the-drawing pass never device-run |
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
-| DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed (pending export from the canvas artifact) |
+| DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed — no on-disk or in-git copy exists, so it needs a manual export from canvas artifact `eae2940e`, then one `git add`. Design doc and instrumented test are both done. |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
@@ -322,8 +322,10 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
 
 - All committed, including `.design/now-playing/` (2A was picked from `I2A.dc.html`) after DRIFT-6
   (issue #34).
-- **`.design/history/` (`Synthesis.dc.html`) is still missing** — it lives only in the canvas
-  artifact and needs exporting (DRIFT-5, issue #33).
+- **`.design/history/` (`Synthesis.dc.html`) is still missing** — it lives only in canvas artifact
+  `eae2940e` with no on-disk or in-git copy anywhere, so it can only be re-exported by hand, not
+  reconstructed (DRIFT-5, issue #33). The design doc ([[history-tab-refactor-design]]) is written
+  from the shipped code in its place.
 - **Seeded but undecided, with no plan doc and no spike**: `.design/icons/` (six in-app
   iconography directions) and `.design/logo/` (four in-app logo metaphors — *not* the launcher
   icon). Pick one and write a plan before either goes further.
@@ -365,12 +367,15 @@ process-death restore. The gates do not catch this class of bug — the diffs ha
   instrumented test, or its committed artboard. `HistoryTabScreenContent` was extracted
   (`HistoryTabScreen` is now a thin `MetadataUiState.Loaded` forwarder, like `SongsTabScreen`);
   `HistoryTabScreenContentTest` added (5 instrumented cases — empty state, default Songs facet,
-  counted caps switch, facet switch + re-count, row-click index — compiled, **not device-run**,
-  the S22 Ultra is secure-locked); `HistoryHeroGroundTest` gained 3 unit cases pinning the mosaic
-  geometry, with `CELL_A_WIDTH_FRACTION` and friends made `internal` — lead-cell divide 0.600,
-  A:BC width ratio 1.500, *not* the plan prose's "2×". `history-tab-plan.md` flipped to
-  `status: implemented` with a What-shipped section; the stale `history-tab-refactor/` plan marked
-  `status: superseded`. `Synthesis.dc.html` still to be committed.
+  counted caps switch, facet switch + re-count, row-click index), un-tracked once for an idle-hang
+  (`db00c30`) then **re-tracked device-green** in `206012e` (S22 Ultra / Android 16, 5/5);
+  `HistoryHeroGroundTest` gained 3 unit cases pinning the mosaic geometry, with
+  `CELL_A_WIDTH_FRACTION` and friends made `internal` — lead-cell divide 0.600, A:BC width ratio
+  1.500, *not* the plan prose's "2×". `history-tab-plan.md` flipped to `status: implemented` with a
+  What-shipped section; the stale `history-tab-refactor/` plan stays `status: superseded`; the
+  design doc is written (`history-tab-refactor-design.md`, `status: implemented`). **Only the
+  artboard is still open** — `Synthesis.dc.html` lives solely in canvas artifact `eae2940e` and has
+  no on-disk or in-git copy to recover; it needs a manual export, then one `git add`.
 - **DRIFT-4 (issue #32)** — the mini-player transport controls and the detail screens' pinned
   action block grew to 48dp touch targets, drawn glyphs unchanged. Play/pause and skip-next wrap
   40dp of art in a 48dp `.size` hit box; the mini-player band split went 50/3/27 → 48/3/29 to seat
