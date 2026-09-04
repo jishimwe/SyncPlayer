@@ -76,6 +76,7 @@ fun HistoryTabScreen(
     currentArtistName: String?,
     isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
     onAlbumClick: (albumId: Long, albumName: String) -> Unit,
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
@@ -97,6 +98,7 @@ fun HistoryTabScreen(
         currentArtistName = currentArtistName,
         isPlaying = isPlaying,
         onSongClick = onSongClick,
+        onShufflePlay = onShufflePlay,
         onAlbumClick = onAlbumClick,
         onAlbumPlayPause = onAlbumPlayPause,
         onAlbumAddToQueue = onAlbumAddToQueue,
@@ -152,6 +154,7 @@ fun HistoryTabScreenContent(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
+    onShufflePlay: (songs: List<Song>) -> Unit = {},
     isActivePage: Boolean = true,
 ) {
     // The one place "history" legitimately remains as a title, since there is no active facet to
@@ -387,7 +390,7 @@ fun HistoryTabScreenContent(
                                                 R.string.artist_menu_play_all to
                                                     { onSongClick(thisArtistSongs, 0) },
                                                 R.string.artist_menu_shuffle to
-                                                    { onSongClick(thisArtistSongs.shuffled(), 0) },
+                                                    { onShufflePlay(thisArtistSongs) },
                                                 R.string.artist_menu_add_to_playlist to
                                                     {
                                                         onAddToPlaylist(

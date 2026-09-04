@@ -29,6 +29,15 @@ sealed interface PlayerEvent {
         val startIndex: Int = 0,
     ) : PlayerEvent
 
+    /**
+     * Plays [songs] in order and turns shuffle mode on, so the player owns the shuffled ordering
+     * and the shuffle toggle reflects it (and can un-shuffle). Replaces callers pre-shuffling the
+     * list and leaving the toggle off.
+     */
+    data class ShuffleSongs(
+        val songs: List<Song>,
+    ) : PlayerEvent
+
     data class PlayPlaylist(
         val songs: List<Song>,
         val playlistId: Long,

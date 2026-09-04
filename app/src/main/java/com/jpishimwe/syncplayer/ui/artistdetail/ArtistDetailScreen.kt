@@ -117,6 +117,10 @@ fun ArtistDetailScreen(
             playerViewModel.onEvent(PlayerEvent.PlaySongs(songsToPlay, index))
             onNavigateToNowPlaying()
         },
+        onShuffle = { songsToPlay ->
+            playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songsToPlay))
+            onNavigateToNowPlaying()
+        },
         onAlbumClick = onNavigateToAlbumDetail,
         onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
         onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
@@ -164,6 +168,8 @@ fun ArtistDetailScreenContent(
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // Plays all the artist's songs in order and turns shuffle on, so the player owns the ordering.
+    onShuffle: (songs: List<Song>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     // Albums leads by default (see the class kdoc). Exposed rather than hard-coded so the Songs
@@ -362,7 +368,7 @@ fun ArtistDetailScreenContent(
                         },
             ) {
                 ActionBlock(
-                    onClick = { onSongClick(songs.shuffled(), 0) },
+                    onClick = { onShuffle(songs) },
                     icon = Icons.Default.Shuffle,
                     contentDescription = stringResource(R.string.cd_library_shuffle),
                     container = MaterialTheme.colorScheme.surfaceContainerHigh,

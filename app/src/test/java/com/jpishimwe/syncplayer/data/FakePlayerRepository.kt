@@ -32,6 +32,7 @@ class FakePlayerRepository : PlayerRepository {
     var lastReorderedId: String? = null
     var lastReorderPosition: Int? = null
     var shuffleToggleCount = 0
+    var lastSetShuffle: Boolean? = null
     var repeatToggleCount = 0
     var lastSeekToQueueItemIndex: Int? = null
     var clearQueueCallCount = 0
@@ -68,6 +69,10 @@ class FakePlayerRepository : PlayerRepository {
 
     override fun toggleShuffle() {
         shuffleToggleCount++
+    }
+
+    override fun setShuffle(enabled: Boolean) {
+        lastSetShuffle = enabled
     }
 
     override fun toggleRepeat() {

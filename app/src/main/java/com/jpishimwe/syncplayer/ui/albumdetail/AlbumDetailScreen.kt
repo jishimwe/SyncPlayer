@@ -107,6 +107,10 @@ fun AlbumDetailScreen(
             playerViewModel.onEvent(PlayerEvent.PlaySongs(songsToPlay, index))
             onNavigateToNowPlaying()
         },
+        onShuffle = { songsToPlay ->
+            playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songsToPlay))
+            onNavigateToNowPlaying()
+        },
         onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
         onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
         onAddToPlaylist = onAddToPlaylist,
@@ -139,7 +143,6 @@ fun AlbumDetailScreenContent(
     albumName: String,
     songs: List<Song>,
     currentSongId: Long?,
-    // Accepts a list so shuffle can pass songs.shuffled()
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -147,6 +150,8 @@ fun AlbumDetailScreenContent(
     onNavigateToArtist: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // Plays the album in order and turns shuffle on, so the player owns the ordering (issue #67).
+    onShuffle: (songs: List<Song>) -> Unit = {},
     albumId: Long = 0L,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -307,7 +312,7 @@ fun AlbumDetailScreenContent(
                 // the panel's own colour and vanished the moment it crossed; surfaceVariant then
                 // vanished into the coverless field instead. This tone clears all three.
                 ActionBlock(
-                    onClick = { onSongClick(songs.shuffled(), 0) },
+                    onClick = { onShuffle(songs) },
                     icon = Icons.Default.Shuffle,
                     contentDescription = stringResource(R.string.cd_library_shuffle),
                     container = MaterialTheme.colorScheme.surfaceContainerHigh,

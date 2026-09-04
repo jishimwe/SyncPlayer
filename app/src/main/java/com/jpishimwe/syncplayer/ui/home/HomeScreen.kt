@@ -75,7 +75,7 @@ fun HomeScreen(
         val artistSortOrder by libraryViewModel.artistSortOrder.collectAsStateWithLifecycle()
         val favoriteSortOrder by metadataViewModel.favoriteSortOrder.collectAsStateWithLifecycle()
         val isRefreshing by libraryViewModel.isRefreshing.collectAsStateWithLifecycle()
-        val searchQuery by libraryViewModel.searchQuery.collectAsStateWithLifecycle()
+        val searchQueries by libraryViewModel.searchQueries.collectAsStateWithLifecycle()
         val totalCounts by libraryViewModel.totalCounts.collectAsStateWithLifecycle()
 
         val scope = rememberCoroutineScope()
@@ -111,12 +111,15 @@ fun HomeScreen(
                 onArtistSortOrderChanged = libraryViewModel::onArtistSortOrder,
                 favoriteSortOrder = favoriteSortOrder,
                 onFavoriteSortOrderChanged = metadataViewModel::onFavoriteSortOrder,
-                searchQuery = searchQuery,
+                searchQueries = searchQueries,
                 onSearchQueryChanged = libraryViewModel::onSearchQueryChanged,
                 totalCounts = totalCounts,
                 onRetry = libraryViewModel::refreshLibrary,
                 onSongClick = { songs, index ->
                     playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index))
+                },
+                onShufflePlay = { songs ->
+                    playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songs))
                 },
                 onAlbumClick = { albumId, albumName ->
                     onNavigateToAlbumDetail(albumId, albumName)
@@ -223,11 +226,12 @@ fun HomeScreenContent(
     onArtistSortOrderChanged: (SortOrder) -> Unit,
     favoriteSortOrder: SortOrder,
     onFavoriteSortOrderChanged: (SortOrder) -> Unit,
-    searchQuery: String,
-    onSearchQueryChanged: (String) -> Unit,
+    searchQueries: Map<LibraryTab, String>,
+    onSearchQueryChanged: (tab: LibraryTab, query: String) -> Unit,
     totalCounts: LibraryCounts,
     onRetry: () -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit = {},
     onAlbumClick: (Long, String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (Long, String) -> Unit,
@@ -331,8 +335,9 @@ fun HomeScreenContent(
                                 currentSongId = currentSongId,
                                 sortOrder = sortOrder,
                                 onSortOrderChanged = onSortOrderChanged,
-                                query = searchQuery,
-                                onQueryChange = onSearchQueryChanged,
+                                query = searchQueries[LibraryTab.SONGS].orEmpty(),
+                                onQueryChange = { onSearchQueryChanged(LibraryTab.SONGS, it) },
+                                onShufflePlay = onShufflePlay,
                                 totalCount = totalCounts.songCount,
                                 onSongClick = onSongClick,
                                 onNavigateToArtist = onArtistClick,
@@ -351,8 +356,9 @@ fun HomeScreenContent(
                                 isCurrentlyPlaying = isCurrentlyPlaying,
                                 sortOrder = albumSortOrder,
                                 onSortOrderChanged = onAlbumSortOrderChanged,
-                                query = searchQuery,
-                                onQueryChange = onSearchQueryChanged,
+                                query = searchQueries[LibraryTab.ALBUMS].orEmpty(),
+                                onQueryChange = { onSearchQueryChanged(LibraryTab.ALBUMS, it) },
+                                onShufflePlay = onShufflePlay,
                                 totalCount = totalCounts.albumCount,
                                 onAlbumClick = onAlbumClick,
                                 onPlaySongs = onSongClick,
@@ -371,8 +377,9 @@ fun HomeScreenContent(
                                 isCurrentlyPlaying = isCurrentlyPlaying,
                                 sortOrder = artistSortOrder,
                                 onSortOrderChanged = onArtistSortOrderChanged,
-                                query = searchQuery,
-                                onQueryChange = onSearchQueryChanged,
+                                query = searchQueries[LibraryTab.ARTISTS].orEmpty(),
+                                onQueryChange = { onSearchQueryChanged(LibraryTab.ARTISTS, it) },
+                                onShufflePlay = onShufflePlay,
                                 totalCount = totalCounts.artistCount,
                                 onArtistClick = onArtistClick,
                                 onArtistPlayPause = onArtistPlayPause,
@@ -389,8 +396,9 @@ fun HomeScreenContent(
                                 currentSongId = currentSongId,
                                 sortOrder = favoriteSortOrder,
                                 onSortOrderChanged = onFavoriteSortOrderChanged,
-                                query = searchQuery,
-                                onQueryChange = onSearchQueryChanged,
+                                query = searchQueries[LibraryTab.FAVORITES].orEmpty(),
+                                onQueryChange = { onSearchQueryChanged(LibraryTab.FAVORITES, it) },
+                                onShufflePlay = onShufflePlay,
                                 onSongClick = onSongClick,
                                 onPlayNext = onPlayNext,
                                 onAddToQueue = onAddToQueue,
@@ -419,6 +427,7 @@ fun HomeScreenContent(
                                 currentArtistName = currentArtistName,
                                 isPlaying = isCurrentlyPlaying,
                                 onSongClick = onSongClick,
+                                onShufflePlay = onShufflePlay,
                                 onAlbumClick = onAlbumClick,
                                 onAlbumPlayPause = onAlbumPlayPause,
                                 onAlbumAddToQueue = onAlbumAddToQueue,

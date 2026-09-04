@@ -130,7 +130,8 @@ fun PlaylistDetailScreen(
         },
         onShuffleClick = {
             if (playlistSongs.isNotEmpty()) {
-                playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs.shuffled(), 0))
+                // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+                playerViewModel.onEvent(PlayerEvent.ShuffleSongs(playlistSongs))
                 onNavigateToNowPlaying()
             }
         },

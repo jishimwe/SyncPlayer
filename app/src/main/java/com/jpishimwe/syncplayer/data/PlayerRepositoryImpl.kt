@@ -470,6 +470,10 @@ class PlayerRepositoryImpl
             mediaController?.shuffleModeEnabled?.let { mediaController?.shuffleModeEnabled = !it }
         }
 
+        override fun setShuffle(enabled: Boolean) {
+            mediaController?.shuffleModeEnabled = enabled
+        }
+
         override fun toggleRepeat() {
             val repeatMode = mediaController?.repeatMode ?: Player.REPEAT_MODE_OFF
             mediaController?.setRepeatMode(

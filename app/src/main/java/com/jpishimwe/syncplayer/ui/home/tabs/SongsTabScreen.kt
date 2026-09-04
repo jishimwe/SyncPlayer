@@ -35,6 +35,7 @@ fun SongsTabScreen(
     onSortOrderChanged: (SortOrder) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
     totalCount: Int,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
@@ -52,6 +53,7 @@ fun SongsTabScreen(
         onSortOrderChanged = onSortOrderChanged,
         query = query,
         onQueryChange = onQueryChange,
+        onShufflePlay = onShufflePlay,
         totalCount = totalCount,
         onSongClick = onSongClick,
         onNavigateToArtist = onNavigateToArtist,
@@ -73,6 +75,7 @@ fun SongsTabScreenContent(
     onQueryChange: (String) -> Unit,
     totalCount: Int,
     modifier: Modifier = Modifier,
+    onShufflePlay: (songs: List<Song>) -> Unit = {},
     onSortOrderChanged: (SortOrder) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
@@ -95,7 +98,8 @@ fun SongsTabScreenContent(
             totalCount = totalCount,
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
-            onShuffle = { onSongClick(songs.shuffled(), 0) },
+            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+            onShuffle = { onShufflePlay(songs) },
             modifier = Modifier.fillMaxWidth(),
         )
 

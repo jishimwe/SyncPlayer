@@ -29,6 +29,8 @@ class FakeSongRepository : SongRepository {
 
     var getAllSongsCallCount = 0
     var searchSongsCallCount = 0
+    var searchAlbumsCallCount = 0
+    var searchArtistsCallCount = 0
 
     var refreshError: Exception? = null
     var refreshCallCount = 0
@@ -130,9 +132,15 @@ class FakeSongRepository : SongRepository {
         return songsFlow
     }
 
-    override fun searchAlbums(query: String): Flow<List<Album>> = albumsFlow
+    override fun searchAlbums(query: String): Flow<List<Album>> {
+        searchAlbumsCallCount++
+        return albumsFlow
+    }
 
-    override fun searchArtists(query: String): Flow<List<Artist>> = artistsFlow
+    override fun searchArtists(query: String): Flow<List<Artist>> {
+        searchArtistsCallCount++
+        return artistsFlow
+    }
 
     override fun getAlbumsByArtist(artist: String): Flow<List<Album>> = albumsFlow
 

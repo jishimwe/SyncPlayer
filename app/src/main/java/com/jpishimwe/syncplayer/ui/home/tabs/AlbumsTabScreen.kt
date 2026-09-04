@@ -37,6 +37,7 @@ fun AlbumsTabScreen(
     onSortOrderChanged: (SortOrder) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
     totalCount: Int,
     onAlbumClick: (Long, String) -> Unit,
     onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
@@ -58,7 +59,8 @@ fun AlbumsTabScreen(
             totalCount = totalCount,
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
-            onShuffle = { onPlaySongs(libraryUiState.songs.shuffled(), 0) },
+            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+            onShuffle = { onShufflePlay(libraryUiState.songs) },
             modifier = Modifier.fillMaxWidth(),
             sortOptions = listOf(SortOrder.BY_ALBUM, SortOrder.BY_ARTIST),
         )
@@ -161,6 +163,7 @@ private fun AlbumsTabScreenPreview() {
             onSortOrderChanged = {},
             query = "",
             onQueryChange = {},
+            onShufflePlay = {},
             totalCount = 2,
             onAlbumClick = { _, _ -> },
             onPlaySongs = { _, _ -> },

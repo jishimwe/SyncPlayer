@@ -30,6 +30,13 @@ class PlayerViewModel
         private val playerRepository: PlayerRepository,
         private val songRepository: SongRepository,
     ) : ViewModel() {
+        private companion object {
+            // Media3's own maxSeekToPreviousPosition isn't reachable through the MediaController from
+            // here, so the "restart current track vs. step to previous" threshold lives here: past
+            // this far into the track, skip-previous restarts it; before it, it steps back a track.
+            const val RESTART_TRACK_THRESHOLD_MS = 3_000L
+        }
+
         private val currentPlaylistId = MutableStateFlow<Long?>(null)
 
         val uiState: StateFlow<PlayerUiState> =
@@ -74,7 +81,13 @@ class PlayerViewModel
                 }
 
                 PlayerEvent.SkipToPrevious -> {
-                    playerRepository.skipToPrevious()
+                    if (playerRepository.playbackState.value.currentPosition >
+                        RESTART_TRACK_THRESHOLD_MS
+                    ) {
+                        playerRepository.seekTo(0)
+                    } else {
+                        playerRepository.skipToPrevious()
+                    }
                 }
 
                 is PlayerEvent.SeekTo -> {
@@ -97,6 +110,21 @@ class PlayerViewModel
                     currentPlaylistId.value = null
                     viewModelScope.launch {
                         playerRepository.playSongs(event.songs, event.startIndex)
+                    }
+                }
+
+                is PlayerEvent.ShuffleSongs -> {
+                    if (event.songs.isNotEmpty()) {
+                        currentPlaylistId.value = null
+                        // Start on a random track — Media3 shuffle only reorders auto-advance, not
+                        // the current item, so a fixed index 0 would make "shuffle" always open on
+                        // the same song. The whole list is still handed to the player; shuffle mode
+                        // owns the ordering from there and the toggle reflects it.
+                        val startIndex = event.songs.indices.random()
+                        viewModelScope.launch {
+                            playerRepository.playSongs(event.songs, startIndex)
+                            playerRepository.setShuffle(true)
+                        }
                     }
                 }
 
