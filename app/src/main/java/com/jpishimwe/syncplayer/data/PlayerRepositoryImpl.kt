@@ -57,6 +57,10 @@ class PlayerRepositoryImpl
             val PREF_POSITION = longPreferencesKey("player_position")
             val PREF_REPEAT_MODE = intPreferencesKey("player_repeat_mode")
             val PREF_SHUFFLE = booleanPreferencesKey("player_shuffle")
+
+            // The 500ms position-update loop only persists the playback position every
+            // this-many ticks (10 * 500ms = 5s), instead of on every tick (#90 / PERF-A7).
+            const val POSITION_PERSIST_INTERVAL_TICKS = 10
         }
 
         private val _playbackState = MutableStateFlow(PlayerUiState())
@@ -203,12 +207,24 @@ class PlayerRepositoryImpl
             }
         }
 
+        // Position-only write: no queue ids/index/repeat/shuffle, since those don't change on a
+        // tick and are already persisted by persistCurrentState() from the listener callbacks
+        // whenever they actually change (#90 / PERF-A7).
+        private fun persistPosition() {
+            val controller = mediaController ?: return
+            val position = controller.currentPosition
+            repositoryScope.launch {
+                dataStore.edit { prefs -> prefs[PREF_POSITION] = position }
+            }
+        }
+
         private var positionUpdateJob: Job? = null
 
         private fun startPositionUpdates() {
             positionUpdateJob?.cancel()
             positionUpdateJob =
                 repositoryScope.launch {
+                    var ticksSinceLastPositionPersist = 0
                     while (isActive && mediaController?.isPlaying == true) {
                         delay(500)
                         _playbackState.value.currentSong?.let {
@@ -220,7 +236,14 @@ class PlayerRepositoryImpl
                                 )
                             }
                         }
-                        persistCurrentState()
+                        // Coarse cadence -- ~5s -- instead of a DataStore write on every 500ms
+                        // tick. Pause and track-change are covered separately, by the
+                        // persistCurrentState() calls in onIsPlayingChanged/onMediaItemTransition.
+                        ticksSinceLastPositionPersist++
+                        if (ticksSinceLastPositionPersist >= POSITION_PERSIST_INTERVAL_TICKS) {
+                            ticksSinceLastPositionPersist = 0
+                            persistPosition()
+                        }
                         val position = mediaController?.currentPosition ?: 0L
                         val duration = mediaController?.duration ?: 0L
                         val threshold = minOf(150_000L, duration * 70 / 100)
