@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.player
 
 import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +20,11 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 
 // The cover's swatch, scaled straight down. Measured off the 2A artboard: its panel #241B14
 // against its swatch #EEB36B is a flat 0.15 multiply, the up-next strip 0.11, the rating cell
@@ -131,11 +137,56 @@ fun rememberNowPlayingSkin(swatch: Color?): NowPlayingSkin {
 }
 
 /**
+ * Process-wide memo of [rememberCoverSwatch]'s result, keyed by album art URI.
+ *
+ * `rememberCoverSwatch` is called from Now Playing, the mini player and the queue sheet, often
+ * for the same track at the same time. Without sharing, each caller would decode the cover and
+ * run [Palette.generate] on it independently, and paging back to a track would redo both every
+ * time. [getOrCompute] collapses concurrent requests for the same URI onto one in-flight
+ * [Deferred] and remembers finished results in a small LRU, so the decode + quantize work happens
+ * at most once per art URI no matter how many consumers ask for it. It never changes what is
+ * computed -- callers still supply the exact same swatch-selection logic, just off the caller's
+ * own lifecycle so the cache keeps paying off even if the first asker navigates away mid-decode.
+ */
+private object CoverSwatchCache {
+    private const val MAX_ENTRIES = 32
+    private val cache = LruCache<String, Color>(MAX_ENTRIES)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val inFlight = mutableMapOf<String, Deferred<Color?>>()
+    private val lock = Any()
+
+    suspend fun getOrCompute(
+        key: String,
+        compute: suspend () -> Color?,
+    ): Color? {
+        cache.get(key)?.let { return it }
+        val deferred =
+            synchronized(lock) {
+                inFlight.getOrPut(key) {
+                    scope.async {
+                        try {
+                            compute()
+                        } finally {
+                            synchronized(lock) { inFlight.remove(key) }
+                        }
+                    }
+                }
+            }
+        val result = deferred.await()
+        if (result != null) cache.put(key, result)
+        return result
+    }
+}
+
+/**
  * The cover's dominant swatch, or null when there is no cover or Palette finds nothing usable.
  *
  * The swatch preference order is the one this screen already shipped with. What changed is what
  * comes back: an opaque colour rather than one pre-faded to 30% alpha, because 2A paints an
  * opaque ground out of it instead of a translucent tint over a blur.
+ *
+ * The decode and [Palette.generate] both run off the main thread via [CoverSwatchCache], which
+ * also shares the result across every call site keyed by [albumArtUri] -- see its doc for why.
  */
 @Composable
 fun rememberCoverSwatch(albumArtUri: String?): Color? {
@@ -147,26 +198,29 @@ fun rememberCoverSwatch(albumArtUri: String?): Color? {
             swatch = null
             return@LaunchedEffect
         }
+        val appContext = context.applicationContext
         swatch =
-            try {
-                val request =
-                    ImageRequest
-                        .Builder(context)
-                        .data(albumArtUri)
-                        .allowHardware(false) // Palette needs a software bitmap
-                        .build()
-                val loaded = SingletonImageLoader.get(context).execute(request)
-                val bitmap: Bitmap? = loaded.image?.toBitmap()
-                val found =
-                    bitmap?.let {
-                        val palette = Palette.from(it).generate()
-                        palette.lightVibrantSwatch
-                            ?: palette.vibrantSwatch
-                            ?: palette.darkVibrantSwatch
-                    }
-                found?.let { Color(it.rgb) }
-            } catch (e: Exception) {
-                null
+            CoverSwatchCache.getOrCompute(albumArtUri) {
+                try {
+                    val request =
+                        ImageRequest
+                            .Builder(appContext)
+                            .data(albumArtUri)
+                            .allowHardware(false) // Palette needs a software bitmap
+                            .build()
+                    val loaded = SingletonImageLoader.get(appContext).execute(request)
+                    val bitmap: Bitmap? = loaded.image?.toBitmap()
+                    val found =
+                        bitmap?.let {
+                            val palette = Palette.from(it).generate()
+                            palette.lightVibrantSwatch
+                                ?: palette.vibrantSwatch
+                                ?: palette.darkVibrantSwatch
+                        }
+                    found?.let { Color(it.rgb) }
+                } catch (e: Exception) {
+                    null
+                }
             }
     }
     return swatch
