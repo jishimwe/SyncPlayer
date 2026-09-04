@@ -21,10 +21,11 @@ tags:
 > **Shipped 2026-08-29** on `main` in two commits — `9074c71` (rebuild) and `61626b4` (two
 > on-device fixes). **DRIFT-5** ([issue #33](https://github.com/jishimwe/SyncPlayer/issues/33))
 > is the follow-up for the missing artefacts: `HistoryTabScreenContent` is now extracted, the
-> mosaic geometry is unit-pinned, and the instrumented test's idle-hang was root-caused and fixed
-> (a vestigial `Modifier.animateItem()` on the rows). Still open: the artboard is uncommitted, the
-> test is on-disk-only until the fix is device-confirmed, and the device COMPARE has never run —
-> see [§What shipped](#what-shipped).
+> mosaic geometry is unit-pinned, the instrumented test's idle-hang was root-caused and fixed
+> (a vestigial `Modifier.animateItem()` on the rows) and the test is re-tracked and device-green
+> (`206012e`), and the design doc is written ([[history-tab-refactor-design]]). **Still open:** the
+> artboard is uncommitted (it lives only in the canvas artifact) and the device COMPARE has never
+> run — see [§What shipped](#what-shipped).
 
 ## What this is
 
@@ -158,7 +159,8 @@ Answers to the three open questions, from the on-device pass recorded in `61626b
 - `HistoryTabScreenContentTest` was written (5 cases: empty state, default Songs facet, counted
   caps switch, facet switch + re-count, row-click index) and first landed then un-tracked in
   `db00c30` because the screen never reached Compose idle, hanging `waitForIdle()` ~26s per test
-  (~163s across the five) and wedging the instrumented run.
+  (~163s across the five) and wedging the instrumented run. **Re-tracked in `206012e`** once the
+  hang was fixed — device-green on a Galaxy S22 Ultra / Android 16, 5/5, ~1.8s per case.
 - **Idle-hang root cause found and removed.** It was **not** the hero flip (already gated by
   `isActivePage`, and `EmptyNameGround` when there is no cover). It was `Modifier.animateItem()`
   on the song / album / artist rows: `animateItem()`'s default `fadeInSpec` runs a `spring`
@@ -171,14 +173,18 @@ Answers to the three open questions, from the on-device pass recorded in `61626b
 - `Synthesis.dc.html` under `.design/history/` — **still to be committed**, pending an export
   from the canvas artifact (`eae2940e-…`); `.design/.gitignore` tracks `.dc.html` sources per
   DRIFT-6.
+- **Design doc written** — [[history-tab-refactor-design]] (`status: implemented`), documenting the
+  shipped hero mosaic, the counted header, the three facet lists, the fallback states and every
+  deliberate deviation from the drawing. The stale `history-tab-refactor/` plan stays
+  `status: superseded` (it is the never-shipped "preview-first" direction, not this one).
 
 ### Outstanding
 
-- **Re-track `HistoryTabScreenContentTest`** once the `animateItem()` removal is confirmed on a
-  device to settle the screen (the fix landed against a secure-locked device, so the test's own
-  green run is unverified). The file is still on disk, un-tracked; re-tracking is one `git add`.
-- **Commit `.design/history/Synthesis.dc.html`** once exported.
+- **Commit `.design/history/Synthesis.dc.html`** once exported from canvas artifact `eae2940e`.
+  No copy of the `.dc.html` source exists on disk or in git history — it cannot be reconstructed,
+  only exported by someone with canvas access. Re-tracking is one `git add`.
 - **COMPARE the build against the drawing on a device** — the workflow's final gate, never run
-  for this screen. Same gate the Now Playing 2A and mini-player DF1 landings left open.
+  for this screen. Same gate the Now Playing 2A and mini-player DF1 landings left open. Blocked on
+  the artboard above.
 - **Full instrumented suite** device-run on `main` post-merge.
 - **Light theme** undesigned here as everywhere in this effort.

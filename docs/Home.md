@@ -91,7 +91,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | Album detail | I+H | [[album-detail-plan]] | ✅ implemented |
 | Artist detail | I+H | [[artist-detail-plan]] | ✅ implemented |
 | Playlist detail | 2 — Living Collage | [[playlist-detail-plan]] | ✅ implemented |
-| History tab | Synthesis | [[history-tab-plan]] | ✅ implemented |
+| History tab | Synthesis | [[history-tab-plan]] · [[history-tab-refactor-design]] | ✅ implemented |
 | Now Playing | 2A — cover as ground | [[now-playing-plan]] | ✅ implemented |
 | Mini player | DF1 — now/next | [[mini-player-plan]] | ✅ implemented |
 | Queue sheet | B — opaque sectioned sheet | [[queue-redesign-plan]] | ✅ implemented |
@@ -114,7 +114,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | [[github-app-plan]]           | Medium   | 🔲 planned |
 | [[improvements-plan]]         | Low      | 📋 backlog |
 
-**Superseded**: [[history-tab-refactor-plan]] ⛔ — the History tab was rebuilt instead under screen refinement ([[history-tab-plan]]).
+**Superseded**: [[history-tab-refactor-plan]] ⛔ — the History tab was rebuilt instead under screen refinement ([[history-tab-plan]]); what shipped is documented in [[history-tab-refactor-design]].
 
 ---
 
