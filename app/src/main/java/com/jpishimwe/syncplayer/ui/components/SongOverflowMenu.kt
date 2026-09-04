@@ -17,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
@@ -35,7 +37,7 @@ fun SongMenuOverflow(
     Box {
         Icon(
             imageVector = Icons.Default.MoreVert,
-            contentDescription = "More options",
+            contentDescription = stringResource(R.string.menu_more_options),
             tint = iconTint,
             modifier =
                 Modifier
@@ -55,14 +57,19 @@ fun SongMenuOverflow(
                     text = {
                         Text(
                             text =
-                                when (action) {
-                                    SongMenuAction.PlayNext -> "Play next"
-                                    SongMenuAction.PlayNow -> "Play now"
-                                    SongMenuAction.AddToQueue -> "Add to queue"
-                                    SongMenuAction.AddToPlaylist -> "Add to playlist"
-                                    SongMenuAction.GoToArtist -> "Go to artist"
-                                    SongMenuAction.GoToAlbum -> "Go to album"
-                                },
+                                stringResource(
+                                    when (action) {
+                                        SongMenuAction.PlayNext -> R.string.menu_play_next
+                                        SongMenuAction.PlayNow -> R.string.menu_play_now
+                                        SongMenuAction.AddToQueue ->
+                                            R.string.menu_add_to_queue
+                                        SongMenuAction.AddToPlaylist ->
+                                            R.string.menu_add_to_playlist
+                                        SongMenuAction.GoToArtist ->
+                                            R.string.menu_go_to_artist
+                                        SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
+                                    },
+                                ),
                         )
                     },
                     onClick = {

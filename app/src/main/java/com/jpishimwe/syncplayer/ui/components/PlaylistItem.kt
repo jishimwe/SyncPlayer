@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
@@ -186,9 +187,9 @@ fun PlaylistItem(
                     },
                 contentDescription =
                     if (playbackState == PlaylistPlaybackState.Playing) {
-                        "Pause playlist"
+                        stringResource(R.string.cd_pause_playlist)
                     } else {
-                        "Play playlist"
+                        stringResource(R.string.cd_play_playlist)
                     },
                 tint = iconTint,
             )
@@ -201,7 +202,7 @@ fun PlaylistItem(
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More options",
+                    contentDescription = stringResource(R.string.cd_item_options),
                     tint = iconTint,
                 )
             }
@@ -210,14 +211,14 @@ fun PlaylistItem(
                 onDismissRequest = { menuExpanded = false },
             ) {
                 DropdownMenuItem(
-                    text = { Text("Rename") },
+                    text = { Text(stringResource(R.string.playlist_rename)) },
                     onClick = {
                         menuExpanded = false
                         onRename()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text(stringResource(R.string.playlist_delete)) },
                     onClick = {
                         menuExpanded = false
                         onDelete()
