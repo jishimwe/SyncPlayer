@@ -73,6 +73,9 @@ import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -153,6 +156,30 @@ fun NavGraph(
         val miniPeekPx = with(density) { MiniPlayerPeek.toPx() } + navBarBottomPx
         val sheetState = rememberPlayerSheetState(screenHeightPx, miniPeekPx)
         val scope = rememberCoroutineScope()
+
+        // Every sheet-drag delta and release is funnelled through this channel and drained by the
+        // single long-lived collector below, instead of `scope.launch`-ing a fresh coroutine per
+        // pointer event. PlayerSheetState.onDragDelta/onDragEnd suspend on the same Animatable;
+        // concurrent coroutines calling them race with the internal animateTo and freeze the sheet
+        // mid-travel (GST-02, #49). One collector applies events in arrival order, and an incoming
+        // delta cancels an in-flight settle so a fresh grab during the snap animation still wins.
+        val sheetDragEvents = remember { Channel<SheetDragEvent>(Channel.UNLIMITED) }
+        LaunchedEffect(sheetState, sheetDragEvents) {
+            var settleJob: Job? = null
+            for (event in sheetDragEvents) {
+                when (event) {
+                    is SheetDragEvent.Delta -> {
+                        settleJob?.cancelAndJoin()
+                        settleJob = null
+                        sheetState.onDragDelta(event.deltaY)
+                    }
+                    is SheetDragEvent.End -> {
+                        settleJob?.cancel()
+                        settleJob = launch { sheetState.onDragEnd(event.velocityY) }
+                    }
+                }
+            }
+        }
 
         // Overlay (status line + tab row) visibility, tracked through its fade so the NavHost's
         // top inset is held at the measured overlay height until the fade-out completes rather
@@ -353,10 +380,10 @@ fun NavGraph(
                         NowPlayingScreen(
                             onNavigateBack = { scope.launch { sheetState.collapse() } },
                             onSheetDrag = { deltaY ->
-                                scope.launch { sheetState.onDragDelta(deltaY) }
+                                sheetDragEvents.trySend(SheetDragEvent.Delta(deltaY))
                             },
                             onSheetDragEnd = { velocityY ->
-                                scope.launch { sheetState.onDragEnd(velocityY) }
+                                sheetDragEvents.trySend(SheetDragEvent.End(velocityY))
                             },
                             isFullyExpanded = sheetState.isExpanded,
                         )
@@ -414,13 +441,13 @@ fun NavGraph(
                                             }
                                             if (dragStarted) {
                                                 change.consume()
-                                                scope.launch { sheetState.onDragDelta(dy) }
+                                                sheetDragEvents.trySend(SheetDragEvent.Delta(dy))
                                             }
                                         } while (true)
                                         val vel = velocityTracker.calculateVelocity()
                                         // Always settle on drag; also settle on fling (fast swipe)
                                         if (dragStarted || abs(vel.y) > 300f) {
-                                            scope.launch { sheetState.onDragEnd(vel.y) }
+                                            sheetDragEvents.trySend(SheetDragEvent.End(vel.y))
                                         }
                                     }
                                 },
@@ -491,4 +518,20 @@ fun NavGraph(
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
+}
+
+/**
+ * A single sheet-drag interaction, carried from the pointer loops to the lone collector in
+ * [NavGraph] that drives [com.jpishimwe.syncplayer.ui.player.PlayerSheetState] (GST-02, #49).
+ */
+private sealed interface SheetDragEvent {
+    /** One drag delta; [deltaY] is positive downward (collapsing direction). */
+    data class Delta(
+        val deltaY: Float,
+    ) : SheetDragEvent
+
+    /** Release; [velocityY] is in px/s, positive downward. */
+    data class End(
+        val velocityY: Float,
+    ) : SheetDragEvent
 }
