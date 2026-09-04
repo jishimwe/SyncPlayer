@@ -20,7 +20,6 @@ junit5 = "5.11.4"
 turbine = "1.2.1"
 ktlint = "14.2.0"
 media3 = "1.9.2"
-material3 = "1.4.0"
 reorderable = "3.0.0"
 uiTestJunit4 = "1.10.2"
 roomExternalAntlr = "2.8.4"
@@ -34,8 +33,6 @@ mockk               = "1.14.9"
 palette             = "1.0.0"
 glance              = "1.1.1"
 datastore           = "1.1.2"
-uiGraphics = "1.10.4"
-uiGraphicsVersion = "1.10.6"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -111,13 +108,10 @@ junit5-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", ve
 junit5-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 mockk   = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
-androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "uiTestJunit4" }
 androidx-room-external-antlr = { group = "androidx.room", name = "room-external-antlr", version.ref = "roomExternalAntlr" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 androidx-compose-ui-text-google-fonts = { group = "androidx.compose.ui", name = "ui-text-google-fonts", version.ref = "uiTextGoogleFonts" }
-androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphics" }
-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphicsVersion" }
 
 [plugins]
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
