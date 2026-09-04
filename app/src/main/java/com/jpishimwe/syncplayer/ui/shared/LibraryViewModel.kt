@@ -8,12 +8,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
 import com.jpishimwe.syncplayer.data.SongRepository
+import com.jpishimwe.syncplayer.di.DefaultDispatcher
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -87,6 +90,7 @@ class LibraryViewModel
         private val songRepository: SongRepository,
         private val artistImageRepository: ArtistImageRepository,
         private val dataStore: DataStore<Preferences>,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private companion object {
             val PREF_SELECTED_TAB = intPreferencesKey("library_selected_tab")
@@ -139,16 +143,19 @@ class LibraryViewModel
                     } else {
                         songRepository.searchSongs(query)
                     }
-                flow.map { songs ->
-                    when (sortOrder) {
-                        SortOrder.BY_TITLE -> songs.sortedByLocale { it.title }
-                        SortOrder.BY_ARTIST -> songs.sortedByLocale { it.artist }
-                        SortOrder.BY_ALBUM -> songs.sortedByLocale { it.album }
-                        SortOrder.BY_DURATION -> songs.sortedBy { it.duration }
-                        SortOrder.BY_DATE_ADDED -> songs.sortedByDescending { it.dateAdded }
-                        SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.playCount }
-                    }
-                }
+                flow
+                    .map { songs ->
+                        when (sortOrder) {
+                            SortOrder.BY_TITLE -> songs.sortedByLocale { it.title }
+                            SortOrder.BY_ARTIST -> songs.sortedByLocale { it.artist }
+                            SortOrder.BY_ALBUM -> songs.sortedByLocale { it.album }
+                            SortOrder.BY_DURATION -> songs.sortedBy { it.duration }
+                            SortOrder.BY_DATE_ADDED -> songs.sortedByDescending { it.dateAdded }
+                            SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.playCount }
+                        }
+                        // Collator-based sort above must not run on the Main.immediate dispatcher
+                        // that stateIn(viewModelScope) collects on (issue #87).
+                    }.flowOn(defaultDispatcher)
             }
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -165,13 +172,14 @@ class LibraryViewModel
                                 query,
                             )
                     }
-                flow.map { albums ->
-                    when (sortOrder) {
-                        SortOrder.BY_ALBUM -> albums.sortedByLocale { it.name }
-                        SortOrder.BY_ARTIST -> albums.sortedByLocale { it.artist }
-                        else -> albums
-                    }
-                }
+                flow
+                    .map { albums ->
+                        when (sortOrder) {
+                            SortOrder.BY_ALBUM -> albums.sortedByLocale { it.name }
+                            SortOrder.BY_ARTIST -> albums.sortedByLocale { it.artist }
+                            else -> albums
+                        }
+                    }.flowOn(defaultDispatcher)
             }
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -188,13 +196,14 @@ class LibraryViewModel
                                 query,
                             )
                     }
-                flow.map { artists ->
-                    when (sortOrder) {
-                        SortOrder.BY_ARTIST -> artists.sortedByLocale { it.name }
-                        SortOrder.BY_PLAY_COUNT -> artists.sortedByDescending { it.songCount }
-                        else -> artists
-                    }
-                }
+                flow
+                    .map { artists ->
+                        when (sortOrder) {
+                            SortOrder.BY_ARTIST -> artists.sortedByLocale { it.name }
+                            SortOrder.BY_PLAY_COUNT -> artists.sortedByDescending { it.songCount }
+                            else -> artists
+                        }
+                    }.flowOn(defaultDispatcher)
             }
 
         val uiState: StateFlow<LibraryUiState> =

@@ -9,6 +9,7 @@ import com.jpishimwe.syncplayer.data.FakeSongRepository
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -45,7 +46,13 @@ class LibraryViewModelSavedStateTest {
     @Test
     fun `empty DataStore defaults to SONGS tab`() =
         runTest {
-            val viewModel = LibraryViewModel(repository, artistImageRepository, dataStore)
+            val viewModel =
+                LibraryViewModel(
+                    repository,
+                    artistImageRepository,
+                    dataStore,
+                    UnconfinedTestDispatcher(),
+                )
             advanceUntilIdle()
             assertEquals(LibraryTab.SONGS, viewModel.selectedTab.value)
         }
@@ -56,7 +63,13 @@ class LibraryViewModelSavedStateTest {
     fun `saved ordinal restores correct tab`() =
         runTest {
             dataStore.edit { it[PREF_SELECTED_TAB] = LibraryTab.ALBUMS.ordinal }
-            val viewModel = LibraryViewModel(repository, artistImageRepository, dataStore)
+            val viewModel =
+                LibraryViewModel(
+                    repository,
+                    artistImageRepository,
+                    dataStore,
+                    UnconfinedTestDispatcher(),
+                )
             advanceUntilIdle()
             assertEquals(LibraryTab.ALBUMS, viewModel.selectedTab.value)
         }
@@ -67,7 +80,13 @@ class LibraryViewModelSavedStateTest {
     fun `out-of-range ordinal falls back to SONGS tab`() =
         runTest {
             dataStore.edit { it[PREF_SELECTED_TAB] = 999 }
-            val viewModel = LibraryViewModel(repository, artistImageRepository, dataStore)
+            val viewModel =
+                LibraryViewModel(
+                    repository,
+                    artistImageRepository,
+                    dataStore,
+                    UnconfinedTestDispatcher(),
+                )
             advanceUntilIdle()
             assertEquals(LibraryTab.SONGS, viewModel.selectedTab.value)
         }
@@ -77,7 +96,13 @@ class LibraryViewModelSavedStateTest {
     @Test
     fun `selectTab writes ordinal to DataStore`() =
         runTest {
-            val viewModel = LibraryViewModel(repository, artistImageRepository, dataStore)
+            val viewModel =
+                LibraryViewModel(
+                    repository,
+                    artistImageRepository,
+                    dataStore,
+                    UnconfinedTestDispatcher(),
+                )
             advanceUntilIdle()
             viewModel.selectTab(LibraryTab.ARTISTS)
             advanceUntilIdle()

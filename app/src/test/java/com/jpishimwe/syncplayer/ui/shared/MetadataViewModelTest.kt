@@ -1,13 +1,14 @@
 package com.jpishimwe.syncplayer.ui.shared
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.FakeSongRepository
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -26,7 +27,20 @@ class MetadataViewModelTest {
     @BeforeEach
     fun setup() {
         repository = FakeSongRepository()
-        viewModel = MetadataViewModel(repository)
+        viewModel = MetadataViewModel(repository, UnconfinedTestDispatcher())
+    }
+
+    /**
+     * The favorites sort now runs on `Dispatchers.Default` (issue #87), so a fresh subscriber
+     * genuinely observes [MetadataUiState.Loading] before the first [MetadataUiState.Loaded]
+     * arrives, instead of the two collapsing into one synchronous emission. Skip past it here.
+     */
+    private suspend fun ReceiveTurbine<MetadataUiState>.awaitLoaded(): MetadataUiState.Loaded {
+        var item = awaitItem()
+        while (item is MetadataUiState.Loading) {
+            item = awaitItem()
+        }
+        return item as MetadataUiState.Loaded
     }
 
     @Test
@@ -36,9 +50,8 @@ class MetadataViewModelTest {
             repository.favoritesFlow.value = listOf(favSong)
 
             viewModel.uiState.test {
-                val state = awaitItem()
-                assertTrue(state is MetadataUiState.Loaded)
-                assertEquals(listOf(favSong), (state as MetadataUiState.Loaded).favorites)
+                val state = awaitLoaded()
+                assertEquals(listOf(favSong), state.favorites)
             }
         }
 
@@ -49,9 +62,8 @@ class MetadataViewModelTest {
             repository.mostPlayedFlow.value = listOf(topSong)
 
             viewModel.uiState.test {
-                val state = awaitItem()
-                assertTrue(state is MetadataUiState.Loaded)
-                assertEquals(listOf(topSong), (state as MetadataUiState.Loaded).mostPlayed)
+                val state = awaitLoaded()
+                assertEquals(listOf(topSong), state.mostPlayed)
             }
         }
 
@@ -62,9 +74,8 @@ class MetadataViewModelTest {
             repository.recentlyPlayedFlow.value = listOf(recentSong)
 
             viewModel.uiState.test {
-                val state = awaitItem()
-                assertTrue(state is MetadataUiState.Loaded)
-                assertEquals(listOf(recentSong), (state as MetadataUiState.Loaded).recentlyPlayed)
+                val state = awaitLoaded()
+                assertEquals(listOf(recentSong), state.recentlyPlayed)
             }
         }
 

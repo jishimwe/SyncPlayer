@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.shared
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
@@ -11,6 +12,7 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,6 +33,20 @@ class LibraryViewModelTest {
     private lateinit var artistImageRepository: ArtistImageRepository
     private lateinit var viewModel: LibraryViewModel
 
+    /**
+     * The sorting/filtering work in [LibraryViewModel] now runs on `Dispatchers.Default`
+     * (issue #87), so a fresh subscriber genuinely observes the [LibraryUiState.Loading]
+     * initial value before the first [LibraryUiState.Loaded] arrives, instead of the two
+     * collapsing into one synchronous emission. Skip past it here.
+     */
+    private suspend fun ReceiveTurbine<LibraryUiState>.awaitLoaded(): LibraryUiState.Loaded {
+        var item = awaitItem()
+        while (item is LibraryUiState.Loading) {
+            item = awaitItem()
+        }
+        return item as LibraryUiState.Loaded
+    }
+
     @BeforeEach
     fun setup() {
         repository = FakeSongRepository()
@@ -38,7 +54,13 @@ class LibraryViewModelTest {
             object : ArtistImageRepository {
                 override suspend fun getArtistImageUrl(artistName: String): String? = null
             }
-        viewModel = LibraryViewModel(repository, artistImageRepository, FakeDataStore())
+        viewModel =
+            LibraryViewModel(
+                repository,
+                artistImageRepository,
+                FakeDataStore(),
+                UnconfinedTestDispatcher(),
+            )
     }
 
     @Test
@@ -49,9 +71,8 @@ class LibraryViewModelTest {
             repository.artistsFlow.value = listOf(testArtist("Artist"))
 
             viewModel.uiState.test {
-                val loaded = awaitItem()
-                assertTrue(loaded is LibraryUiState.Loaded)
-                assertEquals(2, (loaded as LibraryUiState.Loaded).songs.size)
+                val loaded = awaitLoaded()
+                assertEquals(2, loaded.songs.size)
                 assertEquals(1, loaded.albums.size)
                 assertEquals(1, loaded.artists.size)
             }
@@ -60,11 +81,9 @@ class LibraryViewModelTest {
     @Test
     fun `Loaded state with empty lists when no songs`() =
         runTest {
-            // MutableStateFlow starts with emptyList() so combine immediately emits Loaded
             viewModel.uiState.test {
-                val state = awaitItem()
-                assertTrue(state is LibraryUiState.Loaded)
-                assertTrue((state as LibraryUiState.Loaded).songs.isEmpty())
+                val state = awaitLoaded()
+                assertTrue(state.songs.isEmpty())
             }
         }
 
@@ -96,7 +115,7 @@ class LibraryViewModelTest {
         runTest {
             repository.refreshError = RuntimeException("scan failed")
             viewModel.uiState.test {
-                awaitItem() // initial Loaded (empty lists)
+                awaitLoaded() // initial Loaded (empty lists)
                 viewModel.refreshLibrary()
                 advanceUntilIdle()
                 assertEquals(1, repository.refreshCallCount)
@@ -194,7 +213,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_TITLE)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf("Apple", "Mango", "Zebra"), state.songs.map { it.title })
             }
         }
@@ -210,7 +229,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_ARTIST)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf("ABBA", "Migos", "ZZ Top"), state.songs.map { it.artist })
             }
         }
@@ -226,7 +245,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_ALBUM)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(
                     listOf("Abbey Road", "Kind of Blue", "Thriller"),
                     state.songs.map { it.album },
@@ -245,7 +264,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_DURATION)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf(100_000L, 200_000L, 300_000L), state.songs.map { it.duration })
             }
         }
@@ -261,7 +280,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_PLAY_COUNT)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf(5, 3, 1), state.songs.map { it.playCount })
             }
         }
@@ -277,7 +296,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onSortOrder(SortOrder.BY_DATE_ADDED)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf(3000L, 2000L, 1000L), state.songs.map { it.dateAdded })
             }
         }
@@ -318,7 +337,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onAlbumSortOrder(SortOrder.BY_ALBUM)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(
                     listOf("Abbey Road", "Kind of Blue", "Thriller"),
                     state.albums.map { it.name },
@@ -337,7 +356,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onAlbumSortOrder(SortOrder.BY_ARTIST)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(
                     listOf("Michael Jackson", "Miles Davis", "The Beatles"),
                     state.albums.map { it.artist },
@@ -366,7 +385,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onArtistSortOrder(SortOrder.BY_ARTIST)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf("ABBA", "Migos", "ZZ Top"), state.artists.map { it.name })
             }
         }
@@ -382,7 +401,7 @@ class LibraryViewModelTest {
                 )
             viewModel.onArtistSortOrder(SortOrder.BY_PLAY_COUNT)
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(listOf("High", "Mid", "Low"), state.artists.map { it.name })
             }
         }
@@ -425,7 +444,7 @@ class LibraryViewModelTest {
             viewModel.onSearchQueryChanged(LibraryTab.SONGS, "abc")
 
             viewModel.uiState.test {
-                val state = awaitItem() as LibraryUiState.Loaded
+                val state = awaitLoaded()
                 assertEquals(2, state.songs.size) // n
                 cancelAndIgnoreRemainingEvents()
             }

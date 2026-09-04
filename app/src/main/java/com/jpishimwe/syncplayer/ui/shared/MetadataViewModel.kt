@@ -3,17 +3,20 @@ package com.jpishimwe.syncplayer.ui.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.SongRepository
+import com.jpishimwe.syncplayer.di.DefaultDispatcher
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -22,6 +25,7 @@ class MetadataViewModel
     @Inject
     constructor(
         private val songRepository: SongRepository,
+        @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _favoriteSortOrder = MutableStateFlow(SortOrder.BY_TITLE)
         val favoriteSortOrder: StateFlow<SortOrder> = _favoriteSortOrder.asStateFlow()
@@ -71,13 +75,16 @@ class MetadataViewModel
                         recentlyPlayedArtists,
                     )
                 result
-            }.catch { e ->
-                emit(MetadataUiState.Error(e.message ?: "Unknown error"))
-            }.stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
-                MetadataUiState.Loading,
-            )
+            }.flowOn(defaultDispatcher)
+                // Collator-based sort above must not run on the Main.immediate dispatcher that
+                // stateIn(viewModelScope) collects on (issue #87).
+                .catch { e ->
+                    emit(MetadataUiState.Error(e.message ?: "Unknown error"))
+                }.stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(5_000),
+                    MetadataUiState.Loading,
+                )
 
         fun onFavoriteSortOrder(order: SortOrder) {
             _favoriteSortOrder.value = order
