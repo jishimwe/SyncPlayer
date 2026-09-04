@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -129,18 +130,28 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `ShuffleSongs plays the list in order then enables shuffle mode`() =
+    fun `ShuffleSongs hands the player the full list, a random start, and enables shuffle mode`() =
         runTest {
             val songs = listOf(testSong(1L), testSong(2L), testSong(3L))
 
             viewModel.onEvent(PlayerEvent.ShuffleSongs(songs))
             advanceUntilIdle()
 
-            // Ordered list handed to the player, start at 0, and shuffle turned on — the player
-            // owns the shuffled ordering and the toggle reflects it.
+            // Whole list handed to the player, starting on some track in range, and shuffle turned
+            // on — the player owns the shuffled ordering and the toggle reflects it.
             assertEquals(songs, repository.lastPlayedSongs)
-            assertEquals(0, repository.lastPlayedStartIndex)
+            assertTrue(repository.lastPlayedStartIndex in songs.indices)
             assertEquals(true, repository.lastSetShuffle)
+        }
+
+    @Test
+    fun `ShuffleSongs with an empty list is a no-op`() =
+        runTest {
+            viewModel.onEvent(PlayerEvent.ShuffleSongs(emptyList()))
+            advanceUntilIdle()
+
+            assertEquals(null, repository.lastPlayedSongs)
+            assertEquals(null, repository.lastSetShuffle)
         }
 
     // ── Queue management ──────────────────────────────────────────────────────

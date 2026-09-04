@@ -114,10 +114,17 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.ShuffleSongs -> {
-                    currentPlaylistId.value = null
-                    viewModelScope.launch {
-                        playerRepository.playSongs(event.songs, 0)
-                        playerRepository.setShuffle(true)
+                    if (event.songs.isNotEmpty()) {
+                        currentPlaylistId.value = null
+                        // Start on a random track — Media3 shuffle only reorders auto-advance, not
+                        // the current item, so a fixed index 0 would make "shuffle" always open on
+                        // the same song. The whole list is still handed to the player; shuffle mode
+                        // owns the ordering from there and the toggle reflects it.
+                        val startIndex = event.songs.indices.random()
+                        viewModelScope.launch {
+                            playerRepository.playSongs(event.songs, startIndex)
+                            playerRepository.setShuffle(true)
+                        }
                     }
                 }
 
