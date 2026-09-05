@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,12 +25,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.PlaylistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreen
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
@@ -324,129 +317,44 @@ fun HomeScreenContent(
                 val currentArtistName = playerUiState.currentSong?.artist
                 val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
 
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    when (tab[page]) {
-                        LibraryTab.SONGS -> {
-                            SongsTabScreen(
-                                libraryUiState = libraryUiState,
-                                currentSongId = currentSongId,
-                                sortOrder = sortOrder,
-                                onSortOrderChanged = onSortOrderChanged,
-                                query = searchQueries[LibraryTab.SONGS].orEmpty(),
-                                onQueryChange = { onSearchQueryChanged(LibraryTab.SONGS, it) },
-                                onShufflePlay = onShufflePlay,
-                                totalCount = totalCounts.songCount,
-                                onSongClick = onSongClick,
-                                onNavigateToArtist = onArtistClick,
-                                onNavigateToAlbum = onAlbumClick,
-                                onPlayNext = onPlayNext,
-                                onAddToQueue = onAddToQueue,
-                                onPlayNow = onPlayNow,
-                                onAddToPlaylist = onAddToPlaylist,
-                            )
-                        }
-
-                        LibraryTab.ALBUMS -> {
-                            AlbumsTabScreen(
-                                libraryUiState = libraryUiState,
-                                currentAlbumId = currentAlbumId,
-                                isCurrentlyPlaying = isCurrentlyPlaying,
-                                sortOrder = albumSortOrder,
-                                onSortOrderChanged = onAlbumSortOrderChanged,
-                                query = searchQueries[LibraryTab.ALBUMS].orEmpty(),
-                                onQueryChange = { onSearchQueryChanged(LibraryTab.ALBUMS, it) },
-                                onShufflePlay = onShufflePlay,
-                                totalCount = totalCounts.albumCount,
-                                onAlbumClick = onAlbumClick,
-                                onPlaySongs = onSongClick,
-                                onAlbumPlayPause = onAlbumPlayPause,
-                                onAlbumAddToQueue = onAlbumAddToQueue,
-                                onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                        }
-
-                        LibraryTab.ARTISTS -> {
-                            ArtistsTabScreen(
-                                libraryUiState = libraryUiState,
-                                currentArtistName = currentArtistName,
-                                isCurrentlyPlaying = isCurrentlyPlaying,
-                                sortOrder = artistSortOrder,
-                                onSortOrderChanged = onArtistSortOrderChanged,
-                                query = searchQueries[LibraryTab.ARTISTS].orEmpty(),
-                                onQueryChange = { onSearchQueryChanged(LibraryTab.ARTISTS, it) },
-                                onShufflePlay = onShufflePlay,
-                                totalCount = totalCounts.artistCount,
-                                onArtistClick = onArtistClick,
-                                onArtistPlayPause = onArtistPlayPause,
-                                onSongClick = onSongClick,
-                                onAddToPlaylist = onAddToPlaylist,
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                        }
-
-                        LibraryTab.FAVORITES -> {
-                            FavoriteTabScreen(
-                                metadataUiState = metadataUiState,
-                                currentSongId = currentSongId,
-                                sortOrder = favoriteSortOrder,
-                                onSortOrderChanged = onFavoriteSortOrderChanged,
-                                query = searchQueries[LibraryTab.FAVORITES].orEmpty(),
-                                onQueryChange = { onSearchQueryChanged(LibraryTab.FAVORITES, it) },
-                                onShufflePlay = onShufflePlay,
-                                onSongClick = onSongClick,
-                                onPlayNext = onPlayNext,
-                                onAddToQueue = onAddToQueue,
-                                onAddToPlaylist = onAddToPlaylist,
-                                onNavigateToArtist = onArtistClick,
-                                onNavigateToAlbum = onAlbumClick,
-                            )
-                        }
-
-                        LibraryTab.PLAYLISTS -> {
-                            PlaylistsTabScreen(
-                                onPlaylistClick = onPlaylistClick,
-                                onPlayPlaylist = onPlayPlaylist,
-                                currentPlaylistId = playerUiState.currentPlaylistId,
-                                isPlaying = isCurrentlyPlaying,
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                        }
-
-                        LibraryTab.HISTORY -> {
-                            HistoryTabScreen(
-                                metadataUiState = metadataUiState,
-                                currentSongId = currentSongId,
-                                currentAlbumId = currentAlbumId,
-                                currentArtistName = currentArtistName,
-                                isPlaying = isCurrentlyPlaying,
-                                onSongClick = onSongClick,
-                                onShufflePlay = onShufflePlay,
-                                onAlbumClick = onAlbumClick,
-                                onAlbumPlayPause = onAlbumPlayPause,
-                                onAlbumAddToQueue = onAlbumAddToQueue,
-                                onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-                                onArtistClick = onArtistClick,
-                                onArtistPlayPause = onArtistPlayPause,
-                                onPlayNext = onPlayNext,
-                                onAddToQueue = onAddToQueue,
-                                onAddToPlaylist = onAddToPlaylist,
-                                // The hero's cover-flip must never animate while another library
-                                // tab is on screen -- settledPage (not currentPage, which passes
-                                // through intermediate pages mid-swipe, see this file's own
-                                // comment above) is the pager's own "this page is actually the
-                                // one showing" signal.
-                                isActivePage = pagerState.settledPage == page,
-                            )
-                        }
-                    }
-                }
+                HomeScreenPager(
+                    tab = tab,
+                    pagerState = pagerState,
+                    libraryUiState = libraryUiState,
+                    metadataUiState = metadataUiState,
+                    playerUiState = playerUiState,
+                    currentSongId = currentSongId,
+                    currentAlbumId = currentAlbumId,
+                    currentArtistName = currentArtistName,
+                    isCurrentlyPlaying = isCurrentlyPlaying,
+                    sortOrder = sortOrder,
+                    onSortOrderChanged = onSortOrderChanged,
+                    albumSortOrder = albumSortOrder,
+                    onAlbumSortOrderChanged = onAlbumSortOrderChanged,
+                    artistSortOrder = artistSortOrder,
+                    onArtistSortOrderChanged = onArtistSortOrderChanged,
+                    favoriteSortOrder = favoriteSortOrder,
+                    onFavoriteSortOrderChanged = onFavoriteSortOrderChanged,
+                    searchQueries = searchQueries,
+                    onSearchQueryChanged = onSearchQueryChanged,
+                    totalCounts = totalCounts,
+                    onSongClick = onSongClick,
+                    onShufflePlay = onShufflePlay,
+                    onAlbumClick = onAlbumClick,
+                    onArtistClick = onArtistClick,
+                    onPlaylistClick = onPlaylistClick,
+                    onPlayPlaylist = onPlayPlaylist,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onPlayNow = onPlayNow,
+                    onAddToPlaylist = onAddToPlaylist,
+                    onArtistPlayPause = onArtistPlayPause,
+                    onAlbumPlayPause = onAlbumPlayPause,
+                    onAlbumAddToQueue = onAlbumAddToQueue,
+                    onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
             }
 
             // Library is Loaded but metadata is still Loading -- the normal first frames after a
