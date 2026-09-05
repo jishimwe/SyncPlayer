@@ -23,13 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
+import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
@@ -207,8 +211,9 @@ fun ArtistDetailScreenContent(
         }
 
         // -- Corner blocks ---------------------------------------------------
-        ArtistDetailCornerBlocks(
-            artistName = artistName,
+        DetailCornerBlocks(
+            optionsContentDescription =
+                stringResource(R.string.cd_artist_options, artistName),
             onNavigateBack = onNavigateBack,
             menuExpanded = menuExpanded,
             onMenuExpandedChange = { menuExpanded = it },
@@ -218,8 +223,9 @@ fun ArtistDetailScreenContent(
 
         // -- The straddling play block ---------------------------------------
         if (songs.isNotEmpty()) {
-            ArtistDetailActionBlocks(
-                artistName = artistName,
+            DetailActionBlocks(
+                playContentDescription =
+                    stringResource(R.string.cd_play_artist, artistName),
                 accent = accent,
                 onAccentColor = extended.accentColor.onColor,
                 seam = seam,
@@ -231,5 +237,6 @@ fun ArtistDetailScreenContent(
     }
 }
 
-// ArtistGround, ArtistCatalogList, ArtistDetailCornerBlocks, ArtistDetailActionBlocks, and
-// ArtistAlbumRowMenu all live in ArtistDetailSections.kt (issue #37).
+// ArtistGround, ArtistCatalogList and ArtistAlbumRowMenu live in ArtistDetailSections.kt
+// (issue #37); the corner and action block rows are shared with Album and Playlist detail in
+// DetailBlocks.kt.

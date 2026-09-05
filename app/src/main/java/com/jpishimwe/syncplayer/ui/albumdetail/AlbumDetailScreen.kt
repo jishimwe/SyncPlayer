@@ -23,11 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
+import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
@@ -196,8 +200,9 @@ fun AlbumDetailScreenContent(
         }
 
         // -- Corner blocks ---------------------------------------------------
-        AlbumDetailCornerBlocks(
-            albumName = albumName,
+        DetailCornerBlocks(
+            optionsContentDescription =
+                stringResource(R.string.cd_album_options, albumName),
             onNavigateBack = onNavigateBack,
             menuExpanded = menuExpanded,
             onMenuExpandedChange = { menuExpanded = it },
@@ -207,8 +212,9 @@ fun AlbumDetailScreenContent(
 
         // -- The straddling play block ---------------------------------------
         if (songs.isNotEmpty()) {
-            AlbumDetailActionBlocks(
-                albumName = albumName,
+            DetailActionBlocks(
+                playContentDescription =
+                    stringResource(R.string.cd_play_album, albumName),
                 accent = accent,
                 onAccentColor = extended.accentColor.onColor,
                 seam = seam,
@@ -220,5 +226,5 @@ fun AlbumDetailScreenContent(
     }
 }
 
-// AlbumGround, AlbumTrackList, AlbumDetailCornerBlocks, and AlbumDetailActionBlocks all live in
-// AlbumDetailSections.kt (issue #37).
+// AlbumGround and AlbumTrackList live in AlbumDetailSections.kt (issue #37); the corner and
+// action block rows are shared with Artist and Playlist detail in DetailBlocks.kt.

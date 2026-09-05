@@ -36,6 +36,7 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
@@ -288,13 +289,14 @@ fun PlaylistDetailScreenContent(
 
         // -- The straddling shuffle + play pair -------------------------------
         if (playlistSongs.isNotEmpty()) {
-            PlaylistDetailActionBlocks(
-                playlistName = playlistName,
+            DetailActionBlocks(
+                playContentDescription =
+                    stringResource(R.string.cd_play_playlist, playlistName),
                 accent = accent,
                 onAccentColor = extended.accentColor.onColor,
                 seam = seam,
                 onShuffleClick = onShuffleClick,
-                onPlayAllClick = onPlayAllClick,
+                onPlayClick = onPlayAllClick,
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = Spacing.lg),
             )
         }
@@ -313,5 +315,5 @@ fun PlaylistDetailScreenContent(
 }
 
 // PlaylistDetailGround, PlaylistDetailSongList, PlaylistDetailCornerBlocks,
-// PlaylistDetailActionBlocks, PlaylistEmptyPanel, and M3uExportResultDialog all live in
-// PlaylistDetailSections.kt (issue #37).
+// PlaylistEmptyPanel, and M3uExportResultDialog all live in PlaylistDetailSections.kt
+// (issue #37); the action block row is shared with Album and Artist detail in DetailBlocks.kt.

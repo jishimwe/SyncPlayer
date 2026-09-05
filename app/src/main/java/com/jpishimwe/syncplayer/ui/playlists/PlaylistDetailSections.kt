@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,33 +32,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.ActionBlock
-import com.jpishimwe.syncplayer.ui.shared.BlockHeightArrival
-import com.jpishimwe.syncplayer.ui.shared.BlockHeightPinned
-import com.jpishimwe.syncplayer.ui.shared.BlockTopAboveSeam
 import com.jpishimwe.syncplayer.ui.shared.BlockWidth
 import com.jpishimwe.syncplayer.ui.shared.CornerBlock
-import com.jpishimwe.syncplayer.ui.shared.DetailSeamState
 import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.HardBlock
-import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
-import kotlin.math.roundToInt
 
 // Sub-composables for PlaylistDetailScreen.kt (issue #37 split): the ground, the song list, the
 // corner blocks, the straddling shuffle/play pair, the empty-playlist panel, and the M3u export
@@ -152,8 +139,8 @@ internal fun PlaylistDetailSongList(
 /**
  * Hard-edged corner blocks, Metro-style, anchored to the screen edge. Back sits alone at
  * TopStart; add-songs and the overflow ride flush together at TopEnd -- this screen carries one
- * action more than Album/Artist detail. Duplicated verbatim from those screens rather than
- * shared, same as the original inline block was.
+ * action more than Album/Artist detail, which is why it keeps its own row instead of taking the
+ * shared `DetailCornerBlocks` (DetailBlocks.kt) that Album and Artist detail now share.
  */
 @Composable
 internal fun PlaylistDetailCornerBlocks(
@@ -198,47 +185,6 @@ internal fun PlaylistDetailCornerBlocks(
                 }
             }
         }
-    }
-}
-
-/** The straddling shuffle + play pair, positioned relative to the travelling seam. */
-@Composable
-internal fun PlaylistDetailActionBlocks(
-    playlistName: String,
-    accent: Color,
-    onAccentColor: Color,
-    seam: DetailSeamState,
-    onShuffleClick: () -> Unit,
-    onPlayAllClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val density = LocalDensity.current
-    val blockTopPx = with(density) { BlockTopAboveSeam.toPx() }
-    val arrivalHeightPx = with(density) { BlockHeightArrival.toPx() }
-    val pinnedHeightPx = with(density) { BlockHeightPinned.toPx() }
-    Row(
-        modifier =
-            modifier
-                .offset { IntOffset(0, (seam.seamPx - blockTopPx).roundToInt()) }
-                .seamHeight {
-                    arrivalHeightPx +
-                        (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
-                },
-    ) {
-        ActionBlock(
-            onClick = onShuffleClick,
-            icon = Icons.Default.Shuffle,
-            contentDescription = stringResource(R.string.cd_library_shuffle),
-            container = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-        ActionBlock(
-            onClick = onPlayAllClick,
-            icon = Icons.Default.PlayArrow,
-            contentDescription = stringResource(R.string.cd_play_playlist, playlistName),
-            container = accent,
-            tint = onAccentColor,
-        )
     }
 }
 
