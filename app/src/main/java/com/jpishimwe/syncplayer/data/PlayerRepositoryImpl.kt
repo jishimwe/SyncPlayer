@@ -25,7 +25,6 @@ import com.jpishimwe.syncplayer.service.PlaybackService
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
-import com.jpishimwe.syncplayer.util.logD
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -338,14 +337,8 @@ class PlayerRepositoryImpl
                 )
             }
 
-            queueDao.clearQueue()
-            queueDao.insertList(
-                songs.mapIndexed {
-                    i,
-                    song,
-                    ->
-                    QueueEntity(queueIds[i], song.id, i)
-                },
+            replaceQueueRows(
+                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, i) },
             )
         }
 
@@ -380,12 +373,9 @@ class PlayerRepositoryImpl
 
             val currentQueueItemId = mediaController?.currentMediaItem?.queueItemId()
             val queue = queueDao.getQueue()
-
             val currentPosition = queue.find { it.id == currentQueueItemId }?.position ?: 0
-            queue.filter { it.position > currentPosition }.forEach { it.position++ }
-            queueDao.clearQueue()
-            queueDao.insertList(queue)
-            queueDao.addToQueue(QueueEntity(queueId, song.id, currentPosition + 1))
+
+            insertQueueRowAt(queue, currentPosition + 1, queueId, song.id)
             syncQueueState()
         }
 
@@ -400,19 +390,13 @@ class PlayerRepositoryImpl
 
             val queue = queueDao.getQueue()
             val position = index.coerceIn(0, queue.size)
-            queue.filter { it.position >= position }.forEach { it.position++ }
-            queueDao.clearQueue()
-            queueDao.insertList(queue)
-            queueDao.addToQueue(QueueEntity(queueId, song.id, position))
+
+            insertQueueRowAt(queue, position, queueId, song.id)
             syncQueueState()
         }
 
         override suspend fun removeFromQueue(queueItemId: String) {
-            val mediaIndex =
-                (0 until (mediaController?.mediaItemCount ?: 0)).find {
-                    logD("removeFromQueue: $it")
-                    mediaController?.getMediaItemAt(it)?.queueItemId() == queueItemId
-                } ?: -1
+            val mediaIndex = mediaIndexForQueueItem(queueItemId)
 
             val queue = queueDao.getQueue()
             val removedPosition = queue.find { it.id == queueItemId }?.position ?: -1
@@ -423,8 +407,7 @@ class PlayerRepositoryImpl
             mediaController?.removeMediaItem(mediaIndex)
 
             queue.filter { it.position > removedPosition }.forEach { it.position-- }
-            queueDao.clearQueue()
-            queueDao.insertList(queue.filter { it.id != queueItemId })
+            replaceQueueRows(queue.filter { it.id != queueItemId })
             syncQueueState()
         }
 
@@ -440,10 +423,7 @@ class PlayerRepositoryImpl
             queueItemId: String,
             newPosition: Int,
         ) {
-            val mediaIndex =
-                (0 until (mediaController?.mediaItemCount ?: 0)).find {
-                    mediaController?.getMediaItemAt(it)?.queueItemId() == queueItemId
-                } ?: -1
+            val mediaIndex = mediaIndexForQueueItem(queueItemId)
             if (mediaIndex < 0) return
 
             mediaController?.moveMediaItem(mediaIndex, newPosition)
@@ -458,8 +438,7 @@ class PlayerRepositoryImpl
                     moveDown(queue, oldPosition, newPosition)
                 }
                 entity.position = newPosition
-                queueDao.clearQueue()
-                queueDao.insertList(queue)
+                replaceQueueRows(queue)
             }
             syncQueueState()
         }
@@ -467,6 +446,43 @@ class PlayerRepositoryImpl
         override fun seekToQueueItem(index: Int) {
             mediaController?.seekToDefaultPosition(index)
             mediaController?.play()
+        }
+
+        /**
+         * The controller-side index of the queue item tagged [queueItemId] (see [QueueItem.id]),
+         * or -1 if it's not currently loaded -- the shared MediaItem scan behind removeFromQueue()
+         * and reorderQueue().
+         */
+        private fun mediaIndexForQueueItem(queueItemId: String): Int =
+            (0 until (mediaController?.mediaItemCount ?: 0)).find {
+                mediaController?.getMediaItemAt(it)?.queueItemId() == queueItemId
+            } ?: -1
+
+        /**
+         * Persists [queue] as the whole queue table. Room has no upsert-by-position batch op, so
+         * every position-shifting mutation (insert, remove, reorder) rewrites the table wholesale
+         * rather than patching individual rows.
+         */
+        private suspend fun replaceQueueRows(queue: List<QueueEntity>) {
+            queueDao.clearQueue()
+            queueDao.insertList(queue)
+        }
+
+        /**
+         * Shifts every row in [queue] at or after [position] down by one slot, persists the whole
+         * table, and inserts [songId] as a new row at [position] under [queueId] -- the shared
+         * arithmetic behind playNext() and insertIntoQueue(), which only differ in how they arrive
+         * at [position].
+         */
+        private suspend fun insertQueueRowAt(
+            queue: List<QueueEntity>,
+            position: Int,
+            queueId: String,
+            songId: Long,
+        ) {
+            queue.filter { it.position >= position }.forEach { it.position++ }
+            replaceQueueRows(queue)
+            queueDao.addToQueue(QueueEntity(queueId, songId, position))
         }
 
         fun moveUp(

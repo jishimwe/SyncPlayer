@@ -115,7 +115,18 @@ app/src/main/java/com/jpishimwe/syncplayer/
 
 - One top-level composable per file
 - ViewModels in the same package as their screen
-- Max 300 lines per file
+- Max 300 lines per file, split along a real seam (e.g. `QueueSheet` /
+  `QueueSheetSections` / `QueueSheetHelpers`) when a UI file grows past it.
+  **Exceptions** (decided file-by-file under #37 / DEBT-3, each with its own reasoning):
+  - `data/PlayerRepositoryImpl.kt` — one cohesive state machine wrapping a single
+    `MediaController` (listener callbacks, position ticking, queue mutation, state
+    restore). No natural split seam the way a UI screen has; splitting it would add
+    collaborator classes to the most bug-sensitive path in the app for line count alone.
+  - `ui/home/HomeScreen.kt` — after extracting its pager/tab-dispatch (the one real visual
+    seam) into `HomeScreenPager.kt`, still 372 lines of `HomeScreen`'s ViewModel
+    event-lambda wiring and `HomeScreenContent`'s loading/error dispatch. Neither is a
+    visual component; a further split would mean inventing a callback-bundle abstraction
+    purely for the line count.
 
 See [[style-guide]] for the complete standards.
 

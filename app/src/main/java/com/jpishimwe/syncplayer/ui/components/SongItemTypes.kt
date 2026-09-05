@@ -1,0 +1,35 @@
+package com.jpishimwe.syncplayer.ui.components
+
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+
+// The type declarations SongItem.kt's signature depends on. Split out of that file (issue #37).
+
+sealed interface SongMenuAction {
+    // Place it next in queue
+    data object PlayNext : SongMenuAction
+
+    // Place it next in queue and immediately plays it
+    data object PlayNow : SongMenuAction
+
+    // Place it at the end of the queue
+    data object AddToQueue : SongMenuAction
+
+    data object AddToPlaylist : SongMenuAction
+
+    data object GoToArtist : SongMenuAction
+
+    data object GoToAlbum : SongMenuAction
+}
+
+sealed interface SongItemVariant {
+    data object Default : SongItemVariant
+
+    /**
+     * A drag-handle row inside a `ReorderableColumn`. The variant carries the
+     * [ReorderableCollectionItemScope] the handle needs, so a `Reorderable` value cannot exist
+     * without one — the previously silent "reorderable but no scope" state is unrepresentable.
+     */
+    data class Reorderable(
+        val scope: ReorderableCollectionItemScope,
+    ) : SongItemVariant
+}

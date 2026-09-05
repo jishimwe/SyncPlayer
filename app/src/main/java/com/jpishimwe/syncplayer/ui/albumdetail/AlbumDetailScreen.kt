@@ -7,27 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,42 +20,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
-import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
-import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
-import com.jpishimwe.syncplayer.ui.shared.ActionBlock
-import com.jpishimwe.syncplayer.ui.shared.BlockHeightArrival
-import com.jpishimwe.syncplayer.ui.shared.BlockHeightPinned
-import com.jpishimwe.syncplayer.ui.shared.BlockTopAboveSeam
-import com.jpishimwe.syncplayer.ui.shared.CornerBlock
-import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
-import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
+import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
+import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
-import com.jpishimwe.syncplayer.ui.shared.seamHeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
-import kotlin.math.roundToInt
 
 // -- Proportions -------------------------------------------------------------
 //
@@ -215,163 +184,47 @@ fun AlbumDetailScreenContent(
                 collapseFraction = { seam.collapseFraction },
             )
 
-            LazyColumn(
-                state = lazyListState,
+            AlbumTrackList(
+                songs = songs,
+                currentSongId = currentSongId,
+                showTrackNumbers = showTrackNumbers,
+                onSongClick = onSongClick,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = onAddToPlaylist,
+                onNavigateToArtist = onNavigateToArtist,
+                lazyListState = lazyListState,
+                isPlayerVisible = currentSongId != null,
                 modifier = Modifier.fillMaxSize(),
-                // currentSongId is null exactly when playerUiState.currentSong is
-                // (AlbumDetailScreen above), the same condition NavGraph.kt gates the mini
-                // player's presence on.
-                contentPadding =
-                    PaddingValues(
-                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
-                    ),
-            ) {
-                itemsIndexed(songs, key = { _, s -> "song_" + s.id }) { index, song ->
-                    AlbumTrackRow(
-                        song = song,
-                        isPlaying = song.id == currentSongId,
-                        onClick = { onSongClick(songs, index) },
-                        showTrackNumber = showTrackNumbers,
-                        trailing = {
-                            SongMenuOverflow(
-                                actions =
-                                    listOf(
-                                        SongMenuAction.PlayNext,
-                                        SongMenuAction.AddToQueue,
-                                        SongMenuAction.AddToPlaylist,
-                                        SongMenuAction.GoToArtist,
-                                    ),
-                                onAction = { action ->
-                                    when (action) {
-                                        SongMenuAction.PlayNext -> onPlayNext(song)
-                                        SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                        SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                                        SongMenuAction.AddToPlaylist ->
-                                            onAddToPlaylist(listOf(song.id))
-                                        else -> {}
-                                    }
-                                },
-                            )
-                        },
-                    )
-                }
-            }
+            )
         }
 
         // -- Corner blocks ---------------------------------------------------
-        // Hard-edged and anchored to the screen edge, Metro-style. The block is 52dp wide with a
-        // centred 20dp glyph, so the glyph's centre lands within 2dp of the 16dp spine's.
-        Row(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().statusBarsPadding()) {
-            CornerBlock(
-                onClick = onNavigateBack,
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.cd_back),
-            )
-            Box(Modifier.weight(1f))
-            Box {
-                CornerBlock(
-                    onClick = { menuExpanded = true },
-                    icon = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.cd_album_options, albumName),
-                )
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_add_all_to_playlist)) },
-                        onClick = {
-                            menuExpanded = false
-                            onAddToPlaylist(songs.map { it.id })
-                        },
-                    )
-                }
-            }
-        }
+        DetailCornerBlocks(
+            optionsContentDescription =
+                stringResource(R.string.cd_album_options, albumName),
+            onNavigateBack = onNavigateBack,
+            menuExpanded = menuExpanded,
+            onMenuExpandedChange = { menuExpanded = it },
+            onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
+            modifier = Modifier.align(Alignment.TopStart),
+        )
 
         // -- The straddling play block ---------------------------------------
-        // Its top edge is locked BlockTopAboveSeam above the seam, so only its height changes and
-        // its overhang below the seam shrinks to zero as it pins -- which is what stops it
-        // covering the first track row once collapsed.
         if (songs.isNotEmpty()) {
-            val blockTopPx = with(density) { BlockTopAboveSeam.toPx() }
-            val arrivalHeightPx = with(density) { BlockHeightArrival.toPx() }
-            val pinnedHeightPx = with(density) { BlockHeightPinned.toPx() }
-            Row(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = Spacing.lg)
-                        .offset { IntOffset(0, (seam.seamPx - blockTopPx).roundToInt()) }
-                        .seamHeight {
-                            arrivalHeightPx +
-                                (pinnedHeightPx - arrivalHeightPx) * seam.collapseFraction
-                        },
-            ) {
-                // Opaque surfaceContainerHigh, not the corner blocks' near-black scrim. This
-                // block straddles the seam, so it has to read against THREE grounds and it is the
-                // only element that does: arbitrary artwork above, the near-black panel below,
-                // and -- on a coverless album -- the surfaceVariant field. The scrim as drawn was
-                // the panel's own colour and vanished the moment it crossed; surfaceVariant then
-                // vanished into the coverless field instead. This tone clears all three.
-                ActionBlock(
-                    onClick = { onShuffle(songs) },
-                    icon = Icons.Default.Shuffle,
-                    contentDescription = stringResource(R.string.cd_library_shuffle),
-                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                ActionBlock(
-                    onClick = { onSongClick(songs, 0) },
-                    icon = Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.cd_play_album, albumName),
-                    container = accent,
-                    tint = extended.accentColor.onColor,
-                )
-            }
+            DetailActionBlocks(
+                playContentDescription =
+                    stringResource(R.string.cd_play_album, albumName),
+                accent = accent,
+                onAccentColor = extended.accentColor.onColor,
+                seam = seam,
+                onShuffleClick = { onShuffle(songs) },
+                onPlayClick = { onSongClick(songs, 0) },
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = Spacing.lg),
+            )
         }
     }
 }
 
-/** Full width, square, fixed. Nothing is written on it -- every glyph gets its own hard block. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun AlbumGround(
-    albumArtUri: String?,
-    albumName: String,
-    albumId: Long,
-    height: Dp,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
-) {
-    val shared =
-        if (sharedTransitionScope != null && animatedVisibilityScope != null && albumId != 0L) {
-            with(sharedTransitionScope) {
-                Modifier.sharedElement(
-                    rememberSharedContentState(key = "album_art_" + albumId),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
-                )
-            }
-        } else {
-            Modifier
-        }
-
-    SubcomposeAsyncImage(
-        model = albumArtUri,
-        contentDescription = stringResource(R.string.cd_album_art, albumName),
-        contentScale = ContentScale.Crop,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .clipToBounds()
-                .then(shared),
-        // No cover: the ground becomes the album name as texture. Inside the surviving band so it
-        // stays legible once the seam pins. See `EmptyNameGround`.
-        error = {
-            EmptyNameGround(
-                name = albumName,
-                modifier = Modifier.fillMaxSize(),
-                survivingBandFraction = GROUND_SURVIVING_BAND_FRACTION,
-            )
-        },
-    )
-}
+// AlbumGround and AlbumTrackList live in AlbumDetailSections.kt (issue #37); the corner and
+// action block rows are shared with Artist and Playlist detail in DetailBlocks.kt.
