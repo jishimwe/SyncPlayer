@@ -9,19 +9,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -38,9 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -48,28 +40,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.navArgument
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
-import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
-import com.jpishimwe.syncplayer.ui.components.MiniPlayer
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
-import com.jpishimwe.syncplayer.ui.components.QueueSheet
-import com.jpishimwe.syncplayer.ui.home.HomeScreen
-import com.jpishimwe.syncplayer.ui.player.NowPlayingScreen
-import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.player.rememberPlayerSheetState
-import com.jpishimwe.syncplayer.ui.playlists.PlaylistDetailScreen
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
-import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -77,7 +57,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @Composable
 fun NavGraph(
@@ -230,93 +209,16 @@ fun NavGraph(
                 // NavHost only carries the measured top inset (NAV-02, #66).
                 modifier = Modifier.padding(top = navHostTopPadding),
             ) {
-                composable(Screen.Home.route) {
-                    HomeScreen(
-                        selectedTab = selectedTab,
-                        onSelectedTabChanged = { libraryViewModel.selectTab(it) },
-                        onNavigateToNowPlaying = expandNowPlaying,
-                        onNavigateToAlbumDetail = { id, name ->
-                            navController.navigate(Screen.AlbumDetail.createRoute(id, name))
-                        },
-                        onNavigateToArtistDetail = { name ->
-                            navController.navigate(Screen.ArtistDetail.createRoute(name))
-                        },
-                        onNavigateToPlaylistDetail = { id, name ->
-                            navController.navigate(Screen.PlaylistDetail.createRoute(id, name))
-                        },
-                        onAddToPlaylist = { songIds -> pendingSongIds = songIds },
-                        playerViewModel = playerViewModel,
-                        libraryViewModel = libraryViewModel,
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this@composable,
-                    )
-                }
-
-                composable(
-                    Screen.AlbumDetail.route,
-                    arguments =
-                        listOf(
-                            navArgument("albumId") { type = NavType.LongType },
-                            navArgument("albumName") { type = NavType.StringType },
-                        ),
-                ) { backStackEntry ->
-                    val args = backStackEntry.arguments!!
-                    AlbumDetailScreen(
-                        albumId = args.getLong("albumId"),
-                        albumName = args.getString("albumName")!!,
-                        onNavigateBack = { navController.navigateUp() },
-                        onNavigateToNowPlaying = expandNowPlaying,
-                        onNavigateToArtistDetail = { name ->
-                            navController.navigate(Screen.ArtistDetail.createRoute(name))
-                        },
-                        onAddToPlaylist = { songIds -> pendingSongIds = songIds },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this@composable,
-                    )
-                }
-
-                composable(
-                    Screen.ArtistDetail.route,
-                    arguments =
-                        listOf(
-                            navArgument("artistName") { type = NavType.StringType },
-                        ),
-                ) { backStackEntry ->
-                    ArtistDetailScreen(
-                        artistName = backStackEntry.arguments!!.getString("artistName")!!,
-                        onNavigateBack = { navController.navigateUp() },
-                        onNavigateToNowPlaying = expandNowPlaying,
-                        onNavigateToAlbumDetail = { id, name ->
-                            navController.navigate(Screen.AlbumDetail.createRoute(id, name))
-                        },
-                        onAddToPlaylist = { songIds -> pendingSongIds = songIds },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this@composable,
-                    )
-                }
-
-                composable(
-                    Screen.PlaylistDetail.route,
-                    arguments =
-                        listOf(
-                            navArgument("playlistId") { type = NavType.LongType },
-                            navArgument("playlistName") { type = NavType.StringType },
-                        ),
-                ) { backStackEntry ->
-                    val args = backStackEntry.arguments!!
-                    PlaylistDetailScreen(
-                        playlistId = args.getLong("playlistId"),
-                        playlistName = args.getString("playlistName")!!,
-                        onNavigateBack = { navController.navigateUp() },
-                        onNavigateToNowPlaying = expandNowPlaying,
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this@composable,
-                    )
-                }
-
-                composable(Screen.Settings.route) {
-                    SettingsScreen(onNavigateBack = { navController.navigateUp() })
-                }
+                appDestinations(
+                    navController = navController,
+                    sharedTransitionScope = this@SharedTransitionLayout,
+                    selectedTab = selectedTab,
+                    onSelectedTabChanged = { libraryViewModel.selectTab(it) },
+                    onNavigateToNowPlaying = expandNowPlaying,
+                    onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                    playerViewModel = playerViewModel,
+                    libraryViewModel = libraryViewModel,
+                )
             }
         }
 
@@ -348,154 +250,19 @@ fun NavGraph(
             scope.launch { sheetState.collapse() }
         }
 
-        // --- Player sheet panel (NowPlayingScreen only) ---
-        // graphicsLayer translationY is render-only — layout bounds stay at (0,0,w,h),
-        // which is fine because the MiniPlayer lives outside this panel as a sibling.
-        //
-        // The whole playback branch is gated by AnimatedVisibility so the collapsed bar slides in
-        // on first playback and slides out when the queue empties, instead of snapping. The inner
-        // `!sheetState.isExpanded` gate below stays a hard cut on purpose (see its comment).
-        AnimatedVisibility(
-            visible = playerState.currentSong != null,
-            enter = MotionTokens.MiniPlayerEnter,
-            exit = MotionTokens.MiniPlayerExit,
-        ) {
-            // Wrapper restores BoxScope inside the AnimatedVisibility content lambda so the
-            // MiniPlayer overlay below can still align itself to BottomCenter.
-            Box(Modifier.fillMaxSize()) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                translationY = sheetState.translateY
-                                shape = RoundedCornerShape(sheetState.cornerRadius)
-                                clip = true
-                            },
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = sheetState.playerAlpha },
-                    ) {
-                        NowPlayingScreen(
-                            onNavigateBack = { scope.launch { sheetState.collapse() } },
-                            onSheetDrag = { deltaY ->
-                                sheetDragEvents.trySend(SheetDragEvent.Delta(deltaY))
-                            },
-                            onSheetDragEnd = { velocityY ->
-                                sheetDragEvents.trySend(SheetDragEvent.End(velocityY))
-                            },
-                            isFullyExpanded = sheetState.isExpanded,
-                        )
-                    }
-                }
-
-                // --- MiniPlayer overlay ---
-                // Lives at its actual screen position (BottomCenter), not inside the translated
-                // panel. This means its touch target is always where it appears visually, with
-                // no coordinate-system feedback from the panel's graphicsLayer translation.
-                //
-                // Left out of the tree entirely once the sheet is more than half open. Alpha alone
-                // is not enough: this Box stayed hit-testable at miniAlpha == 0, so both its drag
-                // gesture (awaitFirstDown(requireUnconsumed = false)) and MiniPlayer's own
-                // clickable swallowed every touch in the bottom 80dp of the EXPANDED player. That
-                // cost nothing while nothing tappable lived down there -- it was invisible until
-                // Now Playing's up-next strip landed on the screen's bottom edge and drew
-                // correctly while never receiving a click. miniAlpha already reaches 0 at
-                // progress 0.33, well before isExpanded flips at 0.5, so nothing visibly pops.
-                if (!sheetState.isExpanded) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .graphicsLayer { alpha = sheetState.miniAlpha }
-                                .pointerInput(Unit) {
-                                    val velocityTracker = VelocityTracker()
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        velocityTracker.resetTracking()
-                                        velocityTracker.addPosition(
-                                            down.uptimeMillis,
-                                            down.position,
-                                        )
-                                        var dragStarted = false
-                                        var prevY = down.position.y
-                                        do {
-                                            val event = awaitPointerEvent()
-                                            val change =
-                                                event.changes.firstOrNull { it.id == down.id }
-                                                    ?: break
-                                            if (!change.pressed) break
-                                            velocityTracker.addPosition(
-                                                change.uptimeMillis,
-                                                change.position,
-                                            )
-                                            val dy = change.position.y - prevY
-                                            prevY = change.position.y
-                                            if (!dragStarted &&
-                                                abs(change.position.y - down.position.y) >
-                                                viewConfiguration.touchSlop
-                                            ) {
-                                                dragStarted = true
-                                            }
-                                            if (dragStarted) {
-                                                change.consume()
-                                                sheetDragEvents.trySend(SheetDragEvent.Delta(dy))
-                                            }
-                                        } while (true)
-                                        val vel = velocityTracker.calculateVelocity()
-                                        // Always settle on drag; also settle on fling (fast swipe)
-                                        if (dragStarted || abs(vel.y) > 300f) {
-                                            sheetDragEvents.trySend(SheetDragEvent.End(vel.y))
-                                        }
-                                    }
-                                },
-                    ) {
-                        MiniPlayer(
-                            uiState = playerState,
-                            onEvent = playerViewModel::onEvent,
-                            onClick = { scope.launch { sheetState.expand() } },
-                            navigationBarInset = navBarBottom,
-                            onOpenQueue = { showMiniQueue = true },
-                        )
-                    }
-                }
-
-                if (showMiniQueue) {
-                    QueueSheet(
-                        queue = playerState.queue,
-                        currentIndex = playerState.currentQueueIndex,
-                        currentPosition = playerState.currentPosition,
-                        duration = playerState.duration,
-                        albumArtUri = playerState.currentSong?.albumArtUri,
-                        onDismiss = { showMiniQueue = false },
-                        onSongClick = { index ->
-                            if (index == playerState.currentQueueIndex) {
-                                showMiniQueue = false
-                            } else {
-                                playerViewModel.onEvent(PlayerEvent.SeekToQueueItem(index))
-                            }
-                        },
-                        onRemove = { id ->
-                            playerViewModel.onEvent(PlayerEvent.RemoveFromQueue(id))
-                        },
-                        onReorder = { id, position ->
-                            playerViewModel.onEvent(PlayerEvent.ReorderQueue(id, position))
-                        },
-                        onClearQueue = { playerViewModel.onEvent(PlayerEvent.ClearQueue) },
-                        removalSignal = queueRemovalSignal,
-                        onUndoRemoval = {
-                            playerViewModel.onEvent(PlayerEvent.UndoQueueRemoval)
-                        },
-                        onRemovalSignalConsumed = {
-                            playerViewModel.consumeQueueRemovalSignal()
-                        },
-                    )
-                }
-            }
-        }
+        // --- Player sheet panel (NowPlayingScreen, MiniPlayer overlay, queue sheet) ---
+        PlayerSheetPanel(
+            playerState = playerState,
+            sheetState = sheetState,
+            scope = scope,
+            sheetDragEvents = sheetDragEvents,
+            navBarBottom = navBarBottom,
+            showMiniQueue = showMiniQueue,
+            onOpenQueue = { showMiniQueue = true },
+            onDismissQueue = { showMiniQueue = false },
+            playerViewModel = playerViewModel,
+            queueRemovalSignal = queueRemovalSignal,
+        )
 
         // --- Playlist picker bottom sheet (shared across detail screens) ---
         val playlists = (playlistUiState as? PlaylistUiState.Loaded)?.playlists ?: emptyList()
@@ -519,20 +286,4 @@ fun NavGraph(
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
-}
-
-/**
- * A single sheet-drag interaction, carried from the pointer loops to the lone collector in
- * [NavGraph] that drives [com.jpishimwe.syncplayer.ui.player.PlayerSheetState] (GST-02, #49).
- */
-private sealed interface SheetDragEvent {
-    /** One drag delta; [deltaY] is positive downward (collapsing direction). */
-    data class Delta(
-        val deltaY: Float,
-    ) : SheetDragEvent
-
-    /** Release; [velocityY] is in px/s, positive downward. */
-    data class End(
-        val velocityY: Float,
-    ) : SheetDragEvent
 }
