@@ -25,11 +25,11 @@ a backlog item — reopening it needs its own phase plan.
 ## Project essentials
 
 - **Package**: `com.jpishimwe.syncplayer`
-- **Min SDK**: 34 | **Target SDK**: 36
-- **Language**: Kotlin 2.2.10 (bundled by AGP 9)
+- **Min SDK**: 34 | **Target SDK**: 36 | **Compile SDK**: 37
+- **Language**: Kotlin 2.4.10 (bundled by AGP 9)
 - **UI**: Jetpack Compose + Material 3
 - **Architecture**: MVVM, single Activity
-- **Build**: AGP 9.0.1, Gradle 9.1.0, Kotlin DSL
+- **Build**: AGP 9.3.2, Gradle 9.5.0, Kotlin DSL
 
 ### Core tech stack
 
@@ -37,13 +37,13 @@ a backlog item — reopening it needs its own phase plan.
 
 | Category   | Library                      | Version                 |
 |------------|------------------------------|-------------------------|
-| DI         | Hilt                         | 2.59                    |
+| DI         | Hilt                         | 2.60.1                  |
 | DB         | Room                         | 2.7.1                   |
-| KSP        | KSP                          | 2.3.5                   |
-| Images     | Coil                         | 3.1.0                   |
+| KSP        | KSP                          | 2.3.11                  |
+| Images     | Coil                         | 3.6.0                   |
 | Navigation | Navigation Compose           | 2.9.0                   |
-| Playback   | Media3 (ExoPlayer + Session) | 1.9.2                   |
-| Sync       | Firebase Auth + Firestore    | BOM 34.10.0             |
+| Playback   | Media3 (ExoPlayer + Session) | 1.11.0                  |
+| Sync       | Firebase Auth + Firestore    | BOM 34.18.0             |
 | Widgets    | Glance                       | 1.1.1                   |
 | Lint       | ktlint (Gradle plugin)       | 14.2.0                  |
 | Tests      | JUnit 5 + Turbine + MockK    | 5.11.4 / 1.2.1 / 1.14.9 |
