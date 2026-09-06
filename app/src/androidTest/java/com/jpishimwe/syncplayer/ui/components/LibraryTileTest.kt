@@ -9,8 +9,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -72,7 +74,9 @@ class LibraryTileTest {
     fun playingState_marksTheTileWithTheEqualiserAndAccentName() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.Playing)
 
-        composeTestRule.onNodeWithContentDescription("PLAYING").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag(LIBRARY_TILE_PLAYING_GLYPH_TEST_TAG, useUnmergedTree = true)
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText("Red Velvet").assertIsDisplayed()
     }
 
@@ -80,7 +84,9 @@ class LibraryTileTest {
     fun pausedState_dropsTheEqualiser_keepsTheName() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.Paused)
 
-        composeTestRule.onAllNodesWithContentDescription("PLAYING").assertCountEquals(0)
+        composeTestRule
+            .onAllNodesWithTag(LIBRARY_TILE_PLAYING_GLYPH_TEST_TAG, useUnmergedTree = true)
+            .assertCountEquals(0)
         composeTestRule.onNodeWithText("Red Velvet").assertIsDisplayed()
     }
 
@@ -88,7 +94,9 @@ class LibraryTileTest {
     fun noneState_hasNoEqualiser() {
         setTile(name = "Red Velvet", playbackState = LibraryPlaybackState.None)
 
-        composeTestRule.onAllNodesWithContentDescription("PLAYING").assertCountEquals(0)
+        composeTestRule
+            .onAllNodesWithTag(LIBRARY_TILE_PLAYING_GLYPH_TEST_TAG, useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 
     @Test

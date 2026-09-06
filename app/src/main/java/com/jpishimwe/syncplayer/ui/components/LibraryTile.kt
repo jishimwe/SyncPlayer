@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +55,13 @@ enum class LibraryPlaybackState {
 
 /** The equaliser marker before a playing tile's name -- small, it reads beside ~14sp text. */
 private val PlayingGlyphSize = 14.dp
+
+/**
+ * Tags the decorative equaliser glyph so tests can assert its presence/absence -- it carries no
+ * contentDescription (the overlay play/pause button announces play state, A11Y #62), so it is
+ * otherwise invisible to the semantics tree.
+ */
+const val LIBRARY_TILE_PLAYING_GLYPH_TEST_TAG = "library_tile_playing_glyph"
 
 /**
  * Unified grid tile for Artists and Albums (GRID-3, issue #29,
@@ -170,7 +178,10 @@ fun LibraryTile(
                     // and it borrowed a Now-Playing uppercase string besides (A11Y, #62).
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(PlayingGlyphSize),
+                    modifier =
+                        Modifier
+                            .size(PlayingGlyphSize)
+                            .testTag(LIBRARY_TILE_PLAYING_GLYPH_TEST_TAG),
                 )
                 Spacer(Modifier.width(Spacing.xs))
             }

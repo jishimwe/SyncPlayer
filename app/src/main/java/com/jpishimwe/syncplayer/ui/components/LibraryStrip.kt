@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
@@ -129,9 +131,16 @@ fun LibraryStrip(
                             style = MonoTabularNumerals,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        IconButton(
-                            onClick = { onQueryChange("") },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        Box(
+                            // Material3 1.4.0's IconButton clamps itself to a 40dp container,
+                            // overriding an outer minimumInteractiveComponentSize(). Hold the
+                            // 48dp Material touch target explicitly on a plain clickable, with
+                            // the drawn icon centred in it (A11Y, #62).
+                            modifier =
+                                Modifier
+                                    .size(48.dp)
+                                    .clickable(role = Role.Button) { onQueryChange("") },
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
