@@ -9,8 +9,9 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-03 — audit batch (#61, #53, #50, #51, #45) merged; instrumented suite
-fully device-run and green
+**Last updated**: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module + shipped profile;
+first performance harness. Previous: 2026-09-03 audit batch (#61, #53, #50, #51, #45) merged;
+instrumented suite fully device-run and green
 
 ---
 
@@ -263,6 +264,26 @@ which reads like a mass regression and is not one. Before a run: `adb shell inpu
 KEYCODE_WAKEUP`, `adb shell svc power stayon usb`, and confirm `isKeyguardShowing=false` in
 `adb shell dumpsys window`. This device is secure-locked, so `wm dismiss-keyguard` will not clear
 it — it needs a physical unlock.
+
+---
+
+## Performance harness
+
+The "no test can see a restyle / no perf harness" gap is now partly closed. A `:baselineprofile`
+module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchmark) was added under
+#84 (daily-driver A1):
+
+- **`BaselineProfileGenerator`** — a two-capture journey (cold launch; then Songs/Albums/Artists
+  scroll → Now Playing → queue). `.\gradlew.bat :app:generateReleaseBaselineProfile` writes
+  `app/src/release/generated/baselineProfiles/` (checked in) and the release APK packages it.
+- **`StartupBenchmark` / `ScrollBenchmark`** — `CompilationMode.None` vs `BaselineProfile(Require)`
+  before/after. **Currently cannot run**: AGP 9.0.1's R8 startup-profile DEX optimization
+  miscompiles a Media3 method and the plugin's `benchmarkRelease` variant crashes on launch;
+  `baselineProfile { dexLayoutOptimization = false }` fixes the shipped `release` build but not
+  that variant. Kept as harness for when the R8 bug clears. A1's before/after was taken with
+  `dumpsys gfxinfo` instead — details in [[daily-driver-roadmap]].
+- Net effect measured: janky frames on cold-launch-then-scroll ~7% → ~3%, p95 ~34ms → ~19ms.
+  p99 (~44ms) is still above the <40ms target — that tail is main-thread work for A4/A5/A7.
 
 ---
 

@@ -52,8 +52,12 @@ Windows shell — always `.\gradlew.bat`, never `./gradlew`.
 .\gradlew.bat ktlintCheck                # Lint
 .\gradlew.bat assembleDebugAndroidTest   # Compile instrumented tests
 .\gradlew.bat connectedAndroidTest       # Run instrumented tests (needs an unlocked device)
+.\gradlew.bat :app:generateReleaseBaselineProfile  # Regenerate the baseline profile (needs a device)
 .\gradlew.bat --stop                     # Kill daemons (file locks)
 ```
+
+The checked-in baseline profile lives at `app/src/release/generated/baselineProfiles/`; the
+`:baselineprofile` module (Macrobenchmark) generates it and holds `StartupBenchmark`.
 
 **The four offline gates** — run all of them before calling work complete:
 
@@ -93,6 +97,8 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   └── sync/         # Firebase Auth, Firestore, conflict resolution, orchestrator
 ├── model/            # Data classes (Song, Album, Artist, PlaybackState)
 └── di/               # Hilt modules
+
+baselineprofile/      # :baselineprofile — Macrobenchmark module: profile generator + StartupBenchmark
 ```
 
 ## Conventions
@@ -257,6 +263,9 @@ Before marking any work complete:
 - **Shipped**: album, artist and playlist detail; Now Playing (2A); the mini player (DF1); the
   queue sheet (B); the History tab (Synthesis); the library grids (one `LibraryTile`, GRID-3).
 - **Next screen**: **Settings**.
+- **Daily-driver roadmap (#99)**: Phase A performance work started — **A1 baseline profile (#84)**
+  landed the `:baselineprofile` Macrobenchmark module and a shipped profile; before/after in
+  `docs/features/daily-driver/daily-driver-roadmap.md`.
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
 - **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
