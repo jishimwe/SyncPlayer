@@ -78,7 +78,10 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew connectedAndroidTest
+          # Scoped to :app — an unqualified connectedAndroidTest also sweeps
+          # :baselineprofile, whose Macrobenchmarks abort on an emulator
+          # ("ERRORS (not suppressed): EMULATOR"). Those run on a real device.
+          script: ./gradlew :app:connectedDebugAndroidTest
 
       - name: Upload instrumented test results
         if: always()
