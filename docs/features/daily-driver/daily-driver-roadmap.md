@@ -334,6 +334,9 @@ Also in this phase, from [[status]] and the audit:
 
 ## Phase D — the YouTube Music question — #98
 
+**Decided 2026-09-06 — stay local-only.** Issue #98 is closed; the boundary is recorded in
+[[status]] and `CLAUDE.md`. The rest of this section is kept as the rationale behind that call.
+
 This is the one part of the goal the current architecture does not reach, and it deserves an
 explicit decision rather than a backlog entry.
 
@@ -401,5 +404,5 @@ day suggests.
       if the file merely moved
 - [ ] No album appears twice
 - [ ] Sleep timer, playback speed and sort direction shipped
-- [ ] The streaming decision recorded in [[status]]
+- [x] The streaming decision recorded in [[status]] — 2026-09-06, stay local-only (#98)
 - [ ] The four offline gates green, and the instrumented suite device-run

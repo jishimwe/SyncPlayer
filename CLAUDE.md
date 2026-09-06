@@ -3,6 +3,14 @@
 Local audio player for Android that syncs metadata (play counts, playlists, favorites) across
 devices and across music players (MusicBee, YouTube Music) via a `SyncProvider` plugin architecture.
 
+## Scope boundary
+
+**SyncPlayer is a local player and a metadata hub — it does not stream.** Decided 2026-09-06
+(issue #98): it replaces the local player (Samsung Music) and lives *alongside* YouTube Music,
+which keeps its streaming and discovery role. `SyncProvider` syncs *metadata* with YouTube Music;
+it never plays anything from it. Adding a streaming playback path is explicitly out of scope, not
+a backlog item — reopening it needs its own phase plan.
+
 ## Read before you start
 
 | If you are… | Read first |

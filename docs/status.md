@@ -319,6 +319,23 @@ None fixed. Each wants its own commit.
 
 ---
 
+## Scope: streaming — decided 2026-09-06
+
+**SyncPlayer stays local-only and lives alongside YouTube Music** (issue #98, now closed). The
+daily-driver goal replaces Samsung Music — the local player; YouTube Music keeps its streaming and
+discovery role. `SyncProvider` syncs *metadata* with YTM and does not play anything from it. The
+boundary is now recorded in `CLAUDE.md` so it stops being an open question.
+
+Rejected: building a streaming playback path — auth, an unofficial and unstable API, caching, a
+whole second playback path, and terms-of-service exposure. That is a different and much larger
+product that would stall Phases A–C of the [[daily-driver-roadmap]], whose distinctive value is
+the sync layer. If discovery is the real need, a good "recently added" / "rediscover" surface is
+the lighter answer. Revisit only with its own phase plan.
+
+This closes Phase D of the daily-driver roadmap.
+
+---
+
 ## Deliberate limitations
 
 Three, all documented and all accepted:
