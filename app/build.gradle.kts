@@ -105,12 +105,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.material3)
     implementation(libs.androidx.room.external.antlr)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui.text.google.fonts)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.ui.graphics)
     ksp(libs.androidx.room.compiler)
 
     // Hilt
