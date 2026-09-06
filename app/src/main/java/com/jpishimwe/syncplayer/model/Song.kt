@@ -5,11 +5,24 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import java.util.UUID
 
-@Entity(tableName = "songs")
+@Entity(
+    tableName = "songs",
+    // Columns SongDao filters, groups or orders on: albumId (getSongsByAlbum, getAllAlbums),
+    // artist / albumArtist (getSongsByArtist, getAllArtists), rating (getSongsByMinRating),
+    // playCount (getMostPlayedSongs). Leading-wildcard LIKE search still needs FTS4 -- see #89.
+    indices = [
+        Index("albumId"),
+        Index("artist"),
+        Index("albumArtist"),
+        Index("rating"),
+        Index("playCount"),
+    ],
+)
 data class Song(
     @PrimaryKey val id: Long,
     val title: String,

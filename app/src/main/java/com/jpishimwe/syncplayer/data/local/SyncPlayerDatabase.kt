@@ -17,7 +17,7 @@ import com.jpishimwe.syncplayer.model.Song
         ListeningHistoryEntity::class,
         ArtistImage::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -77,6 +77,26 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                             fetchedAt INTEGER NOT NULL
                         )
                         """.trimIndent(),
+                    )
+                }
+            }
+
+        /**
+         * A6 (#89): indices on the columns `SongDao` filters, groups and orders on. Index names
+         * match Room's generated `index_songs_<column>` so schema validation passes.
+         */
+        val MIGRATION_8_9 =
+            object :
+                Migration(8, 9) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_albumId ON songs (albumId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_artist ON songs (artist)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_songs_albumArtist ON songs (albumArtist)",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_rating ON songs (rating)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_songs_playCount ON songs (playCount)",
                     )
                 }
             }
