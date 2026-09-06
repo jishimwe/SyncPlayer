@@ -45,6 +45,7 @@ import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.metaLabel
+import java.util.Locale
 
 /** Identifies the filter field to instrumented tests, which have no stable text to match on. */
 const val LIBRARY_STRIP_FILTER_FIELD_TEST_TAG = "library_strip_filter_field"
@@ -168,7 +169,7 @@ fun LibraryStrip(
  * §Visual specification's "Strip labels" row. Tinted with the semantic accent
  * (`accentColor.color`, never `brandAccent` — decided in the plan's Wave 1 carry-forward note).
  *
- * [SortOrder.label] is reused as-is. `BY_TITLE`/`BY_ALBUM` used to read as nouns ("Songs",
+ * [SortOrder.labelRes] is resolved as-is. `BY_TITLE`/`BY_ALBUM` used to read as nouns ("Songs",
  * "Albums") rather than sorts — the mismatch 14g logged for Wave 5 — reworded to "Title"/"Album"
  * in task 28c; the other four labels already read correctly.
  */
@@ -201,7 +202,7 @@ private fun SortControl(
             )
             Spacer(Modifier.width(Spacing.xs))
             Text(
-                text = selectedSort.label.uppercase(),
+                text = stringResource(selectedSort.labelRes).uppercase(Locale.ROOT),
                 // `labelSmall`'s size (12sp) and line height, the shared meta-label recipe for
                 // the rest -- unchanged from the inline copy this replaced (VIS-11).
                 style = metaLabel(12.sp).copy(lineHeight = 16.sp),
@@ -212,7 +213,7 @@ private fun SortControl(
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sortOptions.forEach { order ->
                 DropdownMenuItem(
-                    text = { Text(order.label) },
+                    text = { Text(stringResource(order.labelRes)) },
                     onClick = {
                         onSortClick(order)
                         expanded = false

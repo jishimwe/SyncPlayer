@@ -16,6 +16,26 @@
     <!-- History tab (ui/home/tabs/HistoryTabScreen.kt, HistorySeamHeader.kt, HistoryHeroGround.kt) -->
     <string name="history_hero_fallback_label">history</string>
 
+    <!-- Library tab labels (ui/navigation/Screens.kt LibraryTab). The top bar renders these
+         lowercased; the call site case-converts with Locale.ROOT, so the resource carries the
+         display-case form (I18N, #70). -->
+    <string name="library_tab_history">History</string>
+    <string name="library_tab_favorites">Faves</string>
+    <string name="library_tab_songs">Songs</string>
+    <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_artists">Artists</string>
+    <string name="library_tab_playlists">Playlists</string>
+
+    <!-- Sort order labels (ui/shared/LibraryViewModel.kt SortOrder). The library strip renders the
+         active label uppercased and the dropdown items as-is; case conversion uses Locale.ROOT
+         (I18N, #70). -->
+    <string name="sort_order_title">Title</string>
+    <string name="sort_order_artist">Artist</string>
+    <string name="sort_order_album">Album</string>
+    <string name="sort_order_duration">Duration</string>
+    <string name="sort_order_date_added">Date</string>
+    <string name="sort_order_play_count">Plays</string>
+
     <!-- Playlist picker -->
     <string name="playlist_picker_title">Add to playlist</string>
     <string name="playlist_picker_create_new">Create new playlist</string>

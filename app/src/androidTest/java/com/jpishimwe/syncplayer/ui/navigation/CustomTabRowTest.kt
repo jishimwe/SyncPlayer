@@ -11,6 +11,7 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 
 /**
  * The tabs were `Text` + `noRippleClickable` -- selection was colour/alpha only, invisible to
@@ -22,6 +23,11 @@ import org.junit.Test
 class CustomTabRowTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    // The tab row lowercases each label with Locale.ROOT (I18N, #70); mirror that here so the
+    // text-matcher finds the node.
+    private fun tabLabel(tab: LibraryTab) =
+        composeTestRule.activity.getString(tab.labelRes).lowercase(Locale.ROOT)
 
     private fun setTabs(
         selected: LibraryTab = LibraryTab.SONGS,
@@ -42,7 +48,7 @@ class CustomTabRowTest {
         setTabs(selected = LibraryTab.SONGS)
 
         composeTestRule
-            .onNodeWithText(LibraryTab.SONGS.label.lowercase())
+            .onNodeWithText(tabLabel(LibraryTab.SONGS))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
     }
 
@@ -51,7 +57,7 @@ class CustomTabRowTest {
         setTabs(selected = LibraryTab.SONGS)
 
         composeTestRule
-            .onNodeWithText(LibraryTab.ALBUMS.label.lowercase())
+            .onNodeWithText(tabLabel(LibraryTab.ALBUMS))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
@@ -60,10 +66,10 @@ class CustomTabRowTest {
         setTabs(selected = LibraryTab.ALBUMS)
 
         composeTestRule
-            .onNodeWithText(LibraryTab.ALBUMS.label.lowercase())
+            .onNodeWithText(tabLabel(LibraryTab.ALBUMS))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         composeTestRule
-            .onNodeWithText(LibraryTab.SONGS.label.lowercase())
+            .onNodeWithText(tabLabel(LibraryTab.SONGS))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
@@ -72,7 +78,7 @@ class CustomTabRowTest {
         var picked: LibraryTab? = null
         setTabs(selected = LibraryTab.SONGS, onSelectedTabChanged = { picked = it })
 
-        composeTestRule.onNodeWithText(LibraryTab.ALBUMS.label.lowercase()).performClick()
+        composeTestRule.onNodeWithText(tabLabel(LibraryTab.ALBUMS)).performClick()
 
         assertEquals(LibraryTab.ALBUMS, picked)
     }
