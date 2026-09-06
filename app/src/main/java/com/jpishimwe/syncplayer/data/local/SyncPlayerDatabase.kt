@@ -82,13 +82,18 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
             }
 
         /**
-         * A6 (#89): indices on the columns `SongDao` filters, groups and orders on. Index names
-         * match Room's generated `index_songs_<column>` so schema validation passes.
+         * A6 (#89) + B3 (#96), one bump:
+         * - Indices on the columns `SongDao` filters, groups and orders on. Index names match
+         *   Room's generated `index_songs_<column>` so schema validation passes.
+         * - `disc` column so a multi-disc album's track numbers survive the scan (MediaStore's
+         *   TRACK encodes `disc * 1000 + track`). Backfills to 1, correct for every row scanned
+         *   before the split landed.
          */
         val MIGRATION_8_9 =
             object :
                 Migration(8, 9) {
                 override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE songs ADD COLUMN disc INTEGER NOT NULL DEFAULT 1")
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_albumId ON songs (albumId)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_artist ON songs (artist)")
                     db.execSQL(

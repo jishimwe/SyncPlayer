@@ -32,6 +32,9 @@ data class Song(
     val albumId: Long,
     val duration: Long,
     val trackNumber: Int,
+    // MediaStore's TRACK is disc-encoded (disc * 1000 + track); the scanner splits it (#96).
+    // Convention: disc omitted -> 1, raw value < 1000 -> 1.
+    val disc: Int = 1,
     val year: Int,
     val dateAdded: Long,
     val contentUri: String?,

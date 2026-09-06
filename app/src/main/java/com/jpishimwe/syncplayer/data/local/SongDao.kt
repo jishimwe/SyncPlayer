@@ -75,11 +75,12 @@ interface SongDao {
     )
     fun getArtistByName(name: String): Flow<Artist?>
 
-    @Query("SELECT * FROM songs WHERE albumId = :albumId ORDER BY trackNumber ASC")
+    @Query("SELECT * FROM songs WHERE albumId = :albumId ORDER BY disc ASC, trackNumber ASC")
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE artist = :artist OR albumArtist = :artist ORDER BY album ASC, trackNumber ASC",
+        "SELECT * FROM songs WHERE artist = :artist OR albumArtist = :artist " +
+            "ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 

@@ -57,17 +57,6 @@ private val NumeralToTitleGap: Dp = 14.dp
  */
 private const val NUMERAL_ALPHA = 0.45f
 
-/**
- * MediaStore's TRACK column is disc-encoded -- disc * 1000 + track -- so a two-disc album reads
- * 1001..1009, 2001..2009 straight out of the scanner. Rendering that raw makes the numeral
- * meaningless, and in this direction the numeral is the row's graphic element.
- *
- * Stripped at the display site on purpose. The scanner (MediaStoreScanner.kt:100) stores the raw
- * value, which is a data-layer defect wanting its own commit and a rescan -- and a real multi-disc
- * album wants a disc field and per-disc grouping, not just a modulo. Not this spike's to fix.
- */
-private fun Song.displayTrackNumber(): Int = trackNumber % 1000
-
 private val TrackNumeral: TextStyle =
     TextStyle(
         fontFamily = FontFamily.Monospace,
@@ -122,7 +111,7 @@ fun AlbumTrackRow(
         Row(modifier = Modifier.weight(1f)) {
             if (showTrackNumber) {
                 Text(
-                    text = song.displayTrackNumber().let { if (it > 0) "%02d".format(it) else "" },
+                    text = song.trackNumber.let { if (it > 0) "%02d".format(it) else "" },
                     style = TrackNumeral,
                     color = if (isPlaying) accent else muted.copy(alpha = NUMERAL_ALPHA),
                     textAlign = TextAlign.End,

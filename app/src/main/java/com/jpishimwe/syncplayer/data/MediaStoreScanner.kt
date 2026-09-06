@@ -9,6 +9,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+/**
+ * MediaStore's [MediaStore.Audio.Media.TRACK] encodes the disc as `disc * 1000 + track`
+ * (e.g. `2003` is disc 2, track 3). A value below 1000 carries no disc component, so by
+ * MediaStore's own convention it is disc 1. Returns `(disc, trackNumber)`. See #96.
+ */
+internal fun decodeDiscAndTrack(rawTrack: Int): Pair<Int, Int> =
+    if (rawTrack >= 1000) (rawTrack / 1000) to (rawTrack % 1000) else 1 to rawTrack
+
 class MediaStoreScanner
     @Inject
     constructor(
@@ -72,6 +80,8 @@ class MediaStoreScanner
                         while (cursor.moveToNext()) {
                             val id = cursor.getLong(idColumn)
                             val albumId = cursor.getLong(albumIdColumn)
+                            val (disc, trackNumber) =
+                                decodeDiscAndTrack(cursor.getInt(trackColumn))
                             val contentUri =
                                 ContentUris
                                     .withAppendedId(
@@ -97,7 +107,8 @@ class MediaStoreScanner
                                             ?: "Unknown",
                                     albumId = albumId,
                                     duration = cursor.getLong(durationColumn),
-                                    trackNumber = cursor.getInt(trackColumn),
+                                    trackNumber = trackNumber,
+                                    disc = disc,
                                     year = cursor.getInt(yearColumn),
                                     dateAdded = cursor.getLong(dateAddedColumn),
                                     contentUri = contentUri,

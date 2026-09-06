@@ -83,6 +83,26 @@ class AlbumDetailScreenContentTest {
         assertEquals(1, clickedIndex)
     }
 
+    // #96: the scanner now stores a decoded trackNumber, so the row renders it directly with no
+    // `% 1000` workaround -- a disc-2 opener shows "01", not "2001".
+    @Test
+    fun rendersDecodedTrackNumberForLaterDisc() {
+        composeTestRule.setContent {
+            AlbumDetailScreenContent(
+                albumName = "The Wall",
+                songs = listOf(testSong(1, "Hey You", disc = 2, trackNumber = 1)),
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
+                onNavigateBack = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("01").assertIsDisplayed()
+    }
+
     @Test
     fun clickingBack_invokesNavigateBack() {
         var navigatedBack = false
@@ -106,6 +126,8 @@ class AlbumDetailScreenContentTest {
     private fun testSong(
         id: Long,
         title: String,
+        disc: Int = 1,
+        trackNumber: Int = id.toInt(),
     ) = Song(
         id = id,
         title = title,
@@ -114,7 +136,8 @@ class AlbumDetailScreenContentTest {
         album = "Album",
         albumId = 1,
         duration = 200_000,
-        trackNumber = id.toInt(),
+        trackNumber = trackNumber,
+        disc = disc,
         year = 2024,
         dateAdded = 1000L,
         contentUri = null,

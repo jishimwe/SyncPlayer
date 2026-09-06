@@ -128,7 +128,7 @@ fun AlbumDetailScreenContent(
     val albumArtUri = songs.firstOrNull { it.albumArtUri != null }?.albumArtUri
     val artist = songs.firstOrNull()?.artist.orEmpty()
     val year = songs.firstOrNull()?.year ?: 0
-    val showTrackNumbers = songs.any { it.trackNumber % 1000 > 0 }
+    val showTrackNumbers = songs.any { it.trackNumber > 0 }
     val extended = LocalExtendedColorScheme.current
     val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()

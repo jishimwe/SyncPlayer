@@ -156,6 +156,23 @@ class SongDaoTest {
             assertEquals(1, result[0].trackNumber)
         }
 
+    // #96: a multi-disc album orders by (disc, trackNumber), so disc 1 track 2 precedes
+    // disc 2 track 1 even though the raw track numerals would sort the other way.
+    @Test
+    fun getSongsByAlbum_ordersByDiscThenTrackNumber() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "D2T1", albumId = 10, disc = 2, trackNumber = 1),
+                    testSong(2, "D1T2", albumId = 10, disc = 1, trackNumber = 2),
+                    testSong(3, "D1T1", albumId = 10, disc = 1, trackNumber = 1),
+                ),
+            )
+
+            val result = dao.getSongsByAlbum(10).first()
+            assertEquals(listOf("D1T1", "D1T2", "D2T1"), result.map { it.title })
+        }
+
     // ── getSongsByArtist ──────────────────────────────────────────────────────
 
     @Test
@@ -451,6 +468,7 @@ class SongDaoTest {
         album: String = "Album",
         albumId: Long = 1,
         trackNumber: Int = 1,
+        disc: Int = 1,
     ) = Song(
         id = id,
         title = title,
@@ -460,6 +478,7 @@ class SongDaoTest {
         albumId = albumId,
         duration = 200_000,
         trackNumber = trackNumber,
+        disc = disc,
         year = 2024,
         dateAdded = 1000L,
         contentUri = "content://media/external/audio/media/$id",
