@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -73,6 +74,18 @@ android {
     }
 }
 
+baselineProfile {
+    // Profile is generated on demand via `:app:generateReleaseBaselineProfile` (needs a device);
+    // a plain assembleRelease must never trigger a device run.
+    automaticGenerationDuringBuild = false
+
+    // Startup-profile-guided DEX layout makes R8 (AGP 9.0.1) miscompile a Media3
+    // MediaCodecRenderer method — VerifyError `copy-cat2` on a long, crashing
+    // PlaybackService.onCreate. The profile is still installed at runtime for AOT (the real win);
+    // only the class-ordering micro-optimization is given up.
+    dexLayoutOptimization = false
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -134,6 +147,10 @@ dependencies {
 
     // DataStore
     implementation(libs.androidx.datastore.preferences)
+
+    // Baseline profile — installs the shipped profile at runtime, and the generator module
+    implementation(libs.androidx.profileinstaller)
+    "baselineProfile"(project(":baselineprofile"))
 
     // Unit tests
     testImplementation(libs.junit)

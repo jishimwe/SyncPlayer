@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sync Player"
 include(":app")
+include(":baselineprofile")
