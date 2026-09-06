@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import java.util.Locale
 
 @Composable
 fun CustomTabRow(
@@ -101,7 +103,7 @@ fun CustomTabRow(
                 label = "tabAlpha",
             )
             Text(
-                text = tab.label.lowercase(),
+                text = stringResource(tab.labelRes).lowercase(Locale.ROOT),
                 modifier =
                     Modifier
                         .onGloballyPositioned { coordinates ->

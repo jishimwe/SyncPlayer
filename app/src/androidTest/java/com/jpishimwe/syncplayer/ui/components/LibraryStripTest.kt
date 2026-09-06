@@ -18,10 +18,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 
 class LibraryStripTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun sortLabel(order: SortOrder) = composeTestRule.activity.getString(order.labelRes)
 
     private fun setContent(
         query: String = "",
@@ -116,7 +119,7 @@ class LibraryStripTest {
     fun sortLabel_reflectsSelectedSortOrder() {
         setContent(selectedSort = SortOrder.BY_PLAY_COUNT)
         composeTestRule
-            .onNodeWithText(SortOrder.BY_PLAY_COUNT.label.uppercase())
+            .onNodeWithText(sortLabel(SortOrder.BY_PLAY_COUNT).uppercase(Locale.ROOT))
             .assertIsDisplayed()
     }
 
@@ -125,9 +128,12 @@ class LibraryStripTest {
         var selected: SortOrder? = null
         setContent(selectedSort = SortOrder.BY_TITLE, onSortClick = { selected = it })
 
-        composeTestRule.onNodeWithText(SortOrder.BY_TITLE.label.uppercase()).performClick()
+        composeTestRule
+            .onNodeWithText(
+                sortLabel(SortOrder.BY_TITLE).uppercase(Locale.ROOT),
+            ).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(SortOrder.BY_ARTIST.label).performClick()
+        composeTestRule.onNodeWithText(sortLabel(SortOrder.BY_ARTIST)).performClick()
 
         assertEquals(SortOrder.BY_ARTIST, selected)
     }

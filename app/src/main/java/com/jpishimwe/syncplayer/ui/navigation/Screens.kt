@@ -1,6 +1,8 @@
 package com.jpishimwe.syncplayer.ui.navigation
 
 import android.net.Uri
+import androidx.annotation.StringRes
+import com.jpishimwe.syncplayer.R
 
 sealed class Screen(
     val route: String,
@@ -31,14 +33,14 @@ sealed class Screen(
 }
 
 enum class LibraryTab(
-    val label: String,
+    @StringRes val labelRes: Int,
 ) {
-    HISTORY("History"),
-    FAVORITES("Faves"),
-    SONGS("Songs"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    PLAYLISTS("Playlists"),
+    HISTORY(R.string.library_tab_history),
+    FAVORITES(R.string.library_tab_favorites),
+    SONGS(R.string.library_tab_songs),
+    ALBUMS(R.string.library_tab_albums),
+    ARTISTS(R.string.library_tab_artists),
+    PLAYLISTS(R.string.library_tab_playlists),
 }
 
 data class TabBounds(
