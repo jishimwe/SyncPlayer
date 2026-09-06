@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +26,8 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.util.LetterRun
 
 /**
- * The two-column grid that the **Artists** and **Albums** library tabs share (GRID-6, issue #42).
+ * The two-column grid that the **Artists** and **Albums** library tabs and the **History** tab's
+ * Albums/Artists facets share (GRID-6, issue #42; History migrated under #72).
  *
  * `LibraryTile` unified the *tile* (GRID-3, #29); this unifies the *grid around it* — the fixed
  * columns, the [LibraryGridGutter] gutters, the [rememberMiniPlayerInset] bottom pad, the sticky
@@ -38,7 +41,14 @@ import com.jpishimwe.syncplayer.util.LetterRun
  * @param items the backing list, already filtered and sorted by the caller.
  * @param itemKey a stable id per item (artist name, album id) for `LazyGrid` item keys.
  * @param letterRuns the A–Z runs from `util/LetterKey.kt`; empty ⇒ a flat grid with no headers
- *   (the caller returns `emptyList()` when the active sort has no letter to group by).
+ *   (the caller returns `emptyList()` when the active sort has no letter to group by — History
+ *   always passes `emptyList()`, it has no letter grouping).
+ * @param state hoistable scroll state. The library tabs let it default; History passes one
+ *   `rememberLazyGridState()` per facet so the travelling seam's `canScrollForward` gate and
+ *   per-facet scroll-position retention keep working.
+ * @param isPlayerVisible whether the mini player is on screen, for the bottom [rememberMiniPlayerInset].
+ *   The two library tabs pass the `true` default (see TODO(#46) below); History passes the real
+ *   `currentSongId != null`.
  * @param tile draws one item; [tile]'s `Modifier` argument carries that column's spine inset and
  *   must be passed straight to the tile's own `modifier`.
  */
@@ -48,20 +58,22 @@ fun <T> LibraryGrid(
     itemKey: (T) -> Any,
     letterRuns: List<LetterRun>,
     modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    isPlayerVisible: Boolean = true,
     tile: @Composable (item: T, tileModifier: Modifier) -> Unit,
 ) {
-    // TODO(#46): unconditional -- worst-case inset (bar present) rather than the correct
-    // conditional one. `AlbumsTabScreen.kt` and `ArtistsTabScreen.kt`, this composable's only
-    // callers, know only `currentAlbumId`/`isCurrentlyPlaying`, neither of which tells us whether
-    // `playerUiState.currentSong` is non-null -- that lives in `HomeScreen.kt`, out of this
-    // change's file list. Threading an `isPlayerVisible: Boolean` through both tab screens (from
-    // `HomeScreen.kt`'s `playerUiState.currentSong != null`) down to this `LibraryGrid` call would
-    // close the gap; until then this over-pads by up to `MiniPlayerHeight` when nothing is playing
-    // rather than under-pad, which is the safer of the two wrong answers.
-    val miniPlayerInset = rememberMiniPlayerInset(isPlayerVisible = true)
+    // TODO(#46): `AlbumsTabScreen.kt` and `ArtistsTabScreen.kt` still pass the `isPlayerVisible =
+    // true` default -- worst-case inset (bar present) rather than the correct conditional one.
+    // They know only `currentAlbumId`/`isCurrentlyPlaying`, neither of which tells us whether
+    // `playerUiState.currentSong` is non-null -- that lives in `HomeScreen.kt`. Threading it down
+    // from there closes the gap; until then those two over-pad by up to `MiniPlayerHeight` when
+    // nothing is playing rather than under-pad, the safer of the two wrong answers. History
+    // already passes the real value.
+    val miniPlayerInset = rememberMiniPlayerInset(isPlayerVisible = isPlayerVisible)
     LazyVerticalGrid(
         columns = GridCells.Fixed(GRID_COLUMNS),
         modifier = modifier.fillMaxWidth(),
+        state = state,
         contentPadding = PaddingValues(bottom = miniPlayerInset),
         verticalArrangement = Arrangement.spacedBy(LibraryGridGutter),
         horizontalArrangement = Arrangement.spacedBy(LibraryGridGutter),

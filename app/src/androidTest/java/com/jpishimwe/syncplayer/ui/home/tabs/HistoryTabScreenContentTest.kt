@@ -95,6 +95,31 @@ class HistoryTabScreenContentTest {
         assertEquals(1, clickedIndex)
     }
 
+    // Since #72 the Albums/Artists facets render through the shared `LibraryGrid`, not a
+    // hand-rolled `chunked(2)` row list. A facet with more entries than one grid row must still
+    // put every tile in the tree -- the first row on screen, later rows composed below the fold.
+    @Test
+    fun albumsFacet_rendersEveryTileAcrossGridRows() {
+        setHistoryContent(
+            recentSongs = listOf(song(1, "Bohemian Rhapsody"), song(2, "Radio Ga Ga")),
+            recentAlbums =
+                listOf(
+                    album(10, "Album One"),
+                    album(11, "Album Two"),
+                    album(12, "Album Three"),
+                ),
+            recentArtists = listOf(artist("Queen")),
+        )
+
+        composeTestRule.onNodeWithText("3 ALBUMS").performClick()
+
+        // Row 1 (columns 0 and 1) is on screen below the seam.
+        composeTestRule.onNodeWithText("Album One").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Album Two").assertIsDisplayed()
+        // Row 2's lone tile is still composed (grid flow, not a dropped item).
+        composeTestRule.onNodeWithText("Album Three").assertExists()
+    }
+
     private fun setHistoryContent(
         recentSongs: List<Song> = emptyList(),
         recentAlbums: List<Album> = emptyList(),

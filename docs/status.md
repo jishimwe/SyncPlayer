@@ -131,7 +131,7 @@ Being worked down deliberately.
 
 | Item | What is open |
 |------|--------------|
-| History tab | COMPARE-against-the-drawing pass never device-run |
+| History tab | COMPARE-against-the-drawing pass never device-run — now also covers the #72 grid migration (Albums/Artists facets on `LibraryGrid`, 12dp row gap) |
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed — no on-disk or in-git copy exists, so it needs a manual export from canvas artifact `eae2940e`, then one `git add`. Design doc and instrumented test are both done. |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
@@ -209,6 +209,22 @@ by `LibraryUiState.Loaded.songsByArtist`, a `by lazy` `groupBy` built once from 
 (GRID-4, 2026-09-03); the grid COMPARE on both tabs remains the standing post-merge gate.
 `HistoryTabScreen`'s own per-tile `artistSongs.filter` was left as-is — different, bounded
 (recent-only) list.
+
+**#72 duplication sweep — part 4 (History) is now closed** — this was the one part deferred at
+the 5/6 merge (`00e9f16`): `LibraryGrid` owned its `LazyVerticalGrid` with no hoistable scroll
+state, which History's travelling seam needs (`canCollapseFurther = { state.canScrollForward }`,
+plus per-facet scroll retention). `LibraryGrid` gained two params — `state: LazyGridState =
+rememberLazyGridState()` and `isPlayerVisible: Boolean = true` (the latter finally names the
+value `TODO(#46)` asked for; the two library tabs keep the `true` default, History passes the
+real `currentSongId != null`). The `historyAlbumsItems` / `historyArtistsItems` `LazyListScope`
+extensions and both `recentX.chunked(2)` literals are gone, replaced by `HistoryAlbumsGrid` /
+`HistoryArtistsGrid` — thin `@Composable` wrappers over `LibraryGrid`. The Songs facet stays a
+`LazyColumn` (single-column list, not a grid). One intended visual delta: History's row gap goes
+8dp → the canonical 12dp gutter, and the 4dp under-header gap disappears; horizontal geometry is
+byte-identical (tile width is `viewport/2 − 22dp` both ways). `HistoryTabScreenContentTest`
+gained one case (a 3-album facet flows into a second grid row with no dropped tile); four offline
+gates green. **Device COMPARE against `.design/history/Synthesis.dc.html` still pending** — see
+Open gates.
 
 **GRID-5 (#41) is closed** (`001f498`, 2026-09-02) — `ContentScale.Crop` centre-cropped non-square
 art, contradicting the "square, uncropped cover" the GRID-3 docs promised. Now `ContentScale.Fit`;
