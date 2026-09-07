@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
 import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
@@ -19,6 +20,7 @@ import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.shared.LibraryCounts
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
+import com.jpishimwe.syncplayer.ui.shared.SortOrder
 
 /**
  * The pager and its per-tab dispatch, split out of HomeScreenContent (issue #37) -- it was the
@@ -46,6 +48,27 @@ internal fun HomeScreenPager(
     val currentArtistName = playerUiState.currentSong?.artist
     val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
 
+    // One [onEvent] handler, adapted once to the focused callback shapes every tab expects.
+    val onSongs: (List<Song>, Int) -> Unit = { s, i -> onEvent(HomeEvent.PlaySongs(s, i)) }
+    val onShuffle: (List<Song>) -> Unit = { onEvent(HomeEvent.ShufflePlay(it)) }
+    val onArtist: (String) -> Unit = { onEvent(HomeEvent.OpenArtist(it)) }
+    val onAlbum: (Long, String) -> Unit = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) }
+    val onPlayNext: (Song) -> Unit = { onEvent(HomeEvent.PlayNext(it)) }
+    val onAddToQueue: (Song) -> Unit = { onEvent(HomeEvent.AddToQueue(it)) }
+    val onAddToPlaylist: (List<Long>) -> Unit = { onEvent(HomeEvent.AddToPlaylist(it)) }
+    val onAlbumPlayPause: (Long) -> Unit = { onEvent(HomeEvent.AlbumPlayPause(it)) }
+    val onAlbumAddToQueue: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToQueue(it)) }
+    val onAlbumAddToPlaylist: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) }
+    val onArtistPlayPause: (String) -> Unit = { onEvent(HomeEvent.ArtistPlayPause(it)) }
+
+    fun sortChanged(forTab: LibraryTab): (SortOrder) -> Unit =
+        { onEvent(HomeEvent.SortOrderChanged(forTab, it)) }
+
+    fun queryChanged(forTab: LibraryTab): (String) -> Unit =
+        { onEvent(HomeEvent.SearchQueryChanged(forTab, it)) }
+
+    fun queryFor(forTab: LibraryTab) = searchQueries[forTab].orEmpty()
+
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
@@ -56,22 +79,18 @@ internal fun HomeScreenPager(
                     libraryUiState = libraryUiState,
                     currentSongId = currentSongId,
                     sortOrder = sortOrders.songs,
-                    onSortOrderChanged = {
-                        onEvent(
-                            HomeEvent.SortOrderChanged(LibraryTab.SONGS, it),
-                        )
-                    },
-                    query = searchQueries[LibraryTab.SONGS].orEmpty(),
-                    onQueryChange = { onEvent(HomeEvent.SearchQueryChanged(LibraryTab.SONGS, it)) },
-                    onShufflePlay = { onEvent(HomeEvent.ShufflePlay(it)) },
+                    onSortOrderChanged = sortChanged(LibraryTab.SONGS),
+                    query = queryFor(LibraryTab.SONGS),
+                    onQueryChange = queryChanged(LibraryTab.SONGS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.songCount,
-                    onSongClick = { songs, index -> onEvent(HomeEvent.PlaySongs(songs, index)) },
-                    onNavigateToArtist = { onEvent(HomeEvent.OpenArtist(it)) },
-                    onNavigateToAlbum = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) },
-                    onPlayNext = { onEvent(HomeEvent.PlayNext(it)) },
-                    onAddToQueue = { onEvent(HomeEvent.AddToQueue(it)) },
+                    onSongClick = onSongs,
+                    onNavigateToArtist = onArtist,
+                    onNavigateToAlbum = onAlbum,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
                     onPlayNow = { onEvent(HomeEvent.PlayNow(it)) },
-                    onAddToPlaylist = { onEvent(HomeEvent.AddToPlaylist(it)) },
+                    onAddToPlaylist = onAddToPlaylist,
                 )
             }
 
@@ -81,24 +100,16 @@ internal fun HomeScreenPager(
                     currentAlbumId = currentAlbumId,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     sortOrder = sortOrders.albums,
-                    onSortOrderChanged = {
-                        onEvent(
-                            HomeEvent.SortOrderChanged(LibraryTab.ALBUMS, it),
-                        )
-                    },
-                    query = searchQueries[LibraryTab.ALBUMS].orEmpty(),
-                    onQueryChange = {
-                        onEvent(
-                            HomeEvent.SearchQueryChanged(LibraryTab.ALBUMS, it),
-                        )
-                    },
-                    onShufflePlay = { onEvent(HomeEvent.ShufflePlay(it)) },
+                    onSortOrderChanged = sortChanged(LibraryTab.ALBUMS),
+                    query = queryFor(LibraryTab.ALBUMS),
+                    onQueryChange = queryChanged(LibraryTab.ALBUMS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.albumCount,
-                    onAlbumClick = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) },
-                    onPlaySongs = { songs, index -> onEvent(HomeEvent.PlaySongs(songs, index)) },
-                    onAlbumPlayPause = { onEvent(HomeEvent.AlbumPlayPause(it)) },
-                    onAlbumAddToQueue = { onEvent(HomeEvent.AlbumAddToQueue(it)) },
-                    onAlbumAddToPlaylist = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) },
+                    onAlbumClick = onAlbum,
+                    onPlaySongs = onSongs,
+                    onAlbumPlayPause = onAlbumPlayPause,
+                    onAlbumAddToQueue = onAlbumAddToQueue,
+                    onAlbumAddToPlaylist = onAlbumAddToPlaylist,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
@@ -110,23 +121,15 @@ internal fun HomeScreenPager(
                     currentArtistName = currentArtistName,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     sortOrder = sortOrders.artists,
-                    onSortOrderChanged = {
-                        onEvent(
-                            HomeEvent.SortOrderChanged(LibraryTab.ARTISTS, it),
-                        )
-                    },
-                    query = searchQueries[LibraryTab.ARTISTS].orEmpty(),
-                    onQueryChange = {
-                        onEvent(
-                            HomeEvent.SearchQueryChanged(LibraryTab.ARTISTS, it),
-                        )
-                    },
-                    onShufflePlay = { onEvent(HomeEvent.ShufflePlay(it)) },
+                    onSortOrderChanged = sortChanged(LibraryTab.ARTISTS),
+                    query = queryFor(LibraryTab.ARTISTS),
+                    onQueryChange = queryChanged(LibraryTab.ARTISTS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.artistCount,
-                    onArtistClick = { onEvent(HomeEvent.OpenArtist(it)) },
-                    onArtistPlayPause = { onEvent(HomeEvent.ArtistPlayPause(it)) },
-                    onSongClick = { songs, index -> onEvent(HomeEvent.PlaySongs(songs, index)) },
-                    onAddToPlaylist = { onEvent(HomeEvent.AddToPlaylist(it)) },
+                    onArtistClick = onArtist,
+                    onArtistPlayPause = onArtistPlayPause,
+                    onSongClick = onSongs,
+                    onAddToPlaylist = onAddToPlaylist,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
@@ -137,24 +140,16 @@ internal fun HomeScreenPager(
                     metadataUiState = metadataUiState,
                     currentSongId = currentSongId,
                     sortOrder = sortOrders.favorites,
-                    onSortOrderChanged = {
-                        onEvent(
-                            HomeEvent.SortOrderChanged(LibraryTab.FAVORITES, it),
-                        )
-                    },
-                    query = searchQueries[LibraryTab.FAVORITES].orEmpty(),
-                    onQueryChange = {
-                        onEvent(
-                            HomeEvent.SearchQueryChanged(LibraryTab.FAVORITES, it),
-                        )
-                    },
-                    onShufflePlay = { onEvent(HomeEvent.ShufflePlay(it)) },
-                    onSongClick = { songs, index -> onEvent(HomeEvent.PlaySongs(songs, index)) },
-                    onPlayNext = { onEvent(HomeEvent.PlayNext(it)) },
-                    onAddToQueue = { onEvent(HomeEvent.AddToQueue(it)) },
-                    onAddToPlaylist = { onEvent(HomeEvent.AddToPlaylist(it)) },
-                    onNavigateToArtist = { onEvent(HomeEvent.OpenArtist(it)) },
-                    onNavigateToAlbum = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) },
+                    onSortOrderChanged = sortChanged(LibraryTab.FAVORITES),
+                    query = queryFor(LibraryTab.FAVORITES),
+                    onQueryChange = queryChanged(LibraryTab.FAVORITES),
+                    onShufflePlay = onShuffle,
+                    onSongClick = onSongs,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onAddToPlaylist = onAddToPlaylist,
+                    onNavigateToArtist = onArtist,
+                    onNavigateToAlbum = onAlbum,
                 )
             }
 
@@ -176,17 +171,17 @@ internal fun HomeScreenPager(
                     currentAlbumId = currentAlbumId,
                     currentArtistName = currentArtistName,
                     isPlaying = isCurrentlyPlaying,
-                    onSongClick = { songs, index -> onEvent(HomeEvent.PlaySongs(songs, index)) },
-                    onShufflePlay = { onEvent(HomeEvent.ShufflePlay(it)) },
-                    onAlbumClick = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) },
-                    onAlbumPlayPause = { onEvent(HomeEvent.AlbumPlayPause(it)) },
-                    onAlbumAddToQueue = { onEvent(HomeEvent.AlbumAddToQueue(it)) },
-                    onAlbumAddToPlaylist = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) },
-                    onArtistClick = { onEvent(HomeEvent.OpenArtist(it)) },
-                    onArtistPlayPause = { onEvent(HomeEvent.ArtistPlayPause(it)) },
-                    onPlayNext = { onEvent(HomeEvent.PlayNext(it)) },
-                    onAddToQueue = { onEvent(HomeEvent.AddToQueue(it)) },
-                    onAddToPlaylist = { onEvent(HomeEvent.AddToPlaylist(it)) },
+                    onSongClick = onSongs,
+                    onShufflePlay = onShuffle,
+                    onAlbumClick = onAlbum,
+                    onAlbumPlayPause = onAlbumPlayPause,
+                    onAlbumAddToQueue = onAlbumAddToQueue,
+                    onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+                    onArtistClick = onArtist,
+                    onArtistPlayPause = onArtistPlayPause,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onAddToPlaylist = onAddToPlaylist,
                     // The hero's cover-flip must never animate while another library tab is on
                     // screen -- settledPage (not currentPage, which passes through intermediate
                     // pages mid-swipe, see HomeScreenContent's own comment) is the pager's own
