@@ -43,6 +43,12 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
+      # :baselineprofile has no debug variant, so assembleDebug skips it, and its
+      # benchmarks are device-only (never run in CI). Without this the module can
+      # silently stop compiling. Self-instrumenting, so it pulls in no :app tasks.
+      - name: Build baseline profile module
+        run: ./gradlew :baselineprofile:assembleBenchmarkRelease
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
