@@ -24,23 +24,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
-import com.jpishimwe.syncplayer.ui.player.PlaybackState
-import com.jpishimwe.syncplayer.ui.player.PlayerEvent
-import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
-import com.jpishimwe.syncplayer.ui.shared.LibraryCounts
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.MetadataViewModel
-import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.util.PermissionHandler
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -67,7 +59,6 @@ fun HomeScreen(
         val albumSortOrder by libraryViewModel.albumSortOrder.collectAsStateWithLifecycle()
         val artistSortOrder by libraryViewModel.artistSortOrder.collectAsStateWithLifecycle()
         val favoriteSortOrder by metadataViewModel.favoriteSortOrder.collectAsStateWithLifecycle()
-        val isRefreshing by libraryViewModel.isRefreshing.collectAsStateWithLifecycle()
         val searchQueries by libraryViewModel.searchQueries.collectAsStateWithLifecycle()
         val totalCounts by libraryViewModel.totalCounts.collectAsStateWithLifecycle()
 
@@ -89,112 +80,42 @@ fun HomeScreen(
             onDispose { lifeCycleOwner.lifecycle.removeObserver(observer) }
         }
 
-        Column {
-            HomeScreenContent(
-                selectedTab = selectedTab,
-                onSelectedTabChanged = onSelectedTabChanged,
+        val uiState =
+            HomeUiState(
                 libraryUiState = libraryUiState,
                 metadataUiState = metadataUiState,
                 playerUiState = playerUiState,
-                sortOrder = sortOrder,
-                onSortOrderChanged = libraryViewModel::onSortOrder,
-                albumSortOrder = albumSortOrder,
-                onAlbumSortOrderChanged = libraryViewModel::onAlbumSortOrder,
-                artistSortOrder = artistSortOrder,
-                onArtistSortOrderChanged = libraryViewModel::onArtistSortOrder,
-                favoriteSortOrder = favoriteSortOrder,
-                onFavoriteSortOrderChanged = metadataViewModel::onFavoriteSortOrder,
+                sortOrders =
+                    HomeSortOrders(
+                        songs = sortOrder,
+                        albums = albumSortOrder,
+                        artists = artistSortOrder,
+                        favorites = favoriteSortOrder,
+                    ),
                 searchQueries = searchQueries,
-                onSearchQueryChanged = libraryViewModel::onSearchQueryChanged,
                 totalCounts = totalCounts,
-                onRetry = libraryViewModel::refreshLibrary,
-                onSongClick = { songs, index ->
-                    playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index))
-                },
-                onShufflePlay = { songs ->
-                    playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songs))
-                },
-                onAlbumClick = { albumId, albumName ->
-                    onNavigateToAlbumDetail(albumId, albumName)
-                },
-                onArtistClick = { artistName ->
-                    onNavigateToArtistDetail(artistName)
-                },
-                onPlaylistClick = { playlistId, playlistName ->
-                    onNavigateToPlaylistDetail(playlistId, playlistName)
-                },
-                onPlayPlaylist = { playlistId, _ ->
-                    if (playlistId == playerUiState.currentPlaylistId) {
-                        playerViewModel.onEvent(PlayerEvent.PlayPause)
-                    } else {
-                        scope.launch {
-                            val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
-                            if (songs.isNotEmpty()) {
-                                playerViewModel.onEvent(PlayerEvent.PlayPlaylist(songs, playlistId))
-                            }
-                        }
-                    }
-                },
-                onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
-                onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
-                onPlayNow = { playerViewModel.onEvent(PlayerEvent.PlaySongs(listOf(it), 0)) },
-                onAddToPlaylist = onAddToPlaylist,
-                onArtistPlayPause = { artistName ->
-                    if (playerViewModel.uiState.value.currentSong
-                            ?.artist == artistName
-                    ) {
-                        playerViewModel.onEvent(PlayerEvent.PlayPause)
-                    } else {
-                        val songs =
-                            (libraryUiState as? LibraryUiState.Loaded)
-                                ?.songs
-                                ?.filter { it.artist == artistName }
-                                .orEmpty()
-                        if (songs.isNotEmpty()) {
-                            playerViewModel.onEvent(
-                                PlayerEvent.PlaySongs(songs, 0),
-                            )
-                        }
-                    }
-                },
-                onAlbumPlayPause = { albumId ->
-                    if (playerViewModel.uiState.value.currentSong
-                            ?.albumId == albumId
-                    ) {
-                        playerViewModel.onEvent(PlayerEvent.PlayPause)
-                    } else {
-                        val songs =
-                            (libraryUiState as? LibraryUiState.Loaded)
-                                ?.songs
-                                ?.filter { it.albumId == albumId }
-                                ?.sortedBy { it.trackNumber }
-                                .orEmpty()
-                        if (songs.isNotEmpty()) {
-                            playerViewModel.onEvent(
-                                PlayerEvent.PlaySongs(songs, 0),
-                            )
-                        }
-                    }
-                },
-                onAlbumAddToQueue = { albumId ->
-                    val songs =
-                        (libraryUiState as? LibraryUiState.Loaded)
-                            ?.songs
-                            ?.filter { it.albumId == albumId }
-                            ?.sortedBy { it.trackNumber }
-                            .orEmpty()
-                    if (songs.isNotEmpty()) {
-                        playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(songs))
-                    }
-                },
-                onAlbumAddToPlaylist = { albumId ->
-                    val songIds =
-                        (libraryUiState as? LibraryUiState.Loaded)
-                            ?.songs
-                            ?.filter { it.albumId == albumId }
-                            ?.map { it.id }
-                            .orEmpty()
-                    if (songIds.isNotEmpty()) onAddToPlaylist(songIds)
+            )
+
+        Column {
+            HomeScreenContent(
+                selectedTab = selectedTab,
+                uiState = uiState,
+                onEvent = { event ->
+                    handleHomeEvent(
+                        event = event,
+                        scope = scope,
+                        libraryUiState = libraryUiState,
+                        playerUiState = playerUiState,
+                        libraryViewModel = libraryViewModel,
+                        metadataViewModel = metadataViewModel,
+                        playerViewModel = playerViewModel,
+                        playlistViewModel = playlistViewModel,
+                        onSelectedTabChanged = onSelectedTabChanged,
+                        onNavigateToAlbumDetail = onNavigateToAlbumDetail,
+                        onNavigateToArtistDetail = onNavigateToArtistDetail,
+                        onNavigateToPlaylistDetail = onNavigateToPlaylistDetail,
+                        onAddToPlaylist = onAddToPlaylist,
+                    )
                 },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -207,39 +128,11 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     selectedTab: LibraryTab,
-    onSelectedTabChanged: (LibraryTab) -> Unit,
-    libraryUiState: LibraryUiState,
-    metadataUiState: MetadataUiState,
-    playerUiState: PlayerUiState,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    albumSortOrder: SortOrder,
-    onAlbumSortOrderChanged: (SortOrder) -> Unit,
-    artistSortOrder: SortOrder,
-    onArtistSortOrderChanged: (SortOrder) -> Unit,
-    favoriteSortOrder: SortOrder,
-    onFavoriteSortOrderChanged: (SortOrder) -> Unit,
-    searchQueries: Map<LibraryTab, String>,
-    onSearchQueryChanged: (tab: LibraryTab, query: String) -> Unit,
-    totalCounts: LibraryCounts,
-    onRetry: () -> Unit,
-    onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit = {},
-    onAlbumClick: (Long, String) -> Unit,
-    onArtistClick: (String) -> Unit,
-    onPlaylistClick: (Long, String) -> Unit,
-    onPlayPlaylist: (Long, String) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    onArtistPlayPause: (artistName: String) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    uiState: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    modifier: Modifier = Modifier,
 ) {
     val tab = LibraryTab.entries
     val pagerState =
@@ -251,11 +144,12 @@ fun HomeScreenContent(
     // Pager swipe → update selected tab in NavGraph
     // Use targetPage, not settledPage or currentPage: targetPage fires when the user intends to
     // navigate (on swipe/tap), while currentPage changes mid-animation and settledPage delays
-    // until animation finishes. For tab sync, immediacy matters; for the hero animation below (see
-    // line 463), settledPage is correct because the cover flip must not animate behind other tabs.
+    // until animation finishes. For tab sync, immediacy matters; for the hero animation in
+    // HistoryTabScreen, settledPage is correct because the cover flip must not animate behind
+    // other tabs.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.targetPage }.collect { page ->
-            onSelectedTabChanged(tab[page])
+            onEvent(HomeEvent.TabSelected(tab[page]))
         }
     }
 
@@ -266,6 +160,9 @@ fun HomeScreenContent(
             pagerState.animateScrollToPage(targetPage)
         }
     }
+
+    val libraryUiState = uiState.libraryUiState
+    val metadataUiState = uiState.metadataUiState
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -283,75 +180,25 @@ fun HomeScreenContent(
             }
 
             libraryUiState is LibraryUiState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(libraryUiState.message)
-                        Button(onClick = onRetry) {
-                            Text(stringResource(R.string.button_retry))
-                        }
-                    }
-                }
+                LoadErrorState(libraryUiState.message, onEvent)
             }
 
             metadataUiState is MetadataUiState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(metadataUiState.message)
-                        Button(onClick = onRetry) {
-                            Text(stringResource(R.string.button_retry))
-                        }
-                    }
-                }
+                LoadErrorState(metadataUiState.message, onEvent)
             }
 
             libraryUiState is LibraryUiState.Loaded &&
                 metadataUiState is MetadataUiState.Loaded -> {
-                val currentSongId = playerUiState.currentSong?.id
-                val currentAlbumId = playerUiState.currentSong?.albumId
-                val currentArtistName = playerUiState.currentSong?.artist
-                val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
-
                 HomeScreenPager(
                     tab = tab,
                     pagerState = pagerState,
                     libraryUiState = libraryUiState,
                     metadataUiState = metadataUiState,
-                    playerUiState = playerUiState,
-                    currentSongId = currentSongId,
-                    currentAlbumId = currentAlbumId,
-                    currentArtistName = currentArtistName,
-                    isCurrentlyPlaying = isCurrentlyPlaying,
-                    sortOrder = sortOrder,
-                    onSortOrderChanged = onSortOrderChanged,
-                    albumSortOrder = albumSortOrder,
-                    onAlbumSortOrderChanged = onAlbumSortOrderChanged,
-                    artistSortOrder = artistSortOrder,
-                    onArtistSortOrderChanged = onArtistSortOrderChanged,
-                    favoriteSortOrder = favoriteSortOrder,
-                    onFavoriteSortOrderChanged = onFavoriteSortOrderChanged,
-                    searchQueries = searchQueries,
-                    onSearchQueryChanged = onSearchQueryChanged,
-                    totalCounts = totalCounts,
-                    onSongClick = onSongClick,
-                    onShufflePlay = onShufflePlay,
-                    onAlbumClick = onAlbumClick,
-                    onArtistClick = onArtistClick,
-                    onPlaylistClick = onPlaylistClick,
-                    onPlayPlaylist = onPlayPlaylist,
-                    onPlayNext = onPlayNext,
-                    onAddToQueue = onAddToQueue,
-                    onPlayNow = onPlayNow,
-                    onAddToPlaylist = onAddToPlaylist,
-                    onArtistPlayPause = onArtistPlayPause,
-                    onAlbumPlayPause = onAlbumPlayPause,
-                    onAlbumAddToQueue = onAlbumAddToQueue,
-                    onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+                    playerUiState = uiState.playerUiState,
+                    sortOrders = uiState.sortOrders,
+                    searchQueries = uiState.searchQueries,
+                    totalCounts = uiState.totalCounts,
+                    onEvent = onEvent,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
@@ -366,6 +213,24 @@ fun HomeScreenContent(
                 ) {
                     CircularProgressIndicator()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadErrorState(
+    message: String,
+    onEvent: (HomeEvent) -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(message)
+            Button(onClick = { onEvent(HomeEvent.Retry) }) {
+                Text(stringResource(R.string.button_retry))
             }
         }
     }

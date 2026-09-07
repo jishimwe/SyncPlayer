@@ -1,7 +1,6 @@
 package com.jpishimwe.syncplayer.ui.shared
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -11,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.home.HomeScreenContent
+import com.jpishimwe.syncplayer.ui.home.HomeSortOrders
+import com.jpishimwe.syncplayer.ui.home.HomeUiState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import org.junit.Rule
 import org.junit.Test
@@ -29,41 +30,31 @@ class LibraryScreenTest {
             recentlyPlayedArtists = emptyList(),
         )
 
+    private fun homeUiState(
+        libraryUiState: LibraryUiState,
+        metadataUiState: MetadataUiState,
+    ) = HomeUiState(
+        libraryUiState = libraryUiState,
+        metadataUiState = metadataUiState,
+        playerUiState = PlayerUiState(),
+        sortOrders =
+            HomeSortOrders(
+                songs = SortOrder.BY_TITLE,
+                albums = SortOrder.BY_TITLE,
+                artists = SortOrder.BY_TITLE,
+                favorites = SortOrder.BY_TITLE,
+            ),
+        searchQueries = emptyMap(),
+        totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
+    )
+
     @Test
     fun loadingState_showsProgressIndicator() {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
-                onSelectedTabChanged = {},
-                libraryUiState = LibraryUiState.Loading,
-                metadataUiState = emptyMetadataState,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                uiState = homeUiState(LibraryUiState.Loading, emptyMetadataState),
+                onEvent = {},
             )
         }
 
@@ -77,42 +68,17 @@ class LibraryScreenTest {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
-                onSelectedTabChanged = {},
-                libraryUiState =
-                    LibraryUiState.Loaded(
-                        songs = listOf(testSong(1, "My Song")),
-                        albums = emptyList(),
-                        artists = emptyList(),
+                uiState =
+                    homeUiState(
+                        LibraryUiState.Loaded(
+                            songs = listOf(testSong(1, "My Song")),
+                            albums = emptyList(),
+                            artists = emptyList(),
+                        ),
+                        // The normal first frames after a scan: library resolved, metadata loading.
+                        MetadataUiState.Loading,
                     ),
-                // The normal first frames after a scan: library resolved, metadata still loading.
-                metadataUiState = MetadataUiState.Loading,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                onEvent = {},
             )
         }
 
@@ -132,41 +98,16 @@ class LibraryScreenTest {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
-                onSelectedTabChanged = {},
-                libraryUiState =
-                    LibraryUiState.Loaded(
-                        songs = listOf(testSong(1, "My Song")),
-                        albums = emptyList(),
-                        artists = emptyList(),
+                uiState =
+                    homeUiState(
+                        LibraryUiState.Loaded(
+                            songs = listOf(testSong(1, "My Song")),
+                            albums = emptyList(),
+                            artists = emptyList(),
+                        ),
+                        emptyMetadataState,
                     ),
-                metadataUiState = emptyMetadataState,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                onEvent = {},
             )
         }
 
@@ -179,41 +120,16 @@ class LibraryScreenTest {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.ALBUMS,
-                onSelectedTabChanged = {},
-                libraryUiState =
-                    LibraryUiState.Loaded(
-                        songs = emptyList(),
-                        albums = listOf(Album(1, "Test Album", "Test Artist", 5, null)),
-                        artists = emptyList(),
+                uiState =
+                    homeUiState(
+                        LibraryUiState.Loaded(
+                            songs = emptyList(),
+                            albums = listOf(Album(1, "Test Album", "Test Artist", 5, null)),
+                            artists = emptyList(),
+                        ),
+                        emptyMetadataState,
                     ),
-                metadataUiState = emptyMetadataState,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                onEvent = {},
             )
         }
 
@@ -226,41 +142,16 @@ class LibraryScreenTest {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
-                onSelectedTabChanged = {},
-                libraryUiState =
-                    LibraryUiState.Loaded(
-                        songs = emptyList(),
-                        albums = emptyList(),
-                        artists = emptyList(),
+                uiState =
+                    homeUiState(
+                        LibraryUiState.Loaded(
+                            songs = emptyList(),
+                            albums = emptyList(),
+                            artists = emptyList(),
+                        ),
+                        emptyMetadataState,
                     ),
-                metadataUiState = emptyMetadataState,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                onEvent = {},
             )
         }
 
@@ -272,36 +163,12 @@ class LibraryScreenTest {
         composeTestRule.setContent {
             HomeScreenContent(
                 selectedTab = NavLibraryTab.SONGS,
-                onSelectedTabChanged = {},
-                libraryUiState = LibraryUiState.Error("Something went wrong"),
-                metadataUiState = emptyMetadataState,
-                playerUiState = PlayerUiState(),
-                sortOrder = SortOrder.BY_TITLE,
-                onSortOrderChanged = {},
-                albumSortOrder = SortOrder.BY_TITLE,
-                onAlbumSortOrderChanged = {},
-                artistSortOrder = SortOrder.BY_TITLE,
-                onArtistSortOrderChanged = {},
-                favoriteSortOrder = SortOrder.BY_TITLE,
-                onFavoriteSortOrderChanged = {},
-                searchQueries = emptyMap(),
-                onSearchQueryChanged = { _, _ -> },
-                totalCounts = LibraryCounts(songCount = 0, albumCount = 0, artistCount = 0),
-                onRetry = {},
-                onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
-                onArtistClick = {},
-                onPlaylistClick = { _, _ -> },
-                onPlayPlaylist = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onPlayNow = {},
-                onAddToPlaylist = {},
-                onArtistPlayPause = {},
-                onAlbumPlayPause = {},
-                onAlbumAddToQueue = {},
-                onAlbumAddToPlaylist = { _ -> },
-                modifier = Modifier,
+                uiState =
+                    homeUiState(
+                        LibraryUiState.Error("Something went wrong"),
+                        emptyMetadataState,
+                    ),
+                onEvent = {},
             )
         }
 

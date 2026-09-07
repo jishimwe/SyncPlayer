@@ -29,7 +29,6 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
@@ -51,52 +50,6 @@ import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 // seam (the machinery, `SeamThickness`) is shared from there.
 private const val ARRIVAL_SEAM_FRACTION = 272f / 628f
 private const val PINNED_SEAM_FRACTION = 120f / 628f
-
-/** Thin `MetadataUiState.Loaded` forwarder onto [HistoryTabScreenContent], like `SongsTabScreen`. */
-@Composable
-fun HistoryTabScreen(
-    metadataUiState: MetadataUiState.Loaded,
-    currentSongId: Long?,
-    currentAlbumId: Long?,
-    currentArtistName: String?,
-    isPlaying: Boolean,
-    onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
-    onArtistClick: (artistName: String) -> Unit,
-    onArtistPlayPause: (artistName: String) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    modifier: Modifier = Modifier,
-    isActivePage: Boolean = true,
-) {
-    HistoryTabScreenContent(
-        recentSongs = metadataUiState.recentlyPlayed,
-        recentAlbums = metadataUiState.recentlyPlayedAlbums,
-        recentArtists = metadataUiState.recentlyPlayedArtists,
-        currentSongId = currentSongId,
-        currentAlbumId = currentAlbumId,
-        currentArtistName = currentArtistName,
-        isPlaying = isPlaying,
-        onSongClick = onSongClick,
-        onShufflePlay = onShufflePlay,
-        onAlbumClick = onAlbumClick,
-        onAlbumPlayPause = onAlbumPlayPause,
-        onAlbumAddToQueue = onAlbumAddToQueue,
-        onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-        onArtistClick = onArtistClick,
-        onArtistPlayPause = onArtistPlayPause,
-        onPlayNext = onPlayNext,
-        onAddToQueue = onAddToQueue,
-        onAddToPlaylist = onAddToPlaylist,
-        modifier = modifier,
-        isActivePage = isActivePage,
-    )
-}
 
 /**
  * Direction I+H -- fixed hero, travelling seam, ONE facet's list visible below it at a time.

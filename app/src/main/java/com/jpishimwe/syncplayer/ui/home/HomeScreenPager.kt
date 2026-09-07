@@ -8,13 +8,14 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreen
+import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.PlaylistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreen
+import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreenContent
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.shared.LibraryCounts
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
@@ -24,8 +25,10 @@ import com.jpishimwe.syncplayer.ui.shared.SortOrder
 /**
  * The pager and its per-tab dispatch, split out of HomeScreenContent (issue #37) -- it was the
  * single largest piece of that composable. Takes the already-smart-cast `LibraryUiState.Loaded`
- * / `MetadataUiState.Loaded` (HomeScreenContent's own `when` branch guarantees both) rather than
- * re-checking them here.
+ * / `MetadataUiState.Loaded` (HomeScreenContent's own `when` branch guarantees both), unwraps
+ * each tab's domain lists out of them, and adapts the one [HomeEvent] handler to the focused
+ * callback shapes the pure `*TabScreenContent` composables expect (issue #77). Only
+ * `PlaylistsTabScreen` keeps a `*TabScreen` wrapper -- it owns a `PlaylistViewModel`.
  */
 @Composable
 internal fun HomeScreenPager(
@@ -34,76 +37,78 @@ internal fun HomeScreenPager(
     libraryUiState: LibraryUiState.Loaded,
     metadataUiState: MetadataUiState.Loaded,
     playerUiState: PlayerUiState,
-    currentSongId: Long?,
-    currentAlbumId: Long?,
-    currentArtistName: String?,
-    isCurrentlyPlaying: Boolean,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    albumSortOrder: SortOrder,
-    onAlbumSortOrderChanged: (SortOrder) -> Unit,
-    artistSortOrder: SortOrder,
-    onArtistSortOrderChanged: (SortOrder) -> Unit,
-    favoriteSortOrder: SortOrder,
-    onFavoriteSortOrderChanged: (SortOrder) -> Unit,
+    sortOrders: HomeSortOrders,
     searchQueries: Map<LibraryTab, String>,
-    onSearchQueryChanged: (tab: LibraryTab, query: String) -> Unit,
     totalCounts: LibraryCounts,
-    onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    onAlbumClick: (Long, String) -> Unit,
-    onArtistClick: (String) -> Unit,
-    onPlaylistClick: (Long, String) -> Unit,
-    onPlayPlaylist: (Long, String) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    onArtistPlayPause: (artistName: String) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    onEvent: (HomeEvent) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
+    val currentSongId = playerUiState.currentSong?.id
+    val currentAlbumId = playerUiState.currentSong?.albumId
+    val currentArtistName = playerUiState.currentSong?.artist
+    val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
+
+    // One [onEvent] handler, adapted once to the focused callback shapes every tab expects.
+    val onSongs: (List<Song>, Int) -> Unit = { s, i -> onEvent(HomeEvent.PlaySongs(s, i)) }
+    val onShuffle: (List<Song>) -> Unit = { onEvent(HomeEvent.ShufflePlay(it)) }
+    val onArtist: (String) -> Unit = { onEvent(HomeEvent.OpenArtist(it)) }
+    val onAlbum: (Long, String) -> Unit = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) }
+    val onPlayNext: (Song) -> Unit = { onEvent(HomeEvent.PlayNext(it)) }
+    val onAddToQueue: (Song) -> Unit = { onEvent(HomeEvent.AddToQueue(it)) }
+    val onAddToPlaylist: (List<Long>) -> Unit = { onEvent(HomeEvent.AddToPlaylist(it)) }
+    val onAlbumPlayPause: (Long) -> Unit = { onEvent(HomeEvent.AlbumPlayPause(it)) }
+    val onAlbumAddToQueue: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToQueue(it)) }
+    val onAlbumAddToPlaylist: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) }
+    val onArtistPlayPause: (String) -> Unit = { onEvent(HomeEvent.ArtistPlayPause(it)) }
+
+    fun sortChanged(forTab: LibraryTab): (SortOrder) -> Unit =
+        { onEvent(HomeEvent.SortOrderChanged(forTab, it)) }
+
+    fun queryChanged(forTab: LibraryTab): (String) -> Unit =
+        { onEvent(HomeEvent.SearchQueryChanged(forTab, it)) }
+
+    fun queryFor(forTab: LibraryTab) = searchQueries[forTab].orEmpty()
+
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
     ) { page ->
         when (tab[page]) {
             LibraryTab.SONGS -> {
-                SongsTabScreen(
-                    libraryUiState = libraryUiState,
+                SongsTabScreenContent(
+                    songs = libraryUiState.songs,
                     currentSongId = currentSongId,
-                    sortOrder = sortOrder,
-                    onSortOrderChanged = onSortOrderChanged,
-                    query = searchQueries[LibraryTab.SONGS].orEmpty(),
-                    onQueryChange = { onSearchQueryChanged(LibraryTab.SONGS, it) },
-                    onShufflePlay = onShufflePlay,
+                    sortOrder = sortOrders.songs,
+                    onSortOrderChanged = sortChanged(LibraryTab.SONGS),
+                    query = queryFor(LibraryTab.SONGS),
+                    onQueryChange = queryChanged(LibraryTab.SONGS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.songCount,
-                    onSongClick = onSongClick,
-                    onNavigateToArtist = onArtistClick,
-                    onNavigateToAlbum = onAlbumClick,
+                    onSongClick = onSongs,
+                    onNavigateToArtist = onArtist,
+                    onNavigateToAlbum = onAlbum,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
-                    onPlayNow = onPlayNow,
+                    onPlayNow = { onEvent(HomeEvent.PlayNow(it)) },
                     onAddToPlaylist = onAddToPlaylist,
                 )
             }
 
             LibraryTab.ALBUMS -> {
-                AlbumsTabScreen(
-                    libraryUiState = libraryUiState,
+                AlbumsTabScreenContent(
+                    albums = libraryUiState.albums,
+                    allSongs = libraryUiState.songs,
                     currentAlbumId = currentAlbumId,
                     isCurrentlyPlaying = isCurrentlyPlaying,
-                    sortOrder = albumSortOrder,
-                    onSortOrderChanged = onAlbumSortOrderChanged,
-                    query = searchQueries[LibraryTab.ALBUMS].orEmpty(),
-                    onQueryChange = { onSearchQueryChanged(LibraryTab.ALBUMS, it) },
-                    onShufflePlay = onShufflePlay,
+                    sortOrder = sortOrders.albums,
+                    onSortOrderChanged = sortChanged(LibraryTab.ALBUMS),
+                    query = queryFor(LibraryTab.ALBUMS),
+                    onQueryChange = queryChanged(LibraryTab.ALBUMS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.albumCount,
-                    onAlbumClick = onAlbumClick,
-                    onPlaySongs = onSongClick,
+                    onAlbumClick = onAlbum,
+                    onPlaySongs = onSongs,
                     onAlbumPlayPause = onAlbumPlayPause,
                     onAlbumAddToQueue = onAlbumAddToQueue,
                     onAlbumAddToPlaylist = onAlbumAddToPlaylist,
@@ -113,19 +118,21 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.ARTISTS -> {
-                ArtistsTabScreen(
-                    libraryUiState = libraryUiState,
+                ArtistsTabScreenContent(
+                    artists = libraryUiState.artists,
+                    allSongs = libraryUiState.songs,
+                    songsByArtist = libraryUiState.songsByArtist,
                     currentArtistName = currentArtistName,
                     isCurrentlyPlaying = isCurrentlyPlaying,
-                    sortOrder = artistSortOrder,
-                    onSortOrderChanged = onArtistSortOrderChanged,
-                    query = searchQueries[LibraryTab.ARTISTS].orEmpty(),
-                    onQueryChange = { onSearchQueryChanged(LibraryTab.ARTISTS, it) },
-                    onShufflePlay = onShufflePlay,
+                    sortOrder = sortOrders.artists,
+                    onSortOrderChanged = sortChanged(LibraryTab.ARTISTS),
+                    query = queryFor(LibraryTab.ARTISTS),
+                    onQueryChange = queryChanged(LibraryTab.ARTISTS),
+                    onShufflePlay = onShuffle,
                     totalCount = totalCounts.artistCount,
-                    onArtistClick = onArtistClick,
+                    onArtistClick = onArtist,
                     onArtistPlayPause = onArtistPlayPause,
-                    onSongClick = onSongClick,
+                    onSongClick = onSongs,
                     onAddToPlaylist = onAddToPlaylist,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -133,27 +140,27 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.FAVORITES -> {
-                FavoriteTabScreen(
-                    metadataUiState = metadataUiState,
+                FavoriteTabScreenContent(
+                    favorites = metadataUiState.favorites,
                     currentSongId = currentSongId,
-                    sortOrder = favoriteSortOrder,
-                    onSortOrderChanged = onFavoriteSortOrderChanged,
-                    query = searchQueries[LibraryTab.FAVORITES].orEmpty(),
-                    onQueryChange = { onSearchQueryChanged(LibraryTab.FAVORITES, it) },
-                    onShufflePlay = onShufflePlay,
-                    onSongClick = onSongClick,
+                    sortOrder = sortOrders.favorites,
+                    onSortOrderChanged = sortChanged(LibraryTab.FAVORITES),
+                    query = queryFor(LibraryTab.FAVORITES),
+                    onQueryChange = queryChanged(LibraryTab.FAVORITES),
+                    onShufflePlay = onShuffle,
+                    onSongClick = onSongs,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onAddToPlaylist = onAddToPlaylist,
-                    onNavigateToArtist = onArtistClick,
-                    onNavigateToAlbum = onAlbumClick,
+                    onNavigateToArtist = onArtist,
+                    onNavigateToAlbum = onAlbum,
                 )
             }
 
             LibraryTab.PLAYLISTS -> {
                 PlaylistsTabScreen(
-                    onPlaylistClick = onPlaylistClick,
-                    onPlayPlaylist = onPlayPlaylist,
+                    onPlaylistClick = { id, name -> onEvent(HomeEvent.OpenPlaylist(id, name)) },
+                    onPlayPlaylist = { id, _ -> onEvent(HomeEvent.PlayPlaylist(id)) },
                     currentPlaylistId = playerUiState.currentPlaylistId,
                     isPlaying = isCurrentlyPlaying,
                     sharedTransitionScope = sharedTransitionScope,
@@ -162,19 +169,21 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.HISTORY -> {
-                HistoryTabScreen(
-                    metadataUiState = metadataUiState,
+                HistoryTabScreenContent(
+                    recentSongs = metadataUiState.recentlyPlayed,
+                    recentAlbums = metadataUiState.recentlyPlayedAlbums,
+                    recentArtists = metadataUiState.recentlyPlayedArtists,
                     currentSongId = currentSongId,
                     currentAlbumId = currentAlbumId,
                     currentArtistName = currentArtistName,
                     isPlaying = isCurrentlyPlaying,
-                    onSongClick = onSongClick,
-                    onShufflePlay = onShufflePlay,
-                    onAlbumClick = onAlbumClick,
+                    onSongClick = onSongs,
+                    onShufflePlay = onShuffle,
+                    onAlbumClick = onAlbum,
                     onAlbumPlayPause = onAlbumPlayPause,
                     onAlbumAddToQueue = onAlbumAddToQueue,
                     onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-                    onArtistClick = onArtistClick,
+                    onArtistClick = onArtist,
                     onArtistPlayPause = onArtistPlayPause,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,

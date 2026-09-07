@@ -21,7 +21,6 @@ import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
-import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
@@ -29,8 +28,10 @@ import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
 
 @Composable
-fun ArtistsTabScreen(
-    libraryUiState: LibraryUiState.Loaded,
+fun ArtistsTabScreenContent(
+    artists: List<Artist>,
+    allSongs: List<Song>,
+    songsByArtist: Map<String, List<Song>>,
     currentArtistName: String?,
     isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
@@ -47,7 +48,6 @@ fun ArtistsTabScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val artists = libraryUiState.artists
     val runs = rememberArtistLetterRuns(artists, sortOrder)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -59,7 +59,7 @@ fun ArtistsTabScreen(
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
             // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(libraryUiState.songs) },
+            onShuffle = { onShufflePlay(allSongs) },
             modifier = Modifier.fillMaxWidth(),
             sortOptions = listOf(SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT),
         )
@@ -82,7 +82,7 @@ fun ArtistsTabScreen(
                         artist.name == currentArtistName -> LibraryPlaybackState.Paused
                         else -> LibraryPlaybackState.None
                     }
-                val artistSongs = libraryUiState.songsByArtist[artist.name].orEmpty()
+                val artistSongs = songsByArtist[artist.name].orEmpty()
 
                 LibraryTile(
                     name = artist.name,
@@ -135,27 +135,24 @@ private fun rememberArtistLetterRuns(
 @Composable
 private fun ArtistsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        ArtistsTabScreen(
-            libraryUiState =
-                LibraryUiState.Loaded(
-                    songs = emptyList(),
-                    albums = emptyList(),
-                    artists =
-                        listOf(
-                            Artist(
-                                name = "The Beatles",
-                                songCount = 30,
-                                albumCount = 5,
-                                artUri = null,
-                            ),
-                            Artist(
-                                name = "Pink Floyd",
-                                songCount = 20,
-                                albumCount = 3,
-                                artUri = null,
-                            ),
-                        ),
+        ArtistsTabScreenContent(
+            artists =
+                listOf(
+                    Artist(
+                        name = "The Beatles",
+                        songCount = 30,
+                        albumCount = 5,
+                        artUri = null,
+                    ),
+                    Artist(
+                        name = "Pink Floyd",
+                        songCount = 20,
+                        albumCount = 3,
+                        artUri = null,
+                    ),
                 ),
+            allSongs = emptyList(),
+            songsByArtist = emptyMap(),
             currentArtistName = null,
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ARTIST,

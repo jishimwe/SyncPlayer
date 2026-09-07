@@ -19,7 +19,6 @@ import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
@@ -28,8 +27,8 @@ private val faveSortOptions =
     listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
 
 @Composable
-fun FavoriteTabScreen(
-    metadataUiState: MetadataUiState.Loaded,
+fun FavoriteTabScreenContent(
+    favorites: List<Song>,
     currentSongId: Long?,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
@@ -44,8 +43,6 @@ fun FavoriteTabScreen(
     onNavigateToAlbum: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val favorites = metadataUiState.favorites
-
     // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
     // here duplicated that work under a different, disagreeing rule (no `.lowercase()` on title),
     // which is why Faves used to order the same songs differently from Songs. Filtering is the
@@ -133,31 +130,24 @@ fun FavoriteTabScreen(
 @Composable
 private fun FavoriteTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        FavoriteTabScreen(
-            metadataUiState =
-                MetadataUiState.Loaded(
-                    favorites =
-                        listOf(
-                            Song(
-                                id = 1,
-                                title = "Imagine",
-                                artist = "John Lennon",
-                                albumArtist = "John Lennon",
-                                album = "Imagine",
-                                albumId = 1,
-                                duration = 183000,
-                                trackNumber = 1,
-                                year = 1971,
-                                dateAdded = 0,
-                                contentUri = null,
-                                albumArtUri = null,
-                                rating = 5,
-                            ),
-                        ),
-                    mostPlayed = emptyList(),
-                    recentlyPlayed = emptyList(),
-                    recentlyPlayedAlbums = emptyList(),
-                    recentlyPlayedArtists = emptyList(),
+        FavoriteTabScreenContent(
+            favorites =
+                listOf(
+                    Song(
+                        id = 1,
+                        title = "Imagine",
+                        artist = "John Lennon",
+                        albumArtist = "John Lennon",
+                        album = "Imagine",
+                        albumId = 1,
+                        duration = 183000,
+                        trackNumber = 1,
+                        year = 1971,
+                        dateAdded = 0,
+                        contentUri = null,
+                        albumArtUri = null,
+                        rating = 5,
+                    ),
                 ),
             currentSongId = null,
             sortOrder = SortOrder.BY_TITLE,
