@@ -480,8 +480,6 @@ class FakeSongDao : SongDao {
     override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
         MutableStateFlow(emptyList())
 
-    override suspend fun upsertSongs(songs: List<Song>) {}
-
     override suspend fun incrementPlayCount(
         songId: Long,
         playedAt: Long,

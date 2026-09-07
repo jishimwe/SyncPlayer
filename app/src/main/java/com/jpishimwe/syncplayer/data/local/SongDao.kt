@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
@@ -198,35 +197,6 @@ interface SongDao {
         albumArtUri: String?,
         displayName: String,
     )
-
-    /**
-     * Upserts songs from a MediaStore scan:
-     * - New songs are inserted with default rating = 0.
-     * - Existing songs have only their audio metadata updated;
-     *   rating, playCount, lastPlayed and lastModified are preserved.
-     */
-    @Transaction
-    suspend fun upsertSongs(songs: List<Song>) {
-        insertAllIgnore(songs)
-        songs.forEach { song ->
-            updateAudioMetadata(
-                id = song.id,
-                title = song.title,
-                artist = song.artist,
-                albumArtist = song.albumArtist,
-                album = song.album,
-                albumId = song.albumId,
-                duration = song.duration,
-                trackNumber = song.trackNumber,
-                disc = song.disc,
-                year = song.year,
-                dateAdded = song.dateAdded,
-                contentUri = song.contentUri,
-                albumArtUri = song.albumArtUri,
-                displayName = song.displayName,
-            )
-        }
-    }
 
     @Query(
         """

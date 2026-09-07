@@ -18,6 +18,7 @@ class SongRepositoryImpl
         private val songDao: SongDao,
         private val mediaStoreScanner: MediaStoreScanner,
         private val listeningHistoryDao: ListeningHistoryDao,
+        private val reconciler: LibraryReconciler,
     ) : SongRepository {
         override fun getSongById(id: Long): Flow<Song?> = songDao.getSongById(id)
 
@@ -87,10 +88,13 @@ class SongRepositoryImpl
             // no test in the suite can observe it, so the span is measured in production code
             // and read off logcat. Keep it around the whole scan-plus-write, not just the write.
             val startNs = System.nanoTime()
+            // The scan stays outside reconcile() and outside its transaction (R5): it already
+            // runs on Dispatchers.IO and must not hold a write transaction open for the
+            // hundreds of milliseconds it takes on a real library.
             val songs = mediaStoreScanner.scanSongs()
-            songDao.upsertSongs(songs)
+            val summary = reconciler.reconcile(songs)
             val tookMs = (System.nanoTime() - startNs) / 1_000_000
-            logD("refreshLibrary: scanned=${songs.size} tookMs=$tookMs")
+            logD("refreshLibrary: $summary totalMs=$tookMs")
         }
 
         override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)

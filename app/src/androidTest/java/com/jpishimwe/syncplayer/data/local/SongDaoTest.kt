@@ -202,35 +202,6 @@ class SongDaoTest {
             assertTrue(dao.getAllSongs().first().isEmpty())
         }
 
-    // ── upsertSongs ───────────────────────────────────────────────────────────
-
-    @Test
-    fun upsertSongs_preservesRatingAndPlayCountOnExistingRow() =
-        runTest {
-            dao.insertAll(listOf(testSong(1, "Original Title")))
-            dao.setRating(1L, 5, System.currentTimeMillis())
-            dao.incrementPlayCount(1L, System.currentTimeMillis())
-
-            val updated = testSong(1, "New Title")
-            dao.upsertSongs(listOf(updated))
-
-            val result = dao.getSongById(1L).first()!!
-            assertEquals("New Title", result.title)
-            assertEquals(5, result.rating)
-            assertEquals(1, result.playCount)
-        }
-
-    @Test
-    fun upsertSongs_insertsNewSongsWithDefaultRating() =
-        runTest {
-            dao.upsertSongs(listOf(testSong(99, "Brand New")))
-
-            val song = dao.getSongById(99L).first()!!
-            assertEquals("Brand New", song.title)
-            assertEquals(0, song.rating)
-            assertEquals(0, song.playCount)
-        }
-
     // ── incrementPlayCount ────────────────────────────────────────────────────
 
     @Test
