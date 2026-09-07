@@ -242,12 +242,37 @@ row, do it in two steps — first ship a fingerprint-based re-link that moves `p
 the cross-port sync work and is the natural key), *then* delete what is left over. Deleting first
 would throw away listening history the user cares about.
 
+#### Code landed — 2026-09-07, measurement pending
+
+Fixed together with B2 on `fix/91-library-reconciliation` — both needed the same scanned-vs-stored
+diff, so doing them separately meant writing that diff twice and shipping the expensive version
+first. `LibraryReconciler` replaces `upsertSongs`: strict 1:1 fingerprint-plus-filename re-link
+moves `playCount` / `rating` / `lastPlayed` and repoints history and playlist membership before
+hard-deleting the matched old row; anything unmatched tombstones only after a 24-hour miss streak.
+Schema v10 adds `deletedAt`, `firstMissedAt` and `displayName`; all 28 read queries filter
+tombstones.
+
+**Not yet verified on device** — the acceptance walkthrough and the device-run instrumented suite
+are still open. See [[library-reconciliation-design]].
+
 ### B2 · The scan issues one UPDATE per track — #92
 
 `SongDao.upsertSongs` wraps an `insertAllIgnore` and then a `songs.forEach { updateAudioMetadata(...) }`
 — 1,376 individual statements per scan, inside one transaction, including for the overwhelming
 majority of rows where nothing changed. Use `@Upsert`, or diff against the stored rows and update
 only what actually differs.
+
+#### Code landed — 2026-09-07, measurement pending
+
+Same change as B1. The diff writes only rows whose provider-owned columns actually differ, so a
+rescan of an unchanged library should issue no `UPDATE` at all. `upsertSongs` is deleted rather
+than kept alongside, so the defect is not reachable from anywhere.
+
+**The before/after measurement is the acceptance criterion and has not been taken.** No test in
+the suite can observe it; `refreshLibrary` is instrumented with a `System.nanoTime` span and the
+counts are logged as a `ReconcileSummary` line. Commit `300c5e6` is the instrumentation alone on
+top of `main`, so it can be checked out as the "before" build. Table to fill in:
+[[library-reconciliation-design]].
 
 ### B3 · Disc-encoded track numbers *(known defect)* — #96
 
