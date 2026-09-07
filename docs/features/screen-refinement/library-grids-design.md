@@ -43,6 +43,18 @@ and its `rememberXLetterRuns` mapping. The geometry constants (`GRID_COLUMNS = 2
 spine, the 12dp gutter, the `"letter_header"` content type) are defined once there. Before
 GRID-6 this was ~60 near-identical lines copy-pasted into each tab screen.
 
+Since **issue #72** the **History** tab's Albums and Artists facets share `LibraryGrid` too
+(replacing a hand-rolled `chunked(2)` row list — the two literal `2`s that bypassed
+`GRID_COLUMNS`). History passes `letterRuns = emptyList()` (no A–Z grouping) and, unlike the two
+library tabs, a hoisted `state` and a real `isPlayerVisible`:
+
+- **`state: LazyGridState = rememberLazyGridState()`** — History hands one per facet so its
+  travelling seam's `canScrollForward` gate and per-facet scroll-position retention keep
+  working. The library tabs let it default.
+- **`isPlayerVisible: Boolean = true`** — feeds the bottom `rememberMiniPlayerInset`. History
+  passes `currentSongId != null`; the library tabs still pass the `true` default (`TODO(#46)` —
+  they cannot see `playerUiState.currentSong` from where they sit).
+
 Tile subtitles are built by `artistTileSubtitle(songCount, albumCount)` /
 `albumTileSubtitle(artist, songCount)` in the same file — one owner for the plural lookups and
 the ` · ` join, shared with the History tab's facets.
@@ -53,7 +65,8 @@ the ` · ` join, shared with the History tab's facets.
 LazyVerticalGrid(
     columns = GridCells.Fixed(GRID_COLUMNS),          // GRID_COLUMNS = 2
     modifier = modifier.fillMaxWidth(),               // caller passes Modifier.weight(1f)
-    contentPadding = PaddingValues(bottom = MiniPlayerPeek),
+    state = state,                                    // defaulted by the tabs, hoisted by History
+    contentPadding = PaddingValues(bottom = rememberMiniPlayerInset(isPlayerVisible)),
     verticalArrangement = Arrangement.spacedBy(Spacing.md),   // 12dp
     horizontalArrangement = Arrangement.spacedBy(Spacing.md), // 12dp
 )
@@ -61,8 +74,13 @@ LazyVerticalGrid(
 
 - **`GridCells.Fixed(2)`** — column width is derived from the viewport, never hard-coded.
 - **12dp inter-tile gutters** on both axes (`horizontalArrangement` / `verticalArrangement`).
-- **Bottom content padding = `MiniPlayerPeek`** (`= MiniPlayerHeight = 80.dp`, from
-  `MiniPlayer.kt`), so the last row clears the mini player.
+  History's old hand-rolled grid used an 8dp row gap; it adopted the canonical 12dp on the #72
+  migration (horizontal geometry was already identical — the tile width works out to
+  `viewport/2 − 22dp` both ways).
+- **Bottom content padding = `rememberMiniPlayerInset(isPlayerVisible)`**
+  (`MiniPlayerHeight 80.dp + navigation-bar inset` when the player is up, else just the nav-bar
+  inset — from `MiniPlayer.kt`, issue #46), so the last row clears the mini player and the
+  gesture bar.
 
 ### Per-column 16dp outer margin
 

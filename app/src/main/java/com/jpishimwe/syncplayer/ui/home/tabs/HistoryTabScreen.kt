@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -152,36 +153,36 @@ fun HistoryTabScreenContent(
 
     var selectedFacet by rememberSaveable { mutableStateOf(HistoryFacet.Songs) }
 
-    // One LazyListState per facet, not one shared across all three (the bug this fixes): sharing
+    // One scroll state per facet, not one shared across all three (the bug this fixes): sharing
     // a single state preserved the raw scroll OFFSET across a facet switch, so which rows you
     // landed on was an accident of wherever you had scrolled to before switching, on a screen
     // whose three facets can differ wildly in length. Each facet now keeps its own position --
     // arriving at its own top the first time, and its own remembered spot on every switch back --
     // the same thing a LazyColumn per pager page would give you for free. `ArtistDetailScreen`'s
     // two facets share one `LazyListState` with no reset (see its kdoc); that has never needed
-    // fixing there because both its facets are short. History's can't assume that.
+    // fixing there because both its facets are short. History's can't assume that. Songs is a
+    // plain list; Albums/Artists are `LibraryGrid`s (#72), hence the split state types.
     val songsListState = rememberLazyListState()
-    val albumsListState = rememberLazyListState()
-    val artistsListState = rememberLazyListState()
-    val lazyListState =
+    val albumsGridState = rememberLazyGridState()
+    val artistsGridState = rememberLazyGridState()
+    val canScrollForward: () -> Boolean = {
         when (selectedFacet) {
-            HistoryFacet.Songs -> songsListState
-            HistoryFacet.Albums -> albumsListState
-            HistoryFacet.Artists -> artistsListState
+            HistoryFacet.Songs -> songsListState.canScrollForward
+            HistoryFacet.Albums -> albumsGridState.canScrollForward
+            HistoryFacet.Artists -> artistsGridState.canScrollForward
         }
+    }
     val accent = LocalExtendedColorScheme.current.accentColor.color
 
-    // Hoisted once, not per-row -- same reasoning the pre-synthesis screen already used for these.
-    // remember-keyed on the source lists so the O(n*m) membership scan, and the chunked() row
-    // splits below, don't re-run on every 500ms playback-position tick that recomposes this
-    // screen (#63). A name Set turns the inner any {} into a hash lookup; order is preserved.
+    // Hoisted once, not per-row -- same reasoning the pre-synthesis screen already used. Keyed on
+    // the source lists so the O(n*m) membership scan doesn't re-run on every 500ms playback-
+    // position tick that recomposes this screen (#63). A name Set turns the inner any {} into a
+    // hash lookup; order is preserved.
     val artistSongs =
         remember(recentSongs, recentArtists) {
             val artistNames = recentArtists.mapTo(HashSet()) { it.name }
             recentSongs.filter { it.artist in artistNames }
         }
-    val albumRows = remember(recentAlbums) { recentAlbums.chunked(2) }
-    val artistRows = remember(recentArtists) { recentArtists.chunked(2) }
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -192,7 +193,7 @@ fun HistoryTabScreenContent(
             rememberDetailSeamState(
                 maxSeamPx = with(density) { arrivalSeam.toPx() },
                 minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
-                canCollapseFurther = { lazyListState.canScrollForward },
+                canCollapseFurther = canScrollForward,
             )
 
         HistoryHeroGround(
@@ -225,24 +226,26 @@ fun HistoryTabScreenContent(
                 collapseFraction = { seam.collapseFraction },
             )
 
-            // Rows are NOT `Modifier.animateItem()`d. The accepted synthesis direction
-            // (docs/features/screen-refinement/history-tab-plan.md) asks only for the hero flip and
-            // the seam; per-row enter/exit came from the superseded "preview-first" plan and was
-            // carried over vestigially in the rebuild. It also made History the only list screen in
-            // the app with row animation, and its `fadeInSpec` spring kept the Compose test clock
-            // busy forever, hanging every instrumented test (DRIFT-5, issue #33 / `db00c30`).
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier.fillMaxSize(),
-                // currentSongId is null exactly when playerUiState.currentSong is (HomeScreen.kt),
-                // which is the same condition NavGraph.kt gates the mini player's presence on.
-                contentPadding =
-                    PaddingValues(
-                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
-                    ),
-            ) {
-                when (selectedFacet) {
-                    HistoryFacet.Songs ->
+            // currentSongId is null exactly when playerUiState.currentSong is (HomeScreen.kt),
+            // which is the same condition NavGraph.kt gates the mini player's presence on.
+            val isPlayerVisible = currentSongId != null
+
+            when (selectedFacet) {
+                // Songs rows are NOT `Modifier.animateItem()`d. The accepted synthesis direction
+                // (docs/features/screen-refinement/history-tab-plan.md) asks only for the hero flip
+                // and the seam; per-row enter/exit came from the superseded "preview-first" plan and
+                // was carried over vestigially in the rebuild. It also made History the only list
+                // screen in the app with row animation, and its `fadeInSpec` spring kept the Compose
+                // test clock busy forever, hanging every instrumented test (DRIFT-5, #33 / `db00c30`).
+                HistoryFacet.Songs ->
+                    LazyColumn(
+                        state = songsListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                bottom = rememberMiniPlayerInset(isPlayerVisible = isPlayerVisible),
+                            ),
+                    ) {
                         historySongsItems(
                             recentSongs = recentSongs,
                             currentSongId = currentSongId,
@@ -254,31 +257,37 @@ fun HistoryTabScreenContent(
                             onArtistClick = onArtistClick,
                             onAlbumClick = onAlbumClick,
                         )
+                    }
 
-                    HistoryFacet.Albums ->
-                        historyAlbumsItems(
-                            albumRows = albumRows,
-                            currentAlbumId = currentAlbumId,
-                            isPlaying = isPlaying,
-                            onAlbumClick = onAlbumClick,
-                            onAlbumPlayPause = onAlbumPlayPause,
-                            onAlbumAddToQueue = onAlbumAddToQueue,
-                            onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-                        )
+                HistoryFacet.Albums ->
+                    HistoryAlbumsGrid(
+                        recentAlbums = recentAlbums,
+                        state = albumsGridState,
+                        currentAlbumId = currentAlbumId,
+                        isPlaying = isPlaying,
+                        isPlayerVisible = isPlayerVisible,
+                        onAlbumClick = onAlbumClick,
+                        onAlbumPlayPause = onAlbumPlayPause,
+                        onAlbumAddToQueue = onAlbumAddToQueue,
+                        onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+                        modifier = Modifier.fillMaxSize(),
+                    )
 
-                    HistoryFacet.Artists ->
-                        historyArtistsItems(
-                            artistRows = artistRows,
-                            artistSongs = artistSongs,
-                            currentArtistName = currentArtistName,
-                            isPlaying = isPlaying,
-                            onArtistClick = onArtistClick,
-                            onArtistPlayPause = onArtistPlayPause,
-                            onSongClick = onSongClick,
-                            onShufflePlay = onShufflePlay,
-                            onAddToPlaylist = onAddToPlaylist,
-                        )
-                }
+                HistoryFacet.Artists ->
+                    HistoryArtistsGrid(
+                        recentArtists = recentArtists,
+                        artistSongs = artistSongs,
+                        state = artistsGridState,
+                        currentArtistName = currentArtistName,
+                        isPlaying = isPlaying,
+                        isPlayerVisible = isPlayerVisible,
+                        onArtistClick = onArtistClick,
+                        onArtistPlayPause = onArtistPlayPause,
+                        onSongClick = onSongClick,
+                        onShufflePlay = onShufflePlay,
+                        onAddToPlaylist = onAddToPlaylist,
+                        modifier = Modifier.fillMaxSize(),
+                    )
             }
         }
     }
