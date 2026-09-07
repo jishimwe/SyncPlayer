@@ -9,9 +9,10 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module + shipped profile;
-first performance harness. Previous: 2026-09-03 audit batch (#61, #53, #50, #51, #45) merged;
-instrumented suite fully device-run and green
+**Last updated**: 2026-09-07 — PARAMS (#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` +
+`HomeEvent`; `HomeScreen.kt` 372 → 237 lines; Albums/Artists/Favorite tabs gained the
+`*TabScreenContent` split. Previous: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module
++ shipped profile; first performance harness
 
 ---
 
@@ -231,6 +232,19 @@ art, contradicting the "square, uncropped cover" the GRID-3 docs promised. Now `
 non-square art letterboxes onto the cover Box's existing `surfaceContainer` ground. The KDoc and
 `library-grids-design.md` were reconciled to match. Four offline gates green. Not yet device-run:
 a COMPARE of a non-square cover in the Albums/Artists grid — no test can see `contentScale`.
+
+**PARAMS (#77) is closed** — the Compose audit's VIS-60/VIS-61 finding: `HomeScreenContent` took
+**31 parameters** (18 callbacks), against the style guide's "Single Event Handler" rule, and
+`HomeScreen.kt` was 372 lines. Now a `HomeUiState` + `sealed interface HomeEvent` (following
+`PlayerEvent` / `SettingsEvent`) collapse it to **6 parameters**; `handleHomeEvent`
+(`HomeEventHandler.kt`) is the one `when` that routes each event to the four activity-scoped
+ViewModels — the album/artist "filter the library by id, order by track, play" bodies moved into
+it verbatim, no `HomeViewModel` introduced. `HomeScreen.kt` is **237 lines**. Same pass finishes
+DRIFT-5's convention sweep: `AlbumsTabScreen` / `ArtistsTabScreen` / `FavoriteTabScreen` gained
+the `*TabScreen` (state unwrapper) + `*TabScreenContent` (pure) split the other three tabs and
+History already had, so all six now agree. `LibraryScreenTest` rebuilt against the new signature;
+four offline gates green. No behaviour change — device COMPARE not required, but a tab-by-tab
+smoke of play / sort / search / overflow is the standing post-merge check.
 
 The instrumented suite is **not** fully device-run post-merge — component runs only.
 

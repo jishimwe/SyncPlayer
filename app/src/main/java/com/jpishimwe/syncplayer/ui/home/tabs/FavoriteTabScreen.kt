@@ -27,6 +27,7 @@ import com.jpishimwe.syncplayer.util.matchesFilter
 private val faveSortOptions =
     listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
 
+/** State unwrapper: hands the favourites list off to [FavoriteTabScreenContent] (issue #77). */
 @Composable
 fun FavoriteTabScreen(
     metadataUiState: MetadataUiState.Loaded,
@@ -44,8 +45,41 @@ fun FavoriteTabScreen(
     onNavigateToAlbum: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val favorites = metadataUiState.favorites
+    FavoriteTabScreenContent(
+        favorites = metadataUiState.favorites,
+        currentSongId = currentSongId,
+        sortOrder = sortOrder,
+        onSortOrderChanged = onSortOrderChanged,
+        query = query,
+        onQueryChange = onQueryChange,
+        onShufflePlay = onShufflePlay,
+        onSongClick = onSongClick,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        onNavigateToArtist = onNavigateToArtist,
+        onNavigateToAlbum = onNavigateToAlbum,
+        modifier = modifier,
+    )
+}
 
+@Composable
+fun FavoriteTabScreenContent(
+    favorites: List<Song>,
+    currentSongId: Long?,
+    sortOrder: SortOrder,
+    onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
+    onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onNavigateToArtist: (String) -> Unit,
+    onNavigateToAlbum: (Long, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
     // here duplicated that work under a different, disagreeing rule (no `.lowercase()` on title),
     // which is why Faves used to order the same songs differently from Songs. Filtering is the
@@ -133,31 +167,24 @@ fun FavoriteTabScreen(
 @Composable
 private fun FavoriteTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        FavoriteTabScreen(
-            metadataUiState =
-                MetadataUiState.Loaded(
-                    favorites =
-                        listOf(
-                            Song(
-                                id = 1,
-                                title = "Imagine",
-                                artist = "John Lennon",
-                                albumArtist = "John Lennon",
-                                album = "Imagine",
-                                albumId = 1,
-                                duration = 183000,
-                                trackNumber = 1,
-                                year = 1971,
-                                dateAdded = 0,
-                                contentUri = null,
-                                albumArtUri = null,
-                                rating = 5,
-                            ),
-                        ),
-                    mostPlayed = emptyList(),
-                    recentlyPlayed = emptyList(),
-                    recentlyPlayedAlbums = emptyList(),
-                    recentlyPlayedArtists = emptyList(),
+        FavoriteTabScreenContent(
+            favorites =
+                listOf(
+                    Song(
+                        id = 1,
+                        title = "Imagine",
+                        artist = "John Lennon",
+                        albumArtist = "John Lennon",
+                        album = "Imagine",
+                        albumId = 1,
+                        duration = 183000,
+                        trackNumber = 1,
+                        year = 1971,
+                        dateAdded = 0,
+                        contentUri = null,
+                        albumArtUri = null,
+                        rating = 5,
+                    ),
                 ),
             currentSongId = null,
             sortOrder = SortOrder.BY_TITLE,

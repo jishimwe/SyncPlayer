@@ -28,6 +28,7 @@ import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
 
+/** State unwrapper: hands the plain lists off to [ArtistsTabScreenContent] (issue #77). */
 @Composable
 fun ArtistsTabScreen(
     libraryUiState: LibraryUiState.Loaded,
@@ -47,7 +48,49 @@ fun ArtistsTabScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val artists = libraryUiState.artists
+    ArtistsTabScreenContent(
+        artists = libraryUiState.artists,
+        allSongs = libraryUiState.songs,
+        songsByArtist = libraryUiState.songsByArtist,
+        currentArtistName = currentArtistName,
+        isCurrentlyPlaying = isCurrentlyPlaying,
+        sortOrder = sortOrder,
+        onSortOrderChanged = onSortOrderChanged,
+        query = query,
+        onQueryChange = onQueryChange,
+        onShufflePlay = onShufflePlay,
+        totalCount = totalCount,
+        onArtistClick = onArtistClick,
+        onArtistPlayPause = onArtistPlayPause,
+        onSongClick = onSongClick,
+        onAddToPlaylist = onAddToPlaylist,
+        modifier = modifier,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+    )
+}
+
+@Composable
+fun ArtistsTabScreenContent(
+    artists: List<Artist>,
+    allSongs: List<Song>,
+    songsByArtist: Map<String, List<Song>>,
+    currentArtistName: String?,
+    isCurrentlyPlaying: Boolean,
+    sortOrder: SortOrder,
+    onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
+    totalCount: Int,
+    onArtistClick: (String) -> Unit,
+    onArtistPlayPause: (artistName: String) -> Unit,
+    onSongClick: (List<Song>, Int) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     val runs = rememberArtistLetterRuns(artists, sortOrder)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -59,7 +102,7 @@ fun ArtistsTabScreen(
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
             // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(libraryUiState.songs) },
+            onShuffle = { onShufflePlay(allSongs) },
             modifier = Modifier.fillMaxWidth(),
             sortOptions = listOf(SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT),
         )
@@ -82,7 +125,7 @@ fun ArtistsTabScreen(
                         artist.name == currentArtistName -> LibraryPlaybackState.Paused
                         else -> LibraryPlaybackState.None
                     }
-                val artistSongs = libraryUiState.songsByArtist[artist.name].orEmpty()
+                val artistSongs = songsByArtist[artist.name].orEmpty()
 
                 LibraryTile(
                     name = artist.name,
@@ -135,27 +178,24 @@ private fun rememberArtistLetterRuns(
 @Composable
 private fun ArtistsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        ArtistsTabScreen(
-            libraryUiState =
-                LibraryUiState.Loaded(
-                    songs = emptyList(),
-                    albums = emptyList(),
-                    artists =
-                        listOf(
-                            Artist(
-                                name = "The Beatles",
-                                songCount = 30,
-                                albumCount = 5,
-                                artUri = null,
-                            ),
-                            Artist(
-                                name = "Pink Floyd",
-                                songCount = 20,
-                                albumCount = 3,
-                                artUri = null,
-                            ),
-                        ),
+        ArtistsTabScreenContent(
+            artists =
+                listOf(
+                    Artist(
+                        name = "The Beatles",
+                        songCount = 30,
+                        albumCount = 5,
+                        artUri = null,
+                    ),
+                    Artist(
+                        name = "Pink Floyd",
+                        songCount = 20,
+                        albumCount = 3,
+                        artUri = null,
+                    ),
                 ),
+            allSongs = emptyList(),
+            songsByArtist = emptyMap(),
             currentArtistName = null,
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ARTIST,

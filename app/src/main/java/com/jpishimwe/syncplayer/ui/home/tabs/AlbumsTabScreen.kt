@@ -28,6 +28,7 @@ import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
 
+/** State unwrapper: hands the plain lists off to [AlbumsTabScreenContent] (issue #77). */
 @Composable
 fun AlbumsTabScreen(
     libraryUiState: LibraryUiState.Loaded,
@@ -48,7 +49,49 @@ fun AlbumsTabScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val albums = libraryUiState.albums
+    AlbumsTabScreenContent(
+        albums = libraryUiState.albums,
+        allSongs = libraryUiState.songs,
+        currentAlbumId = currentAlbumId,
+        isCurrentlyPlaying = isCurrentlyPlaying,
+        sortOrder = sortOrder,
+        onSortOrderChanged = onSortOrderChanged,
+        query = query,
+        onQueryChange = onQueryChange,
+        onShufflePlay = onShufflePlay,
+        totalCount = totalCount,
+        onAlbumClick = onAlbumClick,
+        onPlaySongs = onPlaySongs,
+        onAlbumPlayPause = onAlbumPlayPause,
+        onAlbumAddToQueue = onAlbumAddToQueue,
+        onAlbumAddToPlaylist = onAlbumAddToPlaylist,
+        modifier = modifier,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+    )
+}
+
+@Composable
+fun AlbumsTabScreenContent(
+    albums: List<Album>,
+    allSongs: List<Song>,
+    currentAlbumId: Long?,
+    isCurrentlyPlaying: Boolean,
+    sortOrder: SortOrder,
+    onSortOrderChanged: (SortOrder) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onShufflePlay: (songs: List<Song>) -> Unit,
+    totalCount: Int,
+    onAlbumClick: (Long, String) -> Unit,
+    onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
+    onAlbumPlayPause: (albumId: Long) -> Unit,
+    onAlbumAddToQueue: (albumId: Long) -> Unit,
+    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     val runs = rememberAlbumLetterRuns(albums, sortOrder)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -60,7 +103,7 @@ fun AlbumsTabScreen(
             selectedSort = sortOrder,
             onSortClick = onSortOrderChanged,
             // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(libraryUiState.songs) },
+            onShuffle = { onShufflePlay(allSongs) },
             modifier = Modifier.fillMaxWidth(),
             sortOptions = listOf(SortOrder.BY_ALBUM, SortOrder.BY_ARTIST),
         )
@@ -134,29 +177,25 @@ private fun rememberAlbumLetterRuns(
 @Composable
 private fun AlbumsTabScreenPreview() {
     SyncPlayerTheme(darkTheme = true) {
-        AlbumsTabScreen(
-            libraryUiState =
-                LibraryUiState.Loaded(
-                    songs = emptyList(),
-                    albums =
-                        listOf(
-                            Album(
-                                id = 1,
-                                name = "Abbey Road",
-                                artist = "The Beatles",
-                                songCount = 17,
-                                albumArtUri = null,
-                            ),
-                            Album(
-                                id = 2,
-                                name = "Dark Side of the Moon",
-                                artist = "Pink Floyd",
-                                songCount = 10,
-                                albumArtUri = null,
-                            ),
-                        ),
-                    artists = emptyList(),
+        AlbumsTabScreenContent(
+            albums =
+                listOf(
+                    Album(
+                        id = 1,
+                        name = "Abbey Road",
+                        artist = "The Beatles",
+                        songCount = 17,
+                        albumArtUri = null,
+                    ),
+                    Album(
+                        id = 2,
+                        name = "Dark Side of the Moon",
+                        artist = "Pink Floyd",
+                        songCount = 10,
+                        albumArtUri = null,
+                    ),
                 ),
+            allSongs = emptyList(),
             currentAlbumId = null,
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ALBUM,
