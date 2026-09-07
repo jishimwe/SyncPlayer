@@ -37,6 +37,16 @@ interface ListeningHistoryDao {
     @Query("DELETE FROM listening_history")
     suspend fun clearAll()
 
+    /**
+     * Moves listening history from a re-IDed song's old row to its new one (#91 re-link).
+     * Runs inside the reconciler's transaction, before the old row is hard-deleted.
+     */
+    @Query("UPDATE listening_history SET songId = :toId WHERE songId = :fromId")
+    suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    )
+
     @Query("SELECT * FROM listening_history WHERE playedAt > :since ORDER BY playedAt DESC")
     suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity>
 

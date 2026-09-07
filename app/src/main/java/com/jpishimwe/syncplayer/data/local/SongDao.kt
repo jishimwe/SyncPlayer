@@ -120,6 +120,49 @@ interface SongDao {
     @Query("DELETE FROM songs")
     suspend fun deleteAll()
 
+    /**
+     * Hard-deletes the given rows. Used for one thing only: the old row of a successful re-link,
+     * whose user data and both child tables have already been moved to the new id (decision 6).
+     * Deleting rather than tombstoning is what keeps tombstone growth bounded -- a whole-library
+     * re-index then produces re-links, not one tombstone per track.
+     *
+     * Callers chunk `ids` to stay under SQLite's bound-variable limit; see R7.
+     */
+    @Query("DELETE FROM songs WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
+    /**
+     * Starts a miss streak: stamps `firstMissedAt` on rows absent from this scan. The row stays
+     * live and visible -- nothing is hidden on a first miss, because removable and transient
+     * storage routinely drops out for a scan or two.
+     *
+     * Only stamps rows not already carrying a stamp, so a continuing streak keeps measuring from
+     * when the file actually went missing rather than resetting on every scan.
+     */
+    @Query("UPDATE songs SET firstMissedAt = :at WHERE id IN (:ids) AND firstMissedAt = 0")
+    suspend fun markMissing(
+        ids: List<Long>,
+        at: Long,
+    )
+
+    /**
+     * Tombstones rows whose miss streak has outlived the grace period. `lastModified` moves too,
+     * so the change is visible to sync's last-write-wins comparison.
+     */
+    @Query("UPDATE songs SET deletedAt = :at, lastModified = :at WHERE id IN (:ids)")
+    suspend fun softDeleteSongs(
+        ids: List<Long>,
+        at: Long,
+    )
+
+    /**
+     * Ends a miss streak and resurrects a tombstone: a row the scanner reports again is alive
+     * again, with its play count and rating intact. The scanner is the single source of truth
+     * for existence, so this is the only way back from a tombstone.
+     */
+    @Query("UPDATE songs SET firstMissedAt = 0, deletedAt = 0 WHERE id IN (:ids)")
+    suspend fun clearMissing(ids: List<Long>)
+
     @Query(
         """
         UPDATE songs SET

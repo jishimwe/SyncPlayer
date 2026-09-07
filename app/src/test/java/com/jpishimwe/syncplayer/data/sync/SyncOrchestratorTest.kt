@@ -445,6 +445,20 @@ class FakeSongDao : SongDao {
 
     override suspend fun deleteAll() {}
 
+    override suspend fun deleteByIds(ids: List<Long>) {}
+
+    override suspend fun markMissing(
+        ids: List<Long>,
+        at: Long,
+    ) {}
+
+    override suspend fun softDeleteSongs(
+        ids: List<Long>,
+        at: Long,
+    ) {}
+
+    override suspend fun clearMissing(ids: List<Long>) {}
+
     override suspend fun updateAudioMetadata(
         id: Long,
         title: String,
@@ -519,6 +533,11 @@ class FakePlaylistDao : PlaylistDao {
         updatePlaylistCallCount++
     }
 
+    override suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    ) {}
+
     override suspend fun deletePlaylist(playlistId: Long) {}
 
     override fun getAllPlaylists(): Flow<List<PlaylistEntity>> = MutableStateFlow(playlists)
@@ -588,6 +607,11 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
     override fun getRecentlyPlayed(limit: Int): Flow<List<Song>> = MutableStateFlow(emptyList())
 
     override suspend fun clearAll() {}
+
+    override suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    ) {}
 
     override suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity> =
         history.filter {

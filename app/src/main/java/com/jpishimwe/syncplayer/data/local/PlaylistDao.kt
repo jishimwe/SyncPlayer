@@ -159,6 +159,17 @@ interface PlaylistDao {
     )
     fun getPlaylistByIdWithCount(playlistId: Long): Flow<Playlist?>
 
+    /**
+     * Moves playlist membership from a re-IDed song's old row to its new one (#91 re-link).
+     * Runs inside the reconciler's transaction, before the old row is hard-deleted, so the
+     * membership is never orphaned and no FK cascade is needed.
+     */
+    @Query("UPDATE playlist_songs SET songId = :toId WHERE songId = :fromId")
+    suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    )
+
     @Transaction
     suspend fun reorderPlaylistSongs(
         playlistId: Long,
