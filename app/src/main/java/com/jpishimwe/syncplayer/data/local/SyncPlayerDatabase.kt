@@ -17,7 +17,7 @@ import com.jpishimwe.syncplayer.model.Song
         ListeningHistoryEntity::class,
         ArtistImage::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -103,6 +103,31 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                     db.execSQL(
                         "CREATE INDEX IF NOT EXISTS index_songs_playCount ON songs (playCount)",
                     )
+                }
+            }
+
+        /**
+         * B1 (#91) + B2 (#92) -- library reconciliation.
+         * - `deletedAt`: tombstone marker, 0 = live. Mirrors `PlaylistEntity.deletedAt`.
+         * - `firstMissedAt`: start of the current miss streak, 0 = not missing. One column
+         *   carries both halves of "seen missing twice AND for at least the grace period",
+         *   because the stamp lands on miss #1.
+         * - `displayName`: MediaStore DISPLAY_NAME, the other half of the re-link match key.
+         *
+         * All three are constant-default `ADD COLUMN`s, which SQLite applies as metadata only --
+         * no row rewrite regardless of table size. The cost lands on the first scan afterwards,
+         * which sees every row's `displayName` as stale and issues one full pass of updates. That
+         * is expected once and must not be averaged into #92's steady-state measurement.
+         */
+        val MIGRATION_9_10 =
+            object :
+                Migration(9, 10) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE songs ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE songs ADD COLUMN firstMissedAt INTEGER NOT NULL DEFAULT 0",
+                    )
+                    db.execSQL("ALTER TABLE songs ADD COLUMN displayName TEXT NOT NULL DEFAULT ''")
                 }
             }
     }

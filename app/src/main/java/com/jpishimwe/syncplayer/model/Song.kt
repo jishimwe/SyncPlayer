@@ -39,10 +39,20 @@ data class Song(
     val dateAdded: Long,
     val contentUri: String?,
     val albumArtUri: String?,
+    // MediaStore DISPLAY_NAME -- the filename. Half of the re-link match key (#91): a moved or
+    // re-IDed file keeps its name while its `_ID` and RELATIVE_PATH both change.
+    val displayName: String = "",
     val playCount: Int = 0,
     val rating: Int = 0,
     val lastPlayed: Long = 0,
     val lastModified: Long = 0,
+    // Tombstone marker, 0 = live. Same shape as PlaylistEntity.deletedAt (MIGRATION_5_6): every
+    // read query filters it out, every write ignores it, and nothing hard-deletes it (#91).
+    val deletedAt: Long = 0,
+    // Start of the current miss streak, 0 = not currently missing. Stamped on the first scan a
+    // stored id is absent from and cleared the moment it comes back; a row only tombstones once
+    // MISS_GRACE_MS has elapsed since the stamp, which is what protects removable storage.
+    val firstMissedAt: Long = 0,
 )
 
 enum class Rating(
