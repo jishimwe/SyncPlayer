@@ -69,7 +69,7 @@ android {
 
     configurations.all {
         resolutionStrategy {
-            force("androidx.test.espresso:espresso-core:3.5.1")
+            force("androidx.test.espresso:espresso-core:3.7.0")
         }
     }
 }
