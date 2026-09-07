@@ -7,6 +7,7 @@ import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -82,8 +83,14 @@ class SongRepositoryImpl
         }
 
         override suspend fun refreshLibrary() {
+            // #92's acceptance criterion is a wall-clock number on a real 1,376-track library;
+            // no test in the suite can observe it, so the span is measured in production code
+            // and read off logcat. Keep it around the whole scan-plus-write, not just the write.
+            val startNs = System.nanoTime()
             val songs = mediaStoreScanner.scanSongs()
             songDao.upsertSongs(songs)
+            val tookMs = (System.nanoTime() - startNs) / 1_000_000
+            logD("refreshLibrary: scanned=${songs.size} tookMs=$tookMs")
         }
 
         override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)
