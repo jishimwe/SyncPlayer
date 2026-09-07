@@ -419,7 +419,9 @@ class FakeSongDao : SongDao {
 
     override fun getAllSongs(): Flow<List<Song>> = MutableStateFlow(songs)
 
-    override suspend fun getAllSongsList(): List<Song> = songs
+    override suspend fun getAllSongsList(): List<Song> = songs.filter { it.deletedAt == 0L }
+
+    override suspend fun getAllSongRowsIncludingDeleted(): List<Song> = songs
 
     override fun getSongCount(): Flow<Int> = MutableStateFlow(songs.size)
 
@@ -452,10 +454,12 @@ class FakeSongDao : SongDao {
         albumId: Long,
         duration: Long,
         trackNumber: Int,
+        disc: Int,
         year: Int,
         dateAdded: Long,
         contentUri: String?,
         albumArtUri: String?,
+        displayName: String,
     ) {
     }
 

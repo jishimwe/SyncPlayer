@@ -26,6 +26,7 @@ interface ListeningHistoryDao {
         """
         SELECT songs.* FROM listening_history
         INNER JOIN songs ON songs.id = listening_history.songId
+        WHERE songs.deletedAt = 0
         GROUP BY songs.id
         ORDER BY MAX(listening_history.playedAt) DESC
         LIMIT :limit
@@ -52,9 +53,11 @@ interface ListeningHistoryDao {
                (SELECT s2.albumArtUri FROM songs s2
                 WHERE s2.albumId = s.albumId
                 AND s2.albumArtUri IS NOT NULL
+                AND s2.deletedAt = 0
                 LIMIT 1) AS albumArtUri
         FROM listening_history h
         INNER JOIN songs s ON s.id = h.songId
+        WHERE s.deletedAt = 0
         GROUP BY s.albumId
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit
@@ -76,11 +79,13 @@ interface ListeningHistoryDao {
                    (SELECT s2.albumArtUri FROM songs s2
                     WHERE s2.artist = s.artist
                     AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM listening_history h
         INNER JOIN songs s ON s.id = h.songId
         LEFT JOIN artist_images ai ON ai.artistName = s.artist
+        WHERE s.deletedAt = 0
         GROUP BY s.artist
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit
