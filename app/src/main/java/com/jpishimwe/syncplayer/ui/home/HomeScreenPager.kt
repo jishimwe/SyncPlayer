@@ -8,12 +8,12 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreen
+import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreenContent
+import com.jpishimwe.syncplayer.ui.home.tabs.HistoryTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.PlaylistsTabScreen
-import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreen
+import com.jpishimwe.syncplayer.ui.home.tabs.SongsTabScreenContent
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
@@ -25,9 +25,10 @@ import com.jpishimwe.syncplayer.ui.shared.SortOrder
 /**
  * The pager and its per-tab dispatch, split out of HomeScreenContent (issue #37) -- it was the
  * single largest piece of that composable. Takes the already-smart-cast `LibraryUiState.Loaded`
- * / `MetadataUiState.Loaded` (HomeScreenContent's own `when` branch guarantees both) rather than
- * re-checking them here, and translates the one [HomeEvent] handler into each tab's own focused
- * callbacks (issue #77).
+ * / `MetadataUiState.Loaded` (HomeScreenContent's own `when` branch guarantees both), unwraps
+ * each tab's domain lists out of them, and adapts the one [HomeEvent] handler to the focused
+ * callback shapes the pure `*TabScreenContent` composables expect (issue #77). Only
+ * `PlaylistsTabScreen` keeps a `*TabScreen` wrapper -- it owns a `PlaylistViewModel`.
  */
 @Composable
 internal fun HomeScreenPager(
@@ -75,8 +76,8 @@ internal fun HomeScreenPager(
     ) { page ->
         when (tab[page]) {
             LibraryTab.SONGS -> {
-                SongsTabScreen(
-                    libraryUiState = libraryUiState,
+                SongsTabScreenContent(
+                    songs = libraryUiState.songs,
                     currentSongId = currentSongId,
                     sortOrder = sortOrders.songs,
                     onSortOrderChanged = sortChanged(LibraryTab.SONGS),
@@ -95,8 +96,9 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.ALBUMS -> {
-                AlbumsTabScreen(
-                    libraryUiState = libraryUiState,
+                AlbumsTabScreenContent(
+                    albums = libraryUiState.albums,
+                    allSongs = libraryUiState.songs,
                     currentAlbumId = currentAlbumId,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     sortOrder = sortOrders.albums,
@@ -116,8 +118,10 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.ARTISTS -> {
-                ArtistsTabScreen(
-                    libraryUiState = libraryUiState,
+                ArtistsTabScreenContent(
+                    artists = libraryUiState.artists,
+                    allSongs = libraryUiState.songs,
+                    songsByArtist = libraryUiState.songsByArtist,
                     currentArtistName = currentArtistName,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     sortOrder = sortOrders.artists,
@@ -136,8 +140,8 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.FAVORITES -> {
-                FavoriteTabScreen(
-                    metadataUiState = metadataUiState,
+                FavoriteTabScreenContent(
+                    favorites = metadataUiState.favorites,
                     currentSongId = currentSongId,
                     sortOrder = sortOrders.favorites,
                     onSortOrderChanged = sortChanged(LibraryTab.FAVORITES),
@@ -165,8 +169,10 @@ internal fun HomeScreenPager(
             }
 
             LibraryTab.HISTORY -> {
-                HistoryTabScreen(
-                    metadataUiState = metadataUiState,
+                HistoryTabScreenContent(
+                    recentSongs = metadataUiState.recentlyPlayed,
+                    recentAlbums = metadataUiState.recentlyPlayedAlbums,
+                    recentArtists = metadataUiState.recentlyPlayedArtists,
                     currentSongId = currentSongId,
                     currentAlbumId = currentAlbumId,
                     currentArtistName = currentArtistName,

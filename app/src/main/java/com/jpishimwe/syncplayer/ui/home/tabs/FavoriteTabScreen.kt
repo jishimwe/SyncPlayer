@@ -19,49 +19,12 @@ import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
 
 private val faveSortOptions =
     listOf(SortOrder.BY_TITLE, SortOrder.BY_ARTIST, SortOrder.BY_PLAY_COUNT)
-
-/** State unwrapper: hands the favourites list off to [FavoriteTabScreenContent] (issue #77). */
-@Composable
-fun FavoriteTabScreen(
-    metadataUiState: MetadataUiState.Loaded,
-    currentSongId: Long?,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FavoriteTabScreenContent(
-        favorites = metadataUiState.favorites,
-        currentSongId = currentSongId,
-        sortOrder = sortOrder,
-        onSortOrderChanged = onSortOrderChanged,
-        query = query,
-        onQueryChange = onQueryChange,
-        onShufflePlay = onShufflePlay,
-        onSongClick = onSongClick,
-        onPlayNext = onPlayNext,
-        onAddToQueue = onAddToQueue,
-        onAddToPlaylist = onAddToPlaylist,
-        onNavigateToArtist = onNavigateToArtist,
-        onNavigateToAlbum = onNavigateToAlbum,
-        modifier = modifier,
-    )
-}
 
 @Composable
 fun FavoriteTabScreenContent(

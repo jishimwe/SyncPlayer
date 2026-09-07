@@ -21,55 +21,11 @@ import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.albumTileSubtitle
-import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
-
-/** State unwrapper: hands the plain lists off to [AlbumsTabScreenContent] (issue #77). */
-@Composable
-fun AlbumsTabScreen(
-    libraryUiState: LibraryUiState.Loaded,
-    currentAlbumId: Long?,
-    isCurrentlyPlaying: Boolean,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    totalCount: Int,
-    onAlbumClick: (Long, String) -> Unit,
-    onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
-    modifier: Modifier = Modifier,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-) {
-    AlbumsTabScreenContent(
-        albums = libraryUiState.albums,
-        allSongs = libraryUiState.songs,
-        currentAlbumId = currentAlbumId,
-        isCurrentlyPlaying = isCurrentlyPlaying,
-        sortOrder = sortOrder,
-        onSortOrderChanged = onSortOrderChanged,
-        query = query,
-        onQueryChange = onQueryChange,
-        onShufflePlay = onShufflePlay,
-        totalCount = totalCount,
-        onAlbumClick = onAlbumClick,
-        onPlaySongs = onPlaySongs,
-        onAlbumPlayPause = onAlbumPlayPause,
-        onAlbumAddToQueue = onAlbumAddToQueue,
-        onAlbumAddToPlaylist = onAlbumAddToPlaylist,
-        modifier = modifier,
-        sharedTransitionScope = sharedTransitionScope,
-        animatedVisibilityScope = animatedVisibilityScope,
-    )
-}
 
 @Composable
 fun AlbumsTabScreenContent(

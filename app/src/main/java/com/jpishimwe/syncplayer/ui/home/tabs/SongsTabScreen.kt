@@ -20,51 +20,11 @@ import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
-
-@Composable
-fun SongsTabScreen(
-    libraryUiState: LibraryUiState.Loaded,
-    currentSongId: Long?,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    totalCount: Int,
-    onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SongsTabScreenContent(
-        songs = libraryUiState.songs,
-        currentSongId = currentSongId,
-        sortOrder = sortOrder,
-        onSortOrderChanged = onSortOrderChanged,
-        query = query,
-        onQueryChange = onQueryChange,
-        onShufflePlay = onShufflePlay,
-        totalCount = totalCount,
-        onSongClick = onSongClick,
-        onNavigateToArtist = onNavigateToArtist,
-        onNavigateToAlbum = onNavigateToAlbum,
-        onPlayNext = onPlayNext,
-        onAddToQueue = onAddToQueue,
-        onPlayNow = onPlayNow,
-        onAddToPlaylist = onAddToPlaylist,
-        modifier = modifier,
-    )
-}
 
 @Composable
 fun SongsTabScreenContent(

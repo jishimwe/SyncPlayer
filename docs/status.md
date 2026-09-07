@@ -10,8 +10,9 @@ The full working record. `CLAUDE.md` carries only the snapshot; everything below
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
 **Last updated**: 2026-09-07 — PARAMS (#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` +
-`HomeEvent`; `HomeScreen.kt` 372 → 237 lines; Albums/Artists/Favorite tabs gained the
-`*TabScreenContent` split. Previous: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module
+`HomeEvent`; `HomeScreen.kt` 372 → 237 lines; the thin per-tab `*TabScreen` forwarders deleted —
+`HomeScreenPager` unwraps state into the pure `*TabScreenContent` composables directly (Playlists
+excepted, it owns a VM). Previous: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module
 + shipped profile; first performance harness
 
 ---
@@ -239,12 +240,14 @@ a COMPARE of a non-square cover in the Albums/Artists grid — no test can see `
 `PlayerEvent` / `SettingsEvent`) collapse it to **6 parameters**; `handleHomeEvent`
 (`HomeEventHandler.kt`) is the one `when` that routes each event to the four activity-scoped
 ViewModels — the album/artist "filter the library by id, order by track, play" bodies moved into
-it verbatim, no `HomeViewModel` introduced. `HomeScreen.kt` is **237 lines**. Same pass finishes
-DRIFT-5's convention sweep: `AlbumsTabScreen` / `ArtistsTabScreen` / `FavoriteTabScreen` gained
-the `*TabScreen` (state unwrapper) + `*TabScreenContent` (pure) split the other three tabs and
-History already had, so all six now agree. `LibraryScreenTest` rebuilt against the new signature;
-four offline gates green. No behaviour change — device COMPARE not required, but a tab-by-tab
-smoke of play / sort / search / overflow is the standing post-merge check.
+it verbatim, no `HomeViewModel` introduced. `HomeScreen.kt` is **237 lines**. Same pass unifies
+the six tabs the other way DRIFT-5 could have gone: instead of adding thin `*TabScreen`
+forwarders to Albums/Artists/Favorite, the existing ones on Songs/History were **deleted** too —
+`HomeScreenPager` now unwraps `LibraryUiState.Loaded` / `MetadataUiState.Loaded` into the pure
+`*TabScreenContent` composables at the call site. Only `PlaylistsTabScreen` keeps a wrapper (it
+owns a `PlaylistViewModel`). `LibraryScreenTest` rebuilt against the new signature; four offline
+gates green. No behaviour change — device COMPARE not required, but a tab-by-tab smoke of
+play / sort / search / overflow is the standing post-merge check.
 
 The instrumented suite is **not** fully device-run post-merge — component runs only.
 

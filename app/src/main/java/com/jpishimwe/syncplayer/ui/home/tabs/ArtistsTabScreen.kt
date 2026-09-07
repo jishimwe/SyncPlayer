@@ -21,54 +21,11 @@ import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
-import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
-
-/** State unwrapper: hands the plain lists off to [ArtistsTabScreenContent] (issue #77). */
-@Composable
-fun ArtistsTabScreen(
-    libraryUiState: LibraryUiState.Loaded,
-    currentArtistName: String?,
-    isCurrentlyPlaying: Boolean,
-    sortOrder: SortOrder,
-    onSortOrderChanged: (SortOrder) -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onShufflePlay: (songs: List<Song>) -> Unit,
-    totalCount: Int,
-    onArtistClick: (String) -> Unit,
-    onArtistPlayPause: (artistName: String) -> Unit,
-    onSongClick: (List<Song>, Int) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-    modifier: Modifier = Modifier,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-) {
-    ArtistsTabScreenContent(
-        artists = libraryUiState.artists,
-        allSongs = libraryUiState.songs,
-        songsByArtist = libraryUiState.songsByArtist,
-        currentArtistName = currentArtistName,
-        isCurrentlyPlaying = isCurrentlyPlaying,
-        sortOrder = sortOrder,
-        onSortOrderChanged = onSortOrderChanged,
-        query = query,
-        onQueryChange = onQueryChange,
-        onShufflePlay = onShufflePlay,
-        totalCount = totalCount,
-        onArtistClick = onArtistClick,
-        onArtistPlayPause = onArtistPlayPause,
-        onSongClick = onSongClick,
-        onAddToPlaylist = onAddToPlaylist,
-        modifier = modifier,
-        sharedTransitionScope = sharedTransitionScope,
-        animatedVisibilityScope = animatedVisibilityScope,
-    )
-}
 
 @Composable
 fun ArtistsTabScreenContent(
