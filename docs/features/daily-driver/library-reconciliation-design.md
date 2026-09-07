@@ -12,9 +12,13 @@ tags:
 
 **Built**: 2026-09-07 on `fix/91-library-reconciliation`, against the plan in
 [[library-reconciliation-plan]]. Records what was actually built and where it differs from the
-plan. **Status is `in-progress`, not `complete`: the code is written and the four offline gates
-are green, but the on-device measurement (#92's acceptance) and the acceptance walkthrough (#91's)
-have not been run.** See [What is still open](#what-is-still-open).
+plan. **Status is `in-progress`, not `complete`.** As of 2026-09-08: the four offline gates are
+green (384 unit tests), the on-device data-layer instrumented suite is green (100 tests incl. all
+23 `LibraryReconcilerTest` cases and the 9→10 migration), the #92 measurement is captured
+(~3.4 s → ~0.8 s, 1,330 writes/scan → 0) and the R4 migration-over-real-DB is verified lossless.
+Still open: the Compose-screen instrumented tests (blocked by a locked device, not this change),
+the #91 manual acceptance walkthrough, and the baseline-profile regen. See
+[What is still open](#what-is-still-open).
 
 ---
 
@@ -140,7 +144,8 @@ themselves specify (Phase 3 "covered by new `SongDaoTest` … cases", Phase 4 "t
 
 ## Tests
 
-**36 new tests**, all of which compile; the unit half runs and passes.
+**36 new tests**, all compile. The unit half passes offline; the instrumented data-layer half was
+device-run green on 2026-09-08 (see [What is still open](#what-is-still-open)).
 
 | File | New | Runs offline? |
 |------|-----|---------------|
@@ -168,33 +173,60 @@ only fails on a `WHERE`-placed predicate if a playlist has no live songs at all.
 
 ## What is still open
 
-Everything below needs the S22 Ultra and has **not** been done.
-
-- [ ] **Phase 0 baseline.** Check out `300c5e6`, install, capture three cold-start
-      `refreshLibrary` spans and three back-to-back manual refreshes from logcat.
-- [ ] **Migration over a real database** (Phase 1's extra gate, R4). Install over an existing
-      debug install and confirm v9 → v10 runs and does not wipe.
-- [ ] **Phase 6 after-measurement.** Same six spans on the branch tip. The **first** post-migration
-      scan is a full 1,376-row update because of the `displayName` backfill — report it separately
-      and do not average it into the "after" figure. The second refresh should read
-      `updated=0 unchanged=1376`.
-- [ ] **Fill in the before/after table below**, in the same shape as A1's in
-      [[daily-driver-roadmap]].
-- [ ] **Device-run instrumented suite** — `connectedAndroidTest`, not component runs. 27 of the 36
-      new tests have never executed.
+- [x] **Phase 0 baseline** — captured 2026-09-08, see [Measurement](#measurement).
+- [x] **Migration over a real database** (R4) — verified lossless, see above.
+- [x] **Phase 6 after-measurement** — captured, table filled.
+- [x] **Fill in the before/after table** — done.
+- [x] **Device-run instrumented suite — data layer.** `connectedDebugAndroidTest` on the S22 Ultra,
+      2026-09-08: **`LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `PlaylistDaoTest` 24/24,
+      `ListeningHistoryDaoTest` 4/4, `QueueDaoTest` 5/5, `SyncPlayerDatabaseMigrationTest` 2/2,
+      `SongMediaItemInstrumentedTest` 5/5 — all pass.** The offline gates' 384 unit tests also pass
+      independently.
+- [ ] **Device-run instrumented suite — UI screens.** 24 Compose-screen tests
+      (`SongItemTest`, `SeekBarTest`, `PlayerControlsTest`, `AlbumDetailScreenContentTest`,
+      `LibraryScreenTest`) failed with `"No compose hierarchies found in the app — the Activity …
+      did not launch"`, on **all three** attempts. Cause is environmental: the device keyguard was
+      showing (`KeyguardStateMonitor mIsShowing=true`) and `wm dismiss-keyguard` cannot clear a
+      secure lock, so `createAndroidComposeRule<ComponentActivity>()` could not bring its Activity
+      to the foreground. Unrelated to this change (data-layer only; other heavy screen suites —
+      `NowPlayingScreenContentTest` 22/22, `MiniPlayerBarTest` 33/33, `SettingsScreenContentTest`
+      12/12 — passed in the same run). **Re-run with the device unlocked.**
 - [ ] **Acceptance walkthrough** (#91): delete a file → present after the next scan, gone after the
       grace period; move a file → one row, play count / rating / history / playlist membership
       intact; scroll Albums → no album twice; open a playlist holding a tombstoned song → row gone,
-      count matches, no crash; revoke the audio permission and refresh → guard trips with a `logW`
-      line and the library survives.
+      count matches, no crash; revoke the audio permission and refresh. Not run — needs physical
+      file changes on the device and visual QA. Note: the test DB carries **no orphan rows**
+      (`stored == scanned == 1330` on every scan), so the duplicate-album case cannot be reproduced
+      against it — that path is covered by `duplicateAlbum_collapsesToOneAfterReconcile` (passing).
+      Revoking the audio permission makes `PermissionHandler` block `HomeScreen` entirely, so the
+      scan never runs and the guard is not exercised that way — the guard's real trigger (a short
+      non-empty scan) is covered by `emptyScan_*` / `scanBelowHalfTheStoredCount_*` (passing).
 - [ ] **Regenerate the baseline profile.** `app/src/release/generated/baselineProfiles/*.txt` still
       names `upsertSongs`. A stale rule is ignored at install time, so this is not urgent, but the
       profile is now slightly out of date.
 
-### Measurement — to be filled in
+### Measurement
 
-| Scenario | Before (`300c5e6`) | After (branch tip) |
-|----------|--------------------|--------------------|
-| Cold-start scan ×3 | | |
-| Manual refresh ×3 (steady state) | | |
-| First post-migration scan (one-off) | n/a | |
+Captured 2026-09-08 on the S22 Ultra (`SM-S908B`, Android 16), release-key debug build, real
+library of **1,330 tracks** (not 1,376 — the roadmap's figure is from an earlier device state).
+Each scan triggered by a cold start (`am force-stop` + `am start`, which fires `HomeScreen`'s
+`LaunchedEffect(Unit)` → `refreshLibrary()`); the `System.nanoTime` span wraps scan + reconcile
+identically to a pull-to-refresh. `tookMs` = reconcile only; `totalMs` = scan + reconcile.
+
+| Scenario | Before (`300c5e6`, `upsertSongs`) | After (branch tip) |
+|----------|-----------------------------------|--------------------|
+| Steady-state scan, unchanged library (×5 before / ×5 after) | **3307 / 3442 / 3464 / 3451 / 3345 ms** — 1,330 UPDATEs every scan | **totalMs 691 / 760 / 922 / 1040 ms**, reconcile 432–644 ms — `updated=0 unchanged=1330`, **0 writes** |
+| First post-migration scan (one-off, `displayName` backfill) | n/a | totalMs **1476 ms**, reconcile 1222 ms — `updated=1330`; still faster than one "before" scan, and does **not** touch `lastModified` (no spurious sync push) |
+
+Steady-state `refreshLibrary` dropped from **~3.4 s to ~0.8 s** (~4×), and the per-scan write
+volume from **1,330 rows to 0**. One `totalMs` outlier of 2166 ms was observed on the "after" side
+with reconcile still at 432 ms — the extra ~1.7 s was in `MediaStoreScanner.scanSongs()` (MediaStore
+contention), not the write path.
+
+### Migration over a real database (R4) — verified
+
+Installed the tip over the v9 install; first launch ran `MIGRATION_9_10` on the live 1,330-row DB.
+Post-migration: `user_version = 10`, all three columns present, and every count identical —
+1330 songs, 465 distinct albums, 197 play-counted tracks (sum 199), 1 rating, 199 listening-history
+rows, 5 playlist entries. `deletedAt` / `firstMissedAt` all 0, `displayName` fully backfilled. No
+data loss.
