@@ -8,6 +8,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
+import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import java.util.UUID
 
 @Entity(
@@ -54,6 +55,49 @@ data class Song(
     // MISS_GRACE_MS has elapsed since the stamp, which is what protects removable storage.
     val firstMissedAt: Long = 0,
 )
+
+/**
+ * True when every one of the 13 provider-owned columns matches -- the columns MediaStore is the
+ * authority for. The four user-owned ones (`playCount`, `rating`, `lastPlayed`, `lastModified`)
+ * and the two reconciliation ones (`deletedAt`, `firstMissedAt`) are deliberately excluded: a
+ * scanned [Song] carries the data-class defaults for all of them, so comparing them would make
+ * every row look changed and defeat the whole point.
+ *
+ * This is the "write nothing" branch of the reconcile diff (#92). A column missing from here is
+ * a column whose changes are silently never persisted, which is why every one has its own test.
+ */
+fun Song.audioMetadataEquals(other: Song): Boolean =
+    title == other.title &&
+        artist == other.artist &&
+        albumArtist == other.albumArtist &&
+        album == other.album &&
+        albumId == other.albumId &&
+        duration == other.duration &&
+        trackNumber == other.trackNumber &&
+        disc == other.disc &&
+        year == other.year &&
+        dateAdded == other.dateAdded &&
+        contentUri == other.contentUri &&
+        albumArtUri == other.albumArtUri &&
+        displayName == other.displayName
+
+/**
+ * The re-link match key: tags plus filename (#91, decision 7 as revised by Q1).
+ *
+ * [SongFingerprint] alone collides on identical tags at the same 2-second duration bucket, which
+ * is exactly what a duplicated file or two pressings of one track look like. The filename makes
+ * those distinguishable. It cannot be the `contentUri` basename, which is the MediaStore `_ID`
+ * itself and so changes precisely when a re-ID happens; nor `RELATIVE_PATH`, which a *move*
+ * changes -- and a move is the case re-link exists to handle.
+ *
+ * A blank `displayName` (a row stored before the v10 migration) falls back to the fingerprint
+ * alone. That is still safe because re-link is strictly 1:1: an ambiguity produces no re-link
+ * rather than a wrong one.
+ */
+fun Song.relinkKey(): String {
+    val fingerprint = SongFingerprint.compute(title, artist, album, duration)
+    return if (displayName.isBlank()) fingerprint else "$fingerprint|${displayName.lowercase()}"
+}
 
 enum class Rating(
     val value: Int,
