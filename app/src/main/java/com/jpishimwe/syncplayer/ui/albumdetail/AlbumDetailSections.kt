@@ -4,32 +4,29 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import coil3.compose.SubcomposeAsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
-import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.ui.shared.DetailGround
 
 // Sub-composables for AlbumDetailScreen.kt (issue #37 split): the ground, the track list, the
 // corner blocks, and the straddling play block.
 
-/** Full width, square, fixed. Nothing is written on it -- every glyph gets its own hard block. */
+/**
+ * Full width, square, fixed. Nothing is written on it -- every glyph gets its own hard block.
+ * Delegates to [DetailGround], shared with `ArtistGround` (issue #72): the shared-element key is
+ * `null` (opting the transition out) when `albumId == 0L`, the one thing that differs from Artist
+ * beyond the content description and fallback name.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun AlbumGround(
@@ -40,38 +37,14 @@ internal fun AlbumGround(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    val shared =
-        if (sharedTransitionScope != null && animatedVisibilityScope != null && albumId != 0L) {
-            with(sharedTransitionScope) {
-                Modifier.sharedElement(
-                    rememberSharedContentState(key = "album_art_" + albumId),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> MotionTokens.SharedElementBoundsSpec },
-                )
-            }
-        } else {
-            Modifier
-        }
-
-    SubcomposeAsyncImage(
-        model = albumArtUri,
+    DetailGround(
+        artUri = albumArtUri,
         contentDescription = stringResource(R.string.cd_album_art, albumName),
-        contentScale = ContentScale.Crop,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .clipToBounds()
-                .then(shared),
-        // No cover: the ground becomes the album name as texture. Inside the surviving band so it
-        // stays legible once the seam pins. See `EmptyNameGround`.
-        error = {
-            EmptyNameGround(
-                name = albumName,
-                modifier = Modifier.fillMaxSize(),
-                survivingBandFraction = GROUND_SURVIVING_BAND_FRACTION,
-            )
-        },
+        name = albumName,
+        height = height,
+        sharedElementKey = if (albumId != 0L) "album_art_$albumId" else null,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
     )
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.LETTER_HEADER_CONTENT_TYPE
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
@@ -126,9 +127,6 @@ private fun rememberLetterRuns(
             }
         if (keySelector == null) emptyList() else songs.letterRuns(keySelector)
     }
-
-/** Keeps a header out of a row's reuse pool; without it both sides share the null content type. */
-private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
 
 /**
  * Emits the rows, headed by sticky letter headers when [runs] is non-empty. Both branches walk

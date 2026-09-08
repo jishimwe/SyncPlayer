@@ -146,9 +146,6 @@ private val LibraryGridSpine = Spacing.lg // 16.dp
 /** Inter-tile gutter on both axes — `library-grids-design.md` §1 ("Grid geometry"). */
 private val LibraryGridGutter = Spacing.md // 12.dp
 
-/** Keeps a sticky letter header out of a tile's reuse pool; without it both share the null type. */
-private const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
-
 /**
  * Emits the tiles, headed by sticky [LetterHeader]s when [letterRuns] is non-empty. Both branches
  * walk [list] in its own order, so the position handed to [tile] always addresses the item shown.
