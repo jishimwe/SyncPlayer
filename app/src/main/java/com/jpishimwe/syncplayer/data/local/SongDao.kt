@@ -73,7 +73,7 @@ interface SongDao {
         LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
         WHERE deletedAt = 0
         GROUP BY name
-        ORDER BY artist ASC
+        ORDER BY name ASC
         """,
     )
     fun getAllArtists(): Flow<List<Artist>>
