@@ -135,6 +135,7 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed — no on-disk or in-git copy exists, so it needs a manual export from canvas artifact `eae2940e`, then one `git add`. Design doc and instrumented test are both done. |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
+| B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **Open design question: accent on the widget's play button.** |
@@ -239,10 +240,14 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 ## Tests
 
 **384 unit tests passing** and the instrumented suite compiling, verified with
-`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The last full
-`connectedAndroidTest` run on the S22 Ultra / Android 16 was 2026-09-03 (187/187 in 230s);
-**the reconciliation work has not been device-run** — 27 of its 36 new tests are instrumented and
-have never executed. See [[library-reconciliation-design]].
+`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
+(#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
+2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
+2/2 (incl. `migration9To10`), plus `PlaylistDao` / `ListeningHistoryDao` / `QueueDao`. A full
+`connectedAndroidTest` in the same session had 24 Compose-**screen** tests fail on
+`"Activity did not launch"` — the device keyguard was locked, unrelated to the change (other
+screen suites passed); pending a re-run with the device unlocked. Prior clean full run:
+2026-09-03 (187/187 in 230s).
 
 | Delta | Source |
 |-------|--------|
@@ -316,11 +321,11 @@ One left of the three.
 
 ### Fixed
 
-- **Duplicate albums** — *fix written 2026-09-07, not yet verified on device.* Root cause
-  confirmed as #91: nothing ever removed a song row, so a MediaStore re-ID inserted the new id
-  while the old row survived and `getAllAlbums` grouped one album into two tiles. Fixed by
-  `LibraryReconciler`'s re-link plus soft-delete on `fix/91-library-reconciliation`. The
-  acceptance walkthrough is still open — see [[library-reconciliation-design]].
+- **Duplicate albums** — fixed (#91, PR #121). Root cause: nothing ever removed a song row, so a
+  MediaStore re-ID inserted the new id while the old row survived and `getAllAlbums` grouped one
+  album into two tiles. `LibraryReconciler`'s strict 1:1 re-link plus soft-delete makes the scan
+  authoritative. `MIGRATION_9_10` verified lossless on device 2026-09-08; the manual "no album
+  twice on a real library" walkthrough is the last open check — see [[library-reconciliation-design]].
 - **Disc-encoded track numbers** — the scanner half landed with #96 (`decodeDiscAndTrack` + the
   `disc` column). The remaining half landed 2026-09-07: `updateAudioMetadata` never wrote `disc`
   and `insertAllIgnore` skips existing rows, so after `MIGRATION_8_9` backfilled every row to 1 no

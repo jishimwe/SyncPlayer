@@ -35,7 +35,8 @@ good, and 342 unit + 187 instrumented tests pass. Three things stand between it 
    problem, not a rewrite.
 2. **The library cannot be trusted.** Nothing ever removes a song row. That single omission
    explains the duplicate-album defect and means the library drifts further from the truth the
-   longer the app is used.
+   longer the app is used. *Resolved — B1/B2 landed on `fix/91-library-reconciliation` (PR #121),
+   2026-09-08.*
 3. **It is missing the small features that make a player liveable** — sleep timer, equalizer,
    playback speed, gapless. None are hard; there are simply zero of them today.
 
@@ -242,18 +243,22 @@ row, do it in two steps — first ship a fingerprint-based re-link that moves `p
 the cross-port sync work and is the natural key), *then* delete what is left over. Deleting first
 would throw away listening history the user cares about.
 
-#### Code landed — 2026-09-07, measurement pending
+#### Done — 2026-09-08, PR #121
 
-Fixed together with B2 on `fix/91-library-reconciliation` — both needed the same scanned-vs-stored
-diff, so doing them separately meant writing that diff twice and shipping the expensive version
-first. `LibraryReconciler` replaces `upsertSongs`: strict 1:1 fingerprint-plus-filename re-link
-moves `playCount` / `rating` / `lastPlayed` and repoints history and playlist membership before
-hard-deleting the matched old row; anything unmatched tombstones only after a 24-hour miss streak.
-Schema v10 adds `deletedAt`, `firstMissedAt` and `displayName`; all 28 read queries filter
-tombstones.
+Fixed together with B2 on `fix/91-library-reconciliation` (PR #121) — both needed the same
+scanned-vs-stored diff. `LibraryReconciler` replaces `upsertSongs`: strict 1:1
+fingerprint-plus-filename re-link moves `playCount` / `rating` / `lastPlayed` and repoints history
+and playlist membership before hard-deleting the matched old row; anything unmatched tombstones
+only after a 24-hour miss streak. Schema v10 adds `deletedAt`, `firstMissedAt` and `displayName`;
+all 28 read queries filter tombstones.
 
-**Not yet verified on device** — the acceptance walkthrough and the device-run instrumented suite
-are still open. See [[library-reconciliation-design]].
+Verified on the S22 Ultra, 2026-09-08: `MIGRATION_9_10` over the real v9 database is lossless
+(every count identical, `displayName` backfilled), and the data-layer instrumented suite is green
+— `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest` 2/2, plus
+`PlaylistDao` / `ListeningHistoryDao` / `QueueDao`. Residual, tracked in
+[[library-reconciliation-design]]: the #91 manual acceptance walkthrough (physical file
+delete/move) and a re-run of the Compose-**screen** instrumented tests, which a locked device
+keyguard blocked in the same session.
 
 ### B2 · The scan issues one UPDATE per track — #92
 
@@ -262,16 +267,14 @@ are still open. See [[library-reconciliation-design]].
 majority of rows where nothing changed. Use `@Upsert`, or diff against the stored rows and update
 only what actually differs.
 
-#### Code landed — 2026-09-07, measurement pending
+#### Done — 2026-09-08, PR #121
 
-Same change as B1. The diff writes only rows whose provider-owned columns actually differ, so a
-rescan of an unchanged library should issue no `UPDATE` at all. `upsertSongs` is deleted rather
-than kept alongside, so the defect is not reachable from anywhere.
-
-**The before/after measurement is the acceptance criterion and has not been taken.** No test in
-the suite can observe it; `refreshLibrary` is instrumented with a `System.nanoTime` span and the
-counts are logged as a `ReconcileSummary` line. Commit `300c5e6` is the instrumentation alone on
-top of `main`, so it can be checked out as the "before" build. Table to fill in:
+Same change as B1. The diff writes only rows whose provider-owned columns actually differ.
+Measured on the S22 Ultra against a real 1,330-track library (`300c5e6` is the "before" build,
+the timing span alone on top of `main`): steady-state `refreshLibrary` dropped from **~3.3–3.5 s
+to ~0.7–1.0 s**, and the per-scan write volume from **1,330 `UPDATE`s to 0**
+(`updated=0 unchanged=1330`). The one-off post-migration `displayName` backfill scan is 1,476 ms
+and does not touch `lastModified`. `upsertSongs` is deleted. Full table in
 [[library-reconciliation-design]].
 
 ### B3 · Disc-encoded track numbers *(known defect)* — #96
