@@ -138,6 +138,39 @@ class SongDaoTest {
             assertEquals(2, artistX.albumCount)
         }
 
+    // #89: the query GROUPs BY name (albumArtist) but used to ORDER BY artist, which is not
+    // the grouping key -- the sort key came from an arbitrary row of each group and could
+    // disagree with the name actually displayed. A compilation's track `artist` values are
+    // deliberately alphabetically after the solo artist's own `artist`, so no matter which row
+    // SQLite picks as that group's representative, ordering by `artist` puts the compilation
+    // second while the displayed names ("AAA Compilation", "ZZZ Solo") sort it first.
+    @Test
+    fun getAllArtists_ordersByDisplayedNameNotTrackArtist() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(
+                        1,
+                        "S1",
+                        artist = "Yankee",
+                        albumArtist = "AAA Compilation",
+                        albumId = 1,
+                    ),
+                    testSong(
+                        2,
+                        "S2",
+                        artist = "Zulu",
+                        albumArtist = "AAA Compilation",
+                        albumId = 2,
+                    ),
+                    testSong(3, "S3", artist = "Alpha", albumArtist = "ZZZ Solo", albumId = 3),
+                ),
+            )
+
+            val names = dao.getAllArtists().first().map { it.name }
+            assertEquals(listOf("AAA Compilation", "ZZZ Solo"), names)
+        }
+
     // ── getSongsByAlbum ───────────────────────────────────────────────────────
 
     @Test
