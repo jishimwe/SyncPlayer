@@ -46,6 +46,14 @@ internal fun LetterHeader(
     )
 }
 
+/**
+ * Keeps a sticky [LetterHeader] out of a row/tile's reuse pool; without a distinct `contentType`
+ * the header and the rows around it share the default `null` type. `SongsTabScreen` (a
+ * `LazyListScope`) and `LibraryGrid` (a `LazyGridScope`) each passed this to their own
+ * `stickyHeader` call as an identical private constant -- one definition now (issue #72).
+ */
+internal const val LETTER_HEADER_CONTENT_TYPE = "letter_header"
+
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
 @HardCasePreviews
 @Composable
