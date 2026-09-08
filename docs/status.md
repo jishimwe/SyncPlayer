@@ -137,6 +137,7 @@ Being worked down deliberately.
 | DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed — no on-disk or in-git copy exists, so it needs a manual export from canvas artifact `eae2940e`, then one `git add`. Design doc and instrumented test are both done. |
 | GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
+| B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **Open design question: accent on the widget's play button.** |
@@ -255,12 +256,19 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**342 unit tests and 187 instrumented tests passing**, verified with
-`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest` plus a full
-`connectedAndroidTest` run on the S22 Ultra / Android 16 (2026-09-03, 187/187 in 230s).
+**384 unit tests passing** and the instrumented suite compiling, verified with
+`assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
+(#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
+2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
+2/2 (incl. `migration9To10`), plus `PlaylistDao` / `ListeningHistoryDao` / `QueueDao`. A full
+`connectedAndroidTest` in the same session had 24 Compose-**screen** tests fail on
+`"Activity did not launch"` — the device keyguard was locked, unrelated to the change (other
+screen suites passed); pending a re-run with the device unlocked. Prior clean full run:
+2026-09-03 (187/187 in 230s).
 
 | Delta | Source |
 |-------|--------|
+| unit 375→384, instr. +27 | Library reconciliation (#91/#92): `LibraryReconcilerTest` +23 and `ListeningHistoryDaoTest` +4 (both new, instrumented), `SongDaoTest` +14/−2, `PlaylistDaoTest` +3, `SyncPlayerDatabaseMigrationTest` +1, plus `SongAudioMetadataEqualsTest` +4 and `SongRelinkKeyTest` +5 (unit). The two removals are `upsertSongs_*`, deleted with the method |
 | 324→342 | The 2026-09-03 audit batch, +18 across five branches: `PlayerSheetStateTest` +9 (STA-01, incl. 2 restore-path cases), `PlaylistViewModelTest` +3 (IX-01), `QueueItemTest` +3 (QUE-01), `PermissionHandlerTest` +2 (PRM-01, the `findActivity()` walk), `DetailSeamStateTest` +1 (VIS-47, the stale-gate regression) |
 | 318→324 | `ContrastUtilsTest` — `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases moved out of `MiniPlayer.kt`. `scrimAlphaForContrast` and its 4 cases were added for Direction G's scrim, then removed with it |
 | 315→318 | Three DRIFT-5 assertions in `HistoryHeroGroundTest` pinning the hero-mosaic cell fractions against `Synthesis.dc.html` — lead-cell width divide 0.600, A:BC width ratio 1.500, the two stacked cells summing to the full hero height |
@@ -322,18 +330,24 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 
 ## Known defects
 
-None fixed. Each wants its own commit.
+One left of the three.
 
-1. **Duplicate albums** — the same album listed twice with disagreeing counts. The worst of the
-   three; it makes the library look broken.
-2. **Disc-encoded track numbers** — `MediaStoreScanner.kt:100` stores MediaStore's `TRACK` value
-   raw (`disc * 1000 + track`). Needs a disc field and a rescan.
-3. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
+1. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
    spike, which removed the heart (see [[now-playing-plan]]).
 
 ### Fixed
 
+- **Duplicate albums** — fixed (#91, PR #121). Root cause: nothing ever removed a song row, so a
+  MediaStore re-ID inserted the new id while the old row survived and `getAllAlbums` grouped one
+  album into two tiles. `LibraryReconciler`'s strict 1:1 re-link plus soft-delete makes the scan
+  authoritative. `MIGRATION_9_10` verified lossless on device 2026-09-08; the manual "no album
+  twice on a real library" walkthrough is the last open check — see [[library-reconciliation-design]].
+- **Disc-encoded track numbers** — the scanner half landed with #96 (`decodeDiscAndTrack` + the
+  `disc` column). The remaining half landed 2026-09-07: `updateAudioMetadata` never wrote `disc`
+  and `insertAllIgnore` skips existing rows, so after `MIGRATION_8_9` backfilled every row to 1 no
+  scan could ever correct a multi-disc album on an upgraded install. `disc` is now in both the
+  compare set and the `UPDATE`.
 - **Empty playlist rendered nothing** — fixed in the Living Collage spike, Wave B2.
 - **Mini player's missing-art gap** — fixed in the DF1 spike; falls back to `Icons.Default.Album`
   like the song rows.

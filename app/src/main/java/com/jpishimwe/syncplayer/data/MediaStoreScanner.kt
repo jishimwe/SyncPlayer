@@ -38,6 +38,7 @@ class MediaStoreScanner
                         MediaStore.Audio.Media.TRACK,
                         MediaStore.Audio.Media.YEAR,
                         MediaStore.Audio.Media.DATE_ADDED,
+                        MediaStore.Audio.Media.DISPLAY_NAME,
                     )
 
                 val selection = "${MediaStore.Audio.Media.IS_MUSIC} = 1"
@@ -76,6 +77,10 @@ class MediaStoreScanner
                             cursor.getColumnIndexOrThrow(
                                 MediaStore.Audio.Media.DATE_ADDED,
                             )
+                        val displayNameColumn =
+                            cursor.getColumnIndexOrThrow(
+                                MediaStore.Audio.Media.DISPLAY_NAME,
+                            )
 
                         while (cursor.moveToNext()) {
                             val id = cursor.getLong(idColumn)
@@ -113,6 +118,7 @@ class MediaStoreScanner
                                     dateAdded = cursor.getLong(dateAddedColumn),
                                     contentUri = contentUri,
                                     albumArtUri = albumArtUri,
+                                    displayName = cursor.getString(displayNameColumn) ?: "",
                                 ),
                             )
                         }

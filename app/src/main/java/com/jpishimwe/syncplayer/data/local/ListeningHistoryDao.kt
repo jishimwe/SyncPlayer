@@ -26,6 +26,7 @@ interface ListeningHistoryDao {
         """
         SELECT songs.* FROM listening_history
         INNER JOIN songs ON songs.id = listening_history.songId
+        WHERE songs.deletedAt = 0
         GROUP BY songs.id
         ORDER BY MAX(listening_history.playedAt) DESC
         LIMIT :limit
@@ -35,6 +36,16 @@ interface ListeningHistoryDao {
 
     @Query("DELETE FROM listening_history")
     suspend fun clearAll()
+
+    /**
+     * Moves listening history from a re-IDed song's old row to its new one (#91 re-link).
+     * Runs inside the reconciler's transaction, before the old row is hard-deleted.
+     */
+    @Query("UPDATE listening_history SET songId = :toId WHERE songId = :fromId")
+    suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    )
 
     @Query("SELECT * FROM listening_history WHERE playedAt > :since ORDER BY playedAt DESC")
     suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity>
@@ -52,9 +63,11 @@ interface ListeningHistoryDao {
                (SELECT s2.albumArtUri FROM songs s2
                 WHERE s2.albumId = s.albumId
                 AND s2.albumArtUri IS NOT NULL
+                AND s2.deletedAt = 0
                 LIMIT 1) AS albumArtUri
         FROM listening_history h
         INNER JOIN songs s ON s.id = h.songId
+        WHERE s.deletedAt = 0
         GROUP BY s.albumId
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit
@@ -76,11 +89,13 @@ interface ListeningHistoryDao {
                    (SELECT s2.albumArtUri FROM songs s2
                     WHERE s2.artist = s.artist
                     AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM listening_history h
         INNER JOIN songs s ON s.id = h.songId
         LEFT JOIN artist_images ai ON ai.artistName = s.artist
+        WHERE s.deletedAt = 0
         GROUP BY s.artist
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit

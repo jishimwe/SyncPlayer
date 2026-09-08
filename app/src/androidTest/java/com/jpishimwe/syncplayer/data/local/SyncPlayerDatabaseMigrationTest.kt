@@ -13,7 +13,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column).
+ * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column) and
+ * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns).
  *
  * The project sets `exportSchema = false`, so there are no schema JSON assets for Room's
  * `MigrationTestHelper` to replay. Instead this builds the one table the migration touches at
@@ -24,7 +25,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SyncPlayerDatabaseMigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val dbName = "migration-8-9-test.db"
+    private val dbName = "migration-test.db"
 
     @After
     fun cleanup() {
@@ -78,12 +79,61 @@ class SyncPlayerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration9To10_addsThreeColumnsWithDefaults_andPreservesUserMetadata() {
+        openV9Database().use { db ->
+            db.execSQL(
+                """
+                INSERT INTO songs
+                    (id, title, artist, albumArtist, album, albumId, duration, trackNumber,
+                     year, dateAdded, contentUri, albumArtUri, playCount, rating, lastPlayed,
+                     lastModified, disc)
+                VALUES
+                    (1, 'Track', 'Artist', 'Artist', 'Album', 7, 1000, 3, 2020, 0,
+                     NULL, NULL, 12, 5, 999, 4242, 2)
+                """.trimIndent(),
+            )
+
+            SyncPlayerDatabase.MIGRATION_9_10.migrate(db)
+
+            db
+                .query(
+                    "SELECT deletedAt, firstMissedAt, displayName, playCount, rating, " +
+                        "lastPlayed, lastModified, disc FROM songs WHERE id = 1",
+                ).use { c ->
+                    assertTrue(c.moveToFirst())
+                    // The three new columns backfill to their "live, never missed, unknown
+                    // filename" defaults -- the state the reconciler expects of a pre-#91 row.
+                    assertEquals(0L, c.getLong(0))
+                    assertEquals(0L, c.getLong(1))
+                    assertEquals("", c.getString(2))
+                    // User-owned metadata is untouched: this is the whole point of ADD COLUMN
+                    // over a table rebuild.
+                    assertEquals(12, c.getInt(3))
+                    assertEquals(5, c.getInt(4))
+                    assertEquals(999L, c.getLong(5))
+                    assertEquals(4242L, c.getLong(6))
+                    assertEquals(2, c.getInt(7))
+                }
+        }
+    }
+
     /** Opens a database whose `songs` table is at its v8 (pre-#89/#96) shape. */
-    private fun openV8Database(): SupportSQLiteDatabase {
+    private fun openV8Database(): SupportSQLiteDatabase =
+        openDatabase(version = 8, ddl = V8_SONGS_DDL)
+
+    /** Opens a database whose `songs` table is at its v9 (post-#96, pre-#91) shape. */
+    private fun openV9Database(): SupportSQLiteDatabase =
+        openDatabase(version = 9, ddl = V9_SONGS_DDL)
+
+    private fun openDatabase(
+        version: Int,
+        ddl: String,
+    ): SupportSQLiteDatabase {
         val callback =
-            object : SupportSQLiteOpenHelper.Callback(8) {
+            object : SupportSQLiteOpenHelper.Callback(version) {
                 override fun onCreate(db: SupportSQLiteDatabase) {
-                    db.execSQL(V8_SONGS_DDL)
+                    db.execSQL(ddl)
                 }
 
                 override fun onUpgrade(
@@ -123,5 +173,12 @@ class SyncPlayerDatabaseMigrationTest {
                 lastModified INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
+
+        /** v9 is v8 plus the `disc` column MIGRATION_8_9 added (#96). */
+        val V9_SONGS_DDL =
+            V8_SONGS_DDL.replace(
+                "lastModified INTEGER NOT NULL DEFAULT 0",
+                "lastModified INTEGER NOT NULL DEFAULT 0, disc INTEGER NOT NULL DEFAULT 1",
+            )
     }
 }

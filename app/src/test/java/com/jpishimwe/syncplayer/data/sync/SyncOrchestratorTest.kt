@@ -419,7 +419,9 @@ class FakeSongDao : SongDao {
 
     override fun getAllSongs(): Flow<List<Song>> = MutableStateFlow(songs)
 
-    override suspend fun getAllSongsList(): List<Song> = songs
+    override suspend fun getAllSongsList(): List<Song> = songs.filter { it.deletedAt == 0L }
+
+    override suspend fun getAllSongRowsIncludingDeleted(): List<Song> = songs
 
     override fun getSongCount(): Flow<Int> = MutableStateFlow(songs.size)
 
@@ -443,6 +445,20 @@ class FakeSongDao : SongDao {
 
     override suspend fun deleteAll() {}
 
+    override suspend fun deleteByIds(ids: List<Long>) {}
+
+    override suspend fun markMissing(
+        ids: List<Long>,
+        at: Long,
+    ) {}
+
+    override suspend fun softDeleteSongs(
+        ids: List<Long>,
+        at: Long,
+    ) {}
+
+    override suspend fun clearMissing(ids: List<Long>) {}
+
     override suspend fun updateAudioMetadata(
         id: Long,
         title: String,
@@ -452,17 +468,17 @@ class FakeSongDao : SongDao {
         albumId: Long,
         duration: Long,
         trackNumber: Int,
+        disc: Int,
         year: Int,
         dateAdded: Long,
         contentUri: String?,
         albumArtUri: String?,
+        displayName: String,
     ) {
     }
 
     override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
         MutableStateFlow(emptyList())
-
-    override suspend fun upsertSongs(songs: List<Song>) {}
 
     override suspend fun incrementPlayCount(
         songId: Long,
@@ -514,6 +530,11 @@ class FakePlaylistDao : PlaylistDao {
     override suspend fun updatePlaylist(playlist: PlaylistEntity) {
         updatePlaylistCallCount++
     }
+
+    override suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    ) {}
 
     override suspend fun deletePlaylist(playlistId: Long) {}
 
@@ -584,6 +605,11 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
     override fun getRecentlyPlayed(limit: Int): Flow<List<Song>> = MutableStateFlow(emptyList())
 
     override suspend fun clearAll() {}
+
+    override suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    ) {}
 
     override suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity> =
         history.filter {

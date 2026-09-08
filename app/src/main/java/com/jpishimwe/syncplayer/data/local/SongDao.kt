@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
@@ -12,34 +11,48 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SongDao {
-    @Query("SELECT * FROM songs WHERE id = :id")
+    @Query("SELECT * FROM songs WHERE id = :id AND deletedAt = 0")
     fun getSongById(id: Long): Flow<Song?>
 
-    @Query("SELECT * FROM songs WHERE id in (:idList)")
+    @Query("SELECT * FROM songs WHERE id IN (:idList) AND deletedAt = 0")
     fun getSongsByIds(idList: List<Long>): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs ORDER BY title ASC")
+    @Query("SELECT * FROM songs WHERE deletedAt = 0 ORDER BY title ASC")
     fun getAllSongs(): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs")
+    /**
+     * Live rows only. This is `SyncOrchestrator`'s call site in both directions: `push` stops
+     * uploading documents for songs that no longer exist, and `pull` builds its fingerprint map
+     * from live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
+     * Resurrection stays the scanner's job -- it is the single source of truth for existence.
+     */
+    @Query("SELECT * FROM songs WHERE deletedAt = 0")
     suspend fun getAllSongsList(): List<Song>
 
+    /**
+     * Every row including tombstones -- the reconciler's view. Tombstones are re-link candidates
+     * and their miss streaks may need clearing, so it must see what [getAllSongsList] hides.
+     */
+    @Query("SELECT * FROM songs")
+    suspend fun getAllSongRowsIncludingDeleted(): List<Song>
+
     /** Unfiltered totals for the library strip's `n of N` count (task 14c). */
-    @Query("SELECT COUNT(*) FROM songs")
+    @Query("SELECT COUNT(*) FROM songs WHERE deletedAt = 0")
     fun getSongCount(): Flow<Int>
 
     /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
-    @Query("SELECT COUNT(DISTINCT albumId) FROM songs")
+    @Query("SELECT COUNT(DISTINCT albumId) FROM songs WHERE deletedAt = 0")
     fun getAlbumCount(): Flow<Int>
 
     /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
-    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs")
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs WHERE deletedAt = 0")
     fun getArtistCount(): Flow<Int>
 
     @Query(
         """
         SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
         FROM songs
+        WHERE deletedAt = 0
         GROUP BY albumId
         ORDER BY album ASC
         """,
@@ -50,10 +63,15 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2 WHERE s2.artist = songs.artist AND s2.albumArtUri IS NOT NULL ORDER BY s2.dateAdded DESC LIMIT 1)
+                   (SELECT albumArtUri FROM songs s2
+                    WHERE s2.artist = songs.artist
+                    AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
+                    ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs
         LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+        WHERE deletedAt = 0
         GROUP BY name
         ORDER BY artist ASC
         """,
@@ -64,23 +82,30 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2 WHERE s2.artist = songs.artist AND s2.albumArtUri IS NOT NULL ORDER BY s2.dateAdded DESC LIMIT 1)
+                   (SELECT albumArtUri FROM songs s2
+                    WHERE s2.artist = songs.artist
+                    AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
+                    ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs
         LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist = :name
+        WHERE albumArtist = :name AND deletedAt = 0
         GROUP BY name
         LIMIT 1
         """,
     )
     fun getArtistByName(name: String): Flow<Artist?>
 
-    @Query("SELECT * FROM songs WHERE albumId = :albumId ORDER BY disc ASC, trackNumber ASC")
+    @Query(
+        "SELECT * FROM songs WHERE albumId = :albumId AND deletedAt = 0 " +
+            "ORDER BY disc ASC, trackNumber ASC",
+    )
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE artist = :artist OR albumArtist = :artist " +
-            "ORDER BY album ASC, disc ASC, trackNumber ASC",
+        "SELECT * FROM songs WHERE (artist = :artist OR albumArtist = :artist) " +
+            "AND deletedAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
@@ -94,6 +119,49 @@ interface SongDao {
     @Query("DELETE FROM songs")
     suspend fun deleteAll()
 
+    /**
+     * Hard-deletes the given rows. Used for one thing only: the old row of a successful re-link,
+     * whose user data and both child tables have already been moved to the new id (decision 6).
+     * Deleting rather than tombstoning is what keeps tombstone growth bounded -- a whole-library
+     * re-index then produces re-links, not one tombstone per track.
+     *
+     * Callers chunk `ids` to stay under SQLite's bound-variable limit; see R7.
+     */
+    @Query("DELETE FROM songs WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
+    /**
+     * Starts a miss streak: stamps `firstMissedAt` on rows absent from this scan. The row stays
+     * live and visible -- nothing is hidden on a first miss, because removable and transient
+     * storage routinely drops out for a scan or two.
+     *
+     * Only stamps rows not already carrying a stamp, so a continuing streak keeps measuring from
+     * when the file actually went missing rather than resetting on every scan.
+     */
+    @Query("UPDATE songs SET firstMissedAt = :at WHERE id IN (:ids) AND firstMissedAt = 0")
+    suspend fun markMissing(
+        ids: List<Long>,
+        at: Long,
+    )
+
+    /**
+     * Tombstones rows whose miss streak has outlived the grace period. `lastModified` moves too,
+     * so the change is visible to sync's last-write-wins comparison.
+     */
+    @Query("UPDATE songs SET deletedAt = :at, lastModified = :at WHERE id IN (:ids)")
+    suspend fun softDeleteSongs(
+        ids: List<Long>,
+        at: Long,
+    )
+
+    /**
+     * Ends a miss streak and resurrects a tombstone: a row the scanner reports again is alive
+     * again, with its play count and rating intact. The scanner is the single source of truth
+     * for existence, so this is the only way back from a tombstone.
+     */
+    @Query("UPDATE songs SET firstMissedAt = 0, deletedAt = 0 WHERE id IN (:ids)")
+    suspend fun clearMissing(ids: List<Long>)
+
     @Query(
         """
         UPDATE songs SET
@@ -104,10 +172,12 @@ interface SongDao {
             albumId      = :albumId,
             duration     = :duration,
             trackNumber  = :trackNumber,
+            disc         = :disc,
             year         = :year,
             dateAdded    = :dateAdded,
             contentUri   = :contentUri,
-            albumArtUri  = :albumArtUri
+            albumArtUri  = :albumArtUri,
+            displayName  = :displayName
         WHERE id = :id
         """,
     )
@@ -120,38 +190,13 @@ interface SongDao {
         albumId: Long,
         duration: Long,
         trackNumber: Int,
+        disc: Int,
         year: Int,
         dateAdded: Long,
         contentUri: String?,
         albumArtUri: String?,
+        displayName: String,
     )
-
-    /**
-     * Upserts songs from a MediaStore scan:
-     * - New songs are inserted with default rating = 0.
-     * - Existing songs have only their audio metadata updated;
-     *   rating, playCount, lastPlayed and lastModified are preserved.
-     */
-    @Transaction
-    suspend fun upsertSongs(songs: List<Song>) {
-        insertAllIgnore(songs)
-        songs.forEach { song ->
-            updateAudioMetadata(
-                id = song.id,
-                title = song.title,
-                artist = song.artist,
-                albumArtist = song.albumArtist,
-                album = song.album,
-                albumId = song.albumId,
-                duration = song.duration,
-                trackNumber = song.trackNumber,
-                year = song.year,
-                dateAdded = song.dateAdded,
-                contentUri = song.contentUri,
-                albumArtUri = song.albumArtUri,
-            )
-        }
-    }
 
     @Query(
         """
@@ -177,13 +222,19 @@ interface SongDao {
 
     fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()
 
-    @Query("SELECT * FROM songs WHERE rating >= :minRating ORDER BY rating DESC, title ASC")
+    @Query(
+        "SELECT * FROM songs WHERE rating >= :minRating AND deletedAt = 0 " +
+            "ORDER BY rating DESC, title ASC",
+    )
     fun getSongsByMinRating(minRating: Int = 4): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs WHERE playCount > 0 ORDER BY playCount DESC LIMIT :limit")
+    @Query(
+        "SELECT * FROM songs WHERE playCount > 0 AND deletedAt = 0 " +
+            "ORDER BY playCount DESC LIMIT :limit",
+    )
     fun getMostPlayedSongs(limit: Int = 50): Flow<List<Song>>
 
-    @Query("SELECT rating FROM songs WHERE id = :songId")
+    @Query("SELECT rating FROM songs WHERE id = :songId AND deletedAt = 0")
     fun getRating(songId: Long): Flow<Int?>
 
     @Query(
@@ -206,10 +257,11 @@ interface SongDao {
 
     @Query(
         """
-            SELECT * FROM songs 
-            WHERE title LIKE '%' || :query || '%' OR 
+            SELECT * FROM songs
+            WHERE deletedAt = 0
+            AND (title LIKE '%' || :query || '%' OR
                  artist LIKE '%' || :query || '%' OR
-                  album LIKE '%' || :query || '%' 
+                 album LIKE '%' || :query || '%')
             ORDER BY title ASC
             """,
     )
@@ -219,7 +271,8 @@ interface SongDao {
         """
         SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
         FROM songs
-        WHERE album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'
+        WHERE deletedAt = 0
+        AND (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
         GROUP BY albumId
         ORDER BY album ASC
     """,
@@ -238,11 +291,15 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2 WHERE s2.artist = songs.artist AND s2.albumArtUri IS NOT NULL ORDER BY s2.dateAdded DESC LIMIT 1)
+                   (SELECT albumArtUri FROM songs s2
+                    WHERE s2.artist = songs.artist
+                    AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
+                    ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs
         LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist LIKE '%' || :query || '%'
+        WHERE albumArtist LIKE '%' || :query || '%' AND deletedAt = 0
         GROUP BY name
         ORDER BY artist ASC
     """,
@@ -253,7 +310,7 @@ interface SongDao {
         """
         SELECT albumId AS id, album AS name, albumArtist as artist, COUNT(*) AS songCount, albumArtUri
         FROM songs
-        WHERE artist = :artist OR albumArtist = :artist
+        WHERE (artist = :artist OR albumArtist = :artist) AND deletedAt = 0
         GROUP BY albumId
         ORDER BY album ASC
     """,

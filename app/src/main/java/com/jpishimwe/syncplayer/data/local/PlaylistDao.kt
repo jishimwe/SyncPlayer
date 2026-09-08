@@ -66,13 +66,19 @@ interface PlaylistDao {
         """
         SELECT songs.* FROM songs
         INNER JOIN playlist_songs ON songs.id = playlist_songs.songId
-        WHERE playlist_songs.playlistId = :playlistId
+        WHERE playlist_songs.playlistId = :playlistId AND songs.deletedAt = 0
         ORDER BY playlist_songs.position ASC
     """,
     )
     fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>>
 
-    @Query("SELECT COUNT(*) FROM playlist_songs WHERE playlistId = :playlistId")
+    @Query(
+        """
+        SELECT COUNT(*) FROM playlist_songs ps
+        INNER JOIN songs s ON s.id = ps.songId
+        WHERE ps.playlistId = :playlistId AND s.deletedAt = 0
+        """,
+    )
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
 
     @Query(
@@ -99,7 +105,7 @@ interface PlaylistDao {
         """
         SELECT songs.* FROM songs
         INNER JOIN playlist_songs ON songs.id = playlist_songs.songId
-        WHERE playlist_songs.playlistId = :playlistId
+        WHERE playlist_songs.playlistId = :playlistId AND songs.deletedAt = 0
         ORDER BY playlist_songs.position ASC
     """,
     )
@@ -109,7 +115,7 @@ interface PlaylistDao {
         """
         SELECT DISTINCT s.albumArtUri FROM songs s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL
+        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL AND s.deletedAt = 0
         ORDER BY ps.position ASC
         LIMIT 4
     """,
@@ -127,11 +133,11 @@ interface PlaylistDao {
     @Query(
         """
         SELECT p.id, p.name, p.createdAt,
-               COUNT(ps.songId) AS songCount,
+               COUNT(s.id) AS songCount,
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs s ON ps.songId = s.id
+        LEFT JOIN songs s ON ps.songId = s.id AND s.deletedAt = 0
         WHERE p.deletedAt = 0
         GROUP BY p.id
         ORDER BY p.name ASC
@@ -142,16 +148,27 @@ interface PlaylistDao {
     @Query(
         """
         SELECT p.id, p.name, p.createdAt,
-               COUNT(ps.songId) AS songCount,
+               COUNT(s.id) AS songCount,
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs s ON ps.songId = s.id
+        LEFT JOIN songs s ON ps.songId = s.id AND s.deletedAt = 0
         WHERE p.id = :playlistId AND p.deletedAt = 0
         GROUP BY p.id
     """,
     )
     fun getPlaylistByIdWithCount(playlistId: Long): Flow<Playlist?>
+
+    /**
+     * Moves playlist membership from a re-IDed song's old row to its new one (#91 re-link).
+     * Runs inside the reconciler's transaction, before the old row is hard-deleted, so the
+     * membership is never orphaned and no FK cascade is needed.
+     */
+    @Query("UPDATE playlist_songs SET songId = :toId WHERE songId = :fromId")
+    suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    )
 
     @Transaction
     suspend fun reorderPlaylistSongs(

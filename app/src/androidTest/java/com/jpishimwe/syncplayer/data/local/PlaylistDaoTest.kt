@@ -355,6 +355,81 @@ class PlaylistDaoTest {
             assertEquals(1L, songs[1].id)
         }
 
+    // ── tombstones and re-link (#91) ──────────────────────────────────────────
+
+    @Test
+    fun getSongsForPlaylist_excludesSoftDeletedSongs() =
+        runTest {
+            val playlistId = dao.insertPlaylist(PlaylistEntity(name = "Mix", createdAt = 1000L))
+            songDao.insertAll(listOf(testSong(1, "Kept"), testSong(2, "Gone")))
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = playlistId, songId = 1L, position = 0),
+            )
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = playlistId, songId = 2L, position = 1),
+            )
+
+            songDao.softDeleteSongs(listOf(2L), at = 1L)
+
+            assertEquals(
+                listOf("Kept"),
+                dao.getSongsForPlaylist(playlistId).first().map { it.title },
+            )
+            assertEquals(listOf("Kept"), dao.getSongsForPlaylistList(playlistId).map { it.title })
+            // The header count must agree with the rows the user can see.
+            assertEquals(1, dao.getSongCountForPlaylist(playlistId).first())
+        }
+
+    @Test
+    fun getAllPlaylistsWithCount_countsOnlyLiveSongs_andStillReturnsEmptyPlaylists() =
+        runTest {
+            // R8's LEFT JOIN trap. With the deletedAt predicate in WHERE instead of ON, the outer
+            // join degrades to an inner one and `Empty` disappears from the list entirely -- a
+            // silent failure that only shows up when a playlist has no live songs at all.
+            val mixed = dao.insertPlaylist(PlaylistEntity(name = "Mixed", createdAt = 1000L))
+            val empty = dao.insertPlaylist(PlaylistEntity(name = "Empty", createdAt = 1000L))
+            val allGone = dao.insertPlaylist(PlaylistEntity(name = "AllGone", createdAt = 1000L))
+            songDao.insertAll(listOf(testSong(1, "Kept"), testSong(2, "Gone"), testSong(3, "Also")))
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = mixed, songId = 1L, position = 0),
+            )
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = mixed, songId = 2L, position = 1),
+            )
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = allGone, songId = 3L, position = 0),
+            )
+
+            songDao.softDeleteSongs(listOf(2L, 3L), at = 1L)
+
+            val byName = dao.getAllPlaylistsWithCount().first().associateBy { it.name }
+            assertEquals(setOf("Mixed", "Empty", "AllGone"), byName.keys)
+            // COUNT(s.id), not COUNT(ps.songId): the cross-ref survives, the song does not.
+            assertEquals(1, byName.getValue("Mixed").songCount)
+            assertEquals(0, byName.getValue("Empty").songCount)
+            assertEquals(0, byName.getValue("AllGone").songCount)
+            assertEquals(0, dao.getPlaylistByIdWithCount(empty).first()?.songCount)
+            assertEquals(1, dao.getPlaylistByIdWithCount(mixed).first()?.songCount)
+        }
+
+    @Test
+    fun repointSongId_movesMembership() =
+        runTest {
+            val playlistId = dao.insertPlaylist(PlaylistEntity(name = "Mix", createdAt = 1000L))
+            songDao.insertAll(listOf(testSong(1, "Old"), testSong(2, "New")))
+            dao.addSongToPlaylist(
+                PlaylistSongCrossRef(playlistId = playlistId, songId = 1L, position = 0),
+            )
+
+            dao.repointSongId(fromId = 1L, toId = 2L)
+            songDao.deleteByIds(listOf(1L))
+
+            // A moved file keeps its place in the playlist, at the same position.
+            val songs = dao.getSongsForPlaylist(playlistId).first()
+            assertEquals(listOf(2L), songs.map { it.id })
+            assertTrue(dao.isSongInPlaylist(playlistId, 2L))
+        }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun testSong(

@@ -202,35 +202,6 @@ class SongDaoTest {
             assertTrue(dao.getAllSongs().first().isEmpty())
         }
 
-    // ── upsertSongs ───────────────────────────────────────────────────────────
-
-    @Test
-    fun upsertSongs_preservesRatingAndPlayCountOnExistingRow() =
-        runTest {
-            dao.insertAll(listOf(testSong(1, "Original Title")))
-            dao.setRating(1L, 5, System.currentTimeMillis())
-            dao.incrementPlayCount(1L, System.currentTimeMillis())
-
-            val updated = testSong(1, "New Title")
-            dao.upsertSongs(listOf(updated))
-
-            val result = dao.getSongById(1L).first()!!
-            assertEquals("New Title", result.title)
-            assertEquals(5, result.rating)
-            assertEquals(1, result.playCount)
-        }
-
-    @Test
-    fun upsertSongs_insertsNewSongsWithDefaultRating() =
-        runTest {
-            dao.upsertSongs(listOf(testSong(99, "Brand New")))
-
-            val song = dao.getSongById(99L).first()!!
-            assertEquals("Brand New", song.title)
-            assertEquals(0, song.rating)
-            assertEquals(0, song.playCount)
-        }
-
     // ── incrementPlayCount ────────────────────────────────────────────────────
 
     @Test
@@ -458,6 +429,248 @@ class SongDaoTest {
             assertEquals(2, searched[0].songCount)
         }
 
+    // ── tombstones (#91) ──────────────────────────────────────────────────────
+
+    @Test
+    fun softDeleteSongs_setsDeletedAtAndLastModified() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "Gone"), testSong(2, "Here")))
+
+            dao.softDeleteSongs(listOf(1L), at = 5_000L)
+
+            val rows = dao.getAllSongRowsIncludingDeleted().associateBy { it.id }
+            assertEquals(5_000L, rows.getValue(1L).deletedAt)
+            // lastModified moves too, or sync's last-write-wins would never see the change.
+            assertEquals(5_000L, rows.getValue(1L).lastModified)
+            assertEquals(0L, rows.getValue(2L).deletedAt)
+        }
+
+    @Test
+    fun clearMissing_resurrectsATombstone() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "Gone")))
+            dao.setRating(1L, 5, System.currentTimeMillis())
+            dao.markMissing(listOf(1L), at = 1_000L)
+            dao.softDeleteSongs(listOf(1L), at = 2_000L)
+            assertTrue(dao.getAllSongs().first().isEmpty())
+
+            dao.clearMissing(listOf(1L))
+
+            val song = dao.getAllSongs().first().single()
+            assertEquals(0L, song.deletedAt)
+            assertEquals(0L, song.firstMissedAt)
+            // The whole point of a tombstone over a delete: user data survives the round trip.
+            assertEquals(5, song.rating)
+        }
+
+    @Test
+    fun markMissing_stampsOnlyRowsNotAlreadyMissing() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "A"), testSong(2, "B")))
+            dao.markMissing(listOf(1L), at = 1_000L)
+
+            // A continuing streak must keep measuring from the first miss, not restart.
+            dao.markMissing(listOf(1L, 2L), at = 9_000L)
+
+            val rows = dao.getAllSongRowsIncludingDeleted().associateBy { it.id }
+            assertEquals(1_000L, rows.getValue(1L).firstMissedAt)
+            assertEquals(9_000L, rows.getValue(2L).firstMissedAt)
+        }
+
+    @Test
+    fun deleteByIds_removesOnlyTheGivenRows() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "A"), testSong(2, "B"), testSong(3, "C")))
+
+            dao.deleteByIds(listOf(1L, 3L))
+
+            assertEquals(listOf(2L), dao.getAllSongRowsIncludingDeleted().map { it.id })
+        }
+
+    @Test
+    fun getAllSongs_excludesSoftDeletedRows() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "Gone"), testSong(2, "Here")))
+            dao.softDeleteSongs(listOf(1L), at = 1L)
+
+            assertEquals(listOf("Here"), dao.getAllSongs().first().map { it.title })
+        }
+
+    @Test
+    fun getAllAlbums_excludesSoftDeletedRows() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", album = "Kept", albumId = 1),
+                    testSong(2, "B", album = "Dropped", albumId = 2),
+                ),
+            )
+            dao.softDeleteSongs(listOf(2L), at = 1L)
+
+            assertEquals(listOf("Kept"), dao.getAllAlbums().first().map { it.name })
+        }
+
+    @Test
+    fun getAlbumCount_agreesWithGetAllAlbumsAfterSoftDelete() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", albumId = 1),
+                    testSong(2, "B", albumId = 2),
+                    testSong(3, "C", albumId = 3),
+                ),
+            )
+            dao.softDeleteSongs(listOf(2L, 3L), at = 1L)
+
+            // The count is the library strip's denominator; if it drifts from the list the
+            // user sees "1 of 3" over a one-tile grid.
+            assertEquals(dao.getAllAlbums().first().size, dao.getAlbumCount().first())
+            assertEquals(1, dao.getAlbumCount().first())
+        }
+
+    @Test
+    fun getSongsByAlbum_excludesSoftDeletedRows() =
+        runTest {
+            dao.insertAll(
+                listOf(testSong(1, "A", albumId = 9), testSong(2, "B", albumId = 9)),
+            )
+            dao.softDeleteSongs(listOf(1L), at = 1L)
+
+            assertEquals(listOf("B"), dao.getSongsByAlbum(9L).first().map { it.title })
+        }
+
+    @Test
+    fun getSongsByArtist_excludesSoftDeleted_andStillMatchesEitherArtistColumn() =
+        runTest {
+            // R8's OR-precedence regression. Without brackets round the disjunction the
+            // deletedAt predicate binds to `albumArtist` alone, so the tombstoned row keeps
+            // showing through its `artist` match -- invisible unless a tombstoned row matches
+            // on `artist` while a live row matches on `albumArtist`, as here.
+            dao.insertAll(
+                listOf(
+                    testSong(1, "ByArtist", artist = "Nick", albumArtist = "Various"),
+                    testSong(2, "ByAlbumArtist", artist = "Someone", albumArtist = "Nick"),
+                    testSong(3, "Tombstoned", artist = "Nick", albumArtist = "Various"),
+                ),
+            )
+            dao.softDeleteSongs(listOf(3L), at = 1L)
+
+            val titles = dao.getSongsByArtist("Nick").first().map { it.title }
+            assertEquals(setOf("ByArtist", "ByAlbumArtist"), titles.toSet())
+        }
+
+    @Test
+    fun searchSongs_excludesSoftDeletedRows_andStillMatchesAnyField() =
+        runTest {
+            // Same hazard, three-way: the predicate must bracket all three LIKEs.
+            dao.insertAll(
+                listOf(
+                    testSong(1, "Zephyr", artist = "A", album = "X"),
+                    testSong(2, "Other", artist = "Zephyr Band", album = "X"),
+                    testSong(3, "Other", artist = "A", album = "Zephyr Sessions"),
+                    testSong(4, "Zephyr Dead", artist = "A", album = "X"),
+                ),
+            )
+            dao.softDeleteSongs(listOf(4L), at = 1L)
+
+            assertEquals(
+                setOf(1L, 2L, 3L),
+                dao
+                    .searchSongs("Zephyr")
+                    .first()
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun searchAlbums_excludesSoftDeletedRows_andStillMatchesEitherField() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", artist = "Zephyr", album = "Live", albumId = 1),
+                    testSong(2, "B", artist = "Other", album = "Zephyr Nights", albumId = 2),
+                    testSong(3, "C", artist = "Zephyr", album = "Gone", albumId = 3),
+                ),
+            )
+            dao.softDeleteSongs(listOf(3L), at = 1L)
+
+            assertEquals(
+                setOf(1L, 2L),
+                dao
+                    .searchAlbums("Zephyr")
+                    .first()
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun getAlbumsByArtist_excludesSoftDeleted_andStillMatchesEitherArtistColumn() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", artist = "Nick", albumArtist = "Various", albumId = 1),
+                    testSong(2, "B", artist = "Someone", albumArtist = "Nick", albumId = 2),
+                    testSong(3, "C", artist = "Nick", albumArtist = "Various", albumId = 3),
+                ),
+            )
+            dao.softDeleteSongs(listOf(3L), at = 1L)
+
+            assertEquals(
+                setOf(1L, 2L),
+                dao
+                    .getAlbumsByArtist("Nick")
+                    .first()
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun getAllSongsList_excludesSoftDeleted_whileReconcileVariantIncludesThem() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "Gone"), testSong(2, "Here")))
+            dao.softDeleteSongs(listOf(1L), at = 1L)
+
+            // SyncOrchestrator sees live rows only; the reconciler must still see the
+            // tombstone, because it is a re-link candidate.
+            assertEquals(listOf(2L), dao.getAllSongsList().map { it.id })
+            assertEquals(
+                setOf(1L, 2L),
+                dao.getAllSongRowsIncludingDeleted().map { it.id }.toSet(),
+            )
+        }
+
+    @Test
+    fun updateAudioMetadata_writesDiscAndDisplayName() =
+        runTest {
+            dao.insertAll(listOf(testSong(1, "Track", disc = 1, displayName = "old.mp3")))
+
+            dao.updateAudioMetadata(
+                id = 1L,
+                title = "Track",
+                artist = "Artist",
+                albumArtist = "Artist",
+                album = "Album",
+                albumId = 1L,
+                duration = 200_000,
+                trackNumber = 3,
+                disc = 2,
+                year = 2024,
+                dateAdded = 1000L,
+                contentUri = "content://media/external/audio/media/1",
+                albumArtUri = null,
+                displayName = "new.mp3",
+            )
+
+            // Both columns were absent from the 11-column UPDATE; `disc` in particular meant a
+            // multi-disc album could never be corrected on an existing install.
+            val song = dao.getSongById(1L).first()!!
+            assertEquals(2, song.disc)
+            assertEquals("new.mp3", song.displayName)
+        }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun testSong(
@@ -469,6 +682,7 @@ class SongDaoTest {
         albumId: Long = 1,
         trackNumber: Int = 1,
         disc: Int = 1,
+        displayName: String = "$title.mp3",
     ) = Song(
         id = id,
         title = title,
@@ -483,5 +697,6 @@ class SongDaoTest {
         dateAdded = 1000L,
         contentUri = "content://media/external/audio/media/$id",
         albumArtUri = "content://media/external/audio/albumart/$albumId",
+        displayName = displayName,
     )
 }
