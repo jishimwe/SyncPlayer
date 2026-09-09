@@ -11,7 +11,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -105,13 +104,16 @@ fun Modifier.swipeToSkip(
     pointerInput(enabled) {
         if (!enabled) return@pointerInput
         detectHorizontalDragGestures(
-            onDragStart = { scope.launch { deck.drag.snapTo(0f) } },
+            // The finger writes the deck's travel directly. It used to be an Animatable, so every
+            // pointer move launched a coroutine to call snapTo -- an allocation and a dispatch per
+            // touch sample, for a value the drag already has in hand.
+            onDragStart = { deck.drag = 0f },
             onHorizontalDrag = { change, dragAmount ->
                 change.consume()
-                scope.launch { deck.drag.snapTo(deck.drag.value + dragAmount) }
+                deck.drag += dragAmount
             },
             onDragEnd = {
-                val dx = deck.drag.value
+                val dx = deck.drag
                 if (abs(dx) > thresholdPx) {
                     // The skip is requested, not animated. Whether the track actually changes is
                     // the player's call -- skipToPrevious restarts the track past 3s rather than
@@ -119,11 +121,9 @@ fun Modifier.swipeToSkip(
                     if (dx < 0) onSkipNext() else onSkipPrevious()
                     scope.launch { deck.settleAfterCommit() }
                 } else {
-                    scope.launch { deck.drag.animateTo(0f, MotionTokens.SnapBackSpring) }
+                    scope.launch { deck.settleDrag() }
                 }
             },
-            onDragCancel = {
-                scope.launch { deck.drag.animateTo(0f, MotionTokens.SnapBackSpring) }
-            },
+            onDragCancel = { scope.launch { deck.settleDrag() } },
         )
     }

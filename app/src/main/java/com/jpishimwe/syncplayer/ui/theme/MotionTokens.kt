@@ -108,13 +108,28 @@ object MotionTokens {
     // EasingEmphasized* is deliberately not reused here. #108 is right that it reads heavy under
     // a full-bleed move, and a card carrying the whole cover is heavier again.
 
+    // Duration and easing, rather than a tween(), because the deck drives its own clock. A
+    // tween reads the wall clock, so the frames a track change costs the app are frames the
+    // card spends off screen -- measured on device, a deal could cover 97% of its travel with
+    // nothing drawn and only the last 30px animated (#108). See NowPlayingDeckState.
+
     /** A card dealt onto the pile: arrives and settles. */
-    val DeckDeal: AnimationSpec<Float> =
-        tween(DURATION_MEDIUM_2, easing = EasingStandardDecelerate)
+    const val DECK_DEAL_MS = DURATION_MEDIUM_2
+    val DeckDealEasing: Easing = EasingStandardDecelerate
 
     /** A card peeled off the pile: thrown, and gone slightly quicker than one is dealt. */
-    val DeckPeel: AnimationSpec<Float> =
-        tween(DURATION_MEDIUM_1, easing = EasingStandardAccelerate)
+    const val DECK_PEEL_MS = DURATION_MEDIUM_1
+    val DeckPeelEasing: Easing = EasingStandardAccelerate
+
+    /**
+     * The most of its own timeline a deck transition may cross in one drawn frame.
+     *
+     * Two frames at 60Hz. Below it -- which is every frame the app renders on time, at 60Hz or
+     * 120 -- the transition is exactly the tween it replaced. Above it the card keeps moving in
+     * steps the eye can follow instead of teleporting, and the transition takes longer in wall
+     * time rather than skipping the part nobody saw.
+     */
+    const val DECK_MAX_FRAME_STEP_MS = 33L
 
     // Generic, because one timing has to serve two types: slideIn/OutHorizontally animate an
     // IntOffset while fadeIn/Out animate a Float, and the shift and the fade have to stay locked
