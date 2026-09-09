@@ -282,10 +282,9 @@ Before marking any work complete:
   pass is **done** (2026-09-03) — see [[status]].
 - **Tests**: 342 unit and 187 instrumented, all passing. The instrumented suite is now **fully
   device-run** on the S22 Ultra / Android 16 (2026-09-03), not component runs only.
-- **Known defects** — none fixed, each wants its own commit:
-  1. **Duplicate albums** — same album listed twice with disagreeing counts. The worst; it makes
-     the library look broken.
-  2. **Disc-encoded track numbers** — `MediaStoreScanner.kt:100` stores `disc * 1000 + track` raw.
-  3. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★.
+- **Known defects** — one left:
+  1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★.
+  - *Fixed*: duplicate albums (#91, PR #121); disc-encoded track numbers (#96 + the 2026-09-07
+    `disc`-in-`UPDATE` follow-up). Details in [[status]].
 - **Deliberate limitations**: light theme is undesigned; no test can see a restyle; the mini-player
   NEXT band is a ~29dp disclosure target. Details in [[status]].

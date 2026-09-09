@@ -361,8 +361,8 @@ One left of the three.
   `duration`, `albumArtist`, `trackNumber`, `year`, `albumId`, `contentUri` and `dateAdded`. It
   now sets the metadata-backed fields and carries `albumId` / `dateAdded` / `contentUri` through
   `MediaMetadata` extras, guarded by `SongMediaItemTest` and `SongMediaItemInstrumentedTest`.
-  This is **not** the `MediaStoreScanner` disc-`TRACK` bug above — that one is about track numbers
-  and still stands. An earlier note pinning the queue's `0:00` on it was wrong.
+  This is **not** the `MediaStoreScanner` disc-`TRACK` bug (fixed under #96, above) — that one is
+  about track numbers. An earlier note pinning the queue's `0:00` on it was wrong.
 
 ---
 
