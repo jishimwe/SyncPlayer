@@ -10,6 +10,12 @@ data class PlayerUiState(
     val duration: Long = 0L,
     val queue: List<QueueItem> = emptyList(),
     val currentQueueIndex: Int = -1,
+    // The slots a skip would actually land on -- NOT currentQueueIndex +/- 1. The queue is built
+    // in timeline order while Media3 shuffle reorders only auto-advance, so arithmetic on the
+    // current index names the wrong track the moment shuffle is on. -1 where there is no such
+    // item. See PlayerRepositoryImpl.neighbourIndices.
+    val nextQueueIndex: Int = -1,
+    val previousQueueIndex: Int = -1,
     val isShuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val playbackError: PlaybackError? = null,

@@ -1,7 +1,5 @@
 package com.jpishimwe.syncplayer.ui.player
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
@@ -86,14 +84,19 @@ fun rememberSheetScrollConnection(
 }
 
 /**
- * Drag left or right to skip. [artOffset] is shared with the ground's `graphicsLayer`, which is
- * what makes the cover tilt and recede under the finger rather than the gesture being invisible.
+ * Drag left to deal the next card in; drag right to peel the held one off.
+ *
+ * The two directions are deliberately different gestures rather than mirror images -- see
+ * [DeckMove]. Dragging left moves the *incoming* card 1:1 with the finger while the held one
+ * drifts [DECK_RESIST] underneath; dragging right moves the held card 1:1, because that is the
+ * one being peeled. Past threshold the same value carries straight into the transition, so there
+ * is no second animation to hand off to and nothing to snap back (#108).
  *
  * Only active when the sheet is fully expanded, so a skip cannot fire while it is still opening.
  */
 fun Modifier.swipeToSkip(
     enabled: Boolean,
-    artOffset: Animatable<Offset, AnimationVector2D>,
+    deck: NowPlayingDeckState,
     thresholdPx: Float,
     scope: CoroutineScope,
     onSkipNext: () -> Unit,
@@ -102,28 +105,25 @@ fun Modifier.swipeToSkip(
     pointerInput(enabled) {
         if (!enabled) return@pointerInput
         detectHorizontalDragGestures(
-            onDragStart = { scope.launch { artOffset.snapTo(Offset.Zero) } },
+            onDragStart = { scope.launch { deck.drag.snapTo(0f) } },
             onHorizontalDrag = { change, dragAmount ->
                 change.consume()
-                scope.launch { artOffset.snapTo(artOffset.value + Offset(dragAmount, 0f)) }
+                scope.launch { deck.drag.snapTo(deck.drag.value + dragAmount) }
             },
             onDragEnd = {
-                val dx = artOffset.value.x
+                val dx = deck.drag.value
                 if (abs(dx) > thresholdPx) {
+                    // The skip is requested, not animated. Whether the track actually changes is
+                    // the player's call -- skipToPrevious restarts the track past 3s rather than
+                    // stepping back -- so the card only moves once the state says it did.
                     if (dx < 0) onSkipNext() else onSkipPrevious()
-                    scope.launch {
-                        val exit = Offset(x = (dx / abs(dx)) * thresholdPx * 3f, y = 0f)
-                        artOffset.animateTo(exit, MotionTokens.SwipeExitFling)
-                        artOffset.snapTo(Offset.Zero)
-                    }
+                    scope.launch { deck.settleAfterCommit() }
                 } else {
-                    scope.launch {
-                        artOffset.animateTo(Offset.Zero, MotionTokens.SnapBackSpring)
-                    }
+                    scope.launch { deck.drag.animateTo(0f, MotionTokens.SnapBackSpring) }
                 }
             },
             onDragCancel = {
-                scope.launch { artOffset.animateTo(Offset.Zero, MotionTokens.SnapBackSpring) }
+                scope.launch { deck.drag.animateTo(0f, MotionTokens.SnapBackSpring) }
             },
         )
     }

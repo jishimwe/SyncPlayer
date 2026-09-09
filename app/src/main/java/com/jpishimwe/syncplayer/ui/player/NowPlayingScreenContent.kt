@@ -1,14 +1,9 @@
 package com.jpishimwe.syncplayer.ui.player
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,8 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -41,7 +34,6 @@ import com.jpishimwe.syncplayer.ui.components.QueueSheet
 import com.jpishimwe.syncplayer.ui.components.SeekBar
 import com.jpishimwe.syncplayer.ui.components.progressFraction
 import com.jpishimwe.syncplayer.ui.components.upNextCount
-import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 
 // Gaps measured off the 2A artboards, panel-relative: seam block to title 8, title block to
 // rating 20, rating to transport 40, transport to state label 8, state label to strip 12.
@@ -51,16 +43,10 @@ private val RatingToTransportGap = 40.dp
 private val TransportToLabelGap = 8.dp
 private val LabelToStripGap = 12.dp
 
-/** Art tilt limits for the swipe-to-skip gesture. Unchanged from the pre-2A screen. */
-private const val MAX_TILT_DEG = 12f
-private const val MAX_TRANSLATION_FRACTION = 0.15f
-private const val DRAG_SCALE_FALLOFF = 0.08f
-private const val DRAG_ALPHA_FALLOFF = 0.4f
-
 /**
  * A mutable box for a value that needs to persist across recompositions but that nothing should
  * ever recompose in response to -- unlike a `mutableStateOf`, writing [value] does not invalidate
- * any snapshot reader. Used to remember the previous queue index for the song-slide direction.
+ * any snapshot reader. Used to remember the previous queue slots for the deck's direction.
  */
 private class PlainHolder<T>(
     var value: T,
@@ -79,9 +65,15 @@ private class PlainHolder<T>(
  * appears nowhere on this screen at all. Repeat and shuffle used to carry it in their ON state and
  * no longer do -- see `PlayerControls`, where ON is a rule under the glyph.
  *
- * The gestures are untouched: drag down to dismiss the sheet (via the nested-scroll connection),
- * fling up at the bottom to open the queue, drag left or right to skip with the cover tilting in
- * 3D, and `AnimatedContent` sliding the whole song block on every transition.
+ * **The song change is a deck** (#108). Only the cover and the title block move; the seam, the
+ * rating row and the transport group are fixed structure and update in place. Sliding the seam
+ * along with the song was most of why the old transition read as the whole screen lurching
+ * sideways. Forward deals the next cover in over the held one, back throws the held one off to
+ * uncover the previous. See [NowPlayingCardStack] for why that cannot be an `AnimatedContent`, and
+ * [DeckMove] for why the two directions are deliberately not mirror images.
+ *
+ * The sheet gestures are untouched: drag down to dismiss (via the nested-scroll connection) and
+ * fling up at the bottom to open the queue.
  */
 @Composable
 fun NowPlayingScreenContent(
@@ -100,19 +92,29 @@ fun NowPlayingScreenContent(
 ) {
     var showQueue by rememberSaveable { mutableStateOf(false) }
 
-    // Track which direction the last skip went so AnimatedContent can slide accordingly.
-    // +1 = forward (new enters from right), -1 = backward (new enters from left).
+    // Which way the deck moves, computed here in composition rather than in a LaunchedEffect
+    // keyed on the song id: the stage's effect body and the title block's transitionSpec both
+    // need this in the same composition pass that introduces the new song, and a LaunchedEffect
+    // body only runs after that pass commits -- one frame too late, which is how the transition
+    // used to run the previous skip's direction (#47).
     //
-    // Computed here, in composition, rather than in a LaunchedEffect keyed on the song id:
-    // `AnimatedContent`'s transitionSpec below is evaluated in the same composition pass that
-    // introduces the new target state, but a LaunchedEffect's body only runs *after* that
-    // composition commits -- one frame too late, so the transition always used the previous
-    // skip's direction (#47). `prevQueueIndex` is a plain (non-state) holder: writing a
-    // mutableStateOf here would invalidate a snapshot reader and schedule a redundant
-    // recomposition on every frame this runs, for a value nothing else needs to observe.
-    val prevQueueIndex = remember { PlainHolder(uiState.currentQueueIndex) }
-    val slideDirection = if (uiState.currentQueueIndex >= prevQueueIndex.value) 1 else -1
-    prevQueueIndex.value = uiState.currentQueueIndex
+    // Three holders rather than one, because the slot a skip lands on is not the current index
+    // +/- 1 once shuffle is on. All plain (non-state) holders: a mutableStateOf here would
+    // invalidate a snapshot reader and schedule a redundant recomposition on every playback tick,
+    // for values nothing needs to observe.
+    val prevIndex = remember { PlainHolder(uiState.currentQueueIndex) }
+    val prevNext = remember { PlainHolder(uiState.nextQueueIndex) }
+    val prevPrevious = remember { PlainHolder(uiState.previousQueueIndex) }
+    val move =
+        deckMove(
+            from = prevIndex.value,
+            to = uiState.currentQueueIndex,
+            predictedNext = prevNext.value,
+            predictedPrevious = prevPrevious.value,
+        )
+    prevIndex.value = uiState.currentQueueIndex
+    prevNext.value = uiState.nextQueueIndex
+    prevPrevious.value = uiState.previousQueueIndex
 
     if (showQueue) {
         QueueSheet(
@@ -141,7 +143,9 @@ fun NowPlayingScreenContent(
     val skin = rememberNowPlayingSkin(rememberCoverSwatch(uiState.currentSong?.albumArtUri))
     val fraction = progressFraction(uiState.currentPosition, uiState.duration)
     val upNext = upNextCount(uiState.queue.size, uiState.currentQueueIndex)
-    val nextTitle = nextSongTitle(uiState.queue, uiState.currentQueueIndex)
+    val nextTitle = nextSongTitle(uiState.queue, uiState.nextQueueIndex)
+    val nextSong = uiState.queue.getOrNull(uiState.nextQueueIndex)?.song
+    val previousSong = uiState.queue.getOrNull(uiState.previousQueueIndex)?.song
 
     Box(
         modifier =
@@ -149,9 +153,9 @@ fun NowPlayingScreenContent(
                 .fillMaxSize()
                 .background(skin.panel),
     ) {
-        // Hoisted so both the Column's pointerInput and the ground's graphicsLayer can read them.
+        // Hoisted so both the Column's pointerInput and the card stack can read the deck.
         val swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() }
-        val artOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+        val deck = rememberNowPlayingDeck()
         val scope = rememberCoroutineScope()
 
         val scrollState = rememberScrollState()
@@ -178,7 +182,7 @@ fun NowPlayingScreenContent(
                     .navigationBarsPadding()
                     .swipeToSkip(
                         enabled = isFullyExpanded,
-                        artOffset = artOffset,
+                        deck = deck,
                         thresholdPx = swipeThresholdPx,
                         scope = scope,
                         onSkipNext = { onEvent(PlayerEvent.SkipToNext) },
@@ -186,62 +190,15 @@ fun NowPlayingScreenContent(
                     ),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                AnimatedContent(
-                    targetState = uiState.currentSong,
-                    transitionSpec = {
-                        MotionTokens.songSlideEnter(slideDirection) togetherWith
-                            MotionTokens.songSlideExit(slideDirection)
-                    },
-                    label = "songTransition",
-                    modifier = Modifier.fillMaxWidth(),
-                ) { song ->
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-                            val dx = artOffset.value.x
-                            val dy = artOffset.value.y
-                            val dragProgress =
-                                (artOffset.value.getDistance() / (swipeThresholdPx * 2f))
-                                    .coerceIn(0f, 1f)
-                            NowPlayingGround(
-                                song = song,
-                                progressFraction = fraction,
-                                skin = skin,
-                                modifier =
-                                    Modifier.fillMaxSize().graphicsLayer {
-                                        translationX = dx * MAX_TRANSLATION_FRACTION
-                                        translationY = dy * MAX_TRANSLATION_FRACTION
-                                        rotationY =
-                                            (dx / swipeThresholdPx).coerceIn(-1f, 1f) * MAX_TILT_DEG
-                                        rotationX =
-                                            -(dy / swipeThresholdPx).coerceIn(-1f, 1f) *
-                                            MAX_TILT_DEG
-                                        scaleX = 1f - dragProgress * DRAG_SCALE_FALLOFF
-                                        scaleY = 1f - dragProgress * DRAG_SCALE_FALLOFF
-                                        alpha = 1f - dragProgress * DRAG_ALPHA_FALLOFF
-                                        cameraDistance = 12f * density
-                                    },
-                            )
-                        }
-
-                        SeekBar(
-                            currentPosition = uiState.currentPosition,
-                            duration = uiState.duration,
-                            trackColor = skin.seamTrack,
-                            progressColor = skin.seamProgress,
-                            labelColor = skin.muted,
-                            onSeek = { onEvent(PlayerEvent.SeekTo(it)) },
-                            formatTime = formatTime,
-                        )
-                        Spacer(Modifier.height(SeamToTitleGap))
-                        NowPlayingTrackInfo(song = song, skin = skin)
-                        Spacer(Modifier.height(TitleToRatingGap))
-                        NowPlayingRatingRow(
-                            rating = rating,
-                            skin = skin,
-                            onSetRating = { stars -> onEvent(PlayerEvent.SetRating(stars)) },
-                        )
-                    }
-                }
+                NowPlayingCardStack(
+                    deck = deck,
+                    current = uiState.currentSong,
+                    next = nextSong,
+                    previous = previousSong,
+                    move = move,
+                    progressFraction = fraction,
+                    skin = skin,
+                )
 
                 NowPlayingCornerBlock(
                     icon = Icons.Default.KeyboardArrowDown,
@@ -256,6 +213,33 @@ fun NowPlayingScreenContent(
                     modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding(),
                 )
             }
+
+            // The seam, and everything under it, is fixed structure. It updates in place and does
+            // not travel with the song -- that is most of what #108 was about.
+            SeekBar(
+                currentPosition = uiState.currentPosition,
+                duration = uiState.duration,
+                trackColor = skin.seamTrack,
+                progressColor = skin.seamProgress,
+                labelColor = skin.muted,
+                onSeek = { onEvent(PlayerEvent.SeekTo(it)) },
+                formatTime = formatTime,
+            )
+            Spacer(Modifier.height(SeamToTitleGap))
+            NowPlayingDeckTrackInfo(
+                song = uiState.currentSong,
+                move = move,
+                skin = skin,
+            )
+            Spacer(Modifier.height(TitleToRatingGap))
+            // The rating is an input, and an input that slides away while you are aiming at it is
+            // a worse control. Keying the transition on the song id is what stops a rating write
+            // from being mistaken for a track change in the first place.
+            NowPlayingRatingRow(
+                rating = rating,
+                skin = skin,
+                onSetRating = { stars -> onEvent(PlayerEvent.SetRating(stars)) },
+            )
 
             Spacer(Modifier.height(RatingToTransportGap))
             PlayerControls(

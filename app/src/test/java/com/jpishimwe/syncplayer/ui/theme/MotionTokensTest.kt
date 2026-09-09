@@ -49,7 +49,6 @@ class MotionTokensTest {
         // consumed them.
         requireNotNull(MotionTokens.SharedElementBoundsSpec)
         requireNotNull(MotionTokens.BackgroundColorCrossFade)
-        requireNotNull(MotionTokens.SwipeExitFling)
         requireNotNull(MotionTokens.SnapBackSpring)
         requireNotNull(MotionTokens.TabSizeTransition)
         requireNotNull(MotionTokens.FadeInSpec)

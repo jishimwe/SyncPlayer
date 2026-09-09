@@ -15,11 +15,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 
@@ -31,6 +28,7 @@ object MotionTokens {
     // ── Duration (milliseconds) ─────────────────────────────────────────
     const val DURATION_SHORT_3 = 150
     const val DURATION_SHORT_4 = 200
+    const val DURATION_MEDIUM_1 = 250
     const val DURATION_MEDIUM_2 = 300
     const val DURATION_MEDIUM_3 = 350
     const val DURATION_MEDIUM_4 = 400
@@ -53,12 +51,8 @@ object MotionTokens {
     val BackgroundColorCrossFade: AnimationSpec<Color> =
         tween(DURATION_LONG_4, easing = LinearEasing)
 
-    /** Swipe-triggered exit fling on the album art. Spring handles interruption naturally. */
-    val SwipeExitFling: AnimationSpec<Offset> =
-        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
-
     /** Snap-back spring when drag is cancelled or below threshold. */
-    val SnapBackSpring: AnimationSpec<Offset> =
+    val SnapBackSpring: AnimationSpec<Float> =
         spring(dampingRatio = 0.6f, stiffness = 400f)
 
     /** Tab opacity transition in CustomTabRow (active/inactive crossfade). */
@@ -105,19 +99,35 @@ object MotionTokens {
     val SheetCollapseSpring: AnimationSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 450f)
 
-    // ── Song-change transition ───────────────────────────────────────────
+    // ── Song change: the deck (#108) ─────────────────────────────────────
 
-    /** Song slide-in (direction = +1 for next, -1 for previous). */
-    fun songSlideEnter(direction: Int): EnterTransition =
-        slideInHorizontally(
-            animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate),
-        ) { fullWidth -> fullWidth * direction } +
-            fadeIn(animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate))
+    // Direction D replaced the slide these tokens used to serve. `songSlideEnter` /
+    // `songSlideExit` are gone with it, and so is `SwipeExitFling`: the swipe no longer flings a
+    // shared offset out and snaps it back, it continues straight into the deal or the peel.
+    //
+    // EasingEmphasized* is deliberately not reused here. #108 is right that it reads heavy under
+    // a full-bleed move, and a card carrying the whole cover is heavier again.
 
-    /** Song slide-out (direction = +1 for next, -1 for previous). */
-    fun songSlideExit(direction: Int): ExitTransition =
-        slideOutHorizontally(
-            animationSpec = tween(DURATION_MEDIUM_2, easing = EasingEmphasizedDecelerate),
-        ) { fullWidth -> -fullWidth * direction } +
-            fadeOut(animationSpec = tween(DURATION_SHORT_4, easing = EasingStandardAccelerate))
+    /** A card dealt onto the pile: arrives and settles. */
+    val DeckDeal: AnimationSpec<Float> =
+        tween(DURATION_MEDIUM_2, easing = EasingStandardDecelerate)
+
+    /** A card peeled off the pile: thrown, and gone slightly quicker than one is dealt. */
+    val DeckPeel: AnimationSpec<Float> =
+        tween(DURATION_MEDIUM_1, easing = EasingStandardAccelerate)
+
+    // Generic, because one timing has to serve two types: slideIn/OutHorizontally animate an
+    // IntOffset while fadeIn/Out animate a Float, and the shift and the fade have to stay locked
+    // together or the title block reads as two separate events.
+
+    /** The title block leaving, ahead of the one arriving. */
+    fun <T> deckTextOut(): FiniteAnimationSpec<T> =
+        tween(DURATION_SHORT_3, easing = EasingStandardAccelerate)
+
+    /**
+     * The title block arriving. The 60ms delay is what keeps this reading as one change rather
+     * than two: the outgoing line is most of the way gone before the incoming one starts.
+     */
+    fun <T> deckTextIn(): FiniteAnimationSpec<T> =
+        tween(DURATION_MEDIUM_1, delayMillis = 60, easing = EasingStandardDecelerate)
 }

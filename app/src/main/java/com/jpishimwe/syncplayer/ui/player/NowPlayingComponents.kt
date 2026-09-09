@@ -228,8 +228,16 @@ internal fun PlaybackError.messageRes(): Int =
         PlaybackError.UNKNOWN -> R.string.np_error_unknown
     }
 
-/** The song after the current one, if the queue has one. */
+/**
+ * The song a skip-next would land on, or null when there is none.
+ *
+ * Takes [nextIndex] from `PlayerUiState.nextQueueIndex` rather than adding one to the current
+ * index. The queue is built in timeline order and Media3 shuffle reorders only auto-advance, so
+ * `currentIndex + 1` named the wrong track whenever shuffle was on -- and named nothing at all
+ * once the current track sat on the last timeline slot, which is where a shuffled queue lands
+ * constantly. `getOrNull` covers the -1 that means "no such item".
+ */
 internal fun nextSongTitle(
     queue: List<QueueItem>,
-    currentIndex: Int,
-): String? = queue.getOrNull(currentIndex + 1)?.song?.title
+    nextIndex: Int,
+): String? = queue.getOrNull(nextIndex)?.song?.title

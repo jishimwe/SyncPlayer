@@ -160,6 +160,8 @@ class PlayerRepositoryImpl
                             isShuffleEnabled = shuffleModeEnabled,
                         )
                     }
+                    // Shuffle changes which slot a skip lands on without changing the queue.
+                    syncNeighbourIndices()
                     persistCurrentState()
                 }
 
@@ -175,6 +177,8 @@ class PlayerRepositoryImpl
                                 },
                         )
                     }
+                    // REPEAT_ALL makes the last slot's next the first one, and back again.
+                    syncNeighbourIndices()
                     persistCurrentState()
                 }
             }
@@ -607,11 +611,43 @@ class PlayerRepositoryImpl
                     mediaItem.toSong()?.let { QueueItem(it, index, queueId) }
                 }
 
+            val (nextIndex, previousIndex) = controller.neighbourIndices()
             _playbackState.update {
                 it.copy(
                     queue = items,
                     currentQueueIndex = controller.currentMediaItemIndex,
+                    nextQueueIndex = nextIndex,
+                    previousQueueIndex = previousIndex,
                 )
             }
         }
+
+        /**
+         * Refresh only the neighbour slots.
+         *
+         * Shuffle and repeat change which item a skip lands on without changing the queue or the
+         * current index, so their callbacks cannot go through [syncQueueState] -- rebuilding the
+         * whole list to move two ints would be waste, and an unchanged list produces an equal
+         * [PlayerUiState] that the StateFlow drops anyway.
+         */
+        private fun syncNeighbourIndices() {
+            val controller = mediaController ?: return
+            val (nextIndex, previousIndex) = controller.neighbourIndices()
+            _playbackState.update {
+                it.copy(nextQueueIndex = nextIndex, previousQueueIndex = previousIndex)
+            }
+        }
+
+        /**
+         * The slots a skip would actually land on, as `next to previous`.
+         *
+         * Not `currentMediaItemIndex +/- 1`. [syncQueueState] builds the queue in **timeline**
+         * order, and Media3 shuffle reorders auto-advance without touching the timeline, so index
+         * arithmetic names the wrong track whenever shuffle is on -- which is what made
+         * `NowPlayingUpNextStrip` announce the wrong song. `getNextMediaItemIndex` honours the
+         * shuffle order, and maps `REPEAT_MODE_ONE` to `OFF` for navigation, so it is exactly the
+         * item a next-press moves to. Both are `C.INDEX_UNSET` (-1) where there is no such item.
+         */
+        private fun Player.neighbourIndices(): Pair<Int, Int> =
+            nextMediaItemIndex to previousMediaItemIndex
     }

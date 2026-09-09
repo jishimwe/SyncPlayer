@@ -155,7 +155,7 @@ fun MiniPlayer(
 
     val fraction = progressFraction(uiState.currentPosition, uiState.duration)
     val upNext = upNextCount(uiState.queue.size, uiState.currentQueueIndex)
-    val nextTitle = nextSongTitle(uiState.queue, uiState.currentQueueIndex)
+    val nextTitle = nextSongTitle(uiState.queue, uiState.nextQueueIndex)
     val hasNext = upNext > 0 && nextTitle != null
 
     val scheme = MaterialTheme.colorScheme
