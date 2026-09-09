@@ -78,10 +78,14 @@ fun ArtistDetailScreen(
         currentSongId = currentSongId,
         currentAlbumId = currentAlbumId,
         onSongClick = { songsToPlay, index ->
-            // Play in place and let the mini player report it — tapping a track while browsing
-            // an artist should not throw Now Playing over the screen (issue #67 part 1). The
-            // explicit shuffle control below still expands.
+            // A row tap plays in place and lets the mini player report it — it should not throw
+            // Now Playing over the artist the user is browsing (issue #67 part 1). The explicit
+            // play-all / shuffle controls still expand (onPlayAll / onShuffle below).
             playerViewModel.onEvent(PlayerEvent.PlaySongs(songsToPlay, index))
+        },
+        onPlayAll = { songsToPlay ->
+            playerViewModel.onEvent(PlayerEvent.PlaySongs(songsToPlay, 0))
+            onNavigateToNowPlaying()
         },
         onShuffle = { songsToPlay ->
             playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songsToPlay))
@@ -128,6 +132,8 @@ fun ArtistDetailScreenContent(
     currentSongId: Long?,
     currentAlbumId: Long?,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
+    // The big play control plays from the top and expands Now Playing, unlike a row tap (#67).
+    onPlayAll: (songs: List<Song>) -> Unit = { onSongClick(it, 0) },
     onAlbumClick: (Long, String) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -232,7 +238,7 @@ fun ArtistDetailScreenContent(
                 onAccentColor = extended.accentColor.onColor,
                 seam = seam,
                 onShuffleClick = { onShuffle(songs) },
-                onPlayClick = { onSongClick(songs, 0) },
+                onPlayClick = { onPlayAll(songs) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = Spacing.lg),
             )
         }
