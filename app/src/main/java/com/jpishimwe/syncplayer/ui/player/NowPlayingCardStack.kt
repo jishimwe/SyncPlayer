@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,80 +153,107 @@ fun NowPlayingCardStack(
                 .aspectRatio(1f)
                 .onSizeChanged { deck.widthPx = it.width.toFloat() },
     ) {
-        val width = deck.widthPx.coerceAtLeast(1f)
-        val drag = deck.drag.value
-        val offset = deck.offset.value
+        // Only the SIGN of the drag is a composition-level decision -- it picks which neighbour is
+        // staged. Reading `drag.value` here directly would invalidate this whole composable on
+        // every animation frame, and each DeckCard holds a SubcomposeAsyncImage: subcomposing two
+        // coil images at display rate is its own source of jank. derivedStateOf narrows that to
+        // the frames where the sign actually flips.
+        val dragSign by remember {
+            derivedStateOf {
+                val value = deck.drag.value
+                when {
+                    value < 0f -> -1
+                    value > 0f -> 1
+                    else -> 0
+                }
+            }
+        }
 
-        // Which song sits on which plane, and how far back the covered one is set. `depth` runs
-        // 0 (flush) to 1 (fully back): on a deal it grows as the card is covered, on a peel it
-        // unwinds as the card is uncovered, and one expression serves both.
+        // The geometry is handed over as lambdas, NOT values. They are invoked inside
+        // `graphicsLayer`, so the snapshot reads land in the layer phase and a moving card
+        // re-draws without anything recomposing.
+        //
+        // `depth` runs 0 (flush) to 1 (fully back): on a deal it grows as the card is covered, on
+        // a peel it unwinds as the card is uncovered, and one expression serves both.
         val bottomSong: Song?
         val topSong: Song?
-        val topX: Float
-        val bottomX: Float
-        val depth: Float
+        val topX: () -> Float
+        val bottomX: () -> Float
+        val depth: () -> Float
+        val ratio = { (deck.offset.value / deck.widthPx.coerceAtLeast(1f)).coerceIn(0f, 1f) }
         when {
             deck.phase == DeckMove.DEAL -> {
                 bottomSong = deck.outgoing
                 topSong = current
-                topX = offset
-                bottomX = deck.carry * DECK_RESIST * (offset / width).coerceIn(0f, 1f)
-                depth = 1f - (offset / width).coerceIn(0f, 1f)
+                topX = { deck.offset.value }
+                bottomX = { deck.carry * DECK_RESIST * ratio() }
+                depth = { 1f - ratio() }
             }
 
             deck.phase == DeckMove.PEEL -> {
                 bottomSong = current
                 topSong = deck.outgoing
-                topX = offset
-                bottomX = 0f
-                depth = 1f - (offset / width).coerceIn(0f, 1f)
+                topX = { deck.offset.value }
+                bottomX = { 0f }
+                depth = { 1f - ratio() }
             }
 
-            drag < 0f -> {
+            dragSign < 0 -> {
                 bottomSong = current
                 topSong = next
-                topX = width + drag
-                bottomX = drag * DECK_RESIST
-                depth = (-drag / width).coerceIn(0f, 1f)
+                topX = { deck.widthPx + deck.drag.value }
+                bottomX = { deck.drag.value * DECK_RESIST }
+                depth = { (-deck.drag.value / deck.widthPx.coerceAtLeast(1f)).coerceIn(0f, 1f) }
             }
 
-            drag > 0f -> {
+            dragSign > 0 -> {
                 bottomSong = previous
                 topSong = current
-                topX = drag
-                bottomX = 0f
-                depth = 1f - (drag / width).coerceIn(0f, 1f)
+                topX = { deck.drag.value }
+                bottomX = { 0f }
+                depth = {
+                    1f - (deck.drag.value / deck.widthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                }
             }
 
             else -> {
                 bottomSong = null
                 topSong = current
-                topX = 0f
-                bottomX = 0f
-                depth = 0f
+                topX = { 0f }
+                bottomX = { 0f }
+                depth = { 0f }
             }
         }
 
+        // Keyed on the song, so a card keeps its node when the stack goes from two planes back to
+        // one. Compose identifies siblings positionally: without this, the arriving card (slot 1)
+        // is discarded at the end of a transition and the outgoing card's node (slot 0) is
+        // repurposed to load it, which re-requests the cover at the exact moment it lands.
         bottomSong?.let { song ->
+            key(song.id) {
+                DeckCard(
+                    song = song,
+                    progressFraction = if (song.id == current?.id) progressFraction else 0f,
+                    skin = skin,
+                    translation = bottomX,
+                    depth = depth,
+                    showEdge = false,
+                )
+            }
+        }
+        key(topSong?.id) {
             DeckCard(
-                song = song,
-                progressFraction = if (song.id == current?.id) progressFraction else 0f,
+                song = topSong,
+                progressFraction = if (topSong?.id == current?.id) progressFraction else 0f,
                 skin = skin,
-                translation = bottomX,
-                depth = depth,
-                showEdge = false,
+                translation = topX,
+                depth = { 0f },
+                // Only while there is something underneath for it to be an edge against. At rest
+                // a rule down the cover's left edge would just be a border, which is the thing
+                // this screen does not have.
+                showEdge = bottomSong != null,
             )
         }
-        DeckCard(
-            song = topSong,
-            progressFraction = if (topSong?.id == current?.id) progressFraction else 0f,
-            skin = skin,
-            translation = topX,
-            depth = 0f,
-            // Only while it is actually offset. At rest, a rule down the cover's left edge would
-            // just be a border, which is the thing this screen does not have.
-            showEdge = bottomSong != null && topX != 0f,
-        )
     }
 }
 
@@ -240,15 +269,15 @@ private fun DeckCard(
     song: Song?,
     progressFraction: Float,
     skin: NowPlayingSkin,
-    translation: Float,
-    depth: Float,
+    translation: () -> Float,
+    depth: () -> Float,
     showEdge: Boolean,
 ) {
     Box(
         modifier =
             Modifier.fillMaxSize().graphicsLayer {
-                translationX = translation
-                val shrunk = 1f - DECK_DEPTH * depth
+                translationX = translation()
+                val shrunk = 1f - DECK_DEPTH * depth()
                 scaleX = shrunk
                 scaleY = shrunk
             },
