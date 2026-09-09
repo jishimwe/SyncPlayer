@@ -73,8 +73,10 @@ fun AlbumDetailScreen(
         songs = songs,
         currentSongId = currentSongId,
         onSongClick = { songsToPlay, index ->
+            // Play in place and let the mini player report it — tapping a track while browsing
+            // an album should not throw Now Playing over the screen (issue #67 part 1). The
+            // explicit shuffle / play-all controls below still expand.
             playerViewModel.onEvent(PlayerEvent.PlaySongs(songsToPlay, index))
-            onNavigateToNowPlaying()
         },
         onShuffle = { songsToPlay ->
             playerViewModel.onEvent(PlayerEvent.ShuffleSongs(songsToPlay))

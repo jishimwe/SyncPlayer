@@ -91,8 +91,10 @@ fun PlaylistDetailScreen(
         allSongs = allSongs,
         currentSongId = currentSongId,
         onSongClick = { index ->
+            // Play in place and let the mini player report it — tapping a track while browsing
+            // a playlist should not throw Now Playing over the screen (issue #67 part 1). The
+            // explicit shuffle / play-all controls below still expand.
             playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, index))
-            onNavigateToNowPlaying()
         },
         onShuffleClick = {
             if (playlistSongs.isNotEmpty()) {
