@@ -9,6 +9,8 @@ tags:
 Local Android music player that syncs metadata (play counts, playlists, favorites) across devices and across music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface.
 
 > **Where things stand right now → [[status]]** — current focus, what shipped, open gates, known defects.
+>
+> **Where it is going → [[daily-driver-roadmap]]** — the plan to make SyncPlayer the phone's only music app. Measured review, five phases, tracked as issue #99.
 
 ---
 
@@ -72,6 +74,9 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[android-auto-plan]] / [[android-auto-design]] ✅ *Android Auto browse tree*
 - [[m3u-import-export-plan]] 🔲 *planned*
 - [[sync-providers-plan]] 🔲 *planned — MusicBee plugin + YTM extension*
+
+### Daily Driver 🔨 — the programme
+- [[daily-driver-roadmap]] 🔨 *in progress — Phase A (performance) ✅ and Phase D (local-only) ✅; Phase B half done; Phase C not started. Issue #99.*
 
 ### Post-Phase 7.5 — Infrastructure & Polish ✅
 - [[state-restoration-plan]] / [[state-restoration-design]] ✅ *Player + library tab restoration*

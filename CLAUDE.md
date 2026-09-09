@@ -271,17 +271,23 @@ Before marking any work complete:
 - **Shipped**: album, artist and playlist detail; Now Playing (2A); the mini player (DF1); the
   queue sheet (B); the History tab (Synthesis); the library grids (one `LibraryTile`, GRID-3).
 - **Next screen**: **Settings**.
-- **Daily-driver roadmap (#99)**: Phase A performance work started — **A1 baseline profile (#84)**
-  landed the `:baselineprofile` Macrobenchmark module and a shipped profile; before/after in
-  `docs/features/daily-driver/daily-driver-roadmap.md`.
+- **Daily-driver roadmap (#99)**: **Phase A complete** (#84–#90) and **Phase D decided**
+  (local-only, #98). **Phase B is half** — B1/B2 (#91/#92, PR #121) and B3 (#96) landed; #97, #93
+  and #94 open. **Phase C (#95) has not started.** Two loose ends: the cold-launch p99 has not
+  been re-measured since A1 (~44ms then, before A4/A5/A7 landed), and **A8** — the 500ms tick
+  invalidating the root of the nav graph — was folded into #90, is still unfixed, and now has no
+  issue. Phase board and per-item landing notes in [[daily-driver-roadmap]].
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
 - **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
   still uncommitted; Now Playing has no landscape layout and `PermissionHandler` only gates
   `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
-  pass is **done** (2026-09-03) — see [[status]].
-- **Tests**: 342 unit and 187 instrumented, all passing. The instrumented suite is now **fully
-  device-run** on the S22 Ultra / Android 16 (2026-09-03), not component runs only.
+  pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
+  Compose-**screen** instrumented re-run. See [[status]].
+- **Tests**: **384 unit**, all passing. Instrumented grew +27 with the reconciliation work; the
+  data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
+  Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
+  (2026-09-03).
 - **Known defects** — one left:
   1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★.
   - *Fixed*: duplicate albums (#91, PR #121); disc-encoded track numbers (#96 + the 2026-09-07

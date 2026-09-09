@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: daily-driver
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/daily-driver
 ---
 
@@ -25,6 +25,25 @@ https://claude.ai/code/artifact/ede5807b-b5dd-4d83-85e5-cb3f589242c7
 
 ---
 
+## Where this stands — 2026-09-09
+
+Reviewed against `33afa9d`, with every Phase A claim checked in the code rather than taken from
+the issue tracker.
+
+| Phase | State |
+|-------|-------|
+| **A** — stop it feeling slow | ✅ **Complete.** #84–#90 all closed and verified on `main`. Two loose ends: the p99 acceptance number has not been re-measured since A1, and **A8** — folded into #90 on a wrong assumption — is still unfixed and now has no issue. |
+| **B** — make the library trustworthy | 🔨 **Half.** B1/B2 (#91/#92, PR #121) and B3 (#96) landed. **#97**, **#93** and **#94** open. |
+| **C** — the features a daily driver needs | 🔲 **Not started.** #95 open; every feature in the table below still returns zero matches across the main source set. |
+| **D** — the streaming question | ✅ **Decided** 2026-09-06 — stay local-only, #98 closed. |
+| **E** — polish | 🔨 Six of the eight issues listed here have since closed; **#78** and **#67** remain. |
+
+**The one measurement that matters next**: cold-launch-then-scroll p99 on the S22 Ultra. A1 alone
+took it to ~44ms and attributed the rest of the tail to A4/A5/A7 — all three of which have since
+landed, and none of which has been measured.
+
+---
+
 ## The verdict up front
 
 The app is closer than it feels. The architecture is sound, the refined screens are genuinely
@@ -32,7 +51,8 @@ good, and 342 unit + 187 instrumented tests pass. Three things stand between it 
 
 1. **It is not actually slow — it is slow *once*.** Measured, the jank is concentrated in the
    first pass over any screen and disappears on the second. That is a fixable build-configuration
-   problem, not a rewrite.
+   problem, not a rewrite. *Resolved — the whole of Phase A landed between 2026-09-04 and
+   2026-09-06; only the re-measurement and A8 remain.*
 2. **The library cannot be trusted.** Nothing ever removes a song row. That single omission
    explains the duplicate-album defect and means the library drifts further from the truth the
    longer the app is used. *Resolved — B1/B2 landed on `fix/91-library-reconciliation` (PR #121),
@@ -138,6 +158,11 @@ JIT/class-load tail; the rest of Phase A closes the gap.
 dependency on the Compose UI **test** framework. It belongs in `androidTestImplementation` (where
 it is already correctly declared as `libs.androidx.compose.ui.test.junit4`). Remove line 96.
 
+#### Landed — 2026-09-04, PR #103
+
+`d15c91c` — the `implementation` line is gone. The dependency survives only as
+`androidTestImplementation`, so the test framework no longer ships to users.
+
 ### A3 · The Compose BOM is being overridden — #86
 
 `libs.versions.toml` pins Compose artifacts three different ways while also applying BOM
@@ -152,6 +177,12 @@ entries (100, 101). Gradle resolves highest-wins, so the app runs a mix of Compo
 BOM never validated together. Delete the pinned duplicates, keep the BOM-managed aliases, and let
 the BOM do its job.
 
+#### Landed — 2026-09-06
+
+`d2444ba` — the pinned `material3`, `ui-graphics` and `ui-test-junit4` duplicates are out of both
+`gradle/libs.versions.toml` and `app/build.gradle.kts`; the BOM is now unopposed. An earlier
+attempt (`6081435`) did not survive the AGP 9.3.2 toolchain rebase and was redone.
+
 ### A4 · The whole library is sorted on the main thread — #87
 
 `LibraryViewModel` sorts songs, albums and artists inside `.map { }` operators that sit *between*
@@ -165,6 +196,12 @@ on the UI thread, re-run on every database change and every sort or filter chang
 Fix: `.flowOn(Dispatchers.Default)` below each sort, and audit the other ViewModels for the same
 pattern. Cheap, contained, and it removes the largest single block of main-thread CPU in the app.
 
+#### Landed — 2026-09-04, PR #104
+
+`220da3a` — `.flowOn(defaultDispatcher)` under all three sorts in `LibraryViewModel`
+(`LibraryViewModel.kt:160`, `:184`, `:208`) and under `MetadataViewModel`'s (`:78`). The
+dispatcher is injected (`@DefaultDispatcher`), so tests drive it rather than the real one.
+
 ### A5 · Palette runs on the main thread, uncached — #88
 
 `rememberCoverSwatch` (`NowPlayingSkin.kt:141`) calls `Palette.from(bitmap).generate()` directly
@@ -175,6 +212,13 @@ at once, and nothing is cached between them.
 
 Fix: move the decode+generate into `withContext(Dispatchers.Default)`, and memoise by art URI in a
 small LRU so the four consumers and repeat plays share one result.
+
+#### Landed — 2026-09-04, PR #100
+
+`ad1e033` — `rememberCoverSwatch` defers to `CoverSwatchCache` (`NowPlayingSkin.kt:151`): a
+32-entry `LruCache` keyed by art URI over a `Dispatchers.Default` scope, with in-flight
+deduplication so two consumers asking for the same cover at once share one `async` rather than
+quantizing it twice.
 
 ### A6 · The song table has no indices — #89
 
@@ -193,6 +237,16 @@ Add indices on `albumId`, `artist`, `albumArtist`, `rating`, `playCount`; bump t
 with a migration. Consider FTS4 for search rather than leading-wildcard `LIKE`, which no index can
 serve.
 
+#### Landed — 2026-09-06
+
+`55c48ea` — all five indices on `Song` (`Song.kt:20-24`), schema v9 via `MIGRATION_8_9`, which
+carries #96's `disc` column in the same bump. `getAllArtists`'s arbitrary-row ordering was fixed
+separately (`a1da98b`, 2026-09-08): it now orders by its own grouping key.
+
+**Not done, deliberately**: FTS4. `searchSongs`, `searchAlbums` and `searchArtists` still use
+leading-wildcard `LIKE` (`SongDao.kt:262`, `:275`, `:302`), which no index can serve. Worth
+revisiting only if search shows up in a measurement.
+
 ### A7 · A disk write twice a second during playback — #90
 
 `PlayerRepositoryImpl.startPositionUpdates()` runs a 500ms loop that calls `persistCurrentState()`
@@ -204,7 +258,14 @@ Fix: persist the queue *contents* only when the queue actually changes, and pers
 much coarser cadence (every ~5s, plus on pause / track change / `onStop`). The two have completely
 different change rates and should not share a write path.
 
-### A8 · The playback tick invalidates the root of the tree — (folded into #90)
+#### Landed — 2026-09-04, PR #102
+
+`64d46b9` — exactly that split. The tick now calls `persistPosition()`, a single-key write, and
+only every tenth tick (`POSITION_PERSIST_INTERVAL_TICKS`, ~5s). The full `persistCurrentState()`
+— the one that joins every queue media id into a string — is left to the listener callbacks that
+fire when the queue, track or play state actually changes.
+
+### A8 · The playback tick invalidates the root of the tree — **still open, untracked**
 
 `NavGraph.kt:90` reads the whole `PlayerUiState` — `currentPosition` included — at the top of the
 navigation graph, and `HomeScreen.kt:72` reads it again. Every 500ms the root composable body
@@ -214,6 +275,16 @@ Measured, this is not currently the dominant cost, so it ranks below A1–A7. It
 fixing: expose position as a separate narrow flow (or a `() -> Long` provider) so only the seek
 bar and the mini player's countdown depend on it. Note that issue #63 already fixed the
 *downstream* recomposition costs; this is the upstream invalidation that remains.
+
+#### Still open — reviewed 2026-09-09
+
+A8 was folded into #90 on the assumption that one fix would serve both. It did not: #90 changed
+the *persistence* cadence, not the *state* cadence. Verified on `33afa9d` —
+`PlayerRepositoryImpl.kt:231` still writes `currentPosition` into `_playbackState` on every 500ms
+tick, and `NavGraph.kt:69` still collects the whole `uiState` at the root of the graph.
+
+With #90 closed, **A8 has no issue of its own.** Either open one or retire it deliberately — but
+decide it after the Phase A re-measurement, which is what says whether the tail still cares.
 
 ---
 
@@ -282,6 +353,20 @@ and does not touch `lastModified`. `upsertSongs` is deleted. Full table in
 `MediaStoreScanner.kt:100` stores MediaStore's `TRACK` raw, which encodes `disc * 1000 + track`.
 `AlbumDetailScreen.kt:165` already works around it with `trackNumber % 1000`. Add a `disc` column,
 split on scan, migrate, and drop the workaround.
+
+#### Done — 2026-09-06, completed 2026-09-07
+
+`6b0789b` added the `disc` column (schema v9, alongside #89's indices), split the raw MediaStore
+value in `decodeDiscAndTrack`, ordered `getSongsByAlbum` / `getSongsByArtist` by
+`(disc, trackNumber)` and dropped `AlbumDetailScreen`'s `% 1000` workaround.
+
+A follow-up on 2026-09-07 closed the other half: `updateAudioMetadata` never wrote `disc` and
+`insertAllIgnore` skips existing rows, so after `MIGRATION_8_9` backfilled every row to 1, no
+scan could ever correct a multi-disc album on an upgraded install. `disc` is now in both the
+compare set and the `UPDATE`.
+
+**Deferred**: per-disc section headers on the album screen. The refined numeral-led list has no
+obvious slot for them, so ordering is fixed but the headers remain an open design question.
 
 ### B4 · `Rating.FAVORITE` collides with 5★ *(known defect)* — #97
 
@@ -389,7 +474,9 @@ This phase is a decision to record, not code to write. Nothing else in the roadm
 ## Phase E — polish
 
 The audit backlog already covers this ground and should be worked as-is, not re-planned here.
-Eight issues are open: #78 (the 114-finding catalogue), #77, #72, #70, #67, #47, #39, #37.
+When this plan was written, eight issues were open. **Six have since closed** — #37, #39, #47,
+#70, #72 and #77 — leaving **#78** (the 114-finding catalogue) and **#67** (four interactions
+that behave differently depending on where you meet them).
 
 One item observed on device and worth adding: on the library grids the overflow (⋮) and play (▶)
 overlay buttons render as opaque grey blocks over the artwork. [[status]] records that
@@ -403,34 +490,38 @@ canvas, no direction and no plan.
 
 ## Suggested order
 
-**First, in one sitting** — A2 and A3 are deletions from the build files, and A6 is one annotation
-plus a migration. Together they are perhaps an hour and they change the shape of everything
-measured afterwards.
+**Worked, in this order** — A2, A3 and A6 first (two build-file deletions plus one annotation and
+a migration); then A1, so that nothing measured afterwards was measuring JIT noise; then A4, A5
+and A7; then B1 and B2 together, since both needed the same scanned-vs-stored diff; then B3.
+Phase D was decided along the way.
 
-**Then A1**, because until the baseline profile exists, every later performance measurement is
-measuring JIT noise. Re-run the table at the top of this doc as the before/after.
+**What is left, in order:**
 
-**Then B1**, because it is the defect that makes the library look broken, and because every day it
-goes unfixed adds more orphan rows to clean up later.
+1. **Re-measure cold-launch-then-scroll on the S22 Ultra.** Everything Phase A promised is in the
+   build and none of it has been measured together. The phase cannot be closed without the
+   number, and the number is what decides item 2.
+2. **Settle A8** — open an issue for it or retire it deliberately, on the strength of (1).
+3. **C1–C3** — sleep timer, sort direction, playback speed. Small, and they immediately change
+   how the app feels to live with.
+4. **Close the two residual #91 gates** — the manual delete/move acceptance walkthrough, and the
+   Compose-**screen** instrumented re-run that a locked keyguard blocked.
+5. **B5 and B6** — library-hygiene tooling and background sync.
+6. **B4 (#97)**, the last known defect, whenever its sync-visible schema change is convenient to
+   carry.
 
-**Then A4, A5, A7** — the main-thread and disk-write work, verified against the re-measured
-baseline.
-
-**Then C1–C3** (sleep timer, sort direction, playback speed), which are small and immediately
-change how the app feels to live with.
-
-**Then B5 and B6**, the library-hygiene tooling and background sync.
-
-Everything after that is Phase C's larger features and the Phase E backlog, in whatever order the
-day suggests.
+Everything after that is Phase C's larger features and the two remaining Phase E issues.
 
 ## Acceptance for the phase as a whole
 
-- [ ] Cold-launch-then-scroll p99 under 40ms on the S22 Ultra, from ~95ms today
-- [ ] No `Collator` sort, `Palette.generate` or DataStore write on `Dispatchers.Main`
-- [ ] A deleted file disappears from the library on the next scan, with its play count re-linked
-      if the file merely moved
-- [ ] No album appears twice
+- [ ] Cold-launch-then-scroll p99 under 40ms on the S22 Ultra, from ~95ms at the start — **not
+      re-measured since A1**, which left it at ~44ms with A4/A5/A7 still to come
+- [x] No `Collator` sort, `Palette.generate` or DataStore write on `Dispatchers.Main` — 2026-09-04
+      (A4/A5/A7). `persistCurrentState()` still joins the queue ids on the main thread, but only
+      when the queue, track or play state actually changes — never on a tick
+- [x] A deleted file disappears from the library on the next scan, with its play count re-linked
+      if the file merely moved — 2026-09-08 (#91); the manual walkthrough is the open check
+- [x] No album appears twice — 2026-09-08 (#91), same open check
 - [ ] Sleep timer, playback speed and sort direction shipped
 - [x] The streaming decision recorded in [[status]] — 2026-09-06, stay local-only (#98)
-- [ ] The four offline gates green, and the instrumented suite device-run
+- [ ] The four offline gates green, and the instrumented suite device-run — green at PR #121
+      except the Compose-**screen** instrumented re-run
