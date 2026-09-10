@@ -389,30 +389,69 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 
 ## Known defects
 
-Two left. Two more were newly surfaced on device 2026-09-10 while verifying #123 and are recorded
+Three left. Two more were newly surfaced on device 2026-09-10 while verifying #123 and are recorded
 under §Newly surfaced below rather than here, since neither has an issue yet.
 
-1. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
+1. **Sync does not work in a release build** ([#127]) — found 2026-09-10 by the daily-driver second-pass
+   review, and **verified against the real mapping file**, not inferred. R8 renames the app's own
+   `data/sync/Firestore*` classes and their fields (`FirestoreSongMetadata -> gc.k`,
+   `FirestorePlaylist.name -> a`, `FirestoreModelsKt -> R8$$REMOVED$$CLASS$$940`), while
+   `proguard-rules.pro` keeps only the *library* under `com.google.firebase.firestore.**`.
+   Firestore's `toObject` binds by field name, so **every pull deserialises to Kotlin defaults**:
+   song metadata and history pulls become silent no-ops, and playlist pull is destructive — it
+   creates an empty unnamed local playlist per remote playlist, and blanks the name and song list
+   of any local playlist still at `lastModified == 0`. `push` is unaffected (it writes a
+   string-keyed map), so the pushing device sees a healthy sync and only the receiver is wrong.
+   Invisible to the suite: every sync test fakes `SyncRepository` and all four gates build `debug`.
+   Fix and the gate it needs are S1 in [[daily-driver-roadmap]] and in [#127]. **It also blocks
+   [[library-hygiene-plan]]**, which widens that same class by five fields.
+2. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
-   spike, which removed the heart (see [[now-playing-plan]]).
-2. **A track change costs ~460ms of frames** ([#125]) — in 2–3 stalls, on every change, playing or
+   spike, which removed the heart (see [[now-playing-plan]]). Wider than the issue records:
+   `getFavoriteSongs()` is `getSongsByMinRating(4)`, so the Favourites tab is really a
+   "rated 4 or 5" filter.
+3. **A track change costs ~460ms of frames** ([#125]) — in 2–3 stalls, on every change, playing or
    paused, with the main thread **asleep** rather than busy. Surfaced by the deck work (#108),
    which could only work around it. Ruled out with measurements: main-thread blocking, VRR
    throttling, decode bursts, the Palette swatch, and GC. Wants a Perfetto trace and a
    Macrobenchmark. `DECK_MAX_FRAME_STEP_MS` should be re-examined once it is fixed.
+   **New candidate, 2026-09-10 — the widget** ([#128]). `NowPlayingWidgetSections.AlbumArt` calls
+   `loadAlbumArt` (a blocking `openInputStream` + `BitmapFactory.decodeStream`, **no
+   `inSampleSize`**) straight in a Glance composable body, un-`remember`ed; `SizeMode.Responsive`
+   composes once per declared size, so it is two full-resolution decodes per widget per update,
+   launched from `PlaybackService`'s `Dispatchers.Main` scope on `onMediaItemTransition`. A large
+   RemoteViews transaction to the launcher is exactly the shape that produces undrawn frames with
+   the app's main thread idle — and `gfxinfo` cannot see it. **The experiment needs no code
+   change**: `NowPlayingWidgetUpdater.update` returns immediately when no widget is placed, so
+   measure a track change with the widget on the home screen and with it removed. See A9/A10 in
+   [[daily-driver-roadmap]].
 
 [#125]: https://github.com/jishimwe/SyncPlayer/issues/125
+[#127]: https://github.com/jishimwe/SyncPlayer/issues/127
+[#128]: https://github.com/jishimwe/SyncPlayer/issues/128
 
-### Newly surfaced 2026-09-10, no issue yet
+### Newly surfaced 2026-09-10 — both now filed
 
 Both found while driving the device for #123's COMPARE; neither is that change's to fix.
 
-- **Three duplicate *The Ultimate Collection* albums**, each "2 songs", one of them single-disc,
-  the other two carrying discs `{3,4}` and `{2,3}`. Either a residual of #91 or genuinely distinct
-  MediaStore `albumId`s for the same title. Worth checking before #91's walkthrough is signed off.
-- **The home pivot can desync from its pager** — the tab label read "albums" while the songs list
-  was still rendering, and stayed that way across a filter edit; one horizontal swipe resynced it.
-  Reproduced by tapping a tab label and then immediately tapping the filter field.
+- **Three duplicate *The Ultimate Collection* albums** ([#129]), each "2 songs", one of them
+  single-disc, the other two carrying discs `{3,4}` and `{2,3}`. **The disc split points away from
+  a #91 residual**: a re-ID duplicate carries the *same* tracks under two ids, while these carry
+  different discs — which is what a box set ripped into per-disc folders looks like once MediaStore
+  derives `ALBUM_ID` from album *and* directory. If so the reconciler cannot fix it and the real
+  question is whether `albumId` is the right grouping key. **Diagnose with a `sqlite3` dump before
+  #93**, since it changes what that plan's `songs_resolved` view should group on. Blocks signing
+  off #91's walkthrough either way.
+- **The home pivot can desync from its pager** ([#130]) — the tab label read "albums" while the
+  songs list was still rendering, and stayed that way across a filter edit; one horizontal swipe
+  resynced it. Reproduced by tapping a tab label and then immediately tapping the filter field.
+  `CustomTabRow` sits outside the `NavHost` and relabels straight off `selectedTab`, while the
+  content waits on a suspending `animateScrollToPage` in `LaunchedEffect(selectedTab)`; interrupt
+  that animation and nothing restarts it — the effect will not re-run and `targetPage` already
+  equals the target. Same `selectedTab` lifecycle area as #126.
+
+[#129]: https://github.com/jishimwe/SyncPlayer/issues/129
+[#130]: https://github.com/jishimwe/SyncPlayer/issues/130
 
 ### Fixed
 

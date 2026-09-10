@@ -272,12 +272,21 @@ Before marking any work complete:
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
   grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123).
 - **Next screen**: **Settings**.
-- **Daily-driver roadmap (#99)**: **Phase A complete** (#84–#90) and **Phase D decided**
-  (local-only, #98). **Phase B is half** — B1/B2 (#91/#92, PR #121) and B3 (#96) landed; #97, #93
-  and #94 open. **Phase C (#95) has not started.** Two loose ends: the cold-launch p99 has not
-  been re-measured since A1 (~44ms then, before A4/A5/A7 landed), and **A8** — the 500ms tick
-  invalidating the root of the nav graph — was folded into #90, is still unfixed, and now has no
-  issue. Phase board and per-item landing notes in [[daily-driver-roadmap]].
+- **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
+  areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
+  graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
+  - **🚨 S1 (#127) — sync does not work in a release build.** R8 renames the app's own Firestore model
+    classes, so every `pull()` deserialises to defaults; playlist pull is destructive. Verified
+    against the real mapping file. **Highest priority in the whole programme**, and it blocks
+    [[library-hygiene-plan]].
+  - **A9 (#128) — the widget decodes full-res album art on the composition thread on every track change**;
+    the best untested hypothesis for #125, and the experiment is one minute with no code change.
+  - **Phase A** #84–#90 landed but is **not closable**: p99 never re-measured, **A8** still unfixed
+    and untracked, and A9–A13 added. **Phase B is half** — #91/#92/#96 landed, #93 now has a plan
+    ([[library-hygiene-plan]] — read S1 and S6 first), #97/#94 open, B7–B12 added (#129). **Phase C (#95)
+    has not started. Phase D decided** (local-only, #98). **Phase E is now empty** — all eight
+    issues closed. **New Phase S** (the sync layer) and **Phase G** (release engineering: lint has
+    never gated anything, there is no crash reporting, backup is unspecified).
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
 - **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
@@ -289,17 +298,32 @@ Before marking any work complete:
   data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
   Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
   (2026-09-03).
-- **Known defects** — two left:
-  1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★.
-  2. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
+- **Known defects** — three left:
+  1. **Sync does not work in a release build** (S1, #127, found 2026-09-10). R8 renames the app's own
+     `data/sync/Firestore*` fields; `toObject` binds by name, so every pull returns defaults —
+     silent for songs and history, **destructive for playlists**. `push` is fine, so only the
+     receiving device is wrong. No test can see it: sync tests fake the repository, all four gates
+     build `debug`.
+  2. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
+     `getFavoriteSongs()` is really `getSongsByMinRating(4)`.
+  3. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
-     around it rather than fixing it.
-  - *Fixed*: duplicate albums (#91, PR #121); disc-encoded track numbers (#96 + the 2026-09-07
-    `disc`-in-`UPDATE` follow-up); the missing disc separator (#123). Details in [[status]].
-  - *Newly surfaced on device 2026-09-10, each wanting its own issue*: three duplicate
-    *The Ultimate Collection* albums (residual of #91, or genuinely distinct MediaStore
-    `albumId`s), and a home pivot that can desync from its pager — the tab label read "albums"
-    while the songs list was still showing, and a swipe resynced it.
+     around it rather than fixing it. **New candidate: the widget's per-track full-resolution art
+     decode** (A9, #128) — test it by removing the widget from the home screen and re-measuring.
+  - *Fixed*: the **re-ID cause** of duplicate albums (#91, PR #121) — but see below, duplicates are
+    back on the device and the cause may be a different one; disc-encoded track numbers (#96 + the
+    2026-09-07 `disc`-in-`UPDATE` follow-up); the missing disc separator (#123). Details in
+    [[status]].
+  - *Newly surfaced on device 2026-09-10, both now filed*:
+    - **Three duplicate *The Ultimate Collection* albums** (#129), each "2 songs", one single-disc and the
+      other two carrying discs `{3,4}` and `{2,3}`. The disc split points away from a #91 residual
+      and towards a box set MediaStore assigned three `albumId`s to — in which case the real
+      question is whether `albumId` is the right grouping key. **Diagnose with a `sqlite3` dump
+      before #93**, since it changes what `songs_resolved` should group on. B12 in
+      [[daily-driver-roadmap]].
+    - **The home pivot can desync from its pager** (#130) — repro: tap a tab label, then immediately tap
+      the filter field. `CustomTabRow` relabels straight off the flow while the content waits on a
+      suspending `animateScrollToPage`; interrupt that animation and nothing restarts it.
 - **Deliberate limitations**: light theme is undesigned; **almost** no test can see a restyle —
   #123's disc header is the exception, being a `Text` that reaches semantics; the mini-player
   NEXT band is a ~29dp disclosure target. Details in [[status]].
