@@ -57,18 +57,43 @@ The single most important rule in this file: **do only the task you were given.*
 If your task has a plan doc, that doc's **Do not touch** section is binding. Anything not named in
 its Scope is out of scope.
 
-## 3. Documentation is not yours to write
+## 3. Work from the spec; documentation is not yours to write
 
-Agents implementing a task write **code and tests only**: `.kt`, `.kts`, `.pro`, `.toml`, `.xml`,
-and CI YAML when the spec says so.
+**Your task has a plan doc. Find it and read it before doing anything else.** It lives in
+`docs/features/<feature>/`, and the task you were given names it. If you cannot find it, **stop and
+ask for the path** — do not write your own. A plan you wrote yourself is not a spec; it is a guess
+wearing a spec's clothes, and it will be missing the constraints that matter.
 
-**Do not create or edit any `.md` file**, including `CLAUDE.md`, `README.md`, `docs/status.md`,
-`docs/features/**`, or a design doc — unless your spec explicitly names the markdown file as a
-deliverable. Plans and design docs are written separately. Editing them causes merge conflicts
-with work happening in parallel.
+If you believe the spec is incomplete or wrong, say so and stop. Do not silently supersede it.
 
-Do not create your own implementation plan or task list that competes with the plan doc you were
-given. That doc **is** the plan.
+**Your own plan artifact is fine — and expected.** Agent tools generate an internal implementation
+plan or task list to work through and to show the user for approval. Keep doing that. Two rules:
+
+- It must **restate** the plan doc, not re-derive the problem from scratch. If your task list
+  disagrees with the plan doc, the plan doc wins and you should be asking a question.
+- It stays in your tool's own artifact store. **It never becomes a file in this repo.**
+
+**Do not create or edit any `.md` file in the repo**, including `CLAUDE.md`, `README.md`,
+`docs/status.md`, `docs/features/**`, or a design doc — unless your spec explicitly names that
+markdown file as a deliverable. Plans and design docs are written separately, often at the same
+time you are working, and editing them causes merge conflicts that bury the actual diff.
+
+Write **code and tests only**: `.kt`, `.kts`, `.pro`, `.toml`, `.xml`, and CI YAML when the spec
+says so.
+
+## 3a. Check you are in the right directory
+
+Tasks are often handed off in a **git worktree** — a separate checkout beside the main one, with
+its own branch. The plan doc and this file may exist only there.
+
+Before starting, confirm the checkout you are in is the one the task meant:
+
+```
+git rev-parse --abbrev-ref HEAD     # the branch named in your task?
+git status --short                  # a large diff you did not create means WRONG DIRECTORY
+```
+
+A working tree full of unrelated modified files is not yours to build on. **Stop and ask.**
 
 ---
 
