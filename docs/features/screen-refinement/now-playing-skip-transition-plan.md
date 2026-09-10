@@ -1,15 +1,19 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/screen-refinement
 ---
 
 # Now Playing — the skip transition as a deck (Direction D)
 
+> **Shipped 2026-09-10** on `main`, fast-forwarded from `spike/now-playing-deck`: `7c86350` the
+> rebuild, `a262c69` the recomposition fix, `430e2b3` the frame-drought fix. What the device pass
+> changed about the plan is in §What actually shipped, at the end.
+>
 > **Decided 2026-09-09** from the motion bench at
 > <https://claude.ai/code/artifact/1fd56b59-72a0-4ad7-bfec-57e100509406>, which carried the
 > current behaviour beside four candidate directions, replayable by button and by drag at 0.15×.
@@ -291,23 +295,93 @@ the library restyle documented and the reason the workflow exists. Specifically:
 - [ ] Day-one ground (no cover) — `SteppedWashGround` is identical for every track, so a deal
       between two covers-less songs shows only the hairline. Check it reads.
 - [ ] Depth cue on vs off
+## What actually shipped
 
-The device is a Galaxy S22 Ultra at 450dp; force `wm size 1080x2400` + `wm density 420` for
-anything proportional and reset afterwards. It locks, and a locked screen returns black captures.
+Three commits, and the last two were found only by putting it on a device. The plan above is left
+as written so the reasoning is legible; this section is what changed.
 
-## Settle at COMPARE
+### The direction survived, unmodified
 
-Not open questions — defaults are chosen and implemented — but the three things most likely to
-change once this is on glass:
+Deal forward, peel back; 3dp ground hairline; the title block shifting rather than becoming a
+second card. All three bench decisions shipped exactly as decided, and the deck's central claim
+holds in the built screen: **no crossfade anywhere in the transition**, one opaque plane moving at
+a time.
 
-1. **The 6% drift** on the held card during a leftward drag. Named as the risk when the gesture
-   mapping was decided.
-2. **The depth cue.** Ships on at 3%.
-3. **`DeckPeel` at 280ms.** A thrown card may want to leave faster than a dealt one arrives.
+### Two defects the plan did not anticipate
 
-## Landing
+1. **The deck cut to the new cover before it dealt it.** The transition ran from
+   `LaunchedEffect(current?.id)`, whose body is dispatched on the main thread. Measured across 8
+   skips, it started **90–290ms after** the composition that introduced the new song — and for
+   that whole window the new cover was already composed in the top plane at `translationX = 0`,
+   drawn at rest. Then the deck snapped it out to the edge and dealt it back in. A cut, then the
+   same cover animating in, which is exactly what "it snaps, or it's animated twice" describes.
+   The move is now staged **during the composition that introduces the song**, the same reasoning
+   `NowPlayingScreenContent` already used for `move`. That meant dropping `Animatable` for plain
+   snapshot floats, because `snapTo` suspends.
 
-Spike on `spike/now-playing-deck` in its own worktree, per [[screen-refinement-prompt]]. Merge if
-it holds up at COMPARE, delete it if it does not — discarding is a normal, cheap outcome. Plan and
-design commits go on `main` directly, separate from code commits, and every commit uses an explicit
-pathspec: the working tree carries unrelated dirty files that must never be committed.
+2. **The transition was starved of frames.** Of a 300ms deal, **130–290ms passed with no frames
+   drawn at all** — the card appeared once at x=1080 and next at x=30, so 97% of the travel was
+   never rendered and only the last two frames were ever seen. `DECK_MAX_FRAME_STEP_MS` (33ms, two
+   frames at 60Hz) now caps how much of its own timeline a transition may cross in one drawn
+   frame: below the cap it is exactly the tween it replaced, above it the card steps instead of
+   teleporting. **This is a workaround, not a fix** — see §What this split out.
+
+Also fixed on the way: the geometry moved off the recomposition path into `graphicsLayer` lambdas
+(reading `drag.value` in composition scope was invalidating both cards, and their
+`SubcomposeAsyncImage`es, every frame), and the two planes became one keyed loop so a card
+changing plane is relocated rather than disposed — the old code re-requested the uncovered cover
+on the last frame of every peel.
+
+### Hypotheses measured and disproved
+
+Recorded so they are not re-tried. Each was plausible from the source and wrong on the device.
+
+- **The nine-colour skin crossfade.** `rememberNowPlayingSkin` animates nine colours and reads them
+  in `NowPlayingScreenContent`'s scope, so the whole screen looked certain to be recomposing for
+  the 600ms crossfade. Bypassing it entirely left the count of slow UI-thread frames unchanged, 61
+  against 60 — it had only been diluting the percentage with extra good frames.
+- **`settleAfterCommit` double-animating a committed swipe.** Never fired once. Every measured
+  swipe logged `phase=DEAL` or `phase=PEEL` at the 180ms check.
+- **The leading-edge flicker.** Real, but 3dp for one frame. Not the snap.
+- Also ruled out with measurements: VRR/frame-rate throttling, main-thread blocking work (the
+  thread is *asleep* during the stalls, longest slice 36.8ms), ExoPlayer decode bursts, the Palette
+  swatch decode, and GC.
+
+### A methodological correction
+
+The first device pass was judged on a **debug** build. The same gesture script measures 26.6%
+janky frames on debug against 7.6% on release — roughly 3×. Compose subcomposition is far slower
+in debug, and this screen holds two `SubcomposeAsyncImage`es. **Motion is judged on a release
+build here, or not at all.**
+
+Note also what gfxinfo could not see: the numbers moved 7.7% → 6.6% across the fix, flat within
+noise, because gfxinfo counts the frames the app *drew* and this defect lived entirely in the
+frames it did not.
+
+### What this split out
+
+**[#125](https://github.com/jishimwe/SyncPlayer/issues/125) — a track change costs this app ~460ms
+of frames**, in 2–3 stalls, playing or paused, with the main thread asleep rather than busy. Not
+the deck's, not fixed here, and the reason `DECK_MAX_FRAME_STEP_MS` exists. Its acceptance
+criteria include re-checking whether that clamp is still needed once the root cause is found.
+
+### Verification as landed
+
+- All four gates pass offline. **395 unit tests, 0 failures**, up 11 from the 384 floor — all in
+  `deckMove`, covering both repeat-all wraps, the shuffle cases, queue-sheet jumps and the
+  ambiguous two-track queue.
+- Instrumented: **259 `@Test` by source count**, **not device-run**. Outstanding gate, as it was
+  for 2A itself.
+- Device-verified on a Galaxy S22 Ultra / Android 16 at 1080×2400 / 420dpi, release build: one
+  transition per track change where there used to be two; correct deal/peel direction including on
+  skip-back; the seam, rating row and transport holding still; a rating tap filling three stars
+  with nothing moving; the up-next strip naming the true shuffle-order next; and a deal between two
+  tracks from one album, where the covers are identical and the hairline is the only thing that
+  says a card moved.
+
+### Still open
+
+- **Instrumented suite device-run**, inherited from 2A.
+- The three tuning values were never A/B'd on device: `DECK_RESIST` (0.06), `DECK_DEPTH` (0.03) and
+  `DECK_PEEL_MS` (250) against `DECK_DEAL_MS` (300). They ship as chosen.
+- Light theme, undesigned here as everywhere in this effort.

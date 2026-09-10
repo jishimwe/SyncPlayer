@@ -145,6 +145,13 @@ New files under `ui/player/`:
   scroll, fling-up-to-open-queue) and `Modifier.swipeToSkip` (horizontal skip with the shared
   `artOffset` tilt). Lifted out of `NowPlayingScreenContent` unchanged, for file length only.
 
+> **Superseded in part, 2026-09-10.** The song-change transition described here -- an
+> `AnimatedContent` sliding the whole song block, with `swipeToSkip` driving a shared `artOffset`
+> tilt -- was replaced by the deck (#108). Only the cover and the title block move now; the seam,
+> the rating row and the transport are fixed structure. The 3D tilt, `MotionTokens.SwipeExitFling`
+> and `songSlideEnter`/`songSlideExit` are all gone. Everything else on this page still stands.
+> See [[now-playing-skip-transition-plan]].
+
 Rewritten: `NowPlayingScreenContent.kt` (now a `verticalScroll` column, transport group in flow
 rather than bottom-anchored — see `1c84f77`), `NowPlayingComponents.kt` (`NowPlayingTrackInfo`,
 `NowPlayingUpNextStrip`, `NowPlayingStateLabel`, the shared `NowPlayingMetaLabel` style),

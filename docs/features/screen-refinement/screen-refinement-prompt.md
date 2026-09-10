@@ -160,6 +160,28 @@ whether anything is worth extracting. That order is the point.
   a readout in a 64dp row. Scoped to Now Playing only. now-playing-plan.md,
   divergence 1 (decided 2026-08-30).
 
+  NO CARD, AS A REST-STATE RULE. Now Playing's song change is a deck: forward
+  deals the next cover in over the held one, back peels the held one off to
+  uncover the previous (#108). 2A says "full-bleed, square, hard-edged. No
+  rounded clip, no card", and that still holds where it is checkable -- AT REST
+  there is exactly one square, edge to edge, no radius, no border, no
+  elevation. The card-ness exists for ~300ms and only as z-order plus one 3dp
+  edge of skin.panel -- ground colour, not a border, which is the rule the
+  standing list actually encodes. A soft shadow was considered and rejected
+  precisely because it would have been the one elevation left on the screen.
+  now-playing-skip-transition-plan.md (decided 2026-09-09).
+
+  MOTION IS JUDGED ON A RELEASE BUILD. Less a design decision than a trap that
+  cost a whole review cycle: the same gesture script measures 26.6% janky
+  frames on debug and 7.6% on release. Compose subcomposition is far slower in
+  debug, and Now Playing holds two SubcomposeAsyncImages. Never put a debug
+  build in front of a human and ask whether an animation reads well. Build with
+    .\gradlew.bat --offline assembleRelease -x lintVitalAnalyzeRelease
+      -x lintVitalRelease -x lintVitalReportRelease
+  (lintVital cannot resolve offline; release falls back to debug signing.)
+  Note too what gfxinfo cannot see: it counts frames the app DREW, so a defect
+  that lives in the frames it did not draw moves those numbers not at all.
+
   GRID-3, RESOLVED. Artist and album grid tiles are one `LibraryTile`: a square, uncropped
   cover with overflow top-end / play bottom-end, and the name + subtitle in a caption **below**
   the art on the list background -- never over it. `RectangleShape` governs grid artwork with no

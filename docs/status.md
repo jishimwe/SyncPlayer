@@ -53,6 +53,35 @@ Every spike branch and worktree listed above is gone: `spike/album-detail-*`,
 The cover becomes the ground of the screen. The heart was removed here (see the `Rating.FAVORITE`
 defect below, which the spike deliberately left untouched).
 
+**The song change is a deck, shipped 2026-09-10 (#108, Direction D).** Forward deals the next cover
+in over the held one; back peels the held one off to uncover the previous. Only the cover and the
+title block move — the seam, the rating row and the transport are fixed structure, and sliding the
+seam along with the song was most of why the old transition read as the whole screen lurching.
+There is **no crossfade anywhere** in the transition and no element is ever driven by two
+animations at once, which is what removed the audit's mechanisms 3 and 4 rather than tuning them.
+
+Three commits: `7c86350` the rebuild, `a262c69` the recomposition fix, `430e2b3` the frame-drought
+fix. The last two existed only because it was put on a device, and the second review cycle was
+spent on a defect that the source could not show:
+
+- The transition ran from `LaunchedEffect(current?.id)`, dispatched **90–290ms** after the
+  composition that introduced the song. For that window the new cover sat composed at
+  `translationX = 0` — drawn at rest — and was then snapped out to the edge and dealt back in. A
+  cut, then the same cover animating in. The move is staged **during composition** now.
+- Of a 300ms deal, **130–290ms had no frames drawn at all**: 97% of the travel never rendered.
+  `DECK_MAX_FRAME_STEP_MS` caps how much of its own timeline a transition crosses per drawn frame,
+  so a dropped frame steps the card instead of teleporting it.
+
+It also fixed a defect nobody had filed: `syncQueueState` builds the queue in **timeline** order
+while Media3 shuffle reorders only auto-advance, so `queue[index + 1]` was not the next track and
+the up-next strip — on Now Playing *and* the mini player — named the wrong song whenever shuffle
+was on. `PlayerUiState` now carries `nextQueueIndex` / `previousQueueIndex` from
+`Player.getNextMediaItemIndex`. Verified on device both ways round.
+
+Gone with the slide: the 3D drag tilt and its four constants, `MotionTokens.SwipeExitFling`, and
+`songSlideEnter` / `songSlideExit`. Detail and the disproved hypotheses in
+[[now-playing-skip-transition-plan]].
+
 ### Mini player — DF1 "the line between now and next"
 
 F's now/next two-band strip carrying D's full-bleed cover; the seek bar is the swatch-filled 3dp
@@ -256,7 +285,7 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**384 unit tests passing** and the instrumented suite compiling, verified with
+**395 unit tests passing** and the instrumented suite compiling, verified with
 `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
 (#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
 2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
@@ -330,11 +359,18 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 
 ## Known defects
 
-One left of the three.
+Two left.
 
 1. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
    spike, which removed the heart (see [[now-playing-plan]]).
+2. **A track change costs ~460ms of frames** ([#125]) — in 2–3 stalls, on every change, playing or
+   paused, with the main thread **asleep** rather than busy. Surfaced by the deck work (#108),
+   which could only work around it. Ruled out with measurements: main-thread blocking, VRR
+   throttling, decode bursts, the Palette swatch, and GC. Wants a Perfetto trace and a
+   Macrobenchmark. `DECK_MAX_FRAME_STEP_MS` should be re-examined once it is fixed.
+
+[#125]: https://github.com/jishimwe/SyncPlayer/issues/125
 
 ### Fixed
 
