@@ -1,0 +1,21 @@
+{
+  "pages": [
+    { "id": "page-1", "name": "Chosen - C" },
+    { "id": "page-2", "name": "Not chosen" }
+  ],
+  "artboards": [
+    { "file": "Today.dc.html",      "title": "Today - the defect",      "page": "page-1", "x": 0,    "y": 0, "w": 360, "h": 760 },
+    { "file": "Main.dc.html",       "title": "C - band of raised ground", "page": "page-1", "x": 460,  "y": 0, "w": 360, "h": 760 },
+    { "file": "SingleDisc.dc.html", "title": "Control - single disc",   "page": "page-1", "x": 920,  "y": 0, "w": 360, "h": 760 },
+    { "file": "DirectionA.dc.html", "title": "A - letter-header",       "page": "page-2", "x": 0,    "y": 0, "w": 360, "h": 760 },
+    { "file": "DirectionB.dc.html", "title": "B - numeral column",      "page": "page-2", "x": 460,  "y": 0, "w": 360, "h": 760 }
+  ],
+  "annotations": [
+    { "id": "brief", "page": "page-1", "x": 0, "y": -300, "w": 820, "text": "Issue #123 - a multi-disc album's track numbers reset with nothing explaining the break.\n\nCHOSEN: C, the band of raised ground. surfaceContainer #201F1F, full-bleed, 36dp, mono meta label on the 16dp spine, sticky. A header sits on EVERY disc run, disc 1 included, the way the library's letter headers do - so the band you see at the top of the list is disc 1's own, pinned.\n\nDrawn at 360x760 to match the accepted album artboards, scrolled to the pinned seam. Static mockups, not a working prototype." },
+    { "id": "note-today", "page": "page-1", "x": 0, "y": -150, "w": 360, "text": "TODAY. 09 then 01, flat. The header says 19 SONGS and three tracks appear to be numbered 01. Correct order, unreadable presentation." },
+    { "id": "note-c", "page": "page-1", "x": 460, "y": -150, "w": 360, "text": "C - CHOSEN. The loudest and least ambiguous break, and separation by ground colour is what the standing 'no borders' rule prescribes.\n\nThe cost it accepts: a third ground on a screen whose composition is two grounds meeting at one accent seam. Two things to judge on the device - whether that third ground reads as structure or as chrome, and whether disc 1's own band, sitting directly under the seam header, is too prominent." },
+    { "id": "note-control", "page": "page-1", "x": 920, "y": -150, "w": 360, "text": "CONTROL - damn., one disc. Must stay pixel-identical to today: no header, no extra space. C has to leave this alone." },
+    { "id": "note-rejected", "page": "page-2", "x": 0, "y": -230, "w": 820, "text": "NOT CHOSEN - kept for the record.\n\nA - the library's sticky LetterHeader unchanged, 24px ExtraLight on the spine. What the issue originally proposed. Puts a 24px sans word beside the 24px mono numeral column, two large things in different faces.\n\nB - the disc numeral in the 44dp gutter, bright, with DISC recessive on the title spine. Reuses the screen's own graphic element, but a bright 2 in the numeral column can read as track 2." }
+  ],
+  "launch": { "view": "canvas", "page": "page-1" }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,300;6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: "Nunito Sans", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #E5E2E1; }
+    .screen { width: 360px; height: 760px; background: #141313; position: relative; overflow: hidden; }
+    .ground { position: absolute; inset: 0; background: linear-gradient(160deg,#9b8a72 0%,#6b5b4a 44%,#241f1c 100%); }
+    .corner { position: absolute; top: 0; width: 52px; height: 48px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center; z-index: 4; }
+    .seam { position: absolute; left: 0; right: 0; top: 168px; height: 2px; background: #FFB2B8; z-index: 3; }
+    .panel { position: absolute; left: 0; right: 0; top: 170px; bottom: 0; background: #141313; overflow: hidden; }
+    .head { padding: 18px 16px 12px 16px; }
+    .name { font-size: 17px; font-weight: 200; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lbl { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+    .meta { margin-top: 10px; color: #C7C6CA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trk { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 60px; }
+    .lead { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; }
+    .bignum { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 24px; font-weight: 600; color: #646467; width: 44px; flex: none; text-align: right; line-height: 1; }
+    .t { flex: 1; min-width: 0; font-size: 16px; font-weight: 400; color: #E5E2E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dur { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 500; color: #C7C6CA; flex: none; }
+    .kebab { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; }
+    .tag { position: absolute; left: 16px; top: 72px; z-index: 5; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.62); padding: 4px 8px; }
+  </style>
+</helmet>
+
+<div class="screen">
+  <div class="ground"></div>
+  <div class="corner" style="left: 0;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div class="corner" style="left: 52px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#E5E2E1"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+  </div>
+
+  <div style="position: absolute; right: 16px; top: 128px; display: flex; z-index: 4;">
+    <div style="width: 56px; height: 40px; background: rgba(20,19,19,.86); display: flex; align-items: center; justify-content: center;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="1.8"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </div>
+    <div style="width: 56px; height: 40px; background: #FFB2B8; display: flex; align-items: center; justify-content: center;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="#67001D"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  </div>
+
+  <div class="seam"></div>
+
+  <div class="panel">
+    <div class="head">
+      <div class="name">mr. morale &amp; the big steppers</div>
+      <div class="lbl meta">Kendrick Lamar &middot; 2022 &middot; 19 songs &middot; 73 min</div>
+    </div>
+      <div class="trk"><div class="lead"><div class="bignum">07</div><div class="t">Father Time</div></div><div class="dur">3:42</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">08</div><div class="t">We Cry Together</div></div><div class="dur">5:41</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">09</div><div class="t">Purple Hearts</div></div><div class="dur">5:29</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">01</div><div class="t">Count Me Out</div></div><div class="dur">4:19</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">02</div><div class="t">Crown</div></div><div class="dur">4:24</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">03</div><div class="t">Silent Hill</div></div><div class="dur">3:53</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">04</div><div class="t">Savior (Interlude)</div></div><div class="dur">3:31</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+      <div class="trk"><div class="lead"><div class="bignum">05</div><div class="t">Savior</div></div><div class="dur">4:00</div><div class="kebab"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C7C6CA"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div></div>
+    </div>
+  <div class="tag">today &middot; nothing marks the reset</div>
+</div>
+</x-dc>
+</body>
+</html>
