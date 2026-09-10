@@ -458,26 +458,40 @@ Both found while driving the device for #123's COMPARE; neither is that change's
 
 ### Fixed
 
-- **The home pivot and its pager are now one state** (#130, and #126 with it) — written
-  2026-09-10, **offline gates green, device COMPARE open**. The two issues turned out to share a
-  cause: which tab is showing was held *twice*, once as `LibraryViewModel.selectedTab` (read
-  directly by the `CustomTabRow` overlay, which lives outside the `NavHost`) and once as a
-  `PagerState` remembered inside `HomeScreenContent` (inside it), with a pair of `LaunchedEffect`s
-  reconciling them.
+- **The home pivot and its pager are now one state** (#130, and #126 with it) — fixed and
+  **device-verified on the S22 Ultra, 2026-09-10**. The two issues turned out to share a cause:
+  which tab is showing was held *twice*, once as `LibraryViewModel.selectedTab` (read directly by
+  the `CustomTabRow` overlay, which lives outside the `NavHost`) and once as a `PagerState`
+  remembered inside `HomeScreenContent` (inside it), with a pair of `LaunchedEffect`s reconciling
+  them.
 
-  Both failures come out of that pair rather than out of either half:
+  Both failures come out of that pair rather than out of either half, and a logged pre-fix build
+  caught both live:
 
-  - **#130** — the tab tap moved the label instantly and left the content waiting on a suspending
-    `animateScrollToPage`. Interrupt that scroll and nothing restarts it, so the two stayed
-    stranded. The guard read `currentPage`, which flips *mid*-animation, which made re-entry
-    during a scroll conclude "already there" and issue nothing.
-  - **#126** — `snapshotFlow { pagerState.targetPage }` emits the moment it is collected, so
-    **every** entry to Home wrote the pager's current page back into the ViewModel. Any entry
-    where the pager was not yet at the persisted tab therefore *overwrote* that tab rather than
-    following it. The tell is which tab it landed on: `LibraryTab` runs HISTORY, FAVORITES,
-    **SONGS**, ALBUMS, ARTISTS, PLAYLISTS, so "Songs" is index **2**, not page 0 — not a pager
-    reset (Compose's only reset path yields 0) but the one place SONGS is a hardcoded default,
-    `MutableStateFlow(LibraryTab.SONGS)`, arriving via that write-back.
+  - **#126** — the pager's saved page restored **correctly**; what dragged it away was a **stale
+    `selectedTab`**. `HomeScreen` receives that value through the `NavGraphBuilder` lambda, which
+    `NavHost` `remember`s, so it keeps what was captured when the graph was first built — SONGS,
+    the ViewModel's pre-DataStore default — while `CustomTabRow`, reading the flow directly, moves
+    on. Backing out of an album on the pre-fix build:
+
+    ```
+    ENTER pager=210298658 selectedTab=SONGS current=3 settled=3   ← pager restored to Albums
+    RECONCILE selectedTab=SONGS want=2 current=3                  ← the stale value drags it off
+    WRITEBACK target=2(SONGS) → VM.selectTab SONGS (was ALBUMS)   ← and clobbers the persisted tab
+    RECONCILE done want=2 current=2                               ← landed on Songs
+    ```
+
+    So "always Songs" is not a pager reset — Compose's only reset path yields page 0, and `SONGS`
+    is index **2** of HISTORY, FAVORITES, SONGS, ALBUMS, ARTISTS, PLAYLISTS. It is the one place
+    SONGS is hardcoded, `MutableStateFlow(LibraryTab.SONGS)`, frozen into the graph builder.
+  - **#130** — the same trace shows the three holders carrying **three different values at once**:
+    `VM.selectTab ALBUMS (was ARTISTS)` fired while `HomeScreenContent` still read
+    `selectedTab=SONGS`. That is the permanent desync in one line, and it is why a swipe fixed it —
+    a swipe drives `targetPage`, which feeds the *other* effect. On top of that the tab tap moved
+    the label instantly and left the content waiting on a suspending `animateScrollToPage` that
+    nothing restarted once interrupted, and the guard read `currentPage`, which flips
+    *mid*-animation. A single swipe also logged **three** DataStore writes (ALBUMS → SONGS →
+    ALBUMS in ~400ms).
 
   The fix is the shape #130 itself prescribed: **one `PagerState`, hoisted to `NavGraph`**, is the
   single source of truth. The tab row labels itself off `pagerState.targetPage` — which moves
@@ -494,7 +508,16 @@ Both found while driving the device for #123's COMPARE; neither is that change's
   Two unit tests pin the contracts the fix rests on: `selectTab` on the already-selected tab
   writes nothing, and `selectedTab` reports `null` until the persisted ordinal has actually been
   read. **Neither issue's symptom is visible to any test in the suite** — both are device
-  behaviour — so the COMPARE below is the real gate.
+  behaviour — so the device pass was the real gate.
+
+  **Device pass, 2026-09-10, S22 Ultra / Android 16 — run A/B against a logged pre-fix build.**
+  Pre-fix: Albums → album → back landed on **Songs**, and a cold start rendered the label
+  "artists" over the songs list. Post-fix, same gestures: back from album, artist **and** playlist
+  detail each returned to the originating tab, scroll position intact; the #130 repro (tap a tab
+  label, then immediately the filter field) left label and content **agreeing** — the interrupted
+  scroll now takes the label back with it rather than stranding it; and force-stop → relaunch
+  reopened on the last tab. Screens under `$CLAUDE_JOB_DIR` were transient; the traces are quoted
+  above.
 
 - **Duplicate albums** — fixed (#91, PR #121). Root cause: nothing ever removed a song row, so a
   MediaStore re-ID inserted the new id while the old row survived and `getAllAlbums` grouped one
