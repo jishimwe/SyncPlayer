@@ -1,0 +1,159 @@
+# AGENTS.md — SyncPlayer
+
+Rules for any coding agent working in this repo. Read this file first, in full, before your
+first tool call.
+
+SyncPlayer is a local audio player for Android that syncs metadata (play counts, playlists,
+favourites) across devices and across music players via a `SyncProvider` plugin architecture.
+It is a local player and a metadata hub — **it does not stream, and adding a streaming playback
+path is out of scope**, not a backlog item.
+
+- **Package**: `com.jpishimwe.syncplayer`
+- **Min SDK 34 / Target 36 / Compile 37**, Kotlin 2.4.10, AGP 9.3.2, Gradle 9.5.0
+- Jetpack Compose + Material 3, MVVM, single Activity, Hilt, Room, Media3, Firebase
+
+---
+
+## 1. Build and verify
+
+This is a **Windows** shell. Always `.\gradlew.bat`, never `./gradlew`.
+
+The four offline gates. All four must pass before you report any work complete:
+
+```
+.\gradlew.bat assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest
+```
+
+Rules about verification:
+
+- **`--tests` does not work in this setup.** Do not try to filter. Run the whole unit suite.
+- **Do not report success from a partial build.** Paste the real Gradle output back. If a gate
+  did not run, say that it did not run.
+- `.\gradlew.bat ktlintFormat` auto-fixes most lint failures. Run it before `ktlintCheck`.
+- `.\gradlew.bat --stop` kills daemons if you hit a file lock.
+- Build after **each layer** (deps → models → repo/DI → ViewModel → UI → tests). Never write every
+  file and build once at the end.
+- A UI or animation change is **not verified** by any test in this suite — icons and restyles never
+  reach the semantics tree. `assembleDebug` passing is the floor, not proof. Say so rather than
+  claiming a visual change works.
+
+---
+
+## 2. Scope discipline
+
+The single most important rule in this file: **do only the task you were given.**
+
+- **No drive-by refactors.** No renames, no reformatting, no "while I was here" cleanups, no
+  tidying of code you did not have to change.
+- **Never delete debug logs** (`Log.d`, `Log.e`, …). They are runtime evidence, not noise.
+- **Never delete commented-out code.** It was left deliberately. Ask what it means.
+- **Do not clean code that is not working yet.** Clean only after it builds, passes, and is
+  confirmed correct. Do not tidy the crime scene mid-investigation.
+- **Do not add features that were not in the spec**, however obvious the improvement seems.
+- If you believe the spec is wrong, **say so and stop** — do not implement your own better idea.
+- Before rewriting any existing file, state line by line what you are changing and why, *before*
+  you write it.
+
+If your task has a plan doc, that doc's **Do not touch** section is binding. Anything not named in
+its Scope is out of scope.
+
+## 3. Documentation is not yours to write
+
+Agents implementing a task write **code and tests only**: `.kt`, `.kts`, `.pro`, `.toml`, `.xml`,
+and CI YAML when the spec says so.
+
+**Do not create or edit any `.md` file**, including `CLAUDE.md`, `README.md`, `docs/status.md`,
+`docs/features/**`, or a design doc — unless your spec explicitly names the markdown file as a
+deliverable. Plans and design docs are written separately. Editing them causes merge conflicts
+with work happening in parallel.
+
+Do not create your own implementation plan or task list that competes with the plan doc you were
+given. That doc **is** the plan.
+
+---
+
+## 4. Code conventions
+
+Full detail in `docs/style-guide.md` (project) and `docs/coding-guidelines.md` (official
+Android/Compose). The rules that get broken most often:
+
+**Naming**
+
+- Composables `PascalCase` (`LibraryScreen`); ViewModels `FeatureViewModel`; repositories
+  `FeatureRepository`; state `FeatureUiState`.
+
+**Structure**
+
+- One top-level composable per file. ViewModels live in the same package as their screen.
+- **Max 300 lines per file.** Split along a real seam, not arbitrarily. Three files are exempt by
+  prior decision — `data/PlayerRepositoryImpl.kt`, `ui/home/HomeScreen.kt` — do not split those.
+- Every `FooScreen()` needs a `FooScreenContent()` taking hoisted state, so it can be tested.
+
+**Patterns**
+
+- ViewModels own state; composables receive it. `StateFlow`, never `LiveData`.
+- Sealed interfaces for state variants and events. One `onEvent` entry point per ViewModel.
+- No XML layouts. No Fragments.
+- **No hardcoded user-facing strings** — everything goes in `strings.xml`.
+- No Context-dependent code (CredentialManager, ActivityResultLauncher) inside ViewModels — keep
+  it in composables and pass results back as events.
+- Room: never `fallbackToDestructiveMigration`. Write an explicit `Migration`.
+
+**Dependencies**
+
+- `gradle/libs.versions.toml` is the only place a version may appear. **Never hardcode a version**
+  in a `build.gradle.kts`.
+- Adding a new dependency needs its compatibility with AGP 9 / Kotlin 2.4.10 verified first. This
+  toolchain is unusually strict: Hilt must be ≥ 2.59, KSP ≥ 2.3.4, and versions move together.
+  See `docs/dependencies.md`.
+
+---
+
+## 5. Project layout
+
+```
+app/src/main/java/com/jpishimwe/syncplayer/
+├── ui/            # Screens, composables, ViewModels
+│   ├── theme/ effect/ components/ shared/
+│   ├── home/ player/ albumdetail/ artistdetail/ playlists/ settings/
+│   ├── navigation/   # NavGraph and routes
+│   └── widget/       # Glance home screen widget
+├── service/       # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── util/          # Non-UI utilities
+├── data/          # Repositories, local/ (Room), m3u/, remote/, sync/
+├── model/         # Song, Album, Artist, PlaybackState
+└── di/            # Hilt modules
+
+baselineprofile/   # Macrobenchmark module: profile generator + StartupBenchmark
+```
+
+Reference docs: `docs/architecture.md`, `docs/style-guide.md`, `docs/dependencies.md`,
+`docs/process.md`. Do not edit them.
+
+---
+
+## 6. Commits
+
+```
+<type>(<scope>): <subject>
+
+<body>
+```
+
+**Types**: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`
+**Scopes**: `library`, `playback`, `playlists`, `metadata`, `sync`, `ui`, `db`, `nav`, `settings`
+
+Commit only code that compiles. Do not commit unless you were asked to.
+
+---
+
+## 7. When to stop and ask
+
+Stop and ask rather than guessing when:
+
+- The spec is ambiguous or admits two readings that produce different code.
+- The spec appears to be wrong, or contradicts what you find in the code.
+- Doing the task properly requires changing a file the spec did not mention.
+- A gate fails for a reason that looks unrelated to your change.
+
+Stopping with a clear question is a good outcome. Guessing and reporting success is not.
