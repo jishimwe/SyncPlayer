@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.pager.PagerState
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -27,8 +28,7 @@ import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 internal fun NavGraphBuilder.appDestinations(
     navController: NavHostController,
     sharedTransitionScope: SharedTransitionScope,
-    selectedTab: LibraryTab,
-    onSelectedTabChanged: (LibraryTab) -> Unit,
+    tabPagerState: PagerState,
     onNavigateToNowPlaying: () -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     playerViewModel: PlayerViewModel,
@@ -36,8 +36,7 @@ internal fun NavGraphBuilder.appDestinations(
 ) {
     composable(Screen.Home.route) {
         HomeScreen(
-            selectedTab = selectedTab,
-            onSelectedTabChanged = onSelectedTabChanged,
+            tabPagerState = tabPagerState,
             onNavigateToNowPlaying = onNavigateToNowPlaying,
             onNavigateToAlbumDetail = { id, name ->
                 navController.navigate(Screen.AlbumDetail.createRoute(id, name))

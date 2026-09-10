@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.shared
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -52,7 +53,6 @@ class LibraryScreenTest {
     fun loadingState_showsProgressIndicator() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.SONGS,
                 uiState = homeUiState(LibraryUiState.Loading, emptyMetadataState),
                 onEvent = {},
             )
@@ -67,7 +67,6 @@ class LibraryScreenTest {
     fun libraryLoadedButMetadataStillLoading_showsProgressIndicatorNotBlank() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.SONGS,
                 uiState =
                     homeUiState(
                         LibraryUiState.Loaded(
@@ -97,7 +96,6 @@ class LibraryScreenTest {
     fun loadedState_showsSongList() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.SONGS,
                 uiState =
                     homeUiState(
                         LibraryUiState.Loaded(
@@ -119,7 +117,13 @@ class LibraryScreenTest {
     fun tabSwitching_showsAlbums() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.ALBUMS,
+                // Every other case here rides HomeScreenContent's default page (Songs); this one
+                // needs the pager parked on Albums, which is now the only way to say "this tab".
+                pagerState =
+                    rememberPagerState(
+                        initialPage = NavLibraryTab.ALBUMS.ordinal,
+                        pageCount = { NavLibraryTab.entries.size },
+                    ),
                 uiState =
                     homeUiState(
                         LibraryUiState.Loaded(
@@ -141,7 +145,6 @@ class LibraryScreenTest {
     fun emptyState_showsMessage() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.SONGS,
                 uiState =
                     homeUiState(
                         LibraryUiState.Loaded(
@@ -162,7 +165,6 @@ class LibraryScreenTest {
     fun errorState_showsRetryButton() {
         composeTestRule.setContent {
             HomeScreenContent(
-                selectedTab = NavLibraryTab.SONGS,
                 uiState =
                     homeUiState(
                         LibraryUiState.Error("Something went wrong"),

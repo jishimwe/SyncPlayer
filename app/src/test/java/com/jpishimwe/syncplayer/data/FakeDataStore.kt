@@ -10,9 +10,14 @@ class FakeDataStore : DataStore<Preferences> {
     private val _data = MutableStateFlow(emptyPreferences())
     override val data: Flow<Preferences> = _data
 
+    /** How many times [updateData] has run — lets a test assert that a no-op writes nothing. */
+    var writeCount = 0
+        private set
+
     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
         val result = transform(_data.value)
         _data.value = result
+        writeCount++
         return result
     }
 }

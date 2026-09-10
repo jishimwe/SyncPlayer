@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -15,7 +16,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,8 +36,7 @@ import com.jpishimwe.syncplayer.util.PermissionHandler
 
 @Composable
 fun HomeScreen(
-    selectedTab: LibraryTab,
-    onSelectedTabChanged: (LibraryTab) -> Unit,
+    tabPagerState: PagerState,
     onNavigateToNowPlaying: () -> Unit,
     onNavigateToAlbumDetail: (Long, String) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
@@ -98,7 +97,7 @@ fun HomeScreen(
 
         Column {
             HomeScreenContent(
-                selectedTab = selectedTab,
+                pagerState = tabPagerState,
                 uiState = uiState,
                 onEvent = { event ->
                     handleHomeEvent(
@@ -110,7 +109,6 @@ fun HomeScreen(
                         metadataViewModel = metadataViewModel,
                         playerViewModel = playerViewModel,
                         playlistViewModel = playlistViewModel,
-                        onSelectedTabChanged = onSelectedTabChanged,
                         onNavigateToAlbumDetail = onNavigateToAlbumDetail,
                         onNavigateToArtistDetail = onNavigateToArtistDetail,
                         onNavigateToPlaylistDetail = onNavigateToPlaylistDetail,
@@ -125,41 +123,26 @@ fun HomeScreen(
     }
 }
 
+/**
+ * [pagerState] is hoisted all the way to [com.jpishimwe.syncplayer.ui.navigation.NavGraph], which
+ * owns it because the tab row that labels it is an overlay outside the NavHost. There is nothing to
+ * reconcile here any more: the pager *is* which tab is showing, and both halves read it (#126,
+ * #130). The default exists so a test can render one tab's content without standing up a NavGraph.
+ */
 @Composable
 fun HomeScreenContent(
-    selectedTab: LibraryTab,
     uiState: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
+    pagerState: PagerState =
+        rememberPagerState(
+            initialPage = LibraryTab.SONGS.ordinal,
+            pageCount = { LibraryTab.entries.size },
+        ),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val tab = LibraryTab.entries
-    val pagerState =
-        rememberPagerState(
-            tab.indexOf(selectedTab),
-            pageCount = { tab.size },
-        )
-
-    // Pager swipe → update selected tab in NavGraph
-    // Use targetPage, not settledPage or currentPage: targetPage fires when the user intends to
-    // navigate (on swipe/tap), while currentPage changes mid-animation and settledPage delays
-    // until animation finishes. For tab sync, immediacy matters; for the hero animation in
-    // HistoryTabScreen, settledPage is correct because the cover flip must not animate behind
-    // other tabs.
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.targetPage }.collect { page ->
-            onEvent(HomeEvent.TabSelected(tab[page]))
-        }
-    }
-
-    // Tab tap → scroll pager to match
-    LaunchedEffect(selectedTab) {
-        val targetPage = tab.indexOf(selectedTab)
-        if (pagerState.currentPage != targetPage) {
-            pagerState.animateScrollToPage(targetPage)
-        }
-    }
 
     val libraryUiState = uiState.libraryUiState
     val metadataUiState = uiState.metadataUiState

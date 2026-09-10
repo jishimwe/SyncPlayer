@@ -98,16 +98,17 @@ class LibraryViewModel
             val PREF_SELECTED_TAB = intPreferencesKey("library_selected_tab")
         }
 
-        private val _selectedTab = MutableStateFlow(LibraryTab.SONGS)
+        // Null until the DataStore read below lands -- see [selectedTab].
+        private val _selectedTab = MutableStateFlow<LibraryTab?>(null)
 
         init {
             fetchMissingArtistImages()
             viewModelScope.launch {
                 val savedOrdinal = dataStore.data.first()[PREF_SELECTED_TAB]
-                if (savedOrdinal != null) {
-                    _selectedTab.value =
-                        LibraryTab.entries.getOrElse(savedOrdinal) { LibraryTab.SONGS }
-                }
+                _selectedTab.value =
+                    savedOrdinal
+                        ?.let { LibraryTab.entries.getOrElse(it) { LibraryTab.SONGS } }
+                        ?: LibraryTab.SONGS
             }
         }
 
@@ -123,7 +124,13 @@ class LibraryViewModel
         private val lastScanTimestamp = MutableStateFlow(System.currentTimeMillis())
         private val refreshError = MutableStateFlow<String?>(null)
 
-        val selectedTab: StateFlow<LibraryTab> = _selectedTab.asStateFlow()
+        /**
+         * The persisted library tab, restored from DataStore — `null` while that read is still in
+         * flight. The nullability is load-bearing, not defensive: `NavGraph` waits for a real value
+         * before it starts persisting what its pager settles on, so nothing can write a default
+         * back over the tab being restored (#126).
+         */
+        val selectedTab: StateFlow<LibraryTab?> = _selectedTab.asStateFlow()
         val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
         val searchQueries: StateFlow<Map<LibraryTab, String>> = _searchQueries.asStateFlow()
         val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
@@ -244,7 +251,13 @@ class LibraryViewModel
                 initialValue = LibraryCounts(0, 0, 0),
             )
 
+        /**
+         * Records [tab] as the tab to reopen on. Callers are free to fire this on every pager
+         * settle: an unchanged tab returns without touching DataStore, so simply arriving on Home
+         * no longer costs a disk write (#130).
+         */
         fun selectTab(tab: LibraryTab) {
+            if (_selectedTab.value == tab) return
             _selectedTab.value = tab
             viewModelScope.launch {
                 dataStore.edit { it[PREF_SELECTED_TAB] = tab.ordinal }

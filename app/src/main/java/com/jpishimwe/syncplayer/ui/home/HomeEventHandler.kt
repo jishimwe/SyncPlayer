@@ -31,7 +31,6 @@ internal fun handleHomeEvent(
     metadataViewModel: MetadataViewModel,
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel,
-    onSelectedTabChanged: (LibraryTab) -> Unit,
     onNavigateToAlbumDetail: (Long, String) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
@@ -40,8 +39,6 @@ internal fun handleHomeEvent(
     val loaded = libraryUiState as? LibraryUiState.Loaded
 
     when (event) {
-        is HomeEvent.TabSelected -> onSelectedTabChanged(event.tab)
-
         HomeEvent.Retry -> libraryViewModel.refreshLibrary()
 
         is HomeEvent.SortOrderChanged ->

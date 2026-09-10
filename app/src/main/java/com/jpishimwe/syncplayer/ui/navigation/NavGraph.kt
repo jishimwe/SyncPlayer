@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,6 +58,8 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -77,7 +81,39 @@ fun NavGraph(
 
     val view = LocalView.current
 
-    val selectedTab by libraryViewModel.selectedTab.collectAsStateWithLifecycle()
+    // One PagerState is the single source of truth for which library tab is showing, and it lives
+    // here rather than inside HomeScreenContent for two reasons (#126, #130):
+    //
+    //  - The tab row is an overlay *outside* the NavHost while the pager is *inside* the Home
+    //    destination. Holding one state each, they had to be reconciled by a pair of LaunchedEffects
+    //    -- one of them a cancellable one-shot animateScrollToPage. Interrupt that animation (a
+    //    filter-field focus change and the arriving IME insets do it) and the label had moved while
+    //    the pager had not, with nothing left to restart it. One state cannot disagree with itself.
+    //  - Hoisted out of the Home destination, the position is no longer anything the Home
+    //    composition owns, so navigating to a detail screen and back cannot disturb it.
+    //
+    // The initial page is SONGS because that is the documented default; the persisted tab replaces
+    // it below as soon as the DataStore read lands.
+    val tabPagerState =
+        rememberPagerState(
+            initialPage = LibraryTab.SONGS.ordinal,
+            pageCount = { LibraryTab.entries.size },
+        )
+
+    // Restore the persisted tab into the pager, and only *then* start persisting what the pager
+    // settles on. The order is the whole point: snapshotFlow emits the moment it is collected, so a
+    // collector started before the DataStore read had landed would write the pager's placeholder
+    // page straight back over the tab being restored -- and, because SONGS is exactly that
+    // placeholder, would land the user on Songs (#126).
+    LaunchedEffect(tabPagerState) {
+        val restored = libraryViewModel.selectedTab.filterNotNull().first()
+        if (tabPagerState.currentPage != restored.ordinal) {
+            tabPagerState.scrollToPage(restored.ordinal)
+        }
+        snapshotFlow { tabPagerState.settledPage }.collect { page ->
+            libraryViewModel.selectTab(LibraryTab.entries[page])
+        }
+    }
 
     val libraryStatusViewModel: LibraryStatusViewModel = activityViewModel()
     val libraryStatus by libraryStatusViewModel.status.collectAsStateWithLifecycle()
@@ -212,8 +248,7 @@ fun NavGraph(
                 appDestinations(
                     navController = navController,
                     sharedTransitionScope = this@SharedTransitionLayout,
-                    selectedTab = selectedTab,
-                    onSelectedTabChanged = { libraryViewModel.selectTab(it) },
+                    tabPagerState = tabPagerState,
                     onNavigateToNowPlaying = expandNowPlaying,
                     onAddToPlaylist = { songIds -> pendingSongIds = songIds },
                     playerViewModel = playerViewModel,
@@ -238,9 +273,16 @@ fun NavGraph(
                     status = libraryStatus,
                     onSettingsClicked = { navController.navigate(Screen.Settings.route) },
                 )
+                // The label follows the pager rather than the ViewModel flow. targetPage moves the
+                // instant a tap starts the scroll, so the row still relabels immediately, but it
+                // falls back to currentPage if that scroll is interrupted -- so the row and the
+                // content cannot end up stranded on different tabs (#130). Read here, inside the
+                // overlay's content lambda, so a tab change invalidates this and not all of NavGraph.
                 CustomTabRow(
-                    selectedTab = selectedTab,
-                    onSelectedTabChanged = { libraryViewModel.selectTab(it) },
+                    selectedTab = LibraryTab.entries[tabPagerState.targetPage],
+                    onSelectedTabChanged = {
+                        scope.launch { tabPagerState.animateScrollToPage(it.ordinal) }
+                    },
                 )
             }
         }

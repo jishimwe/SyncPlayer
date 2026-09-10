@@ -1010,9 +1010,10 @@ Four issues have opened since and are not part of Phase E's original backlog:
   deferred half of B3, now closed.
 - **#125** — a track change costs ~460ms of dropped frames. **See A9 and A10** — the second pass
   found two candidates the original investigation did not consider.
-- **#126** — back from a detail screen lands on Songs, not the originating tab.
+- **#126** — back from a detail screen lands on Songs, not the originating tab. **Fixed together
+  with #130 on 2026-09-10 — same cause; device pass still open.** See below.
 - **#130** — the home pivot can desync from its pager: the tab label read "albums" while the songs
-  list was still showing, and a swipe resynced it.
+  list was still showing, and a swipe resynced it. **Fixed 2026-09-10; device pass still open.**
 
   The two halves live in different places, which is the setup: `CustomTabRow` is an overlay in
   `NavGraph.kt:242` reading `libraryViewModel.selectedTab` directly, while `pagerState` is
@@ -1052,6 +1053,25 @@ Four issues have opened since and are not part of Phase E's original backlog:
   current value the moment it is collected, so **every** entry to Home fires
   `HomeEvent.TabSelected(currentTab)` → `selectTab()` → a DataStore write, for a tab that has not
   changed. Harmless, but it is a disk write on a navigation path.
+
+  **Resolved 2026-09-10 — and that "second, smaller thing" turned out to be #126.** The
+  write-back does not merely re-write an unchanged tab: on any entry where the pager is not
+  already on the persisted tab it *overwrites* that tab instead of following it. Which tab it
+  lands on is the proof — `LibraryTab` runs HISTORY, FAVORITES, **SONGS**, ALBUMS, ARTISTS,
+  PLAYLISTS, so Songs is index **2**, not page 0. A pager that had genuinely reset would report
+  0 (Compose's only reset path is `measureResult.currentPage?.index ?: 0`, reachable only when
+  `pageCount <= 0`, and here it is a constant 6). Index 2 is instead the one place SONGS is a
+  hardcoded default: `MutableStateFlow(LibraryTab.SONGS)` in `LibraryViewModel`, arriving through
+  the write-back.
+
+  The fix is the shape prescribed above: **one `PagerState`, hoisted to `NavGraph`**, read by both
+  halves. The tab row labels itself off `targetPage` (immediate on a tap, and it falls back to
+  `currentPage` when a scroll is interrupted, so the halves cannot strand); a tap drives the pager
+  directly rather than routing through the ViewModel; `selectedTab` becomes `LibraryTab?` and
+  keeps only its persistence job, restored into the pager **before** `NavGraph` starts collecting
+  settles; and `selectTab` returns early on an unchanged tab. `HomeEvent.TabSelected` is gone with
+  the write-back. Hoisting the state out of the Home destination also means detail navigation no
+  longer touches the tab position at all. Details and the pending device checks are in [[status]].
 
 One item observed on device and still worth a COMPARE pass: on the library grids the overflow (⋮)
 and play (▶) overlay buttons render as opaque grey blocks over the artwork. [[status]] records that

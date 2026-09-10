@@ -199,6 +199,7 @@ Being worked down deliberately.
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **Open design question: accent on the widget's play button.** |
+| #126 / #130 | Fix landed in the working tree, all four offline gates green. **Device pass never run — the S22's keyguard was locked for the whole session.** Four things to drive: back from album / artist / playlist detail returns to the originating tab; tap a tab label then immediately tap the filter field (the #130 repro) and confirm label and content agree; kill and relaunch the app and confirm it reopens on the last tab; and confirm the tab row still relabels the instant a tab is tapped rather than after the scroll. |
 
 ### WID-01 open question — accent on the widget transport
 
@@ -314,7 +315,7 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**402 unit tests passing** and the instrumented suite compiling, verified with
+**404 unit tests passing** and the instrumented suite compiling, verified with
 `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
 (#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
 2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
@@ -326,6 +327,7 @@ screen suites passed); pending a re-run with the device unlocked. Prior clean fu
 
 | Delta | Source |
 |-------|--------|
+| unit 402→404 | Home pivot / pager single source of truth (#126, #130): `LibraryViewModelSavedStateTest` +2 — `selectTab` on the already-selected tab writes nothing, and `selectedTab` stays `null` until the persisted ordinal has been read. `LibraryScreenTest` is unchanged in count but its six cases now say which tab they mean with a `pagerState` rather than a `selectedTab` |
 | unit 395→402, instr. +3 | Album disc separator (#123): `DiscRunsTest` +7 (new — empty, single disc, two runs, a one-track third disc, four runs tiling the list, a disc recurring after another, and runs addressing the right songs) and `AlbumDetailScreenContentTest` +3 (headers present on a multi-disc album, absent on a single-disc one, and a tap after a disc boundary passing the right index). **The first restyle the suite can actually see** — the header is a `Text`, so it reaches semantics where an icon never would |
 | unit 375→384, instr. +27 | Library reconciliation (#91/#92): `LibraryReconcilerTest` +23 and `ListeningHistoryDaoTest` +4 (both new, instrumented), `SongDaoTest` +14/−2, `PlaylistDaoTest` +3, `SyncPlayerDatabaseMigrationTest` +1, plus `SongAudioMetadataEqualsTest` +4 and `SongRelinkKeyTest` +5 (unit). The two removals are `upsertSongs_*`, deleted with the method |
 | 324→342 | The 2026-09-03 audit batch, +18 across five branches: `PlayerSheetStateTest` +9 (STA-01, incl. 2 restore-path cases), `PlaylistViewModelTest` +3 (IX-01), `QueueItemTest` +3 (QUE-01), `PermissionHandlerTest` +2 (PRM-01, the `findActivity()` walk), `DetailSeamStateTest` +1 (VIS-47, the stale-gate regression) |
@@ -448,12 +450,51 @@ Both found while driving the device for #123's COMPARE; neither is that change's
   `CustomTabRow` sits outside the `NavHost` and relabels straight off `selectedTab`, while the
   content waits on a suspending `animateScrollToPage` in `LaunchedEffect(selectedTab)`; interrupt
   that animation and nothing restarts it — the effect will not re-run and `targetPage` already
-  equals the target. Same `selectedTab` lifecycle area as #126.
+  equals the target. Same `selectedTab` lifecycle area as #126. **Fix written 2026-09-10, offline
+  gates green, device COMPARE still open** — see *The home pivot* under Fixed.
 
 [#129]: https://github.com/jishimwe/SyncPlayer/issues/129
 [#130]: https://github.com/jishimwe/SyncPlayer/issues/130
 
 ### Fixed
+
+- **The home pivot and its pager are now one state** (#130, and #126 with it) — written
+  2026-09-10, **offline gates green, device COMPARE open**. The two issues turned out to share a
+  cause: which tab is showing was held *twice*, once as `LibraryViewModel.selectedTab` (read
+  directly by the `CustomTabRow` overlay, which lives outside the `NavHost`) and once as a
+  `PagerState` remembered inside `HomeScreenContent` (inside it), with a pair of `LaunchedEffect`s
+  reconciling them.
+
+  Both failures come out of that pair rather than out of either half:
+
+  - **#130** — the tab tap moved the label instantly and left the content waiting on a suspending
+    `animateScrollToPage`. Interrupt that scroll and nothing restarts it, so the two stayed
+    stranded. The guard read `currentPage`, which flips *mid*-animation, which made re-entry
+    during a scroll conclude "already there" and issue nothing.
+  - **#126** — `snapshotFlow { pagerState.targetPage }` emits the moment it is collected, so
+    **every** entry to Home wrote the pager's current page back into the ViewModel. Any entry
+    where the pager was not yet at the persisted tab therefore *overwrote* that tab rather than
+    following it. The tell is which tab it landed on: `LibraryTab` runs HISTORY, FAVORITES,
+    **SONGS**, ALBUMS, ARTISTS, PLAYLISTS, so "Songs" is index **2**, not page 0 — not a pager
+    reset (Compose's only reset path yields 0) but the one place SONGS is a hardcoded default,
+    `MutableStateFlow(LibraryTab.SONGS)`, arriving via that write-back.
+
+  The fix is the shape #130 itself prescribed: **one `PagerState`, hoisted to `NavGraph`**, is the
+  single source of truth. The tab row labels itself off `pagerState.targetPage` — which moves
+  immediately on a tap but falls back to `currentPage` if that scroll is interrupted, so the row
+  and the content cannot disagree — and a tab tap drives the pager directly instead of routing
+  through the ViewModel. `selectedTab` keeps only its persistence job: it is now `LibraryTab?`,
+  `null` until the DataStore read lands, and `NavGraph` restores it into the pager *before* it
+  starts collecting settles, so nothing can write a placeholder over the tab being restored.
+  Hoisting it out of the Home destination also means navigating to a detail screen and back no
+  longer touches the position at all. `HomeEvent.TabSelected` and its handler branch are gone with
+  the write-back, and `selectTab` now returns early on an unchanged tab, which retires the
+  per-navigation DataStore write #130 noted as its second, smaller finding.
+
+  Two unit tests pin the contracts the fix rests on: `selectTab` on the already-selected tab
+  writes nothing, and `selectedTab` reports `null` until the persisted ordinal has actually been
+  read. **Neither issue's symptom is visible to any test in the suite** — both are device
+  behaviour — so the COMPARE below is the real gate.
 
 - **Duplicate albums** — fixed (#91, PR #121). Root cause: nothing ever removed a song row, so a
   MediaStore re-ID inserted the new id while the old row survived and `getAllAlbums` grouped one

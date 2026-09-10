@@ -11,10 +11,6 @@ import com.jpishimwe.syncplayer.ui.shared.SortOrder
  * single `when` that routes each to the activity-scoped ViewModels.
  */
 sealed interface HomeEvent {
-    data class TabSelected(
-        val tab: LibraryTab,
-    ) : HomeEvent
-
     /** Retry after a library / metadata load error. */
     data object Retry : HomeEvent
 
