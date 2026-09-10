@@ -27,6 +27,9 @@ excepted, it owns a VM). Previous: 2026-09-06 — daily-driver A1 (#84): `:basel
 - **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
   was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
   canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
+- **Last landed**: the album disc separator (#123, 2026-09-10) — a smaller pass than a whole
+  screen, run through the same loop: canvas, decide, spike in a worktree, COMPARE on device, merge.
+  It closes the "open design question" B3 deferred.
 
 ---
 
@@ -134,6 +137,32 @@ bottom-end, and the name + subtitle in a caption **below** the art, on the list 
   `status: implemented`) and the grid→detail shared-element transition restored (`bbcde28`) —
   `LibraryTile` gained optional `sharedElementKey` / `sharedTransitionScope` /
   `animatedVisibilityScope` params that `ArtistsTabScreen` and `AlbumsTabScreen` thread through.
+
+### Album disc separator — C, "a band of raised ground" (#123)
+
+`#96` fixed the ordering of a multi-disc album and left its presentation alone, so a correct `09`
+followed by `01` read as a numbering bug. Album detail now breaks its tracklist on disc.
+
+- **Direction C over A and B.** A was the library's `LetterHeader` reused literally — what the
+  issue itself proposed — and drawn out it puts a 24sp sans word beside the 24sp mono numeral
+  column. B put the disc numeral in the 44dp gutter, where a bright `2` reads as track 2. C's
+  accepted cost is a **third ground** on a screen composed of two grounds meeting at one seam.
+- **Every disc run gets a header, disc 1 included**, so something is pinned while you scroll disc 1
+  and the band does not appear from nowhere at the first boundary.
+- **The scan is local to `albumdetail`** rather than a generalised `letterRuns` — no other screen
+  shows a track numeral, and the four library surfaces riding on letter runs stay clear. The cost
+  is that the scan exists twice.
+- **`discRuns()` returns an empty list for a single disc**, which selects the pre-existing flat
+  branch. "Single-disc albums are unchanged" is therefore structural, and was confirmed by
+  measurement: **zero band pixels**, one continuous panel run.
+- Measured on device: band **36.0dp** against 36 drawn; label left edge **16.5dp**, the same edge
+  as the meta line above it. Note this pass was at **density 600 (384 x 823dp, 3.75px/dp)**, not
+  the 450 x 965dp @ 3.2 the earlier album measurements used — the display zoom changed since, so
+  the two tables are not directly comparable.
+- **What the build exposed that no drawing did**: an album tagged disc 3 and disc 4 with no disc 1
+  or 2 — a two-track fragment of a box set. It renders `DISC 3` / `14 Black or White` / `DISC 4`
+  and is left alone: renumbering would lie about the tags. Details in
+  [[album-disc-separator-design]].
 
 ---
 
@@ -285,7 +314,7 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**395 unit tests passing** and the instrumented suite compiling, verified with
+**402 unit tests passing** and the instrumented suite compiling, verified with
 `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
 (#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
 2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
@@ -297,6 +326,7 @@ screen suites passed); pending a re-run with the device unlocked. Prior clean fu
 
 | Delta | Source |
 |-------|--------|
+| unit 395→402, instr. +3 | Album disc separator (#123): `DiscRunsTest` +7 (new — empty, single disc, two runs, a one-track third disc, four runs tiling the list, a disc recurring after another, and runs addressing the right songs) and `AlbumDetailScreenContentTest` +3 (headers present on a multi-disc album, absent on a single-disc one, and a tap after a disc boundary passing the right index). **The first restyle the suite can actually see** — the header is a `Text`, so it reaches semantics where an icon never would |
 | unit 375→384, instr. +27 | Library reconciliation (#91/#92): `LibraryReconcilerTest` +23 and `ListeningHistoryDaoTest` +4 (both new, instrumented), `SongDaoTest` +14/−2, `PlaylistDaoTest` +3, `SyncPlayerDatabaseMigrationTest` +1, plus `SongAudioMetadataEqualsTest` +4 and `SongRelinkKeyTest` +5 (unit). The two removals are `upsertSongs_*`, deleted with the method |
 | 324→342 | The 2026-09-03 audit batch, +18 across five branches: `PlayerSheetStateTest` +9 (STA-01, incl. 2 restore-path cases), `PlaylistViewModelTest` +3 (IX-01), `QueueItemTest` +3 (QUE-01), `PermissionHandlerTest` +2 (PRM-01, the `findActivity()` walk), `DetailSeamStateTest` +1 (VIS-47, the stale-gate regression) |
 | 318→324 | `ContrastUtilsTest` — `relativeLuminance` / `contrastRatio` / `seamFillForContrast` cases moved out of `MiniPlayer.kt`. `scrimAlphaForContrast` and its 4 cases were added for Direction G's scrim, then removed with it |
@@ -359,7 +389,8 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 
 ## Known defects
 
-Two left.
+Two left. Two more were newly surfaced on device 2026-09-10 while verifying #123 and are recorded
+under §Newly surfaced below rather than here, since neither has an issue yet.
 
 1. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
@@ -371,6 +402,17 @@ Two left.
    Macrobenchmark. `DECK_MAX_FRAME_STEP_MS` should be re-examined once it is fixed.
 
 [#125]: https://github.com/jishimwe/SyncPlayer/issues/125
+
+### Newly surfaced 2026-09-10, no issue yet
+
+Both found while driving the device for #123's COMPARE; neither is that change's to fix.
+
+- **Three duplicate *The Ultimate Collection* albums**, each "2 songs", one of them single-disc,
+  the other two carrying discs `{3,4}` and `{2,3}`. Either a residual of #91 or genuinely distinct
+  MediaStore `albumId`s for the same title. Worth checking before #91's walkthrough is signed off.
+- **The home pivot can desync from its pager** — the tab label read "albums" while the songs list
+  was still rendering, and stayed that way across a filter edit; one horizontal swipe resynced it.
+  Reproduced by tapping a tab label and then immediately tapping the filter field.
 
 ### Fixed
 
@@ -384,6 +426,12 @@ Two left.
   and `insertAllIgnore` skips existing rows, so after `MIGRATION_8_9` backfilled every row to 1 no
   scan could ever correct a multi-disc album on an upgraded install. `disc` is now in both the
   compare set and the `UPDATE`.
+- **No disc separator** — fixed (#123, 2026-09-10). #96 fixed the ordering and left the
+  presentation, which made the defect *more* visible: correct per-disc numbering without a break
+  reads as a numbering bug where the raw `2001`, `2002` at least looked monotonic. B3's deferred
+  "open design question" is now answered — Direction C, a band of raised ground. Verified on
+  device across a 3-disc album, a 2-disc/2-track album, two single-disc albums and a disc-3/disc-4
+  fragment. See [[album-disc-separator-design]].
 - **Empty playlist rendered nothing** — fixed in the Living Collage spike, Wave B2.
 - **Mini player's missing-art gap** — fixed in the DF1 spike; falls back to `Icons.Default.Album`
   like the song rows.
@@ -450,6 +498,11 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
 - **Seeded but undecided, with no plan doc and no spike**: `.design/icons/` (six in-app
   iconography directions) and `.design/logo/` (four in-app logo metaphors — *not* the launcher
   icon). Pick one and write a plan before either goes further.
+- `.design/album-disc-separator/` (#123) is committed **with its COMPARE captures** — three
+  downsampled device screenshots as their own artboards beside the drawings, the first canvas here
+  to carry the built result rather than only the intent. Its "today" artboard is the exception: the
+  device was locked when the directions were drawn, so that one is drawn from the code and from the
+  measured table in [[album-detail-plan]], never photographed.
 
 ---
 

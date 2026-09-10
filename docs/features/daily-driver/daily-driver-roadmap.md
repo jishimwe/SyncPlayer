@@ -368,6 +368,10 @@ compare set and the `UPDATE`.
 **Deferred**: per-disc section headers on the album screen. The refined numeral-led list has no
 obvious slot for them, so ordering is fixed but the headers remain an open design question.
 
+**Resolved 2026-09-10 under #123.** Three directions were drawn against exactly that objection and
+C won — a band of raised ground rather than anything competing with the numeral column. Merged
+after a device COMPARE. See [[album-disc-separator-design]].
+
 ### B4 · `Rating.FAVORITE` collides with 5★ *(known defect)* — #97
 
 Same enum value, so a favourite cannot also be rated. Separate favourite into its own boolean

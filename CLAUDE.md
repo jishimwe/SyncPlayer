@@ -270,7 +270,7 @@ Before marking any work complete:
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
 - **Shipped**: album, artist and playlist detail; Now Playing (2A) and its song-change deck
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
-  grids (one `LibraryTile`, GRID-3).
+  grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123).
 - **Next screen**: **Settings**.
 - **Daily-driver roadmap (#99)**: **Phase A complete** (#84–#90) and **Phase D decided**
   (local-only, #98). **Phase B is half** — B1/B2 (#91/#92, PR #121) and B3 (#96) landed; #97, #93
@@ -285,7 +285,7 @@ Before marking any work complete:
   `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
   pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
   Compose-**screen** instrumented re-run. See [[status]].
-- **Tests**: **395 unit**, all passing (+11 from the deck's `deckMove` rules). Instrumented grew +27 with the reconciliation work; the
+- **Tests**: **402 unit**, all passing (+7 from `discRuns`, #123). Instrumented grew +27 with the reconciliation work, +3 from #123; the
   data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
   Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
   (2026-09-03).
@@ -295,8 +295,13 @@ Before marking any work complete:
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
      around it rather than fixing it.
   - *Fixed*: duplicate albums (#91, PR #121); disc-encoded track numbers (#96 + the 2026-09-07
-    `disc`-in-`UPDATE` follow-up). Details in [[status]].
-- **Deliberate limitations**: light theme is undesigned; no test can see a restyle; the mini-player
+    `disc`-in-`UPDATE` follow-up); the missing disc separator (#123). Details in [[status]].
+  - *Newly surfaced on device 2026-09-10, each wanting its own issue*: three duplicate
+    *The Ultimate Collection* albums (residual of #91, or genuinely distinct MediaStore
+    `albumId`s), and a home pivot that can desync from its pager — the tab label read "albums"
+    while the songs list was still showing, and a swipe resynced it.
+- **Deliberate limitations**: light theme is undesigned; **almost** no test can see a restyle —
+  #123's disc header is the exception, being a `Text` that reaches semantics; the mini-player
   NEXT band is a ~29dp disclosure target. Details in [[status]].
 - **Judge motion on a release build.** The same gesture script measures 26.6% janky frames on
   debug against 7.6% on release — Compose subcomposition is far slower in debug. A debug build
