@@ -103,6 +103,87 @@ class AlbumDetailScreenContentTest {
         composeTestRule.onNodeWithText("01").assertIsDisplayed()
     }
 
+    // #123. Unlike a restyle, this one IS visible to the suite: the disc break is a Text, so it
+    // reaches the semantics tree where an icon never would. Both halves of the acceptance are
+    // asserted here -- the header appears across a disc boundary, and a single-disc album grows
+    // no header at all.
+    @Test
+    fun multiDiscAlbum_showsADiscHeaderPerDisc() {
+        composeTestRule.setContent {
+            AlbumDetailScreenContent(
+                albumName = "Mr. Morale & The Big Steppers",
+                songs =
+                    listOf(
+                        testSong(1, "We Cry Together", disc = 1, trackNumber = 8),
+                        testSong(2, "Purple Hearts", disc = 1, trackNumber = 9),
+                        testSong(3, "Count Me Out", disc = 2, trackNumber = 1),
+                        testSong(4, "The Heart Part 5", disc = 3, trackNumber = 1),
+                    ),
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
+                onNavigateBack = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("DISC 1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("DISC 2").assertIsDisplayed()
+        composeTestRule.onNodeWithText("DISC 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun singleDiscAlbum_showsNoDiscHeader() {
+        composeTestRule.setContent {
+            AlbumDetailScreenContent(
+                albumName = "DAMN.",
+                songs =
+                    listOf(
+                        testSong(1, "BLOOD.", disc = 1, trackNumber = 1),
+                        testSong(2, "DNA.", disc = 1, trackNumber = 2),
+                    ),
+                currentSongId = null,
+                onSongClick = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
+                onNavigateBack = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("DISC 1").assertDoesNotExist()
+    }
+
+    // The run-headed branch hands out absolute indices into `songs`, so a tap after a disc
+    // boundary has to play the song it is drawn beside. Getting this wrong plays the wrong track,
+    // which is why it is asserted rather than left to the flat branch's own coverage.
+    @Test
+    fun clickingSongAfterADiscBoundary_passesCorrectIndex() {
+        var clickedIndex = -1
+        composeTestRule.setContent {
+            AlbumDetailScreenContent(
+                albumName = "Mr. Morale & The Big Steppers",
+                songs =
+                    listOf(
+                        testSong(1, "We Cry Together", disc = 1, trackNumber = 8),
+                        testSong(2, "Purple Hearts", disc = 1, trackNumber = 9),
+                        testSong(3, "Count Me Out", disc = 2, trackNumber = 1),
+                        testSong(4, "Crown", disc = 2, trackNumber = 2),
+                    ),
+                currentSongId = null,
+                onSongClick = { _, index -> clickedIndex = index },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateToArtist = {},
+                onNavigateBack = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("Crown").performClick()
+        assertEquals(3, clickedIndex)
+    }
+
     @Test
     fun clickingBack_invokesNavigateBack() {
         var navigatedBack = false

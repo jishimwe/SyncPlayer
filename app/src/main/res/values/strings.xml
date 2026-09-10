@@ -228,6 +228,11 @@
         <item quantity="other">%1$d songs · %2$d min</item>
     </plurals>
 
+    <!-- Album detail's disc run break (#123). Uppercase in the resource for the same reason the
+         Now Playing block below is: MetaLabelDefault does not uppercase anything. Not a plural,
+         because it labels which disc rather than counting them. -->
+    <string name="album_disc_header">DISC %1$d</string>
+
     <!-- Now Playing (Direction 2A). Uppercase in the resource, not via a text transform:
          the mono meta style does not uppercase anything, and every call site that relied on
          the style to do it shipped lowercase. -->
