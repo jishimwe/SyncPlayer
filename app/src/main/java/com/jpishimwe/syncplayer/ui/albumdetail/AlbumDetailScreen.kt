@@ -137,6 +137,9 @@ fun AlbumDetailScreenContent(
     val artist = songs.firstOrNull()?.artist.orEmpty()
     val year = songs.firstOrNull()?.year ?: 0
     val showTrackNumbers = songs.any { it.trackNumber > 0 }
+    // Beside the track-number decision because it is the same kind of decision: both are settled
+    // once for the whole album, from the album's own data (issue #123). Empty for a single disc.
+    val discRuns = remember(songs) { songs.discRuns() }
     val extended = LocalExtendedColorScheme.current
     val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
@@ -194,6 +197,7 @@ fun AlbumDetailScreenContent(
 
             AlbumTrackList(
                 songs = songs,
+                discRuns = discRuns,
                 currentSongId = currentSongId,
                 showTrackNumbers = showTrackNumbers,
                 onSongClick = onSongClick,
