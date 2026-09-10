@@ -137,7 +137,7 @@ Append to `app/proguard-rules.pro`:
 ```
 
 and uncomment the two attribute lines near the top of the same file (currently commented out at
-roughly lines 17 and 20):
+lines 17 and 21):
 
 ```proguard
 -keepattributes SourceFile,LineNumberTable
