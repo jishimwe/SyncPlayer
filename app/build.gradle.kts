@@ -145,6 +145,13 @@ dependencies {
     // DataStore
     implementation(libs.androidx.datastore.preferences)
 
+    // WorkManager — a version bump: work-runtime 2.7.1 is already on the classpath
+    // transitively via Glance (androidx.glance:glance-appwidget:1.1.1). This explicit
+    // dependency overrides that transitive version and adds Hilt worker injection.
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
     // Baseline profile — installs the shipped profile at runtime, and the generator module
     implementation(libs.androidx.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))

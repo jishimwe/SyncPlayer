@@ -6,6 +6,7 @@ import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
 import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.FakeSongRepository
+import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
@@ -31,6 +32,7 @@ class LibraryViewModelTest {
 
     private lateinit var repository: FakeSongRepository
     private lateinit var artistImageRepository: ArtistImageRepository
+    private lateinit var libraryScanGate: LibraryScanGate
     private lateinit var viewModel: LibraryViewModel
 
     /**
@@ -54,11 +56,13 @@ class LibraryViewModelTest {
             object : ArtistImageRepository {
                 override suspend fun getArtistImageUrl(artistName: String): String? = null
             }
+        libraryScanGate = LibraryScanGate(FakeDataStore())
         viewModel =
             LibraryViewModel(
                 repository,
                 artistImageRepository,
                 FakeDataStore(),
+                libraryScanGate,
                 UnconfinedTestDispatcher(),
             )
     }
@@ -304,12 +308,13 @@ class LibraryViewModelTest {
     // ── onAppResumed ──────────────────────────────────────────────────────────
 
     @Test
-    fun `onAppResumed does not trigger refresh on fresh ViewModel`() =
+    fun `onAppResumed triggers refresh on fresh ViewModel`() =
         runTest {
-            // lastScanTimestamp starts at current time — 24-hour window not elapsed
+            // The scan gate's absent-key default is 0L (A11) — a fresh install with no stored
+            // library_last_scan key must scan, not silently skip until 24h have somehow elapsed.
             viewModel.onAppResumed()
             advanceUntilIdle()
-            assertEquals(0, repository.refreshCallCount)
+            assertEquals(1, repository.refreshCallCount)
         }
 
     @Test

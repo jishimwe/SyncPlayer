@@ -13,7 +13,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -62,10 +61,6 @@ fun HomeScreen(
         val totalCounts by libraryViewModel.totalCounts.collectAsStateWithLifecycle()
 
         val scope = rememberCoroutineScope()
-
-        LaunchedEffect(Unit) {
-            libraryViewModel.refreshLibrary()
-        }
 
         val lifeCycleOwner = LocalLifecycleOwner.current
         DisposableEffect(lifeCycleOwner) {

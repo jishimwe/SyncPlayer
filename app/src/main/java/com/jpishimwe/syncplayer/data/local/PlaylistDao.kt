@@ -101,6 +101,21 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlists")
     suspend fun getAllPlaylistsList(): List<PlaylistEntity>
 
+    /**
+     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any
+     * playlist for [lastSync] — mirrors that method's predicate exactly (including the
+     * first-sync special case) without loading every row to answer a boolean (#94).
+     */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM playlists
+            WHERE (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
+        )
+        """,
+    )
+    suspend fun hasPendingPlaylistChanges(lastSync: Long): Boolean
+
     @Query(
         """
         SELECT songs.* FROM songs

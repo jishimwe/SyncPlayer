@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.di
 
+import android.content.Context
+import androidx.work.WorkManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
@@ -9,10 +11,13 @@ import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.AuthRepositoryImpl
 import com.jpishimwe.syncplayer.data.sync.SyncRepository
 import com.jpishimwe.syncplayer.data.sync.SyncRepositoryImpl
+import com.jpishimwe.syncplayer.data.sync.SyncScheduler
+import com.jpishimwe.syncplayer.data.sync.SyncSchedulerImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +37,9 @@ abstract class SyncModule {
     @Binds
     abstract fun bindSyncRepository(impl: SyncRepositoryImpl): SyncRepository
 
+    @Binds
+    abstract fun bindSyncScheduler(impl: SyncSchedulerImpl): SyncScheduler
+
     companion object {
         /**
          * Application-level CoroutineScope for long-lived coroutines (e.g., authState flow).
@@ -42,6 +50,12 @@ abstract class SyncModule {
         @Singleton
         @ApplicationScope
         fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob())
+
+        @Provides
+        @Singleton
+        fun provideWorkManager(
+            @ApplicationContext context: Context,
+        ): WorkManager = WorkManager.getInstance(context)
 
         @Provides
         @Singleton

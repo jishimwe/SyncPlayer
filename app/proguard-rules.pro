@@ -56,3 +56,10 @@
 -keepclassmembers class com.google.android.libraries.identity.googleid.GoogleIdTokenCredential {
     public static ** createFrom(android.os.Bundle);
 }
+
+# The app's own Firestore documents are bound by reflection on field names, so R8 must not
+# rename them or strip the synthesised no-arg constructor. See #127.
+-keep class com.jpishimwe.syncplayer.data.sync.Firestore** { *; }
+-keepclassmembers class com.jpishimwe.syncplayer.data.sync.Firestore** {
+    <init>();
+}

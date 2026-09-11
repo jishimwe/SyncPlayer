@@ -1,19 +1,29 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import android.content.Context
-import android.content.SharedPreferences
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,74 +41,141 @@ sealed interface SyncStatus {
     ) : SyncStatus
 }
 
+/** Outcome of a sync attempt, reported instead of swallowed (#94). */
+enum class SyncOutcome {
+    SUCCESS,
+    NOT_SIGNED_IN,
+    SKIPPED_TOO_SOON,
+    FAILED,
+}
+
 @Singleton
 class SyncOrchestrator
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        private val dataStore: DataStore<Preferences>,
+        @param:ApplicationScope private val appScope: CoroutineScope,
         private val authRepository: AuthRepository,
         private val syncRepository: SyncRepository,
         private val songDao: SongDao,
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
     ) {
-        private val prefs: SharedPreferences =
-            context.getSharedPreferences(
-                "sync_prefs",
-                Context.MODE_PRIVATE,
-            )
-
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
         /**
-         * Reflects the outcome of the last completed sync. Seeded in `init` from [lastSyncTime]
-         * below, so `Success` here means "the last sync succeeded at T" rather than "a sync just
-         * finished" — a consumer that treats `Success` as a one-shot event (e.g. a toast on
-         * completion) would fire spuriously at startup. No current consumer does.
+         * Reflects the outcome of the last completed sync. Seeded (asynchronously, see [init])
+         * from [lastSyncTime] below, so `Success` here means "the last sync succeeded at T" rather
+         * than "a sync just finished" — a consumer that treats `Success` as a one-shot event (e.g.
+         * a toast on completion) would fire spuriously at startup. No current consumer does.
          */
         val syncStatus = _syncStatus.asStateFlow()
 
-        val lastSyncTime: Long get() = prefs.getLong(KEY_LAST_SYNC_TIME, 0L)
+        /**
+         * Starts synchronously (`SharingStarted.Eagerly` with an immediate initial value) so
+         * [com.jpishimwe.syncplayer.ui.navigation.LibraryStatusViewModel]'s `combine` is not gated
+         * on the first DataStore read landing — without this a fresh subscriber would see a
+         * "Never synced" flash that does not happen today.
+         */
+        val lastSyncTime: StateFlow<Long> =
+            dataStore.data
+                .map { it[KEY_LAST_SYNC_TIME] ?: 0L }
+                .stateIn(appScope, SharingStarted.Eagerly, 0L)
 
         init {
-            val savedSyncTime = lastSyncTime
-            if (savedSyncTime > 0L) {
-                _syncStatus.value = SyncStatus.Success(syncedAt = savedSyncTime)
+            // Seeding synchronously off `lastSyncTime.value` (still 0L before the first real
+            // DataStore emission lands) would race the first real sync triggered from
+            // MainActivity.onResume: sync() sets Syncing -> Success(now), and this seed landing
+            // after that would overwrite it with the stale 0L/old value. Guard against clobbering
+            // anything but a still-Idle status.
+            appScope.launch {
+                val saved = dataStore.data.first()[KEY_LAST_SYNC_TIME] ?: 0L
+                if (saved > 0L) {
+                    _syncStatus.update {
+                        if (it is SyncStatus.Idle) {
+                            SyncStatus.Success(
+                                saved,
+                            )
+                        } else {
+                            it
+                        }
+                    }
+                }
             }
         }
 
-        /** Runs a full sync only if the user is signed in. Called from MainActivity.onResume(). */
-        suspend fun syncIfSignedIn() {
-            if (authRepository.currentUserId != null) sync()
+        /** Runs a full sync only if [minIntervalMs] has elapsed since the last one. */
+        suspend fun syncIfDue(minIntervalMs: Long): SyncOutcome {
+            if (authRepository.currentUserId == null) {
+                logD("syncIfDue() aborted — not signed in")
+                return SyncOutcome.NOT_SIGNED_IN
+            }
+            val elapsed = System.currentTimeMillis() - lastSyncTime.value
+            if (elapsed < minIntervalMs) {
+                logD(
+                    "syncIfDue() skipped — last sync ${elapsed}ms ago, min interval ${minIntervalMs}ms",
+                )
+                return SyncOutcome.SKIPPED_TOO_SOON
+            }
+            return sync()
+        }
+
+        /**
+         * Sets [syncStatus] to [SyncStatus.Syncing] immediately, ahead of the work that will
+         * actually run it. A sync routed through a network-constrained WorkManager job (#94) can
+         * sit pending for a while — offline, say — during which [syncStatus] would otherwise never
+         * change and a user-triggered "Sync now" tap would visibly do nothing.
+         */
+        fun markSyncingOptimistically() {
+            _syncStatus.value = SyncStatus.Syncing
+        }
+
+        /** True if push() would upload anything for the current [lastSyncTime], across all three tables. */
+        suspend fun hasPendingChanges(): Boolean {
+            val lastSync = lastSyncTime.value
+            return songDao.hasPendingSongChanges(lastSync) ||
+                playlistDao.hasPendingPlaylistChanges(lastSync) ||
+                listeningHistoryDao.hasPendingHistoryChanges(lastSync)
         }
 
         /** Full bi-directional sync: push local changes, then pull remote changes. */
-        suspend fun sync() {
+        suspend fun sync(): SyncOutcome {
             val userId = authRepository.currentUserId
             if (userId == null) {
                 logD("sync() aborted — userId is null (not signed in)")
-                return
+                return SyncOutcome.NOT_SIGNED_IN
             }
-            logD("sync() starting for userId=$userId, lastSyncTime=$lastSyncTime")
+            val lastSync = lastSyncTime.value
+            logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
             _syncStatus.value = SyncStatus.Syncing
 
-            try {
-                push(userId)
-                pull(userId)
+            return try {
+                push(userId, lastSync)
+                pull(userId, lastSync)
                 val now = System.currentTimeMillis()
-                prefs.edit().putLong(KEY_LAST_SYNC_TIME, now).apply()
+                dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
                 _syncStatus.value = SyncStatus.Success(syncedAt = now)
+                SyncOutcome.SUCCESS
             } catch (e: Exception) {
                 logE("sync() failed", e)
                 _syncStatus.value = SyncStatus.Error(e.message ?: "Sync failed")
+                SyncOutcome.FAILED
             }
         }
 
-        // ── Push ──────────────────────────────────────────────────────────────
-        private suspend fun push(userId: String) {
+        /** Whether a row modified at [lastModified] should be pushed relative to [lastSync]. */
+        private fun isPending(
+            lastModified: Long,
+            lastSync: Long,
+        ): Boolean = lastModified > lastSync || (lastSync == 0L && lastModified == 0L)
+
+        // ── Push ─────────────────────────────────────────────────────────────────
+        private suspend fun push(
+            userId: String,
+            lastSync: Long,
+        ) {
             val allSongs = songDao.getAllSongsList()
-            val lastSync = lastSyncTime
             logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
 
             // Build fingerprint lookup (songId → fingerprint) for history push
@@ -111,11 +188,7 @@ class SyncOrchestrator
             // Push song metadata modified since last sync
             // On first sync (lastSync == 0), also push songs with lastModified == 0
             // (pre-migration songs that were never touched)
-            val songsToSync =
-                allSongs.filter {
-                    it.lastModified > lastSync ||
-                        (lastSync == 0L && it.lastModified == 0L)
-                }
+            val songsToSync = allSongs.filter { isPending(it.lastModified, lastSync) }
             logD("push(): ${songsToSync.size} songs to push")
             for (song in songsToSync) {
                 val fingerprint = fingerprintMap[song.id] ?: continue
@@ -124,11 +197,7 @@ class SyncOrchestrator
 
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
-            val playlistsToSync =
-                allPlaylists.filter {
-                    it.lastModified > lastSync ||
-                        (lastSync == 0L && it.lastModified == 0L)
-                }
+            val playlistsToSync = allPlaylists.filter { isPending(it.lastModified, lastSync) }
             logD("push(): ${playlistsToSync.size} playlists to push")
             for (playlist in playlistsToSync) {
                 val songs = playlistDao.getSongsForPlaylistList(playlist.id)
@@ -146,8 +215,11 @@ class SyncOrchestrator
             }
         }
 
-        // ── Pull ──────────────────────────────────────────────────────────────
-        private suspend fun pull(userId: String) {
+        // ── Pull ─────────────────────────────────────────────────────────────────
+        private suspend fun pull(
+            userId: String,
+            lastSync: Long,
+        ) {
             logD("pull(): starting for userId=$userId")
             val allSongs = songDao.getAllSongsList()
             val fingerprintToSong: Map<String, Song> =
@@ -228,11 +300,11 @@ class SyncOrchestrator
                         playlistDao.replacePlaylistSongs(crossRefs)
                     }
                 }
-                // else: local wins → no change needed
+                // else: local wins — no change needed
             }
 
             // Pull and merge listening history events
-            val remoteHistory = syncRepository.pullHistoryEvents(userId, lastSyncTime)
+            val remoteHistory = syncRepository.pullHistoryEvents(userId, lastSync)
             for (event in remoteHistory) {
                 val song = fingerprintToSong[event.fingerprint] ?: continue
                 listeningHistoryDao.insertListeningHistory(
@@ -242,6 +314,6 @@ class SyncOrchestrator
         }
 
         companion object {
-            private const val KEY_LAST_SYNC_TIME = "last_sync_time"
+            private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
         }
     }

@@ -51,6 +51,13 @@ interface ListeningHistoryDao {
     suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity>
 
     /**
+     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any
+     * history event since [lastSync], without loading every row to answer a boolean (#94).
+     */
+    @Query("SELECT EXISTS(SELECT 1 FROM listening_history WHERE playedAt > :lastSync)")
+    suspend fun hasPendingHistoryChanges(lastSync: Long): Boolean
+
+    /**
      * Returns the most recently played distinct albums, ordered by last play time.
      * albumArtUri is resolved via a correlated subquery so we always pick a non-null
      * URI from the group rather than relying on SQLite's undefined GROUP BY column

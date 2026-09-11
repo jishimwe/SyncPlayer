@@ -17,6 +17,7 @@ import androidx.media3.session.MediaSession
 import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.widget.NowPlayingWidgetUpdater
 import com.jpishimwe.syncplayer.util.logD
@@ -44,6 +45,8 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var queueDao: QueueDao
 
     @Inject lateinit var songRepository: SongRepository
+
+    @Inject lateinit var syncScheduler: SyncScheduler
 
     private lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaLibrarySession
@@ -85,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
                 .build()
 
         player.addListener(widgetListener)
+        player.addListener(syncAfterPlaybackListener)
         registerCallListener()
     }
 
@@ -177,6 +181,21 @@ class PlaybackService : MediaLibraryService() {
                 if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
                     updateWidget()
                 }
+            }
+        }
+
+    // ─── Background sync (#94) ───────────────────────────────────────────────
+
+    // Unique-work KEEP on syncAfterPlayback() plus its pending-changes guard debounce a
+    // pause/resume flurry into at most one queued job.
+    private val syncAfterPlaybackListener =
+        object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) syncScheduler.syncAfterPlayback()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) syncScheduler.syncAfterPlayback()
             }
         }
 
