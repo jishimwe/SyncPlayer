@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
-import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
+import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.ui.SyncPlayerApp
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -18,7 +18,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
-    lateinit var syncOrchestrator: SyncOrchestrator
+    lateinit var syncScheduler: SyncScheduler
 
     // Bumped each time an intent asks to open Now Playing (widget tap, media
     // notification tap). NavGraph observes it and expands the player sheet.
@@ -41,8 +41,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        syncScheduler.ensurePeriodicSyncScheduled()
         lifecycleScope.launch {
-            syncOrchestrator.syncIfSignedIn()
+            syncScheduler.syncNow(force = false)
         }
     }
 

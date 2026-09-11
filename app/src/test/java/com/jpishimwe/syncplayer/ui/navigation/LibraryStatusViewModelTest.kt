@@ -36,7 +36,7 @@ class LibraryStatusViewModelTest {
     }
 
     @Test
-    fun `idle with a lastSyncTime is synced — unreachable after task 10, kept as a floor`() {
+    fun `idle with a lastSyncTime is synced — load-bearing until the async seed lands (#94)`() {
         assertEquals(
             LibraryStatus.Synced(syncedAtMillis = 456L),
             toLibraryStatus(signedIn, SyncStatus.Idle, lastSyncTime = 456L),

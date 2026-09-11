@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
+import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ class SettingsViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val syncOrchestrator: SyncOrchestrator,
+        private val syncScheduler: SyncScheduler,
     ) : ViewModel() {
         private val _snackbarMessage = MutableStateFlow<String?>(null)
         val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -62,7 +64,7 @@ class SettingsViewModel
                 }
 
                 SettingsEvent.SyncNow -> {
-                    viewModelScope.launch { syncOrchestrator.sync() }
+                    viewModelScope.launch { syncScheduler.syncNow(force = true) }
                 }
 
                 SettingsEvent.ClearSnackbar -> {

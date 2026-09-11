@@ -10,6 +10,8 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 class SongRepositoryImpl
@@ -20,6 +22,11 @@ class SongRepositoryImpl
         private val listeningHistoryDao: ListeningHistoryDao,
         private val reconciler: LibraryReconciler,
     ) : SongRepository {
+        // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
+        // background sync worker. Without this, two concurrent refreshLibrary() calls could run
+        // the reconciler's scan-and-write on interleaved threads against the same tables.
+        private val refreshMutex = Mutex()
+
         override fun getSongById(id: Long): Flow<Song?> = songDao.getSongById(id)
 
         override fun getSongsByIds(idList: List<Long>): Flow<List<Song>> =
@@ -83,19 +90,20 @@ class SongRepositoryImpl
             )
         }
 
-        override suspend fun refreshLibrary() {
-            // #92's acceptance criterion is a wall-clock number on a real 1,376-track library;
-            // no test in the suite can observe it, so the span is measured in production code
-            // and read off logcat. Keep it around the whole scan-plus-write, not just the write.
-            val startNs = System.nanoTime()
-            // The scan stays outside reconcile() and outside its transaction (R5): it already
-            // runs on Dispatchers.IO and must not hold a write transaction open for the
-            // hundreds of milliseconds it takes on a real library.
-            val songs = mediaStoreScanner.scanSongs()
-            val summary = reconciler.reconcile(songs)
-            val tookMs = (System.nanoTime() - startNs) / 1_000_000
-            logD("refreshLibrary: $summary totalMs=$tookMs")
-        }
+        override suspend fun refreshLibrary() =
+            refreshMutex.withLock {
+                // #92's acceptance criterion is a wall-clock number on a real 1,376-track library;
+                // no test in the suite can observe it, so the span is measured in production code
+                // and read off logcat. Keep it around the whole scan-plus-write, not just the write.
+                val startNs = System.nanoTime()
+                // The scan stays outside reconcile() and outside its transaction (R5): it already
+                // runs on Dispatchers.IO and must not hold a write transaction open for the
+                // hundreds of milliseconds it takes on a real library.
+                val songs = mediaStoreScanner.scanSongs()
+                val summary = reconciler.reconcile(songs)
+                val tookMs = (System.nanoTime() - startNs) / 1_000_000
+                logD("refreshLibrary: $summary totalMs=$tookMs")
+            }
 
         override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)
 

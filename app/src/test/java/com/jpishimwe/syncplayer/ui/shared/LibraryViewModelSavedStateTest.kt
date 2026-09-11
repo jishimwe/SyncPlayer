@@ -10,6 +10,7 @@ import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
 import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.FakeSongRepository
+import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,7 @@ class LibraryViewModelSavedStateTest {
     private lateinit var repository: FakeSongRepository
     private lateinit var artistImageRepository: ArtistImageRepository
     private lateinit var dataStore: FakeDataStore
+    private lateinit var libraryScanGate: LibraryScanGate
 
     @BeforeEach
     fun setup() {
@@ -46,6 +48,7 @@ class LibraryViewModelSavedStateTest {
                 override suspend fun getArtistImageUrl(artistName: String): String? = null
             }
         dataStore = FakeDataStore()
+        libraryScanGate = LibraryScanGate(FakeDataStore())
     }
 
     // ── restore: empty store → SONGS ─────────────────────────────────────────
@@ -58,6 +61,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     dataStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()
@@ -75,6 +79,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     dataStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()
@@ -92,6 +97,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     dataStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()
@@ -108,6 +114,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     dataStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()
@@ -132,6 +139,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     dataStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()
@@ -161,6 +169,7 @@ class LibraryViewModelSavedStateTest {
                     repository,
                     artistImageRepository,
                     gatedStore,
+                    libraryScanGate,
                     UnconfinedTestDispatcher(),
                 )
             advanceUntilIdle()

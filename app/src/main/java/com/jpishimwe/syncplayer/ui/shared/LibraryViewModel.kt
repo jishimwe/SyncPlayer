@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
+import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.di.DefaultDispatcher
 import com.jpishimwe.syncplayer.model.Album
@@ -92,6 +93,7 @@ class LibraryViewModel
         private val songRepository: SongRepository,
         private val artistImageRepository: ArtistImageRepository,
         private val dataStore: DataStore<Preferences>,
+        private val libraryScanGate: LibraryScanGate,
         @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private companion object {
@@ -121,7 +123,6 @@ class LibraryViewModel
         private val _sortOrder = MutableStateFlow(SortOrder.BY_TITLE)
         private val _albumSortOrder = MutableStateFlow(SortOrder.BY_ALBUM)
         private val _artistSortOrder = MutableStateFlow(SortOrder.BY_ARTIST)
-        private val lastScanTimestamp = MutableStateFlow(System.currentTimeMillis())
         private val refreshError = MutableStateFlow<String?>(null)
 
         /**
@@ -267,10 +268,13 @@ class LibraryViewModel
         fun refreshLibrary() {
             viewModelScope.launch {
                 _isRefreshing.value = true
-                lastScanTimestamp.value = System.currentTimeMillis()
                 refreshError.value = null
                 try {
                     songRepository.refreshLibrary()
+                    // Stamped on the success path only (A11) — stamping first and swallowing a
+                    // thrown exception (the pre-#94 behaviour) could block rescans for 24h across
+                    // restarts on e.g. a revoked permission or an unmounted card.
+                    libraryScanGate.markScanned(System.currentTimeMillis())
                 } catch (e: Exception) {
                     refreshError.value = e.message ?: "Unknown error"
                 } finally {
@@ -280,11 +284,11 @@ class LibraryViewModel
         }
 
         fun onAppResumed() {
-            val now = System.currentTimeMillis()
-            val lastScan = lastScanTimestamp.value
-            val refreshDelay = 24 * 60 * 60 * 1000L // 24 hours in milliseconds
-            if (now - lastScan > refreshDelay) {
-                refreshLibrary()
+            viewModelScope.launch {
+                val now = System.currentTimeMillis()
+                if (libraryScanGate.isDue(now, LibraryScanGate.SCAN_GATE_INTERVAL_MS)) {
+                    refreshLibrary()
+                }
             }
         }
 

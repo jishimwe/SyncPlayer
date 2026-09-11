@@ -30,10 +30,11 @@ sealed interface LibraryStatus {
 
 /**
  * Maps auth + sync state to what the chrome shows, per the state table in task 11b.
- * `AuthState.SignedOut` always wins: `lastSyncTime` is a raw pref with no account key, so it
- * survives sign-out and would otherwise render a stale "synced" time for a signed-out user.
- * The `Idle` + `lastSyncTime > 0` branch is unreachable once [SyncOrchestrator] seeds `syncStatus`
- * from prefs on construction, but is kept here as a defensive floor.
+ * `AuthState.SignedOut` always wins: `lastSyncTime` is a raw DataStore value with no account key,
+ * so it survives sign-out and would otherwise render a stale "synced" time for a signed-out user.
+ * The `Idle` + `lastSyncTime > 0` branch used to be unreachable once [SyncOrchestrator] seeded
+ * `syncStatus` from storage on construction — but that seed now happens asynchronously
+ * (`appScope.launch`, #94), so this branch is the load-bearing path until it lands.
  */
 internal fun toLibraryStatus(
     authState: AuthState,
@@ -60,8 +61,9 @@ class LibraryStatusViewModel
             combine(
                 authRepository.authState,
                 syncOrchestrator.syncStatus,
-            ) { authState, syncStatus ->
-                toLibraryStatus(authState, syncStatus, syncOrchestrator.lastSyncTime)
+                syncOrchestrator.lastSyncTime,
+            ) { authState, syncStatus, lastSyncTime ->
+                toLibraryStatus(authState, syncStatus, lastSyncTime)
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000L),

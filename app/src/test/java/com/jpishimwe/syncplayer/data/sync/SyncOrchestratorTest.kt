@@ -1,8 +1,12 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import android.content.Context
-import android.content.SharedPreferences
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.jpishimwe.syncplayer.MainDispatcherRule
+import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
@@ -12,14 +16,16 @@ import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
-import io.mockk.every
-import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -31,6 +37,10 @@ class SyncOrchestratorTest {
         @JvmField
         @RegisterExtension
         val mainDispatcherRule = MainDispatcherRule()
+
+        // Constructed the same way SyncOrchestrator builds its own key internally — Preferences
+        // keys compare by name + type, not reference identity, so this matches it.
+        private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
     }
 
     private lateinit var authRepository: FakeAuthRepository
@@ -38,7 +48,7 @@ class SyncOrchestratorTest {
     private lateinit var songDao: FakeSongDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
-    private lateinit var prefs: SharedPreferences
+    private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
 
     @BeforeEach
@@ -48,52 +58,82 @@ class SyncOrchestratorTest {
         songDao = FakeSongDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
-
-        // Mock Context + SharedPreferences so SyncOrchestrator can be instantiated in unit tests
-        prefs = mockk<SharedPreferences>(relaxed = true)
-        every { prefs.getLong(any(), any()) } returns 0L
-        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
-        every { prefs.edit() } returns editor
-        every { editor.putLong(any(), any()) } returns editor
-
-        val context = mockk<Context>(relaxed = true)
-        every { context.getSharedPreferences(any(), any()) } returns prefs
-
-        orchestrator =
-            SyncOrchestrator(
-                context,
-                authRepository,
-                syncRepository,
-                songDao,
-                playlistDao,
-                historyDao,
-            )
+        dataStore = FakeDataStore()
+        orchestrator = buildOrchestrator(dataStore)
     }
 
-    // ── syncIfSignedIn guard ──────────────────────────────────────────────────
+    // MainDispatcherRule's Dispatchers.Main substitute is private with no accessor, so the
+    // orchestrator's @ApplicationScope needs its own fresh UnconfinedTestDispatcher — its eager,
+    // immediate dispatch is what lets `init`'s seed and `lastSyncTime`'s Eagerly stateIn settle
+    // synchronously within each test, the same pattern LibraryViewModelSavedStateTest uses.
+    private fun buildOrchestrator(store: DataStore<Preferences>): SyncOrchestrator =
+        SyncOrchestrator(
+            store,
+            CoroutineScope(UnconfinedTestDispatcher()),
+            authRepository,
+            syncRepository,
+            songDao,
+            playlistDao,
+            historyDao,
+        )
+
+    // ── syncIfDue ────────────────────────────────────────────────────────────
 
     @Test
-    fun `syncIfSignedIn does nothing when signed out`() =
+    fun `syncIfDue does nothing when signed out`() =
         runTest {
             authRepository.emitSignedOut()
 
-            orchestrator.syncIfSignedIn()
+            val outcome = orchestrator.syncIfDue(0L)
             advanceUntilIdle()
 
+            assertEquals(SyncOutcome.NOT_SIGNED_IN, outcome)
             assertEquals(0, syncRepository.pushSongCallCount)
             assertEquals(0, syncRepository.pushPlaylistCallCount)
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Idle)
         }
 
     @Test
-    fun `syncIfSignedIn runs sync when signed in`() =
+    fun `syncIfDue runs sync when signed in and interval has elapsed`() =
         runTest {
             authRepository.emitSignedIn()
 
-            orchestrator.syncIfSignedIn()
+            val outcome = orchestrator.syncIfDue(0L)
             advanceUntilIdle()
 
+            assertEquals(SyncOutcome.SUCCESS, outcome)
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Success)
+        }
+
+    @Test
+    fun `syncIfDue skips inside the throttle window`() =
+        runTest {
+            authRepository.emitSignedIn()
+            orchestrator.sync()
+            advanceUntilIdle()
+            syncRepository.pushSongCallCount = 0
+
+            val outcome = orchestrator.syncIfDue(60_000L) // just synced — well inside 60s
+            advanceUntilIdle()
+
+            assertEquals(SyncOutcome.SKIPPED_TOO_SOON, outcome)
+            assertEquals(0, syncRepository.pushSongCallCount)
+        }
+
+    @Test
+    fun `syncIfDue runs outside the throttle window`() =
+        runTest {
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+            authRepository.emitSignedIn()
+
+            // lastSyncTime = 1ms since epoch — any positive minInterval is long elapsed.
+            val outcome = orchestrator.syncIfDue(1L)
+            advanceUntilIdle()
+
+            assertEquals(SyncOutcome.SUCCESS, outcome)
         }
 
     // ── push ──────────────────────────────────────────────────────────────────
@@ -113,9 +153,12 @@ class SyncOrchestratorTest {
     @Test
     fun `sync does not push unmodified songs`() =
         runTest {
-            authRepository.emitSignedIn()
             // Simulate a second sync: lastSync = 1000, song lastModified = 500 (older → skip)
-            every { prefs.getLong(any(), any()) } returns 1000L
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1000L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+            authRepository.emitSignedIn()
             songDao.songs = listOf(testSong(1, lastModified = 500L))
 
             orchestrator.sync()
@@ -310,21 +353,33 @@ class SyncOrchestratorTest {
     // ── error handling ────────────────────────────────────────────────────────
 
     @Test
-    fun `sync sets Error status on exception`() =
+    fun `sync sets Error status and returns FAILED on exception`() =
         runTest {
             authRepository.emitSignedIn()
             // Provide a modified song so the push code path is exercised
             songDao.songs = listOf(testSong(1, lastModified = 1000L))
             syncRepository.throwOnPush = RuntimeException("network error")
 
-            orchestrator.sync()
+            val outcome = orchestrator.sync()
             advanceUntilIdle()
 
+            assertEquals(SyncOutcome.FAILED, outcome)
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Error)
             assertEquals(
                 "network error",
                 (orchestrator.syncStatus.value as SyncStatus.Error).message,
             )
+        }
+
+    @Test
+    fun `sync returns NOT_SIGNED_IN when signed out`() =
+        runTest {
+            authRepository.emitSignedOut()
+
+            val outcome = orchestrator.sync()
+            advanceUntilIdle()
+
+            assertEquals(SyncOutcome.NOT_SIGNED_IN, outcome)
         }
 
     // ── status transitions ────────────────────────────────────────────────────
@@ -336,44 +391,126 @@ class SyncOrchestratorTest {
 
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Idle)
 
-            orchestrator.sync()
+            val outcome = orchestrator.sync()
             advanceUntilIdle()
 
+            assertEquals(SyncOutcome.SUCCESS, outcome)
             assertTrue(orchestrator.syncStatus.value is SyncStatus.Success)
         }
 
-    // ── seeding from prefs (Decision 1 / task 10) ───────────────────────────────
+    // ── hasPendingChanges ────────────────────────────────────────────────────
 
     @Test
-    fun `syncStatus seeds to Idle when prefs hold no saved sync time`() {
-        // setup() already stubs prefs.getLong = 0L before constructing `orchestrator`.
-        assertTrue(orchestrator.syncStatus.value is SyncStatus.Idle)
-    }
+    fun `hasPendingChanges is false when nothing changed since lastSyncTime`() =
+        runTest {
+            songDao.songs = listOf(testSong(1, lastModified = 0L))
+            playlistDao.playlists =
+                listOf(PlaylistEntity(id = 1, name = "Mix", createdAt = 0L, lastModified = 0L))
+            historyDao.history = emptyList()
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+
+            assertFalse(orchestrator.hasPendingChanges())
+        }
 
     @Test
-    fun `syncStatus seeds to Success when prefs hold a saved sync time`() {
-        val seededPrefs = mockk<SharedPreferences>(relaxed = true)
-        // Must stub BEFORE construction — SyncOrchestrator reads prefs in its init block,
-        // so a stub applied afterwards is too late to affect the seed.
-        every { seededPrefs.getLong(any(), any()) } returns 1_700_000_000_000L
-        val seededContext = mockk<Context>(relaxed = true)
-        every { seededContext.getSharedPreferences(any(), any()) } returns seededPrefs
+    fun `hasPendingChanges is true from a pending song alone`() =
+        runTest {
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+            songDao.songs = listOf(testSong(1, lastModified = 2L))
 
-        val seededOrchestrator =
-            SyncOrchestrator(
-                seededContext,
-                authRepository,
-                syncRepository,
-                songDao,
-                playlistDao,
-                historyDao,
+            assertTrue(orchestrator.hasPendingChanges())
+        }
+
+    @Test
+    fun `hasPendingChanges is true from a pending playlist alone`() =
+        runTest {
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+            playlistDao.playlists =
+                listOf(PlaylistEntity(id = 1, name = "Mix", createdAt = 0L, lastModified = 2L))
+
+            assertTrue(orchestrator.hasPendingChanges())
+        }
+
+    @Test
+    fun `hasPendingChanges is true from pending history alone`() =
+        runTest {
+            dataStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1L }
+            }
+            orchestrator = buildOrchestrator(dataStore)
+            historyDao.history = listOf(ListeningHistoryEntity(songId = 1L, playedAt = 2L))
+
+            assertTrue(orchestrator.hasPendingChanges())
+        }
+
+    @Test
+    fun `hasPendingChanges is true on first sync for untouched rows`() =
+        runTest {
+            // lastSync == 0L (fresh install) — untouched (lastModified == 0) rows still count,
+            // matching push()'s pre-migration special case.
+            songDao.songs = listOf(testSong(1, lastModified = 0L))
+
+            assertTrue(orchestrator.hasPendingChanges())
+        }
+
+    // ── seeding from storage (Decision 1 / task 10) ───────────────────────────
+
+    @Test
+    fun `syncStatus seeds to Idle when storage holds no saved sync time`() =
+        runTest {
+            // setup() already built orchestrator against an empty FakeDataStore.
+            advanceUntilIdle()
+            assertTrue(orchestrator.syncStatus.value is SyncStatus.Idle)
+        }
+
+    @Test
+    fun `syncStatus seeds to Success when storage holds a saved sync time`() =
+        runTest {
+            val seededStore = FakeDataStore()
+            // Must seed BEFORE construction — the seed read happens once, at construction time.
+            seededStore.updateData {
+                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1_700_000_000_000L }
+            }
+            val seededOrchestrator = buildOrchestrator(seededStore)
+            advanceUntilIdle()
+
+            assertEquals(
+                SyncStatus.Success(syncedAt = 1_700_000_000_000L),
+                seededOrchestrator.syncStatus.value,
             )
+        }
 
-        assertEquals(
-            SyncStatus.Success(syncedAt = 1_700_000_000_000L),
-            seededOrchestrator.syncStatus.value,
-        )
-    }
+    @Test
+    fun `seed does not clobber a sync that completed before it lands`() =
+        runTest {
+            // The init seed's `dataStore.data.first()` stays suspended until release() — standing
+            // in for the seed's read losing the scheduling race to MainActivity.onResume's
+            // immediate `sync()` call, which is the scenario the guard exists for.
+            val gatedStore = GatedInitDataStore()
+            val seededOrchestrator = buildOrchestrator(gatedStore)
+            authRepository.emitSignedIn()
+
+            val outcome = seededOrchestrator.sync()
+            advanceUntilIdle()
+            assertEquals(SyncOutcome.SUCCESS, outcome)
+            val afterSync = seededOrchestrator.syncStatus.value as SyncStatus.Success
+
+            // Now let the seed's stale read land — it must not overwrite the just-completed sync.
+            gatedStore.release(1_000L)
+            advanceUntilIdle()
+
+            assertEquals(afterSync, seededOrchestrator.syncStatus.value)
+            assertTrue(afterSync.syncedAt > 1_000L)
+        }
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
@@ -401,6 +538,23 @@ class SyncOrchestratorTest {
     )
 }
 
+/**
+ * A [DataStore] whose `data` never emits until [release] supplies it — used to hold the init
+ * seed's `dataStore.data.first()` open while a real `sync()` runs to completion, so the
+ * `if (it is SyncStatus.Idle)` guard can be exercised deterministically.
+ */
+private class GatedInitDataStore : DataStore<Preferences> {
+    private val _data = MutableSharedFlow<Preferences>(replay = 1)
+    override val data: Flow<Preferences> = _data
+
+    suspend fun release(lastSyncTime: Long) {
+        _data.emit(mutablePreferencesOf(longPreferencesKey("last_sync_time") to lastSyncTime))
+    }
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+        transform(emptyPreferences())
+}
+
 // ── Fake DAOs ──────────────────────────────────────────────────────────────────
 
 class FakeSongDao : SongDao {
@@ -424,6 +578,12 @@ class FakeSongDao : SongDao {
     override suspend fun getAllSongRowsIncludingDeleted(): List<Song> = songs
 
     override fun getSongCount(): Flow<Int> = MutableStateFlow(songs.size)
+
+    override suspend fun hasPendingSongChanges(lastSync: Long): Boolean =
+        songs.any {
+            it.deletedAt == 0L &&
+                (it.lastModified > lastSync || (lastSync == 0L && it.lastModified == 0L))
+        }
 
     override fun getAlbumCount(): Flow<Int> = MutableStateFlow(0)
 
@@ -571,6 +731,9 @@ class FakePlaylistDao : PlaylistDao {
 
     override suspend fun getAllPlaylistsList(): List<PlaylistEntity> = playlists
 
+    override suspend fun hasPendingPlaylistChanges(lastSync: Long): Boolean =
+        playlists.any { it.lastModified > lastSync || (lastSync == 0L && it.lastModified == 0L) }
+
     override suspend fun getSongsForPlaylistList(playlistId: Long): List<Song> = emptyList()
 
     override suspend fun softDeletePlaylist(
@@ -616,6 +779,9 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
             it.playedAt >
                 since
         }
+
+    override suspend fun hasPendingHistoryChanges(lastSync: Long): Boolean =
+        history.any { it.playedAt > lastSync }
 
     override fun getRecentlyPlayedAlbums(limit: Int): Flow<List<Album>> =
         MutableStateFlow(emptyList())

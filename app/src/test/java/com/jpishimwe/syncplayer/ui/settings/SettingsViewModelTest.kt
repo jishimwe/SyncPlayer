@@ -5,6 +5,7 @@ import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.FakeAuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
+import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,6 +31,7 @@ class SettingsViewModelTest {
 
     private lateinit var fakeAuthRepository: FakeAuthRepository
     private lateinit var syncOrchestrator: SyncOrchestrator
+    private lateinit var syncScheduler: SyncScheduler
     private val syncStatusFlow = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
     private lateinit var viewModel: SettingsViewModel
@@ -41,7 +43,8 @@ class SettingsViewModelTest {
             mockk(relaxed = true) {
                 every { syncStatus } returns syncStatusFlow.asStateFlow()
             }
-        viewModel = SettingsViewModel(fakeAuthRepository, syncOrchestrator)
+        syncScheduler = mockk(relaxed = true)
+        viewModel = SettingsViewModel(fakeAuthRepository, syncOrchestrator, syncScheduler)
     }
 
     @Test
@@ -146,11 +149,11 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `SyncNow event triggers syncOrchestrator sync`() =
+    fun `SyncNow event routes through syncScheduler as a forced sync`() =
         runTest {
             viewModel.onEvent(SettingsEvent.SyncNow)
             advanceUntilIdle()
-            coVerify(exactly = 1) { syncOrchestrator.sync() }
+            coVerify(exactly = 1) { syncScheduler.syncNow(force = true) }
         }
 
     @Test

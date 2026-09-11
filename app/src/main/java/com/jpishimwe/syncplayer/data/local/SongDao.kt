@@ -40,6 +40,22 @@ interface SongDao {
     @Query("SELECT COUNT(*) FROM songs WHERE deletedAt = 0")
     fun getSongCount(): Flow<Int>
 
+    /**
+     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any song
+     * metadata for [lastSync] — mirrors that method's predicate exactly (including the
+     * first-sync special case) without loading every row to answer a boolean (#94).
+     */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM songs
+            WHERE deletedAt = 0
+            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
+        )
+        """,
+    )
+    suspend fun hasPendingSongChanges(lastSync: Long): Boolean
+
     /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
     @Query("SELECT COUNT(DISTINCT albumId) FROM songs WHERE deletedAt = 0")
     fun getAlbumCount(): Flow<Int>

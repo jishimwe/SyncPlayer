@@ -19,6 +19,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import javax.inject.Qualifier
+import javax.inject.Singleton
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -31,7 +32,13 @@ annotation class DefaultDispatcher
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppModule {
+    // @Singleton so the background sync worker (#94) shares the same SongRepositoryImpl, and
+    // therefore the same refreshLibrary() Mutex, as the app's own scan trigger — without it the
+    // worker gets its own MediaStoreScanner/LibraryReconciler and two reconcile passes can
+    // interleave (open, undiagnosed #129 makes this a bad time to add a second unsynchronised
+    // reconcile path).
     @Binds
+    @Singleton
     abstract fun bindSongRepository(impl: SongRepositoryImpl): SongRepository
 
     @Binds
