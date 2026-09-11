@@ -202,3 +202,98 @@ gradle.taskGraph.whenReady {
         }
     }
 }
+
+tasks.register("checkFirestoreKeepRules") {
+    group = "verification"
+    description = "Verifies Firestore models and accessors are unrenamed in release R8 mapping."
+    dependsOn("assembleRelease")
+
+    val mappingFile = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    inputs.file(mappingFile)
+
+    doLast {
+        val file = mappingFile.get().asFile
+        if (!file.exists()) throw GradleException("Mapping file not found: ${file.absolutePath}")
+
+        val models =
+            mapOf(
+                "FirestoreSongMetadata" to
+                    listOf(
+                        "playCount",
+                        "rating",
+                        "lastPlayed",
+                        "lastModified",
+                    ),
+                "FirestorePlaylistSong" to listOf("fingerprint", "position"),
+                "FirestorePlaylist" to
+                    listOf(
+                        "name",
+                        "createdAt",
+                        "lastModified",
+                        "deletedAt",
+                        "songs",
+                    ),
+                "FirestoreHistoryEvent" to listOf("fingerprint", "playedAt"),
+            )
+
+        val sections = mutableMapOf<String, Pair<String, MutableList<String>>>()
+        var current: Pair<String, MutableList<String>>? = null
+
+        file.forEachLine { line ->
+            val isHeader =
+                !line.startsWith(" ") &&
+                    !line.startsWith("\t") &&
+                    line.contains(" -> ") &&
+                    line.endsWith(":")
+            if (isHeader) {
+                val (orig, target) = line.removeSuffix(":").split(" -> ")
+                val list = mutableListOf<String>()
+                sections[orig.trim()] = Pair(target.trim(), list)
+                current = Pair(target.trim(), list)
+            } else {
+                current?.second?.add(line.trim())
+            }
+        }
+
+        val errors = mutableListOf<String>()
+        val p = "com.jpishimwe.syncplayer.data.sync."
+        for ((shortName, fields) in models) {
+            val className = p + shortName
+            val section = sections[className]
+            if (section == null) {
+                errors.add("Missing from mapping: $className")
+                continue
+            }
+            if (section.first != className) {
+                errors.add("Renamed class: $className -> ${section.first}")
+                continue
+            }
+            val members = section.second
+            for (f in fields) {
+                val fLine =
+                    members.find {
+                        !it.contains("(") && it.substringBefore(" -> ").split(" ").last() == f
+                    }
+                if (fLine != null) {
+                    val right = fLine.substringAfter(" -> ").trim()
+                    if (right != f) errors.add("Renamed field in $className: $f -> $right")
+                }
+                val getter = "get" + f.replaceFirstChar { it.uppercase() }
+                val gLine =
+                    members.find {
+                        it.contains("(") && it.substringBefore("(").split(" ").last() == getter
+                    }
+                if (gLine == null) {
+                    errors.add("Missing getter in $className: $getter()")
+                } else if (gLine.substringAfter(" -> ").trim() != getter) {
+                    val right = gLine.substringAfter(" -> ").trim()
+                    errors.add("Renamed getter in $className: $getter() -> $right")
+                }
+            }
+        }
+        if (errors.isNotEmpty()) {
+            val message = errors.joinToString("\n") { "  - $it" }
+            throw GradleException("Firestore keep rules verification failed:\n$message")
+        }
+    }
+}

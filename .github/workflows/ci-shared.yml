@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
@@ -70,3 +70,7 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
           retention-days: 30
+
+      - name: Verify Firestore R8 keep rules
+        run: ./gradlew :app:checkFirestoreKeepRules
+
