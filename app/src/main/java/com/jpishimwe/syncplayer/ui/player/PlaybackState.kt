@@ -30,3 +30,26 @@ enum class PlaybackError {
     NETWORK,
     UNKNOWN,
 }
+
+// ── Transport enablement — pure predicates, unit-tested in PlaybackStateTest ──
+
+/**
+ * Whether a skip can do anything from this state.
+ *
+ * [PlaybackState.IDLE] is the only state with nothing loaded to skip past. [PlaybackState.ERROR]
+ * deliberately counts as skippable: the queue behind a track that will not open is intact, and
+ * skipping off it is the listener's way out -- for a local player, a file deleted underneath the
+ * library is the ordinary case rather than an edge one. `PlayerRepositoryImpl` re-prepares the
+ * player on a skip taken from an error, so the skip recovers rather than moving a dead queue.
+ */
+val PlaybackState.allowsSkip: Boolean
+    get() = this != PlaybackState.IDLE
+
+/**
+ * Whether play/pause can do anything from this state.
+ *
+ * Narrower than [allowsSkip] by exactly one state: pressing play cannot reopen a track that failed
+ * to open, so the block goes dead and `NowPlayingStateLabel` says why in words instead.
+ */
+val PlaybackState.allowsPlayPause: Boolean
+    get() = allowsSkip && this != PlaybackState.ERROR

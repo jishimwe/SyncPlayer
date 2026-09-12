@@ -303,11 +303,27 @@ class PlayerRepositoryImpl
         }
 
         override fun skipToNext() {
-            mediaController?.seekToNext()
+            skipRecoveringFromError { seekToNext() }
         }
 
         override fun skipToPrevious() {
-            mediaController?.seekToPrevious()
+            skipRecoveringFromError { seekToPrevious() }
+        }
+
+        /**
+         * A skip is the way off a track that will not open, and for a local player a file deleted
+         * underneath the library is the ordinary case rather than an edge one.
+         *
+         * ExoPlayer drops to `STATE_IDLE` on a [PlaybackException] and keeps the timeline, so the
+         * seek lands on the neighbouring item but nothing loads until the player is prepared
+         * again. Skipping off a failed track without this re-prepare moves the queue and leaves
+         * the transport dead, which reads as a broken button rather than a broken file.
+         */
+        private fun skipRecoveringFromError(seek: MediaController.() -> Unit) {
+            val controller = mediaController ?: return
+            val hadError = controller.playerError != null
+            controller.seek()
+            if (hadError) controller.prepare()
         }
 
         override fun seekTo(positionMs: Long) {

@@ -38,6 +38,8 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.ui.player.allowsPlayPause
+import com.jpishimwe.syncplayer.ui.player.allowsSkip
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Opacity
@@ -88,8 +90,10 @@ fun PlayerControls(
     onToggleShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val controlsEnabled =
-        playbackState != PlaybackState.IDLE && playbackState != PlaybackState.ERROR
+    // The two are not the same flag: an errored track keeps its queue, so the skips stay live
+    // while play/pause goes dead. See allowsSkip / allowsPlayPause for why.
+    val skipEnabled = playbackState.allowsSkip
+    val playEnabled = playbackState.allowsPlayPause
     val isPlaying = playbackState == PlaybackState.PLAYING
 
     Row(
@@ -117,29 +121,29 @@ fun PlayerControls(
 
         FlatControl(
             size = MediumButtonSize,
-            enabled = controlsEnabled,
+            enabled = skipEnabled,
             onClick = onSkipToPrevious,
         ) {
             ControlIcon(
                 Icons.Default.SkipPrevious,
                 R.string.cd_skip_previous,
-                skin.title.copy(alpha = if (controlsEnabled) 1f else Opacity.disabled),
+                skin.title.copy(alpha = if (skipEnabled) 1f else Opacity.disabled),
                 MediumIconSize,
             )
         }
 
         PlayPauseBlock(
             isPlaying = isPlaying,
-            enabled = controlsEnabled,
+            enabled = playEnabled,
             skin = skin,
             onClick = onPlayPause,
         )
 
-        FlatControl(size = MediumButtonSize, enabled = controlsEnabled, onClick = onSkipToNext) {
+        FlatControl(size = MediumButtonSize, enabled = skipEnabled, onClick = onSkipToNext) {
             ControlIcon(
                 Icons.Default.SkipNext,
                 R.string.cd_skip_next,
-                skin.title.copy(alpha = if (controlsEnabled) 1f else Opacity.disabled),
+                skin.title.copy(alpha = if (skipEnabled) 1f else Opacity.disabled),
                 MediumIconSize,
             )
         }
@@ -281,6 +285,25 @@ private fun PlayerControlsPlayingPreview() {
             playbackState = PlaybackState.PLAYING,
             repeatMode = RepeatMode.ALL,
             isShuffleEnabled = true,
+            skin = rememberNowPlayingSkin(swatch = null),
+            onPlayPause = {},
+            onSkipToNext = {},
+            onSkipToPrevious = {},
+            onToggleRepeat = {},
+            onToggleShuffle = {},
+        )
+    }
+}
+
+/** The skips stay live and only the play block greys out -- the exit off a broken file. */
+@Preview(showBackground = true, backgroundColor = 0xFF1C1B1B)
+@Composable
+private fun PlayerControlsErrorPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        PlayerControls(
+            playbackState = PlaybackState.ERROR,
+            repeatMode = RepeatMode.OFF,
+            isShuffleEnabled = false,
             skin = rememberNowPlayingSkin(swatch = null),
             onPlayPause = {},
             onSkipToNext = {},
