@@ -106,7 +106,13 @@ class PlayerRepositoryImpl
                             playbackError = null,
                         )
                     }
-                    persistCurrentState()
+                    // PLAYLIST_CHANGED is the one reason that means the queue's *contents*
+                    // actually changed (playSongs()'s clear+add, or removeFromQueue() taking out
+                    // the item that was playing) -- every other reason (AUTO, SEEK, REPEAT) is an
+                    // ordinary move within the same, unchanged queue (#128 / A10).
+                    val queueChanged =
+                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+                    persistCurrentState(includeQueueIds = queueChanged)
                     // Replace the placeholder with the live Room row so that
                     // playCount and rating are always up to date.
                     currentSongJob?.cancel()
@@ -127,7 +133,16 @@ class PlayerRepositoryImpl
                         } else {
                             null
                         }
-                    syncQueueState()
+                    if (queueChanged) {
+                        // The queue itself changed -- rebuild the full list.
+                        syncQueueState()
+                    } else {
+                        // currentQueueIndex was already refreshed above; only the neighbour slots
+                        // (which skip a shuffled/repeated queue lands on) can have moved, so the
+                        // #108 fast path is enough -- no need for syncQueueState()'s
+                        // whole-timeline toSong() walk on every ordinary track change.
+                        syncNeighbourIndices()
+                    }
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -191,11 +206,18 @@ class PlayerRepositoryImpl
 
         private fun newRepositoryScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-        private fun persistCurrentState() {
+        // includeQueueIds is false only from onMediaItemTransition's non-PLAYLIST_CHANGED path
+        // (#128 / A10): a plain track change doesn't touch the queue, so the ~1,376-element
+        // mediaId join is skipped and the previously-persisted PREF_QUEUE_IDS value is left as is.
+        private fun persistCurrentState(includeQueueIds: Boolean = true) {
             val controller = mediaController ?: return
             val queueIds =
-                (0 until controller.mediaItemCount)
-                    .joinToString(",") { controller.getMediaItemAt(it).mediaId }
+                if (includeQueueIds) {
+                    (0 until controller.mediaItemCount)
+                        .joinToString(",") { controller.getMediaItemAt(it).mediaId }
+                } else {
+                    null
+                }
             val queueIndex = controller.currentMediaItemIndex
             val position = controller.currentPosition
             val repeatModeOrdinal =
@@ -207,7 +229,9 @@ class PlayerRepositoryImpl
             val shuffle = controller.shuffleModeEnabled
             repositoryScope.launch {
                 dataStore.edit { prefs ->
-                    prefs[PREF_QUEUE_IDS] = queueIds
+                    if (queueIds != null) {
+                        prefs[PREF_QUEUE_IDS] = queueIds
+                    }
                     prefs[PREF_QUEUE_INDEX] = queueIndex
                     prefs[PREF_POSITION] = position
                     prefs[PREF_REPEAT_MODE] = repeatModeOrdinal
