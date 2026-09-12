@@ -453,15 +453,22 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
 
 ### Newly surfaced 2026-09-11/12 while verifying #94 on device — both filed
 
-- **The Now Playing widget stops following playback** ([#133]) — it sat on "Hey Jude – The Beatles"
-  through a cold launch, an explicit in-app skip (the system media notification updated at the same
-  moment; the widget did not) and two further tracks. **Attribution is deliberately open**: #94
-  bumped WorkManager 2.7.1 → 2.11.2 *underneath* Glance, which drives widget updates through its own
-  `SessionWorker` — but #125 and #128 are already open against the widget, and the staleness was
-  first seen before anything had perturbed Glance. **The first step is a bisect against the commit
-  before `531a651`/`918143c`, not a fix.** Also unresolved: `dumpsys appwidget` shows the provider
-  on id 52 while a Glance log line mentions `appWidget-48`, so there may be two instances with only
-  one being written.
+- **The Now Playing widget stops following playback** ([#133]) — **bisected 2026-09-12: pre-existing,
+  not a #94 regression.** Same device, same protocol on `494f1c7` (immediately before the
+  WorkManager bump) and on current main: the session and the system media notification both followed
+  each skip, and the widget sat unchanged on a track played in neither run. The WorkManager
+  2.7.1 → 2.11.2 bump is exonerated.
+
+  The mechanism is now visible, and it is not the trigger path. On **both** builds, at the moment of
+  a skip: `updateAppWidget() appWidgetIds = [52]`, then **`Null RemoteViews on updateAppWidgetIds`**,
+  while Glance's `SessionWorker` reports **SUCCESS**. A worker that succeeds while emitting nothing
+  puts the failure inside composition — so the host keeps its last good frame, which is why it looks
+  frozen rather than blank. Also settled: there is **exactly one** widget instance (id 52), killing
+  the "two instances, one unwritten" hypothesis.
+
+  **Prime suspect is A9 / [#128]** — `loadAlbumArt`'s blocking, un-`remember`ed, no-`inSampleSize`
+  decode sits in that composable body, and a throw there would end composition with nothing to emit.
+  That would make A9 a correctness bug as well as a performance one; noted on #128.
 
 - **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
   prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`

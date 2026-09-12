@@ -301,8 +301,8 @@ Before marking any work complete:
   pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
   Compose-**screen** instrumented re-run. **#94's box 1 is unverified** — "play counts reach the
   other device" needs #134 → #131 fixed *and* a **two-device** test; only one device has ever been
-  used, and the cross-device pull is exactly what S1 silently broke. **#133 wants a bisect** against
-  the commit before `531a651`/`918143c` before anyone treats it as a #94 regression. See [[status]].
+  used, and the cross-device pull is exactly what S1 silently broke. **#133 is bisected** — pre-existing, not
+  a #94 regression. See [[status]].
 - **Tests**: **433 unit**, all passing (+29 from #94's worker, scan-gate and rewritten orchestrator
   suites). Instrumented grew +27 with the reconciliation work, +3 from #123; the
   data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
@@ -328,10 +328,12 @@ Before marking any work complete:
     different one; disc-encoded track numbers (#96 + the 2026-09-07 `disc`-in-`UPDATE` follow-up);
     the missing disc separator (#123). Details in [[status]].
   - *Newly surfaced verifying #94 on device, 2026-09-11/12, all filed*: the **Now Playing widget
-    stops following playback** (#133 — attribution open; #94 bumped WorkManager underneath Glance,
-    but #125/#128 already exist, so **bisect before fixing**); **G4** (#134, above); and **two files
-    over the 300-line cap** with no recorded decision (#135 — `SyncOrchestrator.kt` 319,
-    `LibraryViewModel.kt` 349, the latter already over before #94).
+    stops following playback** (#133 — **bisected 2026-09-12: pre-existing, #94 exonerated.** The
+    update fires at the right id and Glance's worker returns SUCCESS, but hands the system
+    **null RemoteViews**, so the host keeps its last frame. Prime suspect is A9/#128's decode inside
+    the composable body); **G4** (#134, above); and **two files over the 300-line cap** with no
+    recorded decision (#135 — `SyncOrchestrator.kt` 319, `LibraryViewModel.kt` 349, the latter
+    already over before #94).
   - *Newly surfaced on device 2026-09-10, both now filed*:
     - **Three duplicate *The Ultimate Collection* albums** (#129), each "2 songs", one single-disc and the
       other two carrying discs `{3,4}` and `{2,3}`. The disc split points away from a #91 residual
