@@ -10,6 +10,19 @@ interface PlayerRepository {
 
     suspend fun initialize()
 
+    /**
+     * Releases everything [initialize] built: cancels the internal coroutine scope (which stops
+     * the position tick), removes the player listener, and releases the [MediaController][
+     * androidx.media3.session.MediaController]. Call this from the owning [ViewModel][
+     * androidx.lifecycle.ViewModel]'s `onCleared()` (#134 / G4) — without it the tick and the
+     * controller outlive the Activity for the life of the process.
+     *
+     * Safe to call more than once, and safe to call even if [initialize] never ran. Because this
+     * repository is a `@Singleton`, a later [initialize] call (a new Activity reusing the same
+     * process) rebuilds a fresh scope and controller from scratch.
+     */
+    fun release()
+
     fun play()
 
     fun pause()

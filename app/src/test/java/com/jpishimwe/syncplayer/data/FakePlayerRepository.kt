@@ -37,6 +37,7 @@ class FakePlayerRepository : PlayerRepository {
     var lastSeekToQueueItemIndex: Int? = null
     var clearQueueCallCount = 0
     var initializeCallCount = 0
+    var releaseCallCount = 0
     var restoreSavedStateCallCount = 0
     var lastRestoredQueueIndex: Int? = null
     var lastRestoredPositionMs: Long? = null
@@ -45,6 +46,10 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun initialize() {
         initializeCallCount++
+    }
+
+    override fun release() {
+        releaseCallCount++
     }
 
     override fun play() {

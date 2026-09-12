@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -183,7 +184,12 @@ class PlayerRepositoryImpl
                 }
             }
 
-        private val repositoryScope = CoroutineScope((SupervisorJob() + Dispatchers.Main))
+        // A var, not a val: release() cancels this scope's Job, and a cancelled Job can never
+        // launch again, so a later initialize() (this @Singleton reused by a new Activity, #134 /
+        // G4) must rebuild a fresh one rather than resurrect the cancelled one.
+        private var repositoryScope = newRepositoryScope()
+
+        private fun newRepositoryScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
         private fun persistCurrentState() {
             val controller = mediaController ?: return
@@ -273,6 +279,12 @@ class PlayerRepositoryImpl
         }
 
         override suspend fun initialize() {
+            // release() cancels repositoryScope; a reused singleton needs a fresh one before
+            // anything below launches into it.
+            if (!repositoryScope.isActive) {
+                repositoryScope = newRepositoryScope()
+            }
+
             val sessionToken =
                 SessionToken(
                     context,
@@ -292,6 +304,21 @@ class PlayerRepositoryImpl
 
             restoreQueue()
             restorePlayerState()
+        }
+
+        // #134 / G4: nothing used to release the MediaController or cancel repositoryScope, so
+        // the 500ms position tick (and the play-count increment inside it) outlived the Activity
+        // for the life of the process. Called from PlayerViewModel.onCleared(); idempotent and
+        // safe even if initialize() never ran, since every step is a null-safe no-op on a repository
+        // that was never (or already) initialized.
+        override fun release() {
+            stopPositionUpdates()
+            currentSongJob?.cancel()
+            currentSongJob = null
+            mediaController?.removeListener(playerListener)
+            mediaController?.release()
+            mediaController = null
+            repositoryScope.cancel()
         }
 
         override fun play() {

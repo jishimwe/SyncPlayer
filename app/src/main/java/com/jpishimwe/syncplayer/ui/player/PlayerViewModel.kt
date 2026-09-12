@@ -214,4 +214,13 @@ class PlayerViewModel
                 playerRepository.play()
             }
         }
+
+        // #134 / G4: this is the Activity-scoped owner of PlayerRepository (an activityViewModel(),
+        // so onCleared() fires when the Activity is actually finishing -- not on a configuration
+        // change, since the ViewModelStore survives rotation). Releasing here, rather than never,
+        // is what stops the position tick and the MediaController from outliving the Activity.
+        override fun onCleared() {
+            super.onCleared()
+            playerRepository.release()
+        }
     }
