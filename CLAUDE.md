@@ -268,6 +268,9 @@ Before marking any work complete:
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
+- **Last landed**: **background sync** (#94, PR #132, 2026-09-11) — WorkManager carrying scan + sync;
+  closed **A11** and **S9** and half of **S3**. **S1's R8 keep rules (#127) landed first** in
+  `531a651`. #94 itself **stays open** on box 1 — see the defects list below.
 - **Shipped**: album, artist and playlist detail; Now Playing (2A) and its song-change deck
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
   grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123).
@@ -275,45 +278,60 @@ Before marking any work complete:
 - **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
   areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
   graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
-  - **🚨 S1 (#127) — sync does not work in a release build.** R8 renames the app's own Firestore model
-    classes, so every `pull()` deserialises to defaults; playlist pull is destructive. Verified
-    against the real mapping file. **Highest priority in the whole programme**, and it blocks
-    [[library-hygiene-plan]].
+  - **S1 (#127) — keep rules landed 2026-09-11** (`531a651`), verified in a fresh release
+    `mapping.txt`: the `Firestore*` models keep their names, getters and no-arg constructors.
+    **#127 stays open for a gate that runs against a minified build** — all four offline gates build
+    `debug`, so nothing would catch the next regression.
   - **A9 (#128) — the widget decodes full-res album art on the composition thread on every track change**;
     the best untested hypothesis for #125, and the experiment is one minute with no code change.
   - **Phase A** #84–#90 landed but is **not closable**: p99 never re-measured, **A8** still unfixed
-    and untracked, and A9–A13 added. **Phase B is half** — #91/#92/#96 landed, #93 now has a plan
-    ([[library-hygiene-plan]] — read S1 and S6 first), #97/#94 open, B7–B12 added (#129). **Phase C (#95)
+    and untracked, and A9–A13 added — **A11 fixed 2026-09-11** by #94. **Phase B is half** —
+    #91/#92/#96 landed, **B6 (#94) shipped**, #93 now has a plan
+    ([[library-hygiene-plan]] — read S6 first), #97 open, B7–B12 added (#129). **Phase C (#95)
     has not started. Phase D decided** (local-only, #98). **Phase E is now empty** — all eight
-    issues closed. **New Phase S** (the sync layer) and **Phase G** (release engineering: lint has
-    never gated anything, there is no crash reporting, backup is unspecified).
+    issues closed. **Phase S**: S1's keep rules in, **S9 closed**, S3 half-closed; S2/S4–S8 open, and
+    **S4 now has a measured number — ~106s to push 1,330 songs.** **Phase G** (release engineering:
+    lint has never gated anything, there is no crash reporting, backup is unspecified); **G4 is now
+    #134 and blocks #131**.
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
 - **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
   still uncommitted; Now Playing has no landscape layout and `PermissionHandler` only gates
   `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
   pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
-  Compose-**screen** instrumented re-run. See [[status]].
-- **Tests**: **402 unit**, all passing (+7 from `discRuns`, #123). Instrumented grew +27 with the reconciliation work, +3 from #123; the
+  Compose-**screen** instrumented re-run. **#94's box 1 is unverified** — "play counts reach the
+  other device" needs #134 → #131 fixed *and* a **two-device** test; only one device has ever been
+  used, and the cross-device pull is exactly what S1 silently broke. **#133 wants a bisect** against
+  the commit before `531a651`/`918143c` before anyone treats it as a #94 regression. See [[status]].
+- **Tests**: **433 unit**, all passing (+29 from #94's worker, scan-gate and rewritten orchestrator
+  suites). Instrumented grew +27 with the reconciliation work, +3 from #123; the
   data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
   Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
   (2026-09-03).
-- **Known defects** — three left:
-  1. **Sync does not work in a release build** (S1, #127, found 2026-09-10). R8 renames the app's own
-     `data/sync/Firestore*` fields; `toObject` binds by name, so every pull returns defaults —
-     silent for songs and history, **destructive for playlists**. `push` is fine, so only the
-     receiving device is wrong. No test can see it: sync tests fake the repository, all four gates
-     build `debug`.
+- **Known defects** — three left, plus the three newly filed below:
+  1. **A leaked player tick can double-count plays** (G4, #134, 2026-09-12). `PlayerRepository` is an
+     unscoped binding *and* never released — `repositoryScope` is never cancelled, the
+     `MediaController` never released — so the 500ms tick outlives its Activity for the life of the
+     process. Proven on device: a track played with the Activity **swiped out of recents** still
+     incremented its play count. The next Activity then builds a *second* repository and tick.
+     **Blocks #131.**
   2. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
      `getFavoriteSongs()` is really `getSongsByMinRating(4)`.
   3. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
      around it rather than fixing it. **New candidate: the widget's per-track full-resolution art
      decode** (A9, #128) — test it by removing the widget from the home screen and re-measuring.
-  - *Fixed*: the **re-ID cause** of duplicate albums (#91, PR #121) — but see below, duplicates are
-    back on the device and the cause may be a different one; disc-encoded track numbers (#96 + the
-    2026-09-07 `disc`-in-`UPDATE` follow-up); the missing disc separator (#123). Details in
-    [[status]].
+  - *Fixed*: **sync in a release build** (S1's keep rules, `531a651` — #127 still open for a minified
+    gate); **sync only running while the app is open** (#94 — but its box 1 is unverified, see
+    #134 → #131); **A11**'s scan on every Home entry (#94); the **re-ID cause** of duplicate albums
+    (#91, PR #121) — but see below, duplicates are back on the device and the cause may be a
+    different one; disc-encoded track numbers (#96 + the 2026-09-07 `disc`-in-`UPDATE` follow-up);
+    the missing disc separator (#123). Details in [[status]].
+  - *Newly surfaced verifying #94 on device, 2026-09-11/12, all filed*: the **Now Playing widget
+    stops following playback** (#133 — attribution open; #94 bumped WorkManager underneath Glance,
+    but #125/#128 already exist, so **bisect before fixing**); **G4** (#134, above); and **two files
+    over the 300-line cap** with no recorded decision (#135 — `SyncOrchestrator.kt` 319,
+    `LibraryViewModel.kt` 349, the latter already over before #94).
   - *Newly surfaced on device 2026-09-10, both now filed*:
     - **Three duplicate *The Ultimate Collection* albums** (#129), each "2 songs", one single-disc and the
       other two carrying discs `{3,4}` and `{2,3}`. The disc split points away from a #91 residual

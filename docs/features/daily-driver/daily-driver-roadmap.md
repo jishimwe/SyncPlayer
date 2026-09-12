@@ -34,12 +34,12 @@ widget, R8 output, the manifest and the DI graph** — and that is where everyth
 
 | Phase | State |
 |-------|-------|
-| **A** — stop it feeling slow | ✅ **#84–#90 all landed and verified.** Not closable: the p99 acceptance number has never been re-measured, **A8** is still unfixed and deliberately untracked pending that number, and the second pass added **A9–A13** (A9/A10 filed as **#128**). |
-| **B** — make the library trustworthy | 🔨 **Half.** B1/B2 (#91/#92, PR #121) and B3 (#96, closed out by #123) landed. **#93 now has a full plan** ([[library-hygiene-plan]], 2026-09-10, uncommitted) — read S1 (#127) and S6 before starting it. **#97**, **#94** open; **B7–B12** added, and **B12 (#129) is duplicate albums back on the device.** |
+| **A** — stop it feeling slow | ✅ **#84–#90 all landed and verified.** Not closable: the p99 acceptance number has never been re-measured, **A8** is still unfixed and deliberately untracked pending that number, and the second pass added **A9–A13** (A9/A10 filed as **#128**). **A11 fixed 2026-09-11** by #94. |
+| **B** — make the library trustworthy | 🔨 **Half.** B1/B2 (#91/#92, PR #121) and B3 (#96, closed out by #123) landed. **B6 (#94) shipped 2026-09-11** (PR #132) — WorkManager, and it closed **A11** and **S9** with it — but #94 stays open on box 1 (see #134 → #131). **#93 now has a full plan** ([[library-hygiene-plan]], 2026-09-10, uncommitted) — read S1 (#127) and S6 before starting it. **#97** open; **B7–B12** added, and **B12 (#129) is duplicate albums back on the device.** |
 | **C** — the features a daily driver needs | 🔲 **Not started.** #95 open; every feature in the table below still returns zero matches across the main source set. One entry (gapless) is probably mis-stated — see C4. |
 | **D** — the streaming question | ✅ **Decided** 2026-09-06 — stay local-only, #98 closed. |
 | **E** — polish | ✅ **Empty.** All eight issues listed here have closed, #78 and #67 included. |
-| **S** — the sync layer *(new)* | 🚨 **Never reviewed until now, and it does not work in a release build.** See S1 (**#127**). |
+| **S** — the sync layer *(new)* | 🔨 **S1's keep rules landed** (`531a651`) so a release build deserialises again; #127 stays open for a minified gate. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
 | **G** — release engineering *(new)* | 🔲 Not started. Lint has never gated anything; there is no crash reporting; backup is unspecified. |
 
 **The three things that should happen next, in order:**
@@ -330,7 +330,20 @@ transition path just does not use it.
 
 Do A10 and A9 together and re-measure #125 before touching `DECK_MAX_FRAME_STEP_MS`.
 
-### A11 · A full library scan runs on every return to Home — **new, 2026-09-10**
+### A11 · A full library scan runs on every return to Home — ✅ **fixed 2026-09-11 (#94, `918143c`)**
+
+Fixed alongside B6, as the sequencing below predicted. `lastScanTimestamp` moved out of
+`LibraryViewModel` into a persisted `LibraryScanGate` whose **absent-key default is `0L`** (seeding
+it to `currentTimeMillis()` *was* the bug), stamped on a scan's **success path only** — stamping
+before the scan would, once persisted, block rescans for 24h across restarts whenever one threw.
+The `LaunchedEffect(Unit)` was **deleted rather than gated**: the `DisposableEffect` immediately
+below it already calls `onAppResumed()` on `ON_RESUME`, and `LifecycleRegistry` catches a
+newly-added observer up to the current state, so keeping both would have fired the gate twice.
+
+Verified on device: album→back, artist→back, Settings→back produced **zero** `refreshLibrary:`
+lines. The 12h worker now owns the scan cadence; Home's 24h gate is the fallback.
+
+*Original finding:*
 
 `HomeScreen.kt:67`:
 
@@ -523,12 +536,30 @@ at all. See B11. The plan's per-song "Hide all" works without it; a folder rule 
 own open question 3 (a junk `albumId` re-acquiring tracks on a later scan) is the case a path
 column would answer cleanly.
 
-### B6 · Sync only runs while you are looking at the app — #94
+### B6 · Sync only runs while you are looking at the app — #94 — 🔨 **landed 2026-09-11, box 1 open**
+
+**Shipped in `918143c` (PR #132).** A `SyncWorker` on a 12h periodic job carrying scan *and* sync, a
+throttled one-shot on resume, and an expedited one-shot when playback stops; every trigger routes
+through WorkManager. This also closed **A11** and **S9**, and part of **S3**. Tests 402 → **433**.
+**#94 stays open**: 3 of 4 acceptance boxes pass, and box 1 ("play counts reach the other device")
+is blocked on #134 → #131 and on a two-device test that has never been run.
+
+> **Correction to the finding below.** "No WorkManager dependency in the project at all" was a grep
+> of the **source**, not of the resolved classpath. `androidx.work:work-runtime:2.7.1` was already
+> present transitively via `androidx.glance:glance-appwidget:1.1.1` — which is why
+> `proguard-rules.pro` already carried `InputMerger` keep rules nobody remembered adding. B6 was a
+> **version bump to 2.11.2**, not a new dependency, and the manifest's `WorkManagerInitializer`
+> removal had to land in the same commit as the Application's `Configuration.Provider` or
+> `getInstance()` would throw for Glance. That bump sits *underneath* the widget — see **#133**.
+
+Measured on device (S22 Ultra, 2026-09-11): first sync pushed **1,330 songs in ~106 s** — that is
+**S4**'s sequential-round-trip cost on real data, and the best argument yet for batching it. The
+second, incremental sync pushed `0/0/0` in ~2.7 s.
+
+*Original finding, kept for the reasoning:*
 
 `MainActivity.kt:45` — `onResume` calls `syncOrchestrator.syncIfSignedIn()`, and that is the only
-trigger. There is **no WorkManager dependency in the project at all** (re-verified 2026-09-10:
-zero matches for `androidx.work`, despite `proguard-rules.pro:25` already carrying keep rules for
-it).
+trigger.
 
 The second pass makes this considerably more urgent than "an app in your pocket never syncs":
 
@@ -705,7 +736,14 @@ The first pass never opened this directory. It is the app's distinctive value �
 SyncPlayer exists rather than being one more local player — and it has **one unit-test class
 against fakes** and no release-build verification of any kind.
 
-### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127, **blocking**
+### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127 — 🔨 **keep rules landed 2026-09-11**
+
+> **The keep rules shipped in `531a651`** (ahead of #94, so background sync would never run the
+> destructive playlist pull unattended). Verified against a fresh release `mapping.txt`:
+> `FirestoreSongMetadata` now maps to **itself**, `getPlayCount`/`getRating`/`getLastPlayed`/
+> `getLastModified` survive unrenamed, and the no-arg constructor the mapper needs is kept — all
+> five `Firestore*` symbols. **#127 stays open for its second half**: a gate that actually runs
+> against a minified build, since all four offline gates build `debug`.
 
 `SyncRepositoryImpl` reads remote documents with Firestore's reflective mapper:
 
@@ -832,6 +870,12 @@ reads/day is about 36 app resumes. That is a day's ordinary use.
 Fix: `whereGreaterThan("lastModified", lastSyncTime)` on both, which the existing `lastModified`
 field already supports, plus the throttle from B6.
 
+✅ **The throttle half landed 2026-09-11 (#94).** A resume inside the 30-minute window now skips
+the *enqueue* outright — verified on device: `syncNow(force=false) skipped — last sync 45703ms
+ago`, no job, no process wake. Screen on/off/on is no longer three syncs. **The full-collection
+read is untouched** and is still the expensive half: a 12h periodic job plus resumes now sets the
+quota floor.
+
 ### S4 · Push is one document write per song, awaited serially
 
 `SyncOrchestrator.push()` (`:120`) is a `for` loop of `pushSongMetadata(...)`, each of which is a
@@ -906,8 +950,15 @@ its external contracts; the rules are one.
   `PlaybackErrorMapper` already does for playback.
 - **`SyncStatus.Success` is seeded from prefs in `init`**, which the KDoc already flags: any future
   consumer treating it as a completion event fires spuriously at startup. Currently harmless.
-- **Sync is not idempotent under cancellation** — see B6. `lastSyncTime` is written only after both
-  halves complete, so a cancelled sync repeats all of S3's reads and S4's writes next time.
+  *(2026-09-11, #94: the seed is now **async** — `lastSyncTime` moved to DataStore — so it is
+  guarded with `update { if (it is Idle) … else it }`. Without that guard the pending seed
+  overwrites a `Success(now)` that a just-finished sync had already written. The `Idle &&
+  lastSyncTime > 0` branch in `LibraryStatusViewModel`, previously documented as unreachable, is now
+  the load-bearing path.)*
+- ✅ **Sync is not idempotent under cancellation — fixed 2026-09-11 (#94).** Every trigger now goes
+  through WorkManager instead of `lifecycleScope`/`viewModelScope`, so the Activity going away no
+  longer cancels a sync in flight. WorkManager retries with exponential backoff, and a
+  network-constrained job holds pending rather than failing — verified on device in airplane mode.
 
 ---
 
@@ -1134,7 +1185,21 @@ it — `unregisterCallListener()` drops the callback but leaks the thread — an
 "we paused it *and* the user has not pressed pause since", which the current unconditional
 `player.play()` does not.
 
-### G4 · `PlayerRepositoryImpl` is unscoped in the Hilt graph
+### G4 · `PlayerRepositoryImpl` is unscoped in the Hilt graph — **#134**, and no longer hypothetical
+
+**Promoted to an issue 2026-09-12 with device evidence, and it now blocks #131.** There is a second
+half this section missed: `repositoryScope` is **never cancelled** and the `MediaController` is
+**never released** — `PlayerRepository` has no `release()` and `PlayerViewModel` has no
+`onCleared()`. So the 500ms tick outlives its Activity for the life of the process. Demonstrated
+while testing #131: a track played with the Activity **swiped out of recents** still incremented its
+play count, because the process and its foreground service were still alive.
+
+That makes the double-count below concrete rather than predicted: the leaked instance keeps ticking
+while the next Activity builds a second one. **Do #134 before #131**, or "counted by the service"
+and "counted by a leaked repository" will both fire for one play.
+
+*(The `SongRepository` half of this was fixed in #94 — `918143c` added `@Singleton` and a `Mutex` on
+`refreshLibrary()`, since the worker became a second injector. `PlayerRepository` is what remains.)*
 
 `AppModule.kt:38` — `@Binds abstract fun bindPlayerRepository(impl: PlayerRepositoryImpl): PlayerRepository`,
 with no `@Singleton` on the binding and none on the class either. Today there is exactly one
@@ -1201,9 +1266,13 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
 
 **What is left, in order:**
 
-1. **S1 (#127)** — the R8 keep rules, plus a gate that runs against a minified build. It is a five-line
-   proguard change protecting the feature the whole project is named after, and until it lands
-   every other sync item is theoretical.
+0. ✅ **Done 2026-09-11** — **S1's keep rules** (`531a651`) and **A11 + B6 (#94)** (`918143c`, PR #132).
+   What those spawned, in order: **#134 (G4)** → **#131** (play-count capture) → re-test **#94's box 1**
+   on two devices. #134 first, or a service-side counter and a leaked repository will both count one play.
+1. **S1's second half (#127)** — a gate that runs against a **minified** build. The keep rules have
+   landed and are verified in `mapping.txt`, but all four offline gates build `debug`, so nothing
+   would catch the next regression. #133 (widget) also wants an answer before more is built on the
+   WorkManager bump.
 2. **A9's one-minute experiment (#128)** — measure a track change with the widget on the home screen and
    with it removed. That either closes #125 or eliminates the best remaining hypothesis, and it
    costs nothing either way.
@@ -1212,14 +1281,13 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
    together. This is what decides item 4.
 4. **Settle A8**, with **A13** (Compose compiler metrics) turned on first so the decision is made
    against a list of non-skippable composables rather than a guess.
-5. **A11 + B6 (#94)** together — WorkManager, one periodic constrained job carrying both the scan
-   and the sync, and `lastScanTimestamp` persisted. This is the single change that fixes the most
-   separate items: A11's scan-on-every-Home, B1's missing cadence, B6's pocket problem and S9's
-   cancellation problem.
+5. ✅ **A11 + B6 (#94) — done 2026-09-11.** It did fix the most separate items, as predicted:
+   A11's scan-on-every-Home, B1's cadence, B6's pocket problem, S9's cancellation problem and S3's
+   throttle. See B6 for the correction to its premise (WorkManager was already on the classpath).
 6. **A10 (#128), A12** — cheap main-thread and query wins, both contained to one file each.
 7. **C1–C3** — sleep timer, sort direction *(plus persistence)*, playback speed. Small, and they
-   immediately change how the app feels to live with. Do **G4** first: C1 will want a second
-   injector of `PlayerRepository`.
+   immediately change how the app feels to live with. **G4 is now #134 and should already be done by
+   here** — C1 wants a second injector of `PlayerRepository`, which is exactly the hazard.
 8. **B12's diagnosis (#129)** — one `sqlite3` dump of the three *Ultimate Collection* tiles. It is twenty
    minutes and it decides whether #91 has a residual, whether `albumId` is the wrong grouping key,
    or whether nothing is wrong at all. Do it before **9**, because case 1 changes what
@@ -1228,7 +1296,7 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
    Compose-**screen** instrumented re-run a locked keyguard blocked. The walkthrough is also where
    B12's case 2 and case 3 would show themselves.
 10. **S2–S6** — history dedup, incremental pull, batched push, one transaction, and splitting the
-    LWW timestamp. All five are in one file and one class; do them as a single sync-correctness
+    LWW timestamp. **S4 now has a measured number: ~106 s to push 1,330 songs** on a first sync. All five are in one file and one class; do them as a single sync-correctness
     pass with `SyncOrchestratorTest` extended to cover them. **S6 before B5**, so the hygiene
     plan's overrides inherit a working arbiter instead of a broken one.
 11. **B7 folded into B5's query retarget** — one artist definition, settled while those 18 queries
@@ -1265,7 +1333,7 @@ put in it.
 - [ ] **No album appears twice** — was ticked on 2026-09-08 (#91) and is **un-ticked as of
       2026-09-10**: three *The Ultimate Collection* tiles on the real library (#129). Re-tick only
       on a diagnosis, not on a fix — the distinct-`albumId` case would mean the criterion was wrong
-- [ ] **The library rescans without the user navigating to Home** *(A11 + B6)*
+- [x] **The library rescans without the user navigating to Home** *(A11 + B6)* — #94, 2026-09-11
 - [ ] Sleep timer, playback speed and sort direction shipped — and the sort survives a restart
 - [x] The streaming decision recorded in [[status]] — 2026-09-06, stay local-only (#98)
 - [ ] The four offline gates green, the instrumented suite device-run, **and at least one gate

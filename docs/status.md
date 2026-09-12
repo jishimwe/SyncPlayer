@@ -9,7 +9,10 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-07 — PARAMS (#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` +
+**Last updated**: 2026-09-12 — B6 (#94, PR #132): background sync via WorkManager, carrying the
+library scan too; closed **A11** and **S9** and half of **S3**. S1's R8 keep rules (#127) landed
+ahead of it in `531a651`. Spawned #133 (widget), #134 (G4), #135 (line cap). Previous: 2026-09-07
+— PARAMS (#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` +
 `HomeEvent`; `HomeScreen.kt` 372 → 237 lines; the thin per-tab `*TabScreen` forwarders deleted —
 `HomeScreenPager` unwraps state into the pure `*TabScreenContent` composables directly (Playlists
 excepted, it owns a VM). Previous: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module
@@ -27,9 +30,13 @@ excepted, it owns a VM). Previous: 2026-09-06 — daily-driver A1 (#84): `:basel
 - **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
   was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
   canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
-- **Last landed**: the album disc separator (#123, 2026-09-10) — a smaller pass than a whole
-  screen, run through the same loop: canvas, decide, spike in a worktree, COMPARE on device, merge.
-  It closes the "open design question" B3 deferred.
+- **Last landed**: **background sync** (#94, PR #132, 2026-09-11) — a `SyncWorker` on a 12h periodic
+  job carrying both the MediaStore rescan and the metadata sync, plus a throttled one-shot on resume
+  and an expedited one-shot when playback stops. Every sync trigger now routes through WorkManager,
+  so none can be cancelled by the Activity going away. **S1's R8 keep rules (#127) landed first**, in
+  `531a651` — background sync would otherwise have run a destructive playlist pull unattended in a
+  release build. Before that: the album disc separator (#123, 2026-09-10), run through the full
+  canvas → decide → spike → COMPARE loop, closing the design question B3 deferred.
 
 ---
 
@@ -315,7 +322,10 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**404 unit tests passing** and the instrumented suite compiling, verified with
+**433 unit tests passing** (404 → 433, **+29** from #94: `SyncWorkRunnerTest`, `SyncWorkResultTest`,
+`LibraryScanGateTest`, and a rewritten `SyncOrchestratorTest` now built on the existing
+`FakeDataStore` instead of a mockk'd `SharedPreferences`) and the instrumented suite compiling,
+verified with
 `assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest`. The reconciliation
 (#91/#92) **data-layer** instrumented tests were device-run green on the S22 Ultra / Android 16,
 2026-09-08 — `LibraryReconcilerTest` 23/23, `SongDaoTest` 41/41, `SyncPlayerDatabaseMigrationTest`
@@ -394,7 +404,15 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 Three left. Two more were newly surfaced on device 2026-09-10 while verifying #123 and are recorded
 under §Newly surfaced below rather than here, since neither has an issue yet.
 
-1. **Sync does not work in a release build** ([#127]) — found 2026-09-10 by the daily-driver second-pass
+1. ~~**Sync does not work in a release build**~~ ([#127]) — **the keep rules landed 2026-09-11**
+   (`531a651`), deliberately ahead of #94 so background sync could never run the destructive
+   playlist pull unattended. Re-verified against a fresh release `mapping.txt`:
+   `FirestoreSongMetadata` now maps to **itself**, its four getters survive unrenamed, and the
+   no-arg constructor `CustomClassMapper` needs is kept — all five `Firestore*` symbols.
+   **#127 stays open for its second half**: a regression gate that runs against a *minified* build,
+   since all four offline gates build `debug` and so none of them can see this class of bug. The
+   original finding, kept because it is the clearest statement of the failure mode —
+   found 2026-09-10 by the daily-driver second-pass
    review, and **verified against the real mapping file**, not inferred. R8 renames the app's own
    `data/sync/Firestore*` classes and their fields (`FirestoreSongMetadata -> gc.k`,
    `FirestorePlaylist.name -> a`, `FirestoreModelsKt -> R8$$REMOVED$$CLASS$$940`), while
@@ -405,8 +423,9 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
    of any local playlist still at `lastModified == 0`. `push` is unaffected (it writes a
    string-keyed map), so the pushing device sees a healthy sync and only the receiver is wrong.
    Invisible to the suite: every sync test fakes `SyncRepository` and all four gates build `debug`.
-   Fix and the gate it needs are S1 in [[daily-driver-roadmap]] and in [#127]. **It also blocks
-   [[library-hygiene-plan]]**, which widens that same class by five fields.
+   Fix and the gate it needs are S1 in [[daily-driver-roadmap]] and in [#127]. **It no longer blocks
+   [[library-hygiene-plan]]** now the keep rules are in, though that plan widens the same class by
+   five fields and so depends on them staying in.
 2. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
    spike, which removed the heart (see [[now-playing-plan]]). Wider than the issue records:
@@ -431,6 +450,32 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
 [#125]: https://github.com/jishimwe/SyncPlayer/issues/125
 [#127]: https://github.com/jishimwe/SyncPlayer/issues/127
 [#128]: https://github.com/jishimwe/SyncPlayer/issues/128
+
+### Newly surfaced 2026-09-11/12 while verifying #94 on device — both filed
+
+- **The Now Playing widget stops following playback** ([#133]) — it sat on "Hey Jude – The Beatles"
+  through a cold launch, an explicit in-app skip (the system media notification updated at the same
+  moment; the widget did not) and two further tracks. **Attribution is deliberately open**: #94
+  bumped WorkManager 2.7.1 → 2.11.2 *underneath* Glance, which drives widget updates through its own
+  `SessionWorker` — but #125 and #128 are already open against the widget, and the staleness was
+  first seen before anything had perturbed Glance. **The first step is a bisect against the commit
+  before `531a651`/`918143c`, not a fix.** Also unresolved: `dumpsys appwidget` shows the provider
+  on id 52 while a Glance log line mentions `appWidget-48`, so there may be two instances with only
+  one being written.
+
+- **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
+  prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`
+  is never released (no `release()`, no `onCleared()`), so the 500ms tick — including the play-count
+  increment — outlives its Activity for the life of the process. Demonstrated while testing #131:
+  a track played with the Activity **swiped out of recents** still incremented its play count.
+  Combined with the unscoped binding, the next Activity builds a *second* repository and tick on the
+  same session: **a double play count**, on the one number this app exists to sync. **It blocks
+  #131** — fix it before moving counting into `PlaybackService`, or both counters fire for one play.
+
+- **Two files over the 300-line cap with no recorded decision** ([#135]) — `SyncOrchestrator.kt`
+  (319, crossed in #94) and `LibraryViewModel.kt` (349, which was **already 345 before** #94 and had
+  been over the cap unnoticed). Each needs either a split along a stated seam or an entry on
+  CLAUDE.md's exception list.
 
 ### Newly surfaced 2026-09-10 — both now filed
 
@@ -457,6 +502,40 @@ Both found while driving the device for #123's COMPARE; neither is that change's
 [#130]: https://github.com/jishimwe/SyncPlayer/issues/130
 
 ### Fixed
+
+- **Sync now runs in the background** (#94, PR #132) — landed 2026-09-11, **device-verified**, but
+  the issue stays open. A `SyncWorker` on a 12h periodic job carries the MediaStore rescan *and* the
+  metadata sync; a throttled one-shot fires on resume and an expedited one when playback stops.
+  Every trigger routes through WorkManager, so the Activity going away can no longer cancel a sync
+  mid-flight (**S9**). It closed **A11** and half of **S3** with it.
+
+  Three things worth keeping:
+
+  - **The issue's premise was wrong.** "Grep for `WorkManager` returns zero matches" was a grep of
+    the *source*, not the resolved classpath — `androidx.work:work-runtime:2.7.1` was already there
+    transitively via `androidx.glance:glance-appwidget:1.1.1`, which is also why
+    `proguard-rules.pro` already carried `InputMerger` keep rules nobody remembered adding. This was
+    a **bump to 2.11.2**, and the manifest's `WorkManagerInitializer` removal had to land in the
+    same commit as `Configuration.Provider` or `getInstance()` would throw for Glance. That bump
+    sits underneath the widget — **#133**.
+  - **S4 now has a number.** The first sync pushed **1,330 songs in ~106 s**; the second,
+    incremental one pushed `0/0/0` in ~2.7 s. That is the sequential-round-trip cost on real data.
+  - **Offline retry was verified at the OS level** rather than by inference: in airplane mode the
+    job's required `CONNECTIVITY` sat in `Unsatisfied constraints` — held pending, not failed — and
+    moved to `Satisfied` the moment the network returned.
+
+  **Still open on #94**: box 1, "play counts reach the other device". The transport half was never
+  tested across devices (only one was available), and the capture half is #131. Order:
+  **#134 → #131 → re-test on two devices.**
+
+- **A full library scan no longer runs on every return to Home** (A11, via #94) —
+  `lastScanTimestamp` was an in-memory flow seeded to `currentTimeMillis()`, so its 24h gate could
+  never fire. It now lives in a persisted `LibraryScanGate` whose **absent-key default is `0L`**,
+  stamped on a scan's **success path only**. `HomeScreen`'s `LaunchedEffect(Unit)` was **deleted,
+  not gated** — the `DisposableEffect` below it already calls `onAppResumed()` on `ON_RESUME`, and
+  `LifecycleRegistry` catches a new observer up to the current state, so keeping both would have
+  fired the gate twice. Verified: album→back, artist→back, Settings→back logged **zero**
+  `refreshLibrary:` lines.
 
 - **The home pivot and its pager are now one state** (#130, and #126 with it) — fixed and
   **device-verified on the S22 Ultra, 2026-09-10**. The two issues turned out to share a cause:
