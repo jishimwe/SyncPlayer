@@ -150,17 +150,34 @@ class SongsResolvedViewTest {
     @Test
     fun getAllArtists_aggregatesAcrossMergedAliases() =
         runTest {
-            // 2 songs under Variant, 3 songs under Canonical
+            // 2 songs under Variant, 2 under Canonical, across three distinct albums.
+            // Album names are distinct on purpose: albumCount counts distinct albums, not
+            // albumIds (B12, #129), so reusing one name across ids would correctly collapse.
             val s1 =
-                testSong(1, title = "T1", artist = "Variant", albumArtist = "Variant", albumId = 10)
+                testSong(
+                    1,
+                    title = "T1",
+                    artist = "Variant",
+                    albumArtist = "Variant",
+                    album = "Album A",
+                    albumId = 10,
+                )
             val s2 =
-                testSong(2, title = "T2", artist = "Variant", albumArtist = "Variant", albumId = 11)
+                testSong(
+                    2,
+                    title = "T2",
+                    artist = "Variant",
+                    albumArtist = "Variant",
+                    album = "Album B",
+                    albumId = 11,
+                )
             val s3 =
                 testSong(
                     3,
                     title = "T3",
                     artist = "Canonical",
                     albumArtist = "Canonical",
+                    album = "Album A",
                     albumId = 10,
                 )
             val s4 =
@@ -169,6 +186,7 @@ class SongsResolvedViewTest {
                     title = "T4",
                     artist = "Canonical",
                     albumArtist = "Canonical",
+                    album = "Album C",
                     albumId = 12,
                 )
             songDao.insertAll(listOf(s1, s2, s3, s4))
@@ -181,7 +199,50 @@ class SongsResolvedViewTest {
             assertEquals(1, artists.size)
             assertEquals("Canonical", artists.first().name)
             assertEquals(4, artists.first().songCount)
-            assertEquals(3, artists.first().albumCount) // distinct albumIds 10, 11, 12
+            assertEquals(3, artists.first().albumCount) // distinct albums A, B, C
+        }
+
+    /**
+     * B12 (#129). MediaStore assigns several `albumId`s to one album -- measured on a real
+     * library, 29 album titles across 134 songs, one of them carrying three ids with
+     * *overlapping* discs, which rules out a per-disc-folder split. Grouping must therefore be
+     * on the resolved `(album, albumArtist)`, not `albumId`.
+     */
+    @Test
+    fun getAllAlbums_groupsOneAlbumSplitAcrossSeveralAlbumIds() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, title = "Bad", album = "Ultimate", albumId = 700),
+                    testSong(2, title = "Beat It", album = "Ultimate", albumId = 400),
+                    testSong(3, title = "Smooth Criminal", album = "Ultimate", albumId = 2800),
+                ),
+            )
+
+            val albums = songDao.getAllAlbums().first()
+            assertEquals(1, albums.size)
+            assertEquals("Ultimate", albums.first().name)
+            assertEquals(3, albums.first().songCount)
+            // the representative id is the lowest member, so navigation is stable across rescans
+            assertEquals(400L, albums.first().id)
+            assertEquals(1, songDao.getAlbumCount().first())
+        }
+
+    /** The representative id from [getAllAlbums] must open the whole group, not its own share. */
+    @Test
+    fun getSongsByAlbum_returnsEveryMemberOfASplitAlbum() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, title = "Bad", album = "Ultimate", albumId = 700),
+                    testSong(2, title = "Beat It", album = "Ultimate", albumId = 400),
+                    testSong(3, title = "Other", album = "Different", albumId = 900),
+                ),
+            )
+
+            val songs = songDao.getSongsByAlbum(400L).first()
+            assertEquals(2, songs.size)
+            assertEquals(setOf("Bad", "Beat It"), songs.map { it.title }.toSet())
         }
 
     @Test

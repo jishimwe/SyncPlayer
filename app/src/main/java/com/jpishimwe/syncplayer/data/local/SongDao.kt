@@ -55,19 +55,34 @@ interface SongDao {
     )
     suspend fun hasPendingSongChanges(lastSync: Long): Boolean
 
-    /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
-    @Query("SELECT COUNT(DISTINCT albumId) FROM songs_resolved")
+    /** Mirrors [getAllAlbums]'s `GROUP BY album, albumArtist` so the denominator matches the list. */
+    @Query("SELECT COUNT(*) FROM (SELECT 1 FROM songs_resolved GROUP BY album, albumArtist)")
     fun getAlbumCount(): Flow<Int>
 
     /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
     @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved")
     fun getArtistCount(): Flow<Int>
 
+    /**
+     * Grouped by the *resolved* `(album, albumArtist)`, not `albumId` (B12, #129). MediaStore
+     * assigns several `albumId`s to one album -- measured on a real 1,330-song library, 29 album
+     * titles across 134 songs, including one carrying three ids with overlapping discs. `id` is
+     * therefore the lowest member `albumId`, a stable representative for navigation, and
+     * [getSongsByAlbum] resolves it back to the whole group.
+     *
+     * Art is picked by lowest `(disc, trackNumber)` among rows that actually have art, so the
+     * choice is deterministic across rescans and a member with no art cannot blank the tile.
+     */
     @Query(
         """
-        SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
+        SELECT MIN(albumId) AS id, album AS name, artist, COUNT(*) AS songCount,
+               (SELECT s2.albumArtUri FROM songs_resolved s2
+                WHERE s2.album = songs_resolved.album
+                AND s2.albumArtist = songs_resolved.albumArtist
+                AND s2.albumArtUri IS NOT NULL
+                ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
-        GROUP BY albumId
+        GROUP BY album, albumArtist
         ORDER BY album ASC
         """,
     )
@@ -75,7 +90,7 @@ interface SongDao {
 
     @Query(
         """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
+        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT album) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
@@ -92,7 +107,7 @@ interface SongDao {
 
     @Query(
         """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
+        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT album) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
@@ -108,9 +123,22 @@ interface SongDao {
     )
     fun getArtistByName(name: String): Flow<Artist?>
 
+    /**
+     * Takes the representative `albumId` from [getAllAlbums] and returns the whole grouped album,
+     * not just that one id's share of it (B12, #129). Without this an album MediaStore split
+     * across three ids opens showing a third of its tracks.
+     */
     @Query(
-        "SELECT * FROM songs_resolved WHERE albumId = :albumId " +
-            "ORDER BY disc ASC, trackNumber ASC",
+        """
+        SELECT * FROM songs_resolved
+        WHERE EXISTS (
+            SELECT 1 FROM songs_resolved r
+            WHERE r.albumId = :albumId
+            AND r.album = songs_resolved.album
+            AND r.albumArtist = songs_resolved.albumArtist
+        )
+        ORDER BY disc ASC, trackNumber ASC
+        """,
     )
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
@@ -279,8 +307,24 @@ interface SongDao {
         modifiedAt: Long,
     )
 
+    /**
+     * Covers the whole grouped album, not one `albumId`'s share of it (B12, #129) -- otherwise
+     * "hide all" on an album MediaStore split across three ids hides a third of it.
+     *
+     * Matches on the *base* table rather than `songs_resolved`, because the view filters hidden
+     * rows out and this method must also be able to un-hide (`at = 0`). Album membership is a
+     * base-table property; only display columns need resolving.
+     */
     @Query(
-        "UPDATE songs SET hiddenAt = :at, lastModified = :modifiedAt WHERE albumId = :albumId AND deletedAt = 0",
+        """
+        UPDATE songs SET hiddenAt = :at, lastModified = :modifiedAt
+        WHERE deletedAt = 0 AND EXISTS (
+            SELECT 1 FROM songs r
+            WHERE r.albumId = :albumId
+            AND r.album = songs.album
+            AND r.albumArtist = songs.albumArtist
+        )
+        """,
     )
     suspend fun hideAllInAlbum(
         albumId: Long,
@@ -313,10 +357,15 @@ interface SongDao {
 
     @Query(
         """
-        SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
+        SELECT MIN(albumId) AS id, album AS name, artist, COUNT(*) AS songCount,
+               (SELECT s2.albumArtUri FROM songs_resolved s2
+                WHERE s2.album = songs_resolved.album
+                AND s2.albumArtist = songs_resolved.albumArtist
+                AND s2.albumArtUri IS NOT NULL
+                ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
         WHERE (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
-        GROUP BY albumId
+        GROUP BY album, albumArtist
         ORDER BY album ASC
     """,
     )
@@ -332,7 +381,7 @@ interface SongDao {
      */
     @Query(
         """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
+        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT album) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
@@ -350,10 +399,15 @@ interface SongDao {
 
     @Query(
         """
-        SELECT albumId AS id, album AS name, albumArtist as artist, COUNT(*) AS songCount, albumArtUri
+        SELECT MIN(albumId) AS id, album AS name, albumArtist as artist, COUNT(*) AS songCount,
+               (SELECT s2.albumArtUri FROM songs_resolved s2
+                WHERE s2.album = songs_resolved.album
+                AND s2.albumArtist = songs_resolved.albumArtist
+                AND s2.albumArtUri IS NOT NULL
+                ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
         WHERE (artist = :artist OR albumArtist = :artist)
-        GROUP BY albumId
+        GROUP BY album, albumArtist
         ORDER BY album ASC
     """,
     )
