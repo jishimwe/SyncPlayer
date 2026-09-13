@@ -11,13 +11,13 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SongDao {
-    @Query("SELECT * FROM songs WHERE id = :id AND deletedAt = 0")
+    @Query("SELECT * FROM songs_resolved WHERE id = :id")
     fun getSongById(id: Long): Flow<Song?>
 
-    @Query("SELECT * FROM songs WHERE id IN (:idList) AND deletedAt = 0")
+    @Query("SELECT * FROM songs_resolved WHERE id IN (:idList)")
     fun getSongsByIds(idList: List<Long>): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs WHERE deletedAt = 0 ORDER BY title ASC")
+    @Query("SELECT * FROM songs_resolved ORDER BY title ASC")
     fun getAllSongs(): Flow<List<Song>>
 
     /**
@@ -26,7 +26,7 @@ interface SongDao {
      * from live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
      * Resurrection stays the scanner's job -- it is the single source of truth for existence.
      */
-    @Query("SELECT * FROM songs WHERE deletedAt = 0")
+    @Query("SELECT * FROM songs_resolved")
     suspend fun getAllSongsList(): List<Song>
 
     /**
@@ -37,7 +37,7 @@ interface SongDao {
     suspend fun getAllSongRowsIncludingDeleted(): List<Song>
 
     /** Unfiltered totals for the library strip's `n of N` count (task 14c). */
-    @Query("SELECT COUNT(*) FROM songs WHERE deletedAt = 0")
+    @Query("SELECT COUNT(*) FROM songs_resolved")
     fun getSongCount(): Flow<Int>
 
     /**
@@ -48,27 +48,25 @@ interface SongDao {
     @Query(
         """
         SELECT EXISTS(
-            SELECT 1 FROM songs
-            WHERE deletedAt = 0
-            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
+            SELECT 1 FROM songs_resolved
+            WHERE (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
         )
         """,
     )
     suspend fun hasPendingSongChanges(lastSync: Long): Boolean
 
     /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
-    @Query("SELECT COUNT(DISTINCT albumId) FROM songs WHERE deletedAt = 0")
+    @Query("SELECT COUNT(DISTINCT albumId) FROM songs_resolved")
     fun getAlbumCount(): Flow<Int>
 
     /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
-    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs WHERE deletedAt = 0")
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved")
     fun getArtistCount(): Flow<Int>
 
     @Query(
         """
         SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
+        FROM songs_resolved
         GROUP BY albumId
         ORDER BY album ASC
         """,
@@ -79,15 +77,13 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
+                   (SELECT albumArtUri FROM songs_resolved s2
+                    WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE deletedAt = 0
+        FROM songs_resolved
+        LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
         GROUP BY name
         ORDER BY name ASC
         """,
@@ -98,15 +94,14 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
+                   (SELECT albumArtUri FROM songs_resolved s2
+                    WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist = :name AND deletedAt = 0
+        FROM songs_resolved
+        LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
+        WHERE albumArtist = :name
         GROUP BY name
         LIMIT 1
         """,
@@ -114,14 +109,14 @@ interface SongDao {
     fun getArtistByName(name: String): Flow<Artist?>
 
     @Query(
-        "SELECT * FROM songs WHERE albumId = :albumId AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE albumId = :albumId " +
             "ORDER BY disc ASC, trackNumber ASC",
     )
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE (artist = :artist OR albumArtist = :artist) " +
-            "AND deletedAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
+        "SELECT * FROM songs_resolved WHERE (artist = :artist OR albumArtist = :artist) " +
+            "ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
@@ -239,18 +234,18 @@ interface SongDao {
     fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()
 
     @Query(
-        "SELECT * FROM songs WHERE rating >= :minRating AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE rating >= :minRating " +
             "ORDER BY rating DESC, title ASC",
     )
     fun getSongsByMinRating(minRating: Int = 4): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE playCount > 0 AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE playCount > 0 " +
             "ORDER BY playCount DESC LIMIT :limit",
     )
     fun getMostPlayedSongs(limit: Int = 50): Flow<List<Song>>
 
-    @Query("SELECT rating FROM songs WHERE id = :songId AND deletedAt = 0")
+    @Query("SELECT rating FROM songs_resolved WHERE id = :songId")
     fun getRating(songId: Long): Flow<Int?>
 
     @Query(
@@ -271,13 +266,46 @@ interface SongDao {
         modifiedAt: Long,
     )
 
+    @Query("UPDATE songs SET hiddenAt = :at WHERE id = :id")
+    suspend fun setHiddenAt(
+        id: Long,
+        at: Long,
+    )
+
+    @Query("UPDATE songs SET hiddenAt = :at, lastModified = :modifiedAt WHERE id = :id")
+    suspend fun setHidden(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    @Query(
+        "UPDATE songs SET hiddenAt = :at, lastModified = :modifiedAt WHERE albumId = :albumId AND deletedAt = 0",
+    )
+    suspend fun hideAllInAlbum(
+        albumId: Long,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    @Query(
+        "UPDATE songs SET hiddenAt = :at, lastModified = :modifiedAt WHERE (artist = :name OR albumArtist = :name) AND deletedAt = 0",
+    )
+    suspend fun hideAllForArtist(
+        name: String,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    @Query("SELECT * FROM songs WHERE hiddenAt != 0 AND deletedAt = 0 ORDER BY title ASC")
+    fun getHiddenSongs(): Flow<List<Song>>
+
     @Query(
         """
-            SELECT * FROM songs
-            WHERE deletedAt = 0
-            AND (title LIKE '%' || :query || '%' OR
-                 artist LIKE '%' || :query || '%' OR
-                 album LIKE '%' || :query || '%')
+            SELECT * FROM songs_resolved
+            WHERE (title LIKE '%' || :query || '%' OR
+                   artist LIKE '%' || :query || '%' OR
+                   album LIKE '%' || :query || '%')
             ORDER BY title ASC
             """,
     )
@@ -286,9 +314,8 @@ interface SongDao {
     @Query(
         """
         SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
-        AND (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
+        FROM songs_resolved
+        WHERE (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
         GROUP BY albumId
         ORDER BY album ASC
     """,
@@ -307,15 +334,14 @@ interface SongDao {
         """
         SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
+                   (SELECT albumArtUri FROM songs_resolved s2
+                    WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist LIKE '%' || :query || '%' AND deletedAt = 0
+        FROM songs_resolved
+        LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
+        WHERE albumArtist LIKE '%' || :query || '%'
         GROUP BY name
         ORDER BY artist ASC
     """,
@@ -325,8 +351,8 @@ interface SongDao {
     @Query(
         """
         SELECT albumId AS id, album AS name, albumArtist as artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE (artist = :artist OR albumArtist = :artist) AND deletedAt = 0
+        FROM songs_resolved
+        WHERE (artist = :artist OR albumArtist = :artist)
         GROUP BY albumId
         ORDER BY album ASC
     """,
