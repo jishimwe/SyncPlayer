@@ -8,7 +8,6 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 object NowPlayingWidgetUpdater {
     suspend fun update(
@@ -42,16 +41,15 @@ object NowPlayingWidgetUpdater {
             // serviceScope is Dispatchers.Main), not Glance's own composition dispatcher.
             if (albumArtUri != null) {
                 withContext(Dispatchers.IO) {
-                    val density = context.resources.displayMetrics.density
-                    loadAlbumArt(
+                    WidgetArtCache.getOrDecode(
                         context,
                         albumArtUri,
-                        (CompactArtSize.value * density).roundToInt(),
+                        widgetArtTargetPx(context, CompactArtSize),
                     )
-                    loadAlbumArt(
+                    WidgetArtCache.getOrDecode(
                         context,
                         albumArtUri,
-                        (ExpandedArtSize.value * density).roundToInt(),
+                        widgetArtTargetPx(context, ExpandedArtSize),
                     )
                 }
             }

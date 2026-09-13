@@ -37,7 +37,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.BrandAccent
-import kotlin.math.roundToInt
 
 // Sub-composables for NowPlayingWidget.kt (issue #37 split): the compact and expanded layouts,
 // the media controls row, and the album art.
@@ -299,8 +298,12 @@ private fun AlbumArt(
     albumArtUri: String?,
     size: Dp,
 ) {
-    val targetSizePx = (size.value * context.resources.displayMetrics.density).roundToInt()
-    val bitmap = albumArtUri?.let { loadAlbumArt(context, it, targetSizePx) }
+    // Decoding is downsampled and cached by NowPlayingWidgetUpdater / WidgetArtCache (#128 / A9) --
+    // this lookup is normally a cache hit rather than a fresh full-resolution decode.
+    val bitmap =
+        albumArtUri?.let {
+            WidgetArtCache.getOrDecode(context, it, widgetArtTargetPx(context, size))
+        }
     Box(
         modifier =
             GlanceModifier

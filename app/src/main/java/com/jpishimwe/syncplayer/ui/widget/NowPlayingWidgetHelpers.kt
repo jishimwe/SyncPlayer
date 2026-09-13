@@ -3,7 +3,7 @@ package com.jpishimwe.syncplayer.ui.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.LruCache
+import androidx.compose.ui.unit.Dp
 import androidx.core.net.toUri
 import com.jpishimwe.syncplayer.util.logE
 
@@ -22,80 +22,64 @@ internal fun buildSubtitle(
     return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
 }
 
-/**
- * Process-wide memo of decoded widget art, keyed by URI + target size.
- *
- * [NowPlayingWidgetUpdater] pre-decodes both sizes off the main thread before triggering
- * recomposition, so by the time [AlbumArt] runs this is normally a cache hit -- see A9 in
- * daily-driver-roadmap.md. The size is part of the key because [SizeMode.Responsive] composes
- * the compact and expanded layouts independently, each wanting a different target size from the
- * same source URI.
- */
-private const val MAX_CACHED_ART = 8
-private val widgetArtCache = LruCache<String, Bitmap>(MAX_CACHED_ART)
-
-private fun cacheKey(
-    uriString: String,
-    targetSizePx: Int,
-) = "$uriString@$targetSizePx"
-
-/**
- * Decodes [uriString] downsampled to roughly [targetSizePx] on its longer side, caching the
- * result. Falls back to decoding synchronously (rather than returning null) on a cache miss, so
- * a cold cache still shows art -- just without the off-main-thread guarantee that a
- * [NowPlayingWidgetUpdater] pre-warm gives.
- */
-internal fun loadAlbumArt(
+/** Converts a widget art [size] to the pixel size to decode/cache it at, on this device density. */
+internal fun widgetArtTargetPx(
     context: Context,
-    uriString: String,
-    targetSizePx: Int,
-): Bitmap? {
-    val key = cacheKey(uriString, targetSizePx)
-    widgetArtCache.get(key)?.let { return it }
-    return decodeSampledBitmap(
-        context,
-        uriString,
-        targetSizePx,
-    )?.also { widgetArtCache.put(key, it) }
+    size: Dp,
+): Int = (size.value * context.resources.displayMetrics.density).toInt()
+
+/**
+ * The `inSampleSize` BitmapFactory needs so a decode comes out no smaller than [reqWidth] x
+ * [reqHeight] -- the standard power-of-two halving from the Android docs. Kept pure and
+ * independent of `BitmapFactory.Options` itself so it is unit-testable without a device
+ * (#128 / A9).
+ */
+internal fun calculateInSampleSize(
+    rawWidth: Int,
+    rawHeight: Int,
+    reqWidth: Int,
+    reqHeight: Int,
+): Int {
+    var inSampleSize = 1
+    if (reqWidth <= 0 || reqHeight <= 0) return inSampleSize
+    if (rawHeight > reqHeight || rawWidth > reqWidth) {
+        val halfHeight = rawHeight / 2
+        val halfWidth = rawWidth / 2
+        while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+            inSampleSize *= 2
+        }
+    }
+    return inSampleSize
 }
 
-private fun decodeSampledBitmap(
+/**
+ * Decodes [uriString] downsampled to roughly [reqWidth] x [reqHeight] pixels instead of at full
+ * resolution (#128 / A9): a bounds-only pass first reads the source dimensions, then the real
+ * decode uses [calculateInSampleSize] so a 56dp/80dp widget box never pulls in a multi-megapixel
+ * bitmap just to shrink it -- which also keeps the result well under the RemoteViews Binder
+ * transaction limit.
+ */
+internal fun decodeSampledAlbumArt(
     context: Context,
     uriString: String,
-    targetSizePx: Int,
+    reqWidth: Int,
+    reqHeight: Int,
 ): Bitmap? =
     try {
         val uri = uriString.toUri()
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver
-            .openInputStream(
-                uri,
-            )?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
         val options =
             BitmapFactory.Options().apply {
                 inSampleSize =
-                    sampleSizeFor(bounds, targetSizePx)
+                    calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
             }
-        context.contentResolver
-            .openInputStream(
-                uri,
-            )?.use { BitmapFactory.decodeStream(it, null, options) }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)
+        }
     } catch (e: Exception) {
         logE("Failed to load album art", e)
         null
     }
-
-private fun sampleSizeFor(
-    bounds: BitmapFactory.Options,
-    targetSizePx: Int,
-): Int {
-    var sampleSize = 1
-    var height = bounds.outHeight
-    var width = bounds.outWidth
-    while (height / 2 >= targetSizePx && width / 2 >= targetSizePx) {
-        height /= 2
-        width /= 2
-        sampleSize *= 2
-    }
-    return sampleSize
-}
