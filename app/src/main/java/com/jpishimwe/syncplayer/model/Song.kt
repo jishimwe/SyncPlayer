@@ -54,6 +54,9 @@ data class Song(
     // stored id is absent from and cleared the moment it comes back; a row only tombstones once
     // MISS_GRACE_MS has elapsed since the stamp, which is what protects removable storage.
     val firstMissedAt: Long = 0,
+    // User-set hide flag, 0 = visible. Separate from deletedAt because the reconciler's
+    // clearMissing resets deletedAt on every rescan; hiddenAt is never cleared by reconcile (#93).
+    val hiddenAt: Long = 0,
 )
 
 /**

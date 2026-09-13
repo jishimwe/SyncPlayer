@@ -118,6 +118,50 @@ class SyncPlayerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration10To11_addsHiddenAt_createsTablesAndIndices_andCreatesView() {
+        openV10Database().use { db ->
+            db.execSQL(
+                """
+                INSERT INTO songs
+                    (id, title, artist, albumArtist, album, albumId, duration, trackNumber,
+                     year, dateAdded, contentUri, albumArtUri, playCount, rating, lastPlayed,
+                     lastModified, disc, deletedAt, firstMissedAt, displayName)
+                VALUES
+                    (1, 'Track', 'Artist', 'Artist', 'Album', 7, 1000, 3, 2020, 0,
+                     NULL, NULL, 12, 5, 999, 4242, 2, 0, 0, 'track.mp3')
+                """.trimIndent(),
+            )
+
+            SyncPlayerDatabase.MIGRATION_10_11.migrate(db)
+
+            db.query("SELECT hiddenAt FROM songs WHERE id = 1").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0L, c.getLong(0))
+            }
+
+            // Verify artist_alias table exists
+            db.query("SELECT count(*) FROM artist_alias").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+
+            // Verify song_override table exists
+            db.query("SELECT count(*) FROM song_override").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+
+            // Verify songs_resolved view exists and returns the row
+            db.query("SELECT title, artist, hiddenAt FROM songs_resolved WHERE id = 1").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Track", c.getString(0))
+                assertEquals("Artist", c.getString(1))
+                assertEquals(0L, c.getLong(2))
+            }
+        }
+    }
+
     /** Opens a database whose `songs` table is at its v8 (pre-#89/#96) shape. */
     private fun openV8Database(): SupportSQLiteDatabase =
         openDatabase(version = 8, ddl = V8_SONGS_DDL)
@@ -125,6 +169,10 @@ class SyncPlayerDatabaseMigrationTest {
     /** Opens a database whose `songs` table is at its v9 (post-#96, pre-#91) shape. */
     private fun openV9Database(): SupportSQLiteDatabase =
         openDatabase(version = 9, ddl = V9_SONGS_DDL)
+
+    /** Opens a database whose `songs` table is at its v10 shape. */
+    private fun openV10Database(): SupportSQLiteDatabase =
+        openDatabase(version = 10, ddl = V10_SONGS_DDL)
 
     private fun openDatabase(
         version: Int,
@@ -179,6 +227,14 @@ class SyncPlayerDatabaseMigrationTest {
             V8_SONGS_DDL.replace(
                 "lastModified INTEGER NOT NULL DEFAULT 0",
                 "lastModified INTEGER NOT NULL DEFAULT 0, disc INTEGER NOT NULL DEFAULT 1",
+            )
+
+        /** v10 is v9 plus deletedAt, firstMissedAt, displayName from MIGRATION_9_10. */
+        val V10_SONGS_DDL =
+            V9_SONGS_DDL.replace(
+                "disc INTEGER NOT NULL DEFAULT 1",
+                "disc INTEGER NOT NULL DEFAULT 1, deletedAt INTEGER NOT NULL DEFAULT 0, " +
+                    "firstMissedAt INTEGER NOT NULL DEFAULT 0, displayName TEXT NOT NULL DEFAULT ''",
             )
     }
 }

@@ -5,9 +5,12 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.ArtistImage
 import com.jpishimwe.syncplayer.model.RatingConverter
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
+import com.jpishimwe.syncplayer.model.SongResolved
 
 @Database(
     entities = [
@@ -16,8 +19,11 @@ import com.jpishimwe.syncplayer.model.Song
         PlaylistSongCrossRef::class,
         ListeningHistoryEntity::class,
         ArtistImage::class,
+        ArtistAliasEntity::class,
+        SongOverrideEntity::class,
     ],
-    version = 10,
+    views = [SongResolved::class],
+    version = 11,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -31,6 +37,10 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun listeningHistoryDao(): ListeningHistoryDao
 
     abstract fun artistImageDao(): ArtistImageDao
+
+    abstract fun artistAliasDao(): ArtistAliasDao
+
+    abstract fun songOverrideDao(): SongOverrideDao
 
     companion object {
         val MIGRATION_4_5 =
@@ -128,6 +138,93 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                         "ALTER TABLE songs ADD COLUMN firstMissedAt INTEGER NOT NULL DEFAULT 0",
                     )
                     db.execSQL("ALTER TABLE songs ADD COLUMN displayName TEXT NOT NULL DEFAULT ''")
+                }
+            }
+
+        /**
+         * B5 (#93) -- library metadata hygiene.
+         * - `hiddenAt`: user-owned hide flag on songs, 0 = visible.
+         * - `artist_alias`: folds a variant name onto a canonical wherever it appears.
+         * - `song_override`: per-song tag overrides (title/artist/albumArtist/album).
+         * - `songs_resolved`: read-only view composing overrides + aliases + hidden filter.
+         *
+         * `hiddenAt` is a constant-default ADD COLUMN (metadata-only, no row rewrite).
+         * The CREATE VIEW text must match Room's generated DDL exactly; the migration test
+         * validates this.
+         */
+        val MIGRATION_10_11 =
+            object :
+                Migration(10, 11) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "ALTER TABLE songs ADD COLUMN hiddenAt INTEGER NOT NULL DEFAULT 0",
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `artist_alias` (
+                            `variant` TEXT NOT NULL,
+                            `canonical` TEXT NOT NULL,
+                            `lastModified` INTEGER NOT NULL DEFAULT 0,
+                            `deletedAt` INTEGER NOT NULL DEFAULT 0,
+                            PRIMARY KEY(`variant`)
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `song_override` (
+                            `songId` INTEGER NOT NULL,
+                            `title` TEXT,
+                            `artist` TEXT,
+                            `albumArtist` TEXT,
+                            `album` TEXT,
+                            `lastModified` INTEGER NOT NULL DEFAULT 0,
+                            `deletedAt` INTEGER NOT NULL DEFAULT 0,
+                            PRIMARY KEY(`songId`),
+                            FOREIGN KEY(`songId`) REFERENCES `songs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_song_override_songId`" +
+                            " ON `song_override` (`songId`)",
+                    )
+                    // Room-generated CREATE VIEW DDL -- must match exactly or schema
+                    // validation fails. Obtained from Room's compile-time output.
+                    db.execSQL(
+                        """
+                                            CREATE VIEW `songs_resolved` AS SELECT
+                            s.id                                            AS id,
+                            COALESCE(o.title,       s.title)                AS title,
+                            COALESCE(a2.canonical,  o.artist,      s.artist)      AS artist,
+                            COALESCE(a1.canonical,  o.albumArtist, s.albumArtist) AS albumArtist,
+                            COALESCE(o.album,       s.album)                AS album,
+                            s.albumId       AS albumId,
+                            s.duration      AS duration,
+                            s.trackNumber   AS trackNumber,
+                            s.disc          AS disc,
+                            s.year          AS year,
+                            s.dateAdded     AS dateAdded,
+                            s.contentUri    AS contentUri,
+                            s.albumArtUri   AS albumArtUri,
+                            s.displayName   AS displayName,
+                            s.playCount     AS playCount,
+                            s.rating        AS rating,
+                            s.lastPlayed    AS lastPlayed,
+                            s.lastModified  AS lastModified,
+                            s.deletedAt     AS deletedAt,
+                            s.firstMissedAt AS firstMissedAt,
+                            s.hiddenAt      AS hiddenAt
+                        FROM songs s
+                        LEFT JOIN song_override o
+                            ON o.songId = s.id AND o.deletedAt = 0
+                        LEFT JOIN artist_alias a1
+                            ON a1.variant = COALESCE(o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
+                        LEFT JOIN artist_alias a2
+                            ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
+                        WHERE s.deletedAt = 0 AND s.hiddenAt = 0
+                        """.trimIndent(),
+                    )
                 }
             }
     }
