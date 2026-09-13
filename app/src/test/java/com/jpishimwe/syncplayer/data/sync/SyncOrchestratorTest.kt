@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -48,6 +49,8 @@ class SyncOrchestratorTest {
     private lateinit var songDao: FakeSongDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
+    private lateinit var artistAliasDao: FakeArtistAliasDao
+    private lateinit var songOverrideDao: FakeSongOverrideDao
     private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
 
@@ -58,6 +61,8 @@ class SyncOrchestratorTest {
         songDao = FakeSongDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
+        artistAliasDao = FakeArtistAliasDao()
+        songOverrideDao = FakeSongOverrideDao()
         dataStore = FakeDataStore()
         orchestrator = buildOrchestrator(dataStore)
     }
@@ -75,6 +80,8 @@ class SyncOrchestratorTest {
             songDao,
             playlistDao,
             historyDao,
+            artistAliasDao,
+            songOverrideDao,
         )
 
     // ── syncIfDue ────────────────────────────────────────────────────────────
@@ -512,6 +519,52 @@ class SyncOrchestratorTest {
             assertTrue(afterSync.syncedAt > 1_000L)
         }
 
+    // ── Phase 5: Library Hygiene Sync Tests ──────────────────────────────────
+
+    @Test
+    fun `sync pushes modified artist aliases`() =
+        runTest {
+            authRepository.emitSignedIn()
+            artistAliasDao.upsert(
+                com.jpishimwe.syncplayer.model.ArtistAliasEntity(
+                    variant = "Variant",
+                    canonical = "Canonical",
+                    lastModified = 500L,
+                ),
+            )
+
+            val outcome = orchestrator.syncIfDue(0L)
+            advanceUntilIdle()
+
+            assertEquals(SyncOutcome.SUCCESS, outcome)
+            assertEquals(1, syncRepository.pushAliasCallCount)
+            assertEquals("Variant", syncRepository.pushedAliases.first().variant)
+            assertEquals("Canonical", syncRepository.pushedAliases.first().canonical)
+        }
+
+    @Test
+    fun `sync pulls remote artist aliases`() =
+        runTest {
+            authRepository.emitSignedIn()
+            syncRepository.remoteAliases =
+                mapOf(
+                    "hash1" to
+                        FirestoreArtistAlias(
+                            variant = "RemoteVariant",
+                            canonical = "RemoteCanonical",
+                            lastModified = 1000L,
+                        ),
+                )
+
+            val outcome = orchestrator.syncIfDue(0L)
+            advanceUntilIdle()
+
+            assertEquals(SyncOutcome.SUCCESS, outcome)
+            val pulled = artistAliasDao.getByVariant("RemoteVariant")
+            assertNotNull(pulled)
+            assertEquals("RemoteCanonical", pulled?.canonical)
+        }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private fun testSong(
@@ -618,6 +671,31 @@ class FakeSongDao : SongDao {
     ) {}
 
     override suspend fun clearMissing(ids: List<Long>) {}
+
+    override suspend fun setHiddenAt(
+        id: Long,
+        at: Long,
+    ) {}
+
+    override suspend fun setHidden(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    ) {}
+
+    override suspend fun hideAllInAlbum(
+        albumId: Long,
+        at: Long,
+        modifiedAt: Long,
+    ) {}
+
+    override suspend fun hideAllForArtist(
+        name: String,
+        at: Long,
+        modifiedAt: Long,
+    ) {}
+
+    override fun getHiddenSongs(): Flow<List<Song>> = MutableStateFlow(emptyList())
 
     override suspend fun updateAudioMetadata(
         id: Long,
@@ -788,4 +866,82 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
 
     override fun getRecentlyPlayedArtists(limit: Int): Flow<List<Artist>> =
         MutableStateFlow(emptyList())
+}
+
+class FakeArtistAliasDao : com.jpishimwe.syncplayer.data.local.ArtistAliasDao {
+    var aliases = mutableListOf<com.jpishimwe.syncplayer.model.ArtistAliasEntity>()
+
+    override suspend fun upsert(alias: com.jpishimwe.syncplayer.model.ArtistAliasEntity) {
+        aliases.removeAll { it.variant == alias.variant }
+        aliases.add(alias)
+    }
+
+    override suspend fun tombstone(
+        variant: String,
+        at: Long,
+    ) {
+        val existing = aliases.find { it.variant == variant }
+        if (existing != null) {
+            upsert(existing.copy(deletedAt = at, lastModified = at))
+        }
+    }
+
+    override fun getAll(): Flow<List<com.jpishimwe.syncplayer.model.ArtistAliasEntity>> =
+        MutableStateFlow(aliases.filter { it.deletedAt == 0L })
+
+    override suspend fun getModifiedSince(
+        since: Long,
+    ): List<com.jpishimwe.syncplayer.model.ArtistAliasEntity> =
+        aliases.filter { it.lastModified > since || (since == 0L && it.lastModified == 0L) }
+
+    override suspend fun getByCanonical(
+        canonical: String,
+    ): List<com.jpishimwe.syncplayer.model.ArtistAliasEntity> =
+        aliases.filter { it.canonical == canonical && it.deletedAt == 0L }
+
+    override suspend fun getByVariant(
+        variant: String,
+    ): com.jpishimwe.syncplayer.model.ArtistAliasEntity? = aliases.find { it.variant == variant }
+}
+
+class FakeSongOverrideDao : com.jpishimwe.syncplayer.data.local.SongOverrideDao {
+    var overrides = mutableListOf<com.jpishimwe.syncplayer.model.SongOverrideEntity>()
+
+    override suspend fun upsert(override: com.jpishimwe.syncplayer.model.SongOverrideEntity) {
+        overrides.removeAll { it.songId == override.songId }
+        overrides.add(override)
+    }
+
+    override fun get(songId: Long): Flow<com.jpishimwe.syncplayer.model.SongOverrideEntity?> =
+        MutableStateFlow(overrides.find { it.songId == songId && it.deletedAt == 0L })
+
+    override suspend fun tombstone(
+        songId: Long,
+        at: Long,
+    ) {
+        val existing = overrides.find { it.songId == songId }
+        if (existing != null) {
+            upsert(existing.copy(deletedAt = at, lastModified = at))
+        }
+    }
+
+    override suspend fun repointSongId(
+        fromId: Long,
+        toId: Long,
+    ) {
+        val existing = overrides.find { it.songId == fromId }
+        if (existing != null) {
+            overrides.removeAll { it.songId == toId }
+            upsert(existing.copy(songId = toId))
+            overrides.removeAll { it.songId == fromId }
+        }
+    }
+
+    override suspend fun getModifiedSince(
+        since: Long,
+    ): List<com.jpishimwe.syncplayer.model.SongOverrideEntity> =
+        overrides.filter { it.lastModified > since || (since == 0L && it.lastModified == 0L) }
+
+    override fun getAllLive(): Flow<List<com.jpishimwe.syncplayer.model.SongOverrideEntity>> =
+        MutableStateFlow(overrides.filter { it.deletedAt == 0L })
 }

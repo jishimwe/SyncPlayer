@@ -140,6 +140,56 @@ class ConflictResolverTest {
         }
     }
 
+    // ── resolveOverride ───────────────────────────────────────────────────────
+
+    @Nested
+    inner class ResolveOverride {
+        @Test
+        fun `remote newer timestamp with title override — returns delta`() {
+            val local = testSong(id = 1L, lastModified = 100L)
+            val remoteData = remote(lastModified = 200L).copy(overrideTitle = "New Title")
+
+            val delta =
+                ConflictResolver.resolveOverride(
+                    local,
+                    localOverride = null,
+                    remote = remoteData,
+                )
+            assertNotNull(delta)
+            assertEquals("New Title", delta?.overrideTitle)
+            assertEquals(200L, delta?.lastModified)
+        }
+
+        @Test
+        fun `local newer timestamp — returns null`() {
+            val local = testSong(id = 1L, lastModified = 300L)
+            val remoteData = remote(lastModified = 200L).copy(overrideTitle = "New Title")
+
+            val delta =
+                ConflictResolver.resolveOverride(
+                    local,
+                    localOverride = null,
+                    remote = remoteData,
+                )
+            assertNull(delta)
+        }
+
+        @Test
+        fun `remote newer with hiddenAt — returns delta with hiddenAt`() {
+            val local = testSong(id = 1L, lastModified = 100L)
+            val remoteData = remote(lastModified = 200L).copy(hiddenAt = 500L)
+
+            val delta =
+                ConflictResolver.resolveOverride(
+                    local,
+                    localOverride = null,
+                    remote = remoteData,
+                )
+            assertNotNull(delta)
+            assertEquals(500L, delta?.hiddenAt)
+        }
+    }
+
     // ── remotePlaylistWins ────────────────────────────────────────────────────
 
     @Nested

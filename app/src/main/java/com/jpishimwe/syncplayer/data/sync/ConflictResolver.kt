@@ -2,12 +2,23 @@ package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
 /** Resolved values to apply to the local Song row after a pull. */
 data class SongMetadataDelta(
     val playCount: Int,
     val rating: Int,
     val lastPlayed: Long,
+    val lastModified: Long,
+)
+
+/** Resolved values for per-song hide + tag overrides after pull. */
+data class OverrideDelta(
+    val hiddenAt: Long,
+    val overrideTitle: String?,
+    val overrideArtist: String?,
+    val overrideAlbumArtist: String?,
+    val overrideAlbum: String?,
     val lastModified: Long,
 )
 
@@ -53,13 +64,57 @@ object ConflictResolver {
     }
 
     /**
-     * Determines whether the remote playlist should overwrite the local one.
-     * Last-write-wins by lastModified. Remote wins on tie (trusts server clock).
+     * Resolves per-song hide and tag overrides via last-write-wins by lastModified.
+     * Returns null if local state is already up-to-date.
      */
-    fun remotePlaylistWins(
+    fun resolveOverride(
+        local: Song,
+        localOverride: SongOverrideEntity?,
+        remote: FirestoreSongMetadata,
+    ): OverrideDelta? {
+        val localModified = maxOf(local.lastModified, localOverride?.lastModified ?: 0L)
+        if (remote.lastModified < localModified) return null
+
+        val resolvedHiddenAt = remote.hiddenAt
+        val resolvedTitle = remote.overrideTitle
+        val resolvedArtist = remote.overrideArtist
+        val resolvedAlbumArtist = remote.overrideAlbumArtist
+        val resolvedAlbum = remote.overrideAlbum
+
+        val unchanged =
+            resolvedHiddenAt == local.hiddenAt &&
+                resolvedTitle == localOverride?.title &&
+                resolvedArtist == localOverride?.artist &&
+                resolvedAlbumArtist == localOverride?.albumArtist &&
+                resolvedAlbum == localOverride?.album
+
+        return if (unchanged) {
+            null
+        } else {
+            OverrideDelta(
+                hiddenAt = resolvedHiddenAt,
+                overrideTitle = resolvedTitle,
+                overrideArtist = resolvedArtist,
+                overrideAlbumArtist = resolvedAlbumArtist,
+                overrideAlbum = resolvedAlbum,
+                lastModified = remote.lastModified,
+            )
+        }
+    }
+
+    /**
+     * Determines whether the remote entity (playlist, alias) should overwrite local.
+     * Last-write-wins by lastModified. Remote wins on tie.
+     */
+    fun remoteWins(
         local: Long,
         remote: Long,
     ): Boolean = remote >= local
+
+    fun remotePlaylistWins(
+        local: Long,
+        remote: Long,
+    ): Boolean = remoteWins(local, remote)
 
     /**
      * Merges local listening history with remote history events.

@@ -35,6 +35,8 @@ class SyncWorkRunnerTest {
     private lateinit var songDao: FakeSongDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
+    private lateinit var artistAliasDao: FakeArtistAliasDao
+    private lateinit var songOverrideDao: FakeSongOverrideDao
     private lateinit var syncOrchestrator: SyncOrchestrator
     private lateinit var songRepository: FakeSongRepository
     private lateinit var scanGate: LibraryScanGate
@@ -57,6 +59,8 @@ class SyncWorkRunnerTest {
         songDao = FakeSongDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
+        artistAliasDao = FakeArtistAliasDao()
+        songOverrideDao = FakeSongOverrideDao()
         syncOrchestrator =
             SyncOrchestrator(
                 FakeDataStore(),
@@ -66,6 +70,8 @@ class SyncWorkRunnerTest {
                 songDao,
                 playlistDao,
                 historyDao,
+                artistAliasDao,
+                songOverrideDao,
             )
         songRepository = FakeSongRepository()
         scanGate = LibraryScanGate(FakeDataStore())

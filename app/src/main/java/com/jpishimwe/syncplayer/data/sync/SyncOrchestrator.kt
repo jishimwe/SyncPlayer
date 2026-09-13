@@ -4,14 +4,18 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.di.ApplicationScope
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +64,8 @@ class SyncOrchestrator
         private val songDao: SongDao,
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
+        private val artistAliasDao: ArtistAliasDao,
+        private val songOverrideDao: SongOverrideDao,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
@@ -130,12 +136,14 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
         }
 
-        /** True if push() would upload anything for the current [lastSyncTime], across all three tables. */
+        /** True if push() would upload anything for the current [lastSyncTime], across all tables. */
         suspend fun hasPendingChanges(): Boolean {
             val lastSync = lastSyncTime.value
             return songDao.hasPendingSongChanges(lastSync) ||
                 playlistDao.hasPendingPlaylistChanges(lastSync) ||
-                listeningHistoryDao.hasPendingHistoryChanges(lastSync)
+                listeningHistoryDao.hasPendingHistoryChanges(lastSync) ||
+                artistAliasDao.getModifiedSince(lastSync).isNotEmpty() ||
+                songOverrideDao.getModifiedSince(lastSync).isNotEmpty()
         }
 
         /** Full bi-directional sync: push local changes, then pull remote changes. */
@@ -185,14 +193,29 @@ class SyncOrchestrator
                         SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
                 }
 
-            // Push song metadata modified since last sync
-            // On first sync (lastSync == 0), also push songs with lastModified == 0
-            // (pre-migration songs that were never touched)
-            val songsToSync = allSongs.filter { isPending(it.lastModified, lastSync) }
+            // Push song metadata (and overrides) modified since last sync
+            val overridesToSync =
+                songOverrideDao
+                    .getModifiedSince(
+                        lastSync,
+                    ).associateBy { it.songId }
+            val songsToSync =
+                allSongs.filter {
+                    isPending(it.lastModified, lastSync) ||
+                        overridesToSync.containsKey(it.id)
+                }
             logD("push(): ${songsToSync.size} songs to push")
             for (song in songsToSync) {
                 val fingerprint = fingerprintMap[song.id] ?: continue
-                syncRepository.pushSongMetadata(userId, fingerprint, song)
+                val override = overridesToSync[song.id] ?: songOverrideDao.get(song.id).first()
+                syncRepository.pushSongMetadata(userId, fingerprint, song, override)
+            }
+
+            // Push artist aliases modified since last sync
+            val aliasesToSync = artistAliasDao.getModifiedSince(lastSync)
+            logD("push(): ${aliasesToSync.size} artist aliases to push")
+            for (alias in aliasesToSync) {
+                syncRepository.pushAlias(userId, alias)
             }
 
             // Push playlists modified since last sync
@@ -227,18 +250,71 @@ class SyncOrchestrator
                     SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
                 }
 
-            // Pull song metadata and apply conflict resolution
+            // Pull song metadata and apply conflict resolution for metadata, hide flag, and tag overrides
             val remoteSongs = syncRepository.pullAllSongMetadata(userId)
             for ((fingerprint, remote) in remoteSongs) {
                 val local = fingerprintToSong[fingerprint] ?: continue // not on this device
-                val delta = ConflictResolver.resolveSongMetadata(local, remote) ?: continue
-                songDao.applySyncDelta(
-                    local.id,
-                    delta.playCount,
-                    delta.rating,
-                    delta.lastPlayed,
-                    delta.lastModified,
-                )
+
+                // 1. Resolve playCount / rating / lastPlayed
+                val metadataDelta = ConflictResolver.resolveSongMetadata(local, remote)
+                if (metadataDelta != null) {
+                    songDao.applySyncDelta(
+                        local.id,
+                        metadataDelta.playCount,
+                        metadataDelta.rating,
+                        metadataDelta.lastPlayed,
+                        metadataDelta.lastModified,
+                    )
+                }
+
+                // 2. Resolve hide flag and tag overrides
+                val localOverride = songOverrideDao.get(local.id).first()
+                val overrideDelta = ConflictResolver.resolveOverride(local, localOverride, remote)
+                if (overrideDelta != null) {
+                    songDao.setHiddenAt(local.id, overrideDelta.hiddenAt)
+
+                    val hasAnyOverride =
+                        overrideDelta.overrideTitle != null ||
+                            overrideDelta.overrideArtist != null ||
+                            overrideDelta.overrideAlbumArtist != null ||
+                            overrideDelta.overrideAlbum != null
+
+                    if (hasAnyOverride) {
+                        songOverrideDao.upsert(
+                            SongOverrideEntity(
+                                songId = local.id,
+                                title = overrideDelta.overrideTitle,
+                                artist = overrideDelta.overrideArtist,
+                                albumArtist = overrideDelta.overrideAlbumArtist,
+                                album = overrideDelta.overrideAlbum,
+                                lastModified = overrideDelta.lastModified,
+                                deletedAt = 0L,
+                            ),
+                        )
+                    } else if (localOverride != null) {
+                        songOverrideDao.tombstone(local.id, overrideDelta.lastModified)
+                    }
+                }
+            }
+
+            // Pull artist aliases
+            val remoteAliases = syncRepository.pullAllAliases(userId)
+            for ((_, remoteAlias) in remoteAliases) {
+                val localAlias = artistAliasDao.getByVariant(remoteAlias.variant)
+                if (ConflictResolver.remoteWins(
+                        localAlias?.lastModified ?: 0L,
+                        remoteAlias.lastModified,
+                    )
+                ) {
+                    artistAliasDao.upsert(
+                        ArtistAliasEntity(
+                            variant = remoteAlias.variant,
+                            canonical = remoteAlias.canonical,
+                            lastModified = remoteAlias.lastModified,
+                            deletedAt = remoteAlias.deletedAt,
+                        ),
+                    )
+                }
             }
 
             // Pull playlists

@@ -2,7 +2,9 @@ package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
 class FakeSyncRepository : SyncRepository {
     // ── Captured calls ────────────────────────────────────────────────────────
@@ -24,12 +26,17 @@ class FakeSyncRepository : SyncRepository {
     var throwOnPush: Exception? = null
     var throwOnPull: Exception? = null
 
+    var pushAliasCallCount = 0
+    val pushedAliases = mutableListOf<ArtistAliasEntity>()
+    var remoteAliases: Map<String, FirestoreArtistAlias> = emptyMap()
+
     // ── SyncRepository impl ───────────────────────────────────────────────────
 
     override suspend fun pushSongMetadata(
         userId: String,
         fingerprint: String,
         song: Song,
+        override: SongOverrideEntity?,
     ) {
         throwOnPush?.let { throw it }
         pushSongCallCount++
@@ -39,6 +46,20 @@ class FakeSyncRepository : SyncRepository {
     override suspend fun pullAllSongMetadata(userId: String): Map<String, FirestoreSongMetadata> {
         throwOnPull?.let { throw it }
         return remoteSongs
+    }
+
+    override suspend fun pushAlias(
+        userId: String,
+        alias: ArtistAliasEntity,
+    ) {
+        throwOnPush?.let { throw it }
+        pushAliasCallCount++
+        pushedAliases.add(alias)
+    }
+
+    override suspend fun pullAllAliases(userId: String): Map<String, FirestoreArtistAlias> {
+        throwOnPull?.let { throw it }
+        return remoteAliases
     }
 
     override suspend fun pushPlaylist(

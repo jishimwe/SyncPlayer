@@ -10,6 +10,22 @@ data class FirestoreSongMetadata(
     val rating: Int = 0,
     val lastPlayed: Long = 0,
     val lastModified: Long = 0,
+    // B5 (#93) library hygiene fields:
+    val hiddenAt: Long = 0,
+    val overrideTitle: String? = null,
+    val overrideArtist: String? = null,
+    val overrideAlbumArtist: String? = null,
+    val overrideAlbum: String? = null,
+)
+
+/**
+ * Firestore document: users/{userId}/artistAliases/{docId}
+ */
+data class FirestoreArtistAlias(
+    val variant: String = "",
+    val canonical: String = "",
+    val lastModified: Long = 0,
+    val deletedAt: Long = 0,
 )
 
 /**
