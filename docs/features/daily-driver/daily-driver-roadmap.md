@@ -1235,7 +1235,7 @@ it — `unregisterCallListener()` drops the callback but leaks the thread — an
 "we paused it *and* the user has not pressed pause since", which the current unconditional
 `player.play()` does not.
 
-### G4 · `PlayerRepositoryImpl` is unscoped in the Hilt graph — **#134**, and no longer hypothetical
+### G4 · `PlayerRepositoryImpl` is unscoped in the Hilt graph — **#134**, fixed 2026-09-13
 
 **Promoted to an issue 2026-09-12 with device evidence, and it now blocks #131.** There is a second
 half this section missed: `repositoryScope` is **never cancelled** and the `MediaController` is
@@ -1264,6 +1264,13 @@ in the graph (`SyncOrchestrator`, `SyncRepositoryImpl`, `AuthRepositoryImpl`,
 are the exception.
 
 One annotation now, before Phase B and Phase C both add injectors.
+
+**Fixed 2026-09-13.** `PlayerRepository` is `@Singleton`-scoped and released properly (the
+`MediaController` is released and `repositoryScope` cancelled). Found complete and tested in a
+worktree that had sat unmerged since 2026-09-11/12 — from an untracked earlier session — and
+surfaced only during a 2026-09-13 branch-cleanup pass; this file had not recorded it as done.
+Re-verified against current `main` before merging: clean merge, all four gates pass. **#131 is now
+the only thing standing between #94's box 1 and a two-device verification.**
 
 ### G5 · Backup and restore have never been specified
 
@@ -1336,10 +1343,14 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
 5. ✅ **A11 + B6 (#94) — done 2026-09-11.** It did fix the most separate items, as predicted:
    A11's scan-on-every-Home, B1's cadence, B6's pocket problem, S9's cancellation problem and S3's
    throttle. See B6 for the correction to its premise (WorkManager was already on the classpath).
-6. **A10 (#128), A12** — cheap main-thread and query wins, both contained to one file each.
+6. ✅ **A10 (#128) — done 2026-09-13.** `persistCurrentState`/`syncQueueState` no longer redo
+   1,376-entry work on an ordinary transition; found unmerged in a worktree from an earlier
+   session (with a queue-persistence regression fix on top) during a branch-cleanup pass, verified
+   against current main, merged. **A12 still open.**
 7. **C1–C3** — sleep timer, sort direction *(plus persistence)*, playback speed. Small, and they
-   immediately change how the app feels to live with. **G4 is now #134 and should already be done by
-   here** — C1 wants a second injector of `PlayerRepository`, which is exactly the hazard.
+   immediately change how the app feels to live with. ✅ **G4/#134 done 2026-09-13** (same
+   branch-cleanup pass as A10) — `PlayerRepository` is released and scoped as a singleton, so C1's
+   second injector is no longer the hazard it was.
 8. **B12's diagnosis (#129)** — one `sqlite3` dump of the three *Ultimate Collection* tiles. It is twenty
    minutes and it decides whether #91 has a residual, whether `albumId` is the wrong grouping key,
    or whether nothing is wrong at all. Do it before **9**, because case 1 changes what
@@ -1372,14 +1383,19 @@ put in it.
 ## Acceptance for the phase as a whole
 
 - [ ] **Sync round-trips on a release build** — a play count set on one device arrives on another,
-      verified on a minified APK, with a gate that would catch it regressing *(S1, #127)*
+      verified on a minified APK, with a gate that would catch it regressing *(S1, #127)*.
+      **The gate landed 2026-09-13** (`checkFirestoreKeepRules` in CI); **the two-device round-trip
+      itself is still unverified** — G4/#134 (blocking) is now fixed, so #131 is the only thing
+      left in the way of running it
 - [ ] Cold-launch-then-scroll p99 under 40ms on the S22 Ultra, from ~95ms at the start — **not
       re-measured since A1**, which left it at ~44ms with A4/A5/A7 still to come
 - [ ] **A track change draws frames for its whole duration** — #125 either fixed or attributed,
-      with `DECK_MAX_FRAME_STEP_MS` re-examined afterwards *(A9/A10, #128)*
+      with `DECK_MAX_FRAME_STEP_MS` re-examined afterwards *(A9/A10, #128)*. **Both A9 and A10 are
+      now fixed (2026-09-13)**, neither reproduced #125's ~460ms drought — #125 still needs its own
+      re-run of the original manual gesture before this box can check
 - [x] No `Collator` sort, `Palette.generate` or DataStore write on `Dispatchers.Main` — 2026-09-04
-      (A4/A5/A7). `persistCurrentState()` still joins the queue ids on the main thread, and A10
-      shows that is on every track change, not only on a queue change
+      (A4/A5/A7). **A10 (2026-09-13)** stopped `persistCurrentState()` from joining the queue ids
+      on the main thread on every track change; it now only runs when the queue itself changed
 - [x] A deleted file disappears from the library on the next scan, with its play count re-linked
       if the file merely moved — 2026-09-08 (#91); the manual walkthrough is the open check
 - [ ] **No album appears twice** — was ticked on 2026-09-08 (#91) and is **un-ticked as of

@@ -9,14 +9,26 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-12 — B6 (#94, PR #132): background sync via WorkManager, carrying the
-library scan too; closed **A11** and **S9** and half of **S3**. S1's R8 keep rules (#127) landed
-ahead of it in `531a651`. Spawned #133 (widget), #134 (G4), #135 (line cap). Previous: 2026-09-07
-— PARAMS (#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` +
-`HomeEvent`; `HomeScreen.kt` 372 → 237 lines; the thin per-tab `*TabScreen` forwarders deleted —
-`HomeScreenPager` unwraps state into the pure `*TabScreenContent` composables directly (Playlists
-excepted, it owns a VM). Previous: 2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module
-+ shipped profile; first performance harness
+**Last updated**: 2026-09-13 — a branch-cleanup pass found three tested, complete fixes sitting
+unmerged in worktrees since 2026-09-11/12 (an earlier, untracked session had done the work but
+never merged it, and nothing here recorded it): **G4/#134** (leaked `PlayerRepository`), **A10/#128**
+(queue rebuild on every track change), and **S1/#127's** minified-build CI gate. All three
+re-verified against current `main` before merging (clean merges, gates pass) — see the defects
+list and A9/A10 entries below. **A9/#128** (widget art decode) was also fixed 2026-09-13, in-session
+rather than recovered from a worktree; a duplicate, independent A9 implementation was found in a
+fourth worktree and its unit tests ported onto the in-session fix rather than used as-is. 13
+other branches/worktrees that were already fully merged into `main`, plus two more that were
+superseded, were deleted in the same pass. **Lesson for future sessions**: check
+`git branch --no-merged main` and `git worktree list` before assuming the docs are the full
+picture of what work exists — they had drifted badly behind actual unmerged work. Previous:
+2026-09-11 — B6 (#94, PR #132): background sync via WorkManager, carrying the library scan too;
+closed **A11** and **S9** and half of **S3**. S1's R8 keep rules (#127) landed ahead of it in
+`531a651`. Spawned #133 (widget), #134 (G4), #135 (line cap). Previous: 2026-09-07 — PARAMS
+(#77): `HomeScreenContent` 31 params → 6 via `HomeUiState` + `HomeEvent`; `HomeScreen.kt` 372 →
+237 lines; the thin per-tab `*TabScreen` forwarders deleted — `HomeScreenPager` unwraps state into
+the pure `*TabScreenContent` composables directly (Playlists excepted, it owns a VM). Previous:
+2026-09-06 — daily-driver A1 (#84): `:baselineprofile` module + shipped profile; first performance
+harness
 
 ---
 
@@ -401,19 +413,24 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 
 ## Known defects
 
-Three left. Two more were newly surfaced on device 2026-09-10 while verifying #123 and are recorded
-under §Newly surfaced below rather than here, since neither has an issue yet.
+Two left (G4/#134 fixed 2026-09-13, freeing up a slot). Two more were newly surfaced on device
+2026-09-10 while verifying #123 and are recorded under §Newly surfaced below rather than here,
+since neither has an issue yet.
 
 1. ~~**Sync does not work in a release build**~~ ([#127]) — **the keep rules landed 2026-09-11**
    (`531a651`), deliberately ahead of #94 so background sync could never run the destructive
    playlist pull unattended. Re-verified against a fresh release `mapping.txt`:
    `FirestoreSongMetadata` now maps to **itself**, its four getters survive unrenamed, and the
    no-arg constructor `CustomClassMapper` needs is kept — all five `Firestore*` symbols.
-   **#127 stays open for its second half**: a regression gate that runs against a *minified* build,
-   since all four offline gates build `debug` and so none of them can see this class of bug. The
-   original finding, kept because it is the clearest statement of the failure mode —
-   found 2026-09-10 by the daily-driver second-pass
-   review, and **verified against the real mapping file**, not inferred. R8 renames the app's own
+   **#127's second half — the minified-build regression gate — merged 2026-09-13.** A
+   `checkFirestoreKeepRules` Gradle task parses the release R8 `mapping.txt` and fails if any
+   `Firestore*` model, field, or getter comes back renamed; wired into `ci-shared.yml` right after
+   `assembleRelease`. Found unmerged in a worktree that had sat complete since 2026-09-11 (from an
+   untracked earlier session); surfaced only during a 2026-09-13 branch-cleanup pass. Re-verified
+   before merging: clean merge against current `main`, and the task itself run directly — it
+   passes. **#127 is now fully closed.** The original finding, kept because it is the clearest
+   statement of the failure mode — found 2026-09-10 by the daily-driver second-pass review, and
+   **verified against the real mapping file**, not inferred. R8 renames the app's own
    `data/sync/Firestore*` classes and their fields (`FirestoreSongMetadata -> gc.k`,
    `FirestorePlaylist.name -> a`, `FirestoreModelsKt -> R8$$REMOVED$$CLASS$$940`), while
    `proguard-rules.pro` keeps only the *library* under `com.google.firebase.firestore.**`.
@@ -496,6 +513,21 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
   Combined with the unscoped binding, the next Activity builds a *second* repository and tick on the
   same session: **a double play count**, on the one number this app exists to sync. **It blocks
   #131** — fix it before moving counting into `PlaybackService`, or both counters fire for one play.
+
+  **Fixed 2026-09-13.** `PlayerRepository` is released and scoped as a singleton. Found and fixed,
+  along with A10 below, in a worktree that had sat unmerged since 2026-09-11/12 (from an
+  untracked earlier session) and surfaced only during a 2026-09-13 branch-cleanup pass — this file
+  had not recorded either as done. Re-verified against current `main` before merging: clean merge,
+  all four gates pass. **#94's box 1 (cross-device play counts) is now blocked only on the
+  two-device test itself, not on #134 → #131.**
+
+- **A10 — every track change rebuilds the whole queue on the main thread** ([#128], roadmap A10) —
+  **fixed 2026-09-13**, merged from the same worktree as G4 above. `persistCurrentState()` and
+  `syncQueueState()` no longer redo 1,376-entry work on an ordinary transition; a queue-persistence
+  regression this introduced (queue-mutating methods like `addSongsToQueue` stopped self-healing
+  `PREF_QUEUE_IDS` via the next `AUTO` transition) was found and fixed in the same worktree, with a
+  test that fails without the fix. Re-measure a track change per A9's note above before touching
+  `DECK_MAX_FRAME_STEP_MS` — #125 is still open.
 
 - **Two files over the 300-line cap with no recorded decision** ([#135]) — `SyncOrchestrator.kt`
   (319, crossed in #94) and `LibraryViewModel.kt` (349, which was **already 345 before** #94 and had

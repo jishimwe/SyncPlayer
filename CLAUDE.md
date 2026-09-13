@@ -268,9 +268,13 @@ Before marking any work complete:
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
-- **Last landed**: **background sync** (#94, PR #132, 2026-09-11) — WorkManager carrying scan + sync;
-  closed **A11** and **S9** and half of **S3**. **S1's R8 keep rules (#127) landed first** in
-  `531a651`. #94 itself **stays open** on box 1 — see the defects list below.
+- **Last landed**: **a branch cleanup on 2026-09-13** surfaced and merged three fixes that had been
+  sitting complete and tested in unmerged worktrees since 2026-09-11/12: **G4/#134** (leaked
+  player repository), **A10/#128** (queue rebuild on every track change), and **S1/#127's**
+  minified-build CI gate — none of which this file had recorded as done. **A9/#128** (widget art
+  decode) was also fixed 2026-09-13, in-session rather than recovered. Before that: **background
+  sync** (#94, PR #132, 2026-09-11) — WorkManager carrying scan + sync; closed **A11** and **S9**
+  and half of **S3**. #94 itself **stays open** on box 1 — see the defects list below.
 - **Shipped**: album, artist and playlist detail; Now Playing (2A) and its song-change deck
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
   grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123).
@@ -278,10 +282,10 @@ Before marking any work complete:
 - **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
   areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
   graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
-  - **S1 (#127) — keep rules landed 2026-09-11** (`531a651`), verified in a fresh release
-    `mapping.txt`: the `Firestore*` models keep their names, getters and no-arg constructors.
-    **#127 stays open for a gate that runs against a minified build** — all four offline gates build
-    `debug`, so nothing would catch the next regression.
+  - **S1 (#127) — closed 2026-09-13.** Keep rules landed 2026-09-11 (`531a651`); the minified-build
+    CI gate (`checkFirestoreKeepRules`, parses the release R8 `mapping.txt` for renamed Firestore
+    models/fields/getters) merged 2026-09-13 from a worktree that had been sitting unmerged since
+    2026-09-11, wired into `ci-shared.yml` after `assembleRelease`.
   - **A9 (#128) — fixed 2026-09-13.** The widget's full-res album art decode (previously on the
     composition thread on every track change) is now downsampled, cached, and pre-warmed off
     `Dispatchers.Main`. Confirmed by device measurement: jank returned to the widget-removed
@@ -295,8 +299,8 @@ Before marking any work complete:
     has not started. Phase D decided** (local-only, #98). **Phase E is now empty** — all eight
     issues closed. **Phase S**: S1's keep rules in, **S9 closed**, S3 half-closed; S2/S4–S8 open, and
     **S4 now has a measured number — ~106s to push 1,330 songs.** **Phase G** (release engineering:
-    lint has never gated anything, there is no crash reporting, backup is unspecified); **G4 is now
-    #134 and blocks #131**.
+    lint has never gated anything, there is no crash reporting, backup is unspecified); **G4
+    (#134) fixed 2026-09-13** — was blocking #131, see the defects list below.
 - **Audit batch landed 2026-09-03**: #61, #53, #50, #51 and #45 fixed and merged, plus a settings
   pass carrying #43, #46, #54, #56, #57, #58 and parts of #70 / #71. Details in [[status]].
 - **Open gates**: several COMPARE passes are still pending; `.design/history/Synthesis.dc.html` is
@@ -304,36 +308,36 @@ Before marking any work complete:
   `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
   pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
   Compose-**screen** instrumented re-run. **#94's box 1 is unverified** — "play counts reach the
-  other device" needs #134 → #131 fixed *and* a **two-device** test; only one device has ever been
-  used, and the cross-device pull is exactly what S1 silently broke. **#133 is bisected** — pre-existing, not
-  a #94 regression. See [[status]].
+  other device" needs **#134 fixed (done 2026-09-13)** → #131 done *and* a **two-device** test; only
+  one device has ever been used, and the cross-device pull is exactly what S1 silently broke.
+  **#133 is bisected** — pre-existing, not a #94 regression. See [[status]].
 - **Tests**: **433 unit**, all passing (+29 from #94's worker, scan-gate and rewritten orchestrator
   suites). Instrumented grew +27 with the reconciliation work, +3 from #123; the
   data-layer suite is device-run green (2026-09-08) but a locked keyguard blocked the
   Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
   (2026-09-03).
-- **Known defects** — three left, plus the three newly filed below:
-  1. **A leaked player tick can double-count plays** (G4, #134, 2026-09-12). `PlayerRepository` is an
-     unscoped binding *and* never released — `repositoryScope` is never cancelled, the
-     `MediaController` never released — so the 500ms tick outlives its Activity for the life of the
-     process. Proven on device: a track played with the Activity **swiped out of recents** still
-     incremented its play count. The next Activity then builds a *second* repository and tick.
-     **Blocks #131.**
-  2. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
+- **Known defects** — two left, plus the three newly filed below:
+  1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
      `getFavoriteSongs()` is really `getSongsByMinRating(4)`.
-  3. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
+  2. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
      around it rather than fixing it. **A9's widget-decode hypothesis tested and fixed 2026-09-13**
      — it was a real, repeatable contributor but did not reproduce the ~460ms drought itself; #125
      stays open pending a re-run of the original manual on-screen-skip gesture now that A9 is gone.
-  - *Fixed*: **sync in a release build** (S1's keep rules, `531a651` — #127 still open for a minified
-    gate); **sync only running while the app is open** (#94 — but its box 1 is unverified, see
-    #134 → #131); **A11**'s scan on every Home entry (#94); the **re-ID cause** of duplicate albums
-    (#91, PR #121) — but see below, duplicates are back on the device and the cause may be a
-    different one; disc-encoded track numbers (#96 + the 2026-09-07 `disc`-in-`UPDATE` follow-up);
-    the missing disc separator (#123); **A9's widget art decode** (#128, 2026-09-13 — downsampled,
-    cached, moved off Main; verified back to the widget-removed jank baseline on device). Details
-    in [[status]].
+  - *Fixed*: **sync in a release build** (S1's keep rules, `531a651`, plus the minified-build CI
+    gate merged 2026-09-13 — #127 fully closed); **sync only running while the app is open** (#94
+    — but its box 1 is unverified, see below); **A11**'s scan on every Home entry (#94); the
+    **re-ID cause** of duplicate albums (#91, PR #121) — but see below, duplicates are back on the
+    device and the cause may be a different one; disc-encoded track numbers (#96 + the 2026-09-07
+    `disc`-in-`UPDATE` follow-up); the missing disc separator (#123); **A9's widget art decode**
+    (#128, 2026-09-13 — downsampled, cached, moved off Main; verified back to the widget-removed
+    jank baseline on device); **A leaked player tick that could double-count plays** (G4, #134,
+    fixed 2026-09-13 — `PlayerRepository` was an unscoped binding *and* never released, so its
+    500ms tick outlived its Activity; now released and scoped as a singleton. Was blocking #131,
+    which is why #94's box 1 is still unverified: still needs a **two-device** test); **the
+    full-queue rebuild on every track change** (A10, #128, fixed 2026-09-13 — `persistCurrentState`
+    and `syncQueueState` no longer redo 1,376-entry work on a plain transition; a queue-persistence
+    regression this uncovered was fixed in the same merge). Details in [[status]].
   - *Newly surfaced verifying #94 on device, 2026-09-11/12, all filed*: the **Now Playing widget
     stops following playback** (#133 — **bisected 2026-09-12: pre-existing, #94 exonerated.** The
     update fires at the right id and Glance's worker returns SUCCESS, but hands the system
