@@ -147,4 +147,39 @@ class FakeSongRepository : SongRepository {
     override fun getRecentlyPlayedAlbums(): Flow<List<Album>> = albumsFlow
 
     override fun getRecentlyPlayedArtists(): Flow<List<Artist>> = artistsFlow
+
+    // Library hygiene stubs (B5, #93)
+    override suspend fun setSongTagOverride(
+        songId: Long,
+        title: String?,
+        artist: String?,
+        albumArtist: String?,
+        album: String?,
+    ) {}
+
+    override suspend fun clearSongTagOverride(songId: Long) {}
+
+    override suspend fun hideSong(songId: Long) {}
+
+    override suspend fun unhideSong(songId: Long) {}
+
+    override suspend fun hideAlbum(albumId: Long) {}
+
+    override suspend fun hideArtist(name: String) {}
+
+    override suspend fun mergeArtist(
+        variant: String,
+        canonical: String,
+    ) {}
+
+    override suspend fun unmergeArtist(variant: String) {}
+
+    override fun getArtistAliases(): Flow<List<com.jpishimwe.syncplayer.model.ArtistAliasEntity>> =
+        MutableStateFlow(emptyList())
+
+    override fun getHiddenSongs(): Flow<List<Song>> = MutableStateFlow(emptyList())
+
+    override fun getSongOverride(
+        songId: Long,
+    ): Flow<com.jpishimwe.syncplayer.model.SongOverrideEntity?> = MutableStateFlow(null)
 }
