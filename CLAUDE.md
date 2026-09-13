@@ -282,8 +282,12 @@ Before marking any work complete:
     `mapping.txt`: the `Firestore*` models keep their names, getters and no-arg constructors.
     **#127 stays open for a gate that runs against a minified build** — all four offline gates build
     `debug`, so nothing would catch the next regression.
-  - **A9 (#128) — the widget decodes full-res album art on the composition thread on every track change**;
-    the best untested hypothesis for #125, and the experiment is one minute with no code change.
+  - **A9 (#128) — fixed 2026-09-13.** The widget's full-res album art decode (previously on the
+    composition thread on every track change) is now downsampled, cached, and pre-warmed off
+    `Dispatchers.Main`. Confirmed by device measurement: jank returned to the widget-removed
+    baseline (was ~33% legacy jank / 80 missed vsyncs placed, now ~14% / ~25, matching removed).
+    **Did not reproduce #125's ~460ms drought** — #125 stays open pending a re-run of the original
+    manual on-screen-skip gesture. See [[daily-driver-roadmap]].
   - **Phase A** #84–#90 landed but is **not closable**: p99 never re-measured, **A8** still unfixed
     and untracked, and A9–A13 added — **A11 fixed 2026-09-11** by #94. **Phase B is half** —
     #91/#92/#96 landed, **B6 (#94) shipped**, #93 now has a plan
@@ -319,19 +323,25 @@ Before marking any work complete:
      `getFavoriteSongs()` is really `getSongsByMinRating(4)`.
   3. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
-     around it rather than fixing it. **New candidate: the widget's per-track full-resolution art
-     decode** (A9, #128) — test it by removing the widget from the home screen and re-measuring.
+     around it rather than fixing it. **A9's widget-decode hypothesis tested and fixed 2026-09-13**
+     — it was a real, repeatable contributor but did not reproduce the ~460ms drought itself; #125
+     stays open pending a re-run of the original manual on-screen-skip gesture now that A9 is gone.
   - *Fixed*: **sync in a release build** (S1's keep rules, `531a651` — #127 still open for a minified
     gate); **sync only running while the app is open** (#94 — but its box 1 is unverified, see
     #134 → #131); **A11**'s scan on every Home entry (#94); the **re-ID cause** of duplicate albums
     (#91, PR #121) — but see below, duplicates are back on the device and the cause may be a
     different one; disc-encoded track numbers (#96 + the 2026-09-07 `disc`-in-`UPDATE` follow-up);
-    the missing disc separator (#123). Details in [[status]].
+    the missing disc separator (#123); **A9's widget art decode** (#128, 2026-09-13 — downsampled,
+    cached, moved off Main; verified back to the widget-removed jank baseline on device). Details
+    in [[status]].
   - *Newly surfaced verifying #94 on device, 2026-09-11/12, all filed*: the **Now Playing widget
     stops following playback** (#133 — **bisected 2026-09-12: pre-existing, #94 exonerated.** The
     update fires at the right id and Glance's worker returns SUCCESS, but hands the system
-    **null RemoteViews**, so the host keeps its last frame. Prime suspect is A9/#128's decode inside
-    the composable body); **G4** (#134, above); and **two files over the 300-line cap** with no
+    **null RemoteViews**, so the host keeps its last frame. Prime suspect was A9/#128's decode
+    inside the composable body, now fixed — but a quick post-fix check still logged the same
+    null-RemoteViews message ~106 times across 10 skips, so **A9 is likely not the cause after
+    all**; #133 needs its own proper re-run, not an assumption it's closed. See [[status]].
+    **G4** (#134, above); and **two files over the 300-line cap** with no
     recorded decision (#135 — `SyncOrchestrator.kt` 319, `LibraryViewModel.kt` 349, the latter
     already over before #94).
   - *Newly surfaced on device 2026-09-10, both now filed*:

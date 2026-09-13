@@ -37,6 +37,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.BrandAccent
+import kotlin.math.roundToInt
 
 // Sub-composables for NowPlayingWidget.kt (issue #37 split): the compact and expanded layouts,
 // the media controls row, and the album art.
@@ -45,6 +46,11 @@ import com.jpishimwe.syncplayer.ui.theme.BrandAccent
 private val AccentColor = BrandAccent.toArgb()
 private val TextPrimary = "#FFFFFFFF".toColorInt()
 private val TextSecondary = "#B3FFFFFF".toColorInt()
+
+// Shared with NowPlayingWidgetUpdater, which pre-decodes art at these exact sizes off the main
+// thread before composition runs -- the composable's cache lookup only hits if the key matches.
+internal val CompactArtSize = 56.dp
+internal val ExpandedArtSize = 80.dp
 
 // ── Compact (4×1): album art | title + subtitle | controls ──────────────────
 
@@ -66,7 +72,7 @@ internal fun CompactContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Album art
-        AlbumArt(context, albumArtUri, size = 56.dp)
+        AlbumArt(context, albumArtUri, size = CompactArtSize)
 
         Spacer(modifier = GlanceModifier.width(12.dp))
 
@@ -140,7 +146,7 @@ internal fun ExpandedContent(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AlbumArt(context, albumArtUri, size = 80.dp)
+            AlbumArt(context, albumArtUri, size = ExpandedArtSize)
 
             Spacer(modifier = GlanceModifier.width(12.dp))
 
@@ -293,7 +299,8 @@ private fun AlbumArt(
     albumArtUri: String?,
     size: Dp,
 ) {
-    val bitmap = albumArtUri?.let { loadAlbumArt(context, it) }
+    val targetSizePx = (size.value * context.resources.displayMetrics.density).roundToInt()
+    val bitmap = albumArtUri?.let { loadAlbumArt(context, it, targetSizePx) }
     Box(
         modifier =
             GlanceModifier

@@ -299,6 +299,33 @@ counts frames the app drew.
 entire path with no code change. Re-run the #125 track-change measurement with and without the
 widget placed. If the drought goes away, A9 is the cause.
 
+**Run 2026-09-13.** Release build (R8), AOT-compiled `speed-profile`, S22 Ultra, 1,330-track queue,
+identical gesture each time — 10× `KEYCODE_MEDIA_NEXT` at 1.5s spacing via adb, `dumpsys gfxinfo`
+reset before each run. No track-change script existed before this; the table below is the first
+one.
+
+| Widget | Run | Frames | Janky (legacy) | p50 | p90 | p95 | p99 | Missed Vsync | Slow UI thread |
+|---|---|---|---|---|---|---|---|---|---|
+| Placed | 1 | 758 | 32.32% | 14ms | 38ms | 81ms | 150ms | 80 | 133 |
+| Placed | 2 | 744 | 33.74% | 14ms | 34ms | 81ms | 150ms | 79 | 122 |
+| Removed | 1 | 461 | 19.96% | 8ms | 24ms | 30ms | 121ms | 22 | 81 |
+| Removed | 2 | 426 | 12.68% | 7ms | 21ms | 40ms | 150ms | 25 | 42 |
+| Removed | 3 | 423 | 10.87% | 8ms | 19ms | 44ms | 129ms | 24 | 38 |
+
+Averages: placed 33.0% janky (legacy) / 79.5 missed vsync / 127.5 slow-UI-thread events; removed
+14.5% / 23.7 / 53.7. Removing the widget roughly **halves the legacy jank rate, cuts missed vsyncs
+to under a third, and cuts slow-UI-thread events by more than half** — a real, repeatable effect,
+not noise (both placed runs and all three removed runs land in tight, non-overlapping bands).
+
+**But it does not reproduce #125's ~460ms drought.** No run in either condition produced a frame
+past the 150–199ms histogram bucket — p99 tops out at 150ms placed, not 400–500ms. Two read this:
+either (a) `KEYCODE_MEDIA_NEXT` short-circuits some cost the original manual on-screen skip button
++ #108 deck-transition animation carries, or (b) the original ~460ms figure was a tail event this
+sample size (10 transitions × 2–3 runs) is too small to catch. Either way: **A9 is confirmed as a
+real, repeatable contributor to track-change jank, worth fixing regardless — but not shown to be
+the sole cause of #125's original drought.** Re-run #125's original manual gesture (on-screen skip
+button, Now Playing open) before closing #125 off the back of the A9 fix alone.
+
 Fix regardless of the #125 outcome:
 
 1. Decode with `inJustDecodeBounds` + `inSampleSize` sized to the target dp, not the source.
@@ -309,6 +336,29 @@ Fix regardless of the #125 outcome:
 There is a second bug in the same place: an oversized bitmap can exceed the RemoteViews payload
 limit, and `NowPlayingWidgetUpdater`'s blanket `catch (e: Exception)` swallows it — after which
 the widget silently stops updating for the rest of the session. Narrow that catch or log at warn.
+
+**Fixed 2026-09-13.** `loadAlbumArt` (`NowPlayingWidgetHelpers.kt`) now does a bounds-only pass
+then decodes at an `inSampleSize` computed for the target box (56dp compact / 80dp expanded, named
+`CompactArtSize`/`ExpandedArtSize` in `NowPlayingWidgetSections.kt` so the composable and the
+pre-warm below key off the same value), caching the result in a small `LruCache<String, Bitmap>`
+keyed by `uri@targetSizePx` — one entry per size, since `SizeMode.Responsive` composes both.
+`NowPlayingWidgetUpdater.update` pre-warms both sizes inside `withContext(Dispatchers.IO)` before
+calling `updateAll`, so by the time Glance's composition runs (still on the caller's `Main`
+dispatcher) `AlbumArt`'s lookup is an in-memory cache hit, not a decode. Fixed the RemoteViews-size
+bug as a side effect — capped decode output can no longer approach the payload limit.
+
+Re-measured on device, release build, widget still placed, same gesture as the run above:
+
+| Run | Frames | Janky (legacy) | p90 | p95 | p99 | Missed Vsync | Slow UI thread |
+|---|---|---|---|---|---|---|---|
+| 1 | 433 | 12.47% | 21ms | 44ms | 129ms | 27 | 48 |
+| 2 | 361 | 15.24% | 23ms | 57ms | 121ms | 23 | 43 |
+
+Matches the **widget-removed** baseline above (10–20% / 19–44ms p95 / 22–25 missed vsync), not the
+pre-fix placed baseline (32–34% / 79–80 missed vsync). Confirmed on device: widget still shows
+correct, current-track art after a skip (no regression on the #133 symptom this code path was the
+prime suspect for). #125 itself stays open per the note above — this closes A9's own fix, not the
+original drought.
 
 ### A10 · Every track change rebuilds the whole queue on the main thread — #128
 
@@ -1273,9 +1323,11 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
    landed and are verified in `mapping.txt`, but all four offline gates build `debug`, so nothing
    would catch the next regression. #133 (widget) also wants an answer before more is built on the
    WorkManager bump.
-2. **A9's one-minute experiment (#128)** — measure a track change with the widget on the home screen and
-   with it removed. That either closes #125 or eliminates the best remaining hypothesis, and it
-   costs nothing either way.
+2. ✅ **A9 — experiment and fix done 2026-09-13.** Experiment confirmed the widget as a real,
+   repeatable contributor (roughly 2x the legacy jank rate, 3x the missed vsyncs) but did **not**
+   reproduce #125's ~460ms drought at this sample size. Fix landed (downsample + cache + pre-warm
+   off `Dispatchers.Main`) and re-measured back down to the widget-removed baseline. **#125 itself
+   stays open** pending a re-run of the original manual on-screen-skip gesture. See A9 above.
 3. **Re-measure cold-launch-then-scroll p99**, this time with a track-change script alongside the
    scroll script. Everything Phase A promised is in the build and none of it has been measured
    together. This is what decides item 4.

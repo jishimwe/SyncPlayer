@@ -446,6 +446,18 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
    change**: `NowPlayingWidgetUpdater.update` returns immediately when no widget is placed, so
    measure a track change with the widget on the home screen and with it removed. See A9/A10 in
    [[daily-driver-roadmap]].
+   **Run 2026-09-13**: confirmed a real, repeatable effect — roughly 2x the legacy jank rate and
+   3x the missed-vsync count with the widget placed vs. removed — but no run in either condition
+   produced a frame past ~150ms, so the original ~460ms drought was **not** reproduced.
+   `KEYCODE_MEDIA_NEXT` may not carry the same cost as the on-screen skip button + #108's deck
+   animation. **A9 is confirmed worth fixing but not shown to be the sole cause of #125** — this
+   issue stays open pending a re-run of the original manual gesture after A9's fix lands.
+   **A9's fix landed 2026-09-13**: `loadAlbumArt` now downsamples (`inJustDecodeBounds` +
+   `inSampleSize`), caches by `uri@targetSizePx`, and `NowPlayingWidgetUpdater` pre-warms both
+   sizes inside `withContext(Dispatchers.IO)` before `updateAll`. Re-measured on device, widget
+   still placed: legacy jank 12.47%/15.24% and missed vsync 27/23 across two runs, matching the
+   widget-removed baseline (10–20% / 22–25) rather than the pre-fix placed baseline (32–34% / 79–80).
+   Widget verified showing correct, current-track art after a skip.
 
 [#125]: https://github.com/jishimwe/SyncPlayer/issues/125
 [#127]: https://github.com/jishimwe/SyncPlayer/issues/127
@@ -466,9 +478,15 @@ under §Newly surfaced below rather than here, since neither has an issue yet.
   frozen rather than blank. Also settled: there is **exactly one** widget instance (id 52), killing
   the "two instances, one unwritten" hypothesis.
 
-  **Prime suspect is A9 / [#128]** — `loadAlbumArt`'s blocking, un-`remember`ed, no-`inSampleSize`
-  decode sits in that composable body, and a throw there would end composition with nothing to emit.
-  That would make A9 a correctness bug as well as a performance one; noted on #128.
+  **Prime suspect was A9 / [#128]** — `loadAlbumArt`'s blocking, un-`remember`ed, no-`inSampleSize`
+  decode sat in that composable body, and a throw there would end composition with nothing to emit.
+  **A9 fixed 2026-09-13** (downsampled, cached, pre-warmed off Main — see above), but a quick check
+  the same session says A9 was **not** the cause: `Null RemoteViews on updateAppWidgetIds` still
+  logged ~106 times across 10 track skips on the fixed build, even though the widget's on-screen
+  art tracked the current track correctly through the same run. That combination (still-frequent
+  null RemoteViews, but a widget that visibly keeps up) was not run through #133's actual
+  before/after protocol, so this is a data point, not a verdict — #133 needs its own proper
+  re-run, and the working hypothesis should no longer be "A9 caused it."
 
 - **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
   prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`
