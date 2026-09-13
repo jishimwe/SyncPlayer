@@ -9,8 +9,10 @@ import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -36,6 +38,7 @@ class LibraryReconcilerTest {
     private lateinit var songDao: SongDao
     private lateinit var playlistDao: PlaylistDao
     private lateinit var historyDao: ListeningHistoryDao
+    private lateinit var songOverrideDao: SongOverrideDao
     private lateinit var reconciler: LibraryReconciler
 
     private val t0 = 1_000_000L
@@ -53,7 +56,8 @@ class LibraryReconcilerTest {
         songDao = database.songDao()
         playlistDao = database.playlistDao()
         historyDao = database.listeningHistoryDao()
-        reconciler = LibraryReconciler(database, songDao, historyDao, playlistDao)
+        songOverrideDao = database.songOverrideDao()
+        reconciler = LibraryReconciler(database, songDao, historyDao, playlistDao, songOverrideDao)
     }
 
     @After
@@ -488,6 +492,54 @@ class LibraryReconcilerTest {
             assertNull(songDao.getAllSongRowsIncludingDeleted().find { it.id == 4L })
             val stillMissed = songDao.getAllSongRowsIncludingDeleted().single { it.id == 3L }
             assertEquals(t0, stillMissed.firstMissedAt)
+        }
+
+    @Test
+    fun hiddenSong_survivesRescan() =
+        runTest {
+            val song1 = song(1, "Track 1")
+            reconciler.reconcile(listOf(song1), now = t0)
+            songDao.setHiddenAt(1L, t0)
+
+            // Rescan with same song: clearMissing runs, hiddenAt must stay non-zero
+            reconciler.reconcile(listOf(song1), now = t0 + 1000)
+
+            val stored = songDao.getAllSongRowsIncludingDeleted().single { it.id == 1L }
+            assertEquals(t0, stored.hiddenAt)
+        }
+
+    @Test
+    fun hiddenSong_carriedAcrossRelink() =
+        runTest {
+            val oldSong = song(1, "Track 1")
+            reconciler.reconcile(listOf(oldSong), now = t0)
+            songDao.setHiddenAt(1L, t0)
+
+            // Relink: file re-IDed to id 100
+            val newSong = song(100, "Track 1")
+            reconciler.reconcile(listOf(newSong), now = t0 + 1000)
+
+            val relinked = songDao.getAllSongRowsIncludingDeleted().single { it.id == 100L }
+            assertEquals(t0, relinked.hiddenAt)
+        }
+
+    @Test
+    fun songOverride_repointedAcrossRelink() =
+        runTest {
+            val oldSong = song(1, "Track 1")
+            reconciler.reconcile(listOf(oldSong), now = t0)
+            songOverrideDao.upsert(
+                SongOverrideEntity(songId = 1L, title = "Custom Title", lastModified = t0),
+            )
+
+            // Relink: file re-IDed to id 100
+            val newSong = song(100, "Track 1")
+            reconciler.reconcile(listOf(newSong), now = t0 + 1000)
+
+            // Old override on songId 1 should now be repointed to songId 100
+            val overrideForNew = songOverrideDao.get(100L).first()
+            assertNotNull(overrideForNew)
+            assertEquals("Custom Title", overrideForNew?.title)
         }
 
     private fun song(

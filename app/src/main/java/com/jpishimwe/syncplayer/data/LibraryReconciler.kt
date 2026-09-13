@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.audioMetadataEquals
@@ -49,6 +50,7 @@ class LibraryReconciler
         private val songDao: SongDao,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val playlistDao: PlaylistDao,
+        private val songOverrideDao: SongOverrideDao,
     ) {
         suspend fun reconcile(
             scanned: List<Song>,
@@ -176,6 +178,8 @@ class LibraryReconciler
                 // required: carrying the old value forward could leave it below lastSyncTime,
                 // and SyncOrchestrator.push would then never send the merged row at all.
                 songDao.applySyncDelta(new.id, old.playCount, old.rating, old.lastPlayed, now)
+                if (old.hiddenAt != 0L) songDao.setHiddenAt(new.id, old.hiddenAt)
+                songOverrideDao.repointSongId(old.id, new.id)
                 listeningHistoryDao.repointSongId(old.id, new.id)
                 playlistDao.repointSongId(old.id, new.id)
                 relinkedOldIds += old.id
