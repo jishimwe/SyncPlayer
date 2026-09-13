@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -105,7 +106,17 @@ class PlayerRepositoryImpl
                             playbackError = null,
                         )
                     }
-                    persistCurrentState()
+                    // PLAYLIST_CHANGED is the one reason that means the queue's *contents*
+                    // actually changed (playSongs()'s clear+add, or removeFromQueue() taking out
+                    // the item that was playing) -- every other reason (AUTO, SEEK, REPEAT) is an
+                    // ordinary move within the same, unchanged queue (#128 / A10). This is safe to
+                    // gate on queueChanged alone because every queue-mutating method (addToQueue,
+                    // addSongsToQueue, playNext, insertIntoQueue, removeFromQueue, reorderQueue,
+                    // clearQueue) now persists the queue ids itself right after mutating -- this
+                    // path no longer needs to lazily heal a mutation on the next transition.
+                    val queueChanged =
+                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+                    persistCurrentState(includeQueueIds = queueChanged)
                     // Replace the placeholder with the live Room row so that
                     // playCount and rating are always up to date.
                     currentSongJob?.cancel()
@@ -126,7 +137,16 @@ class PlayerRepositoryImpl
                         } else {
                             null
                         }
-                    syncQueueState()
+                    if (queueChanged) {
+                        // The queue itself changed -- rebuild the full list.
+                        syncQueueState()
+                    } else {
+                        // currentQueueIndex was already refreshed above; only the neighbour slots
+                        // (which skip a shuffled/repeated queue lands on) can have moved, so the
+                        // #108 fast path is enough -- no need for syncQueueState()'s
+                        // whole-timeline toSong() walk on every ordinary track change.
+                        syncNeighbourIndices()
+                    }
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -183,13 +203,25 @@ class PlayerRepositoryImpl
                 }
             }
 
-        private val repositoryScope = CoroutineScope((SupervisorJob() + Dispatchers.Main))
+        // A var, not a val: release() cancels this scope's Job, and a cancelled Job can never
+        // launch again, so a later initialize() (this @Singleton reused by a new Activity, #134 /
+        // G4) must rebuild a fresh one rather than resurrect the cancelled one.
+        private var repositoryScope = newRepositoryScope()
 
-        private fun persistCurrentState() {
+        private fun newRepositoryScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+        // includeQueueIds is false only from onMediaItemTransition's non-PLAYLIST_CHANGED path
+        // (#128 / A10): a plain track change doesn't touch the queue, so the ~1,376-element
+        // mediaId join is skipped and the previously-persisted PREF_QUEUE_IDS value is left as is.
+        private fun persistCurrentState(includeQueueIds: Boolean = true) {
             val controller = mediaController ?: return
             val queueIds =
-                (0 until controller.mediaItemCount)
-                    .joinToString(",") { controller.getMediaItemAt(it).mediaId }
+                if (includeQueueIds) {
+                    (0 until controller.mediaItemCount)
+                        .joinToString(",") { controller.getMediaItemAt(it).mediaId }
+                } else {
+                    null
+                }
             val queueIndex = controller.currentMediaItemIndex
             val position = controller.currentPosition
             val repeatModeOrdinal =
@@ -201,7 +233,9 @@ class PlayerRepositoryImpl
             val shuffle = controller.shuffleModeEnabled
             repositoryScope.launch {
                 dataStore.edit { prefs ->
-                    prefs[PREF_QUEUE_IDS] = queueIds
+                    if (queueIds != null) {
+                        prefs[PREF_QUEUE_IDS] = queueIds
+                    }
                     prefs[PREF_QUEUE_INDEX] = queueIndex
                     prefs[PREF_POSITION] = position
                     prefs[PREF_REPEAT_MODE] = repeatModeOrdinal
@@ -273,6 +307,12 @@ class PlayerRepositoryImpl
         }
 
         override suspend fun initialize() {
+            // release() cancels repositoryScope; a reused singleton needs a fresh one before
+            // anything below launches into it.
+            if (!repositoryScope.isActive) {
+                repositoryScope = newRepositoryScope()
+            }
+
             val sessionToken =
                 SessionToken(
                     context,
@@ -292,6 +332,21 @@ class PlayerRepositoryImpl
 
             restoreQueue()
             restorePlayerState()
+        }
+
+        // #134 / G4: nothing used to release the MediaController or cancel repositoryScope, so
+        // the 500ms position tick (and the play-count increment inside it) outlived the Activity
+        // for the life of the process. Called from PlayerViewModel.onCleared(); idempotent and
+        // safe even if initialize() never ran, since every step is a null-safe no-op on a repository
+        // that was never (or already) initialized.
+        override fun release() {
+            stopPositionUpdates()
+            currentSongJob?.cancel()
+            currentSongJob = null
+            mediaController?.removeListener(playerListener)
+            mediaController?.release()
+            mediaController = null
+            repositoryScope.cancel()
         }
 
         override fun play() {
@@ -366,6 +421,7 @@ class PlayerRepositoryImpl
             val queueId = UUID.randomUUID().toString()
             mediaController?.addMediaItem(song.toMediaItem(queueId))
             queueDao.addToQueue(QueueEntity(queueId, song.id, queueDao.getQueue().size))
+            persistCurrentState()
             syncQueueState()
         }
 
@@ -381,6 +437,7 @@ class PlayerRepositoryImpl
             queueDao.insertList(
                 songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, basePosition + i) },
             )
+            persistCurrentState()
             syncQueueState()
         }
 
@@ -396,6 +453,7 @@ class PlayerRepositoryImpl
             val currentPosition = queue.find { it.id == currentQueueItemId }?.position ?: 0
 
             insertQueueRowAt(queue, currentPosition + 1, queueId, song.id)
+            persistCurrentState()
             syncQueueState()
         }
 
@@ -412,9 +470,15 @@ class PlayerRepositoryImpl
             val position = index.coerceIn(0, queue.size)
 
             insertQueueRowAt(queue, position, queueId, song.id)
+            persistCurrentState()
             syncQueueState()
         }
 
+        // Removing the currently-playing item also fires onMediaItemTransition with
+        // PLAYLIST_CHANGED (the item Media3 auto-advances to becomes current), which persists the
+        // queue ids again on top of this call. Both calls recompute from the controller's
+        // then-current state and go through the same persistCurrentState() -> repositoryScope
+        // dataStore.edit path, so the pair is at worst a redundant write, never a stale one.
         override suspend fun removeFromQueue(queueItemId: String) {
             val mediaIndex = mediaIndexForQueueItem(queueItemId)
 
@@ -428,6 +492,7 @@ class PlayerRepositoryImpl
 
             queue.filter { it.position > removedPosition }.forEach { it.position-- }
             replaceQueueRows(queue.filter { it.id != queueItemId })
+            persistCurrentState()
             syncQueueState()
         }
 
@@ -460,6 +525,7 @@ class PlayerRepositoryImpl
                 entity.position = newPosition
                 replaceQueueRows(queue)
             }
+            persistCurrentState()
             syncQueueState()
         }
 
@@ -611,6 +677,7 @@ class PlayerRepositoryImpl
             }
 
             queueDao.clearUpcoming(currentIndex)
+            persistCurrentState()
             syncQueueState()
         }
 

@@ -41,7 +41,12 @@ abstract class AppModule {
     @Singleton
     abstract fun bindSongRepository(impl: SongRepositoryImpl): SongRepository
 
+    // @Singleton so there is exactly one MediaController and one position tick for the life of
+    // the process, matching every other stateful binding here (#134 / G4). PlayerRepositoryImpl
+    // now supports being released (PlayerViewModel.onCleared()) and re-initialized by a later
+    // Activity, so scoping it no longer risks leaking a second, unreleasable instance.
     @Binds
+    @Singleton
     abstract fun bindPlayerRepository(impl: PlayerRepositoryImpl): PlayerRepository
 
     @Binds
