@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Direction E (screen-refinement/widget-plan.md), the size strategy: narrowed to the two
+     placements actually drawn (STANDARD 250x86, TALL 250x188 in NowPlayingWidget.kt), closing the
+     two dead zones the old 180x40-530x200 range left below both declared sizes. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
-    android:minHeight="40dp"
-    android:minResizeWidth="180dp"
-    android:minResizeHeight="40dp"
+    android:minHeight="80dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="80dp"
     android:maxResizeWidth="530dp"
     android:maxResizeHeight="200dp"
     android:resizeMode="horizontal|vertical"

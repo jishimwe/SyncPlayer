@@ -1,4 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direction E (screen-refinement/widget-plan.md): oval to rectangle, and the previous 20% white
+     tint is gone. DirectionE.dc.html draws previous/next as bare glyphs directly on the ground,
+     with no visible box. Kept as a real (if invisible) drawable rather than dropped from
+     ControlButton entirely, so the tap target and the square shape stay declared here in one
+     place if a visible state (e.g. a pressed state) is wanted later. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#1AFFFFFF" />
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
 </shape>

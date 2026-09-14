@@ -153,7 +153,7 @@
 
     <!-- Widget -->
     <string name="widget_description">Shows the currently playing song</string>
-    <string name="widget_not_playing">Not playing</string>
+    <string name="widget_not_playing">Nothing playing</string>
 
     <!-- Queue sheet (Direction B). Uppercase in the resource, not via a text transform: the mono
          meta label style does not uppercase anything. -->

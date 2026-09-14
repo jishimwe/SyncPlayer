@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #FFB2B8; } a:hover { color: #FF506D; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url(./wallpaper.jpg); background-size: cover; background-position: center; }
+  </style>
+</helmet>
+<div class="stage">
+  <div style="width: 788px; height: 172px; border-radius: 32px; padding: 2px; box-sizing: border-box; background: linear-gradient(135deg, rgba(255,29,88,0.24) 0%, rgba(255,29,88,0.75) 50%, rgba(255,29,88,0.24) 100%);">
+    <div style="width: 100%; height: 100%; border-radius: 30px; box-sizing: border-box; background: rgba(17,17,19,0.90); display: flex; align-items: center; padding: 16px; gap: 24px;">
+      <div style="width: 112px; height: 112px; border-radius: 16px; background: rgba(255,255,255,0.20); display: flex; align-items: center; justify-content: center; flex: none;">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.70)" stroke-width="1.6">
+          <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="rgba(255,255,255,0.70)" stroke="none"/>
+        </svg>
+      </div>
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 28px; font-weight: 700; color: #FFFFFF; line-height: 1.15;">Not playing</div>
+      </div>
+      <!-- hasContent == false gates MediaControls out entirely: ~320px of the widget is dead,
+           and there is no way to start playback from here. -->
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

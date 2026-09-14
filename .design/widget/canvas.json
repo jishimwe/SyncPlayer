@@ -1,0 +1,272 @@
+{
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Directions"
+    },
+    {
+      "id": "page-2",
+      "name": "Stacked (E)"
+    },
+    {
+      "id": "page-3",
+      "name": "B + C (superseded)"
+    }
+  ],
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "title": "Current - playing",
+      "page": "page-1",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "CurrentEmpty.dc.html",
+      "title": "Current - empty",
+      "page": "page-1",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionA.dc.html",
+      "title": "A - Squared",
+      "page": "page-1",
+      "x": 0,
+      "y": 400,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionAEmpty.dc.html",
+      "title": "A - empty",
+      "page": "page-1",
+      "x": 960,
+      "y": 400,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionB.dc.html",
+      "title": "B - Art-led",
+      "page": "page-1",
+      "x": 0,
+      "y": 800,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionBEmpty.dc.html",
+      "title": "B - empty",
+      "page": "page-1",
+      "x": 960,
+      "y": 800,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionC.dc.html",
+      "title": "C - Two-line",
+      "page": "page-1",
+      "x": 0,
+      "y": 1200,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionCEmpty.dc.html",
+      "title": "C - empty",
+      "page": "page-1",
+      "x": 960,
+      "y": 1200,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionD.dc.html",
+      "title": "D - B+C, all three transports",
+      "page": "page-3",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionDEmpty.dc.html",
+      "title": "D - empty",
+      "page": "page-3",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionD2.dc.html",
+      "title": "D2 - B+C, no previous",
+      "page": "page-3",
+      "x": 0,
+      "y": 400,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionE.dc.html",
+      "title": "E - Stacked, 3 transports",
+      "page": "page-2",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionEEmpty.dc.html",
+      "title": "E - empty",
+      "page": "page-2",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionE5.dc.html",
+      "title": "E5 - Stacked, 5 transports",
+      "page": "page-2",
+      "x": 0,
+      "y": 400,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionETall.dc.html",
+      "title": "TALL - 4x2, 394x188.57dp",
+      "page": "page-2",
+      "x": 0,
+      "y": 800,
+      "w": 860,
+      "h": 460
+    },
+    {
+      "file": "DirectionETallEmpty.dc.html",
+      "title": "TALL - empty",
+      "page": "page-2",
+      "x": 960,
+      "y": 800,
+      "w": 860,
+      "h": 460
+    }
+  ],
+  "annotations": [
+    {
+      "id": "brief",
+      "page": "page-1",
+      "x": -460,
+      "y": 0,
+      "w": 400,
+      "text": "Now Playing widget, drawn 2x.\n\nEach frame is 788x172 px = the REAL measured placement, 394x86dp, read off widget id 53 on the S22 Ultra. The ground is the actual home-screen wallpaper, so contrast is judged honestly.\n\nRow 1 is what ships today, reproduced from source values, not from memory."
+    },
+    {
+      "id": "defect-size",
+      "page": "page-1",
+      "x": 1920,
+      "y": 0,
+      "w": 400,
+      "text": "SIZE DEFECT (spec, not visual)\n\nLive options for widget 53:\nappWidgetSizes=[394.0x86.28571, 738.0x34.285713]\n\nSizeMode.Responsive declares 250x72 and 250x140. In landscape the widget is 34.3dp tall, so NO declared size fits, and EXPANDED (140dp) has never rendered at this 4x1 placement.\n\nWhichever direction wins, the size set has to be re-cut against the real placement."
+    },
+    {
+      "id": "defect-truncation",
+      "page": "page-1",
+      "x": 1920,
+      "y": 400,
+      "w": 400,
+      "text": "WHY THE SUBTITLE CHANGES\n\nbuildSubtitle joins album + artist, maxLines = 1. The text column only gets ~150dp of the 394, so the artist is routinely cut. Real captures:\n\n\"Man on the Moon: The End of Da...\"\n\"the Billage of perception: chapter...\"\n\"Live In Texas (June 7th, 2006) - Ar...\"\n\nA and B put the artist first; C drops the album entirely."
+    },
+    {
+      "id": "question-accent",
+      "page": "page-1",
+      "x": 1920,
+      "y": 800,
+      "w": 400,
+      "text": "OPEN QUESTION 1 - accent on the play action?\n\nToday the widget uses brandAccent #FF1D58, which the standing rules forbid outright.\n\nBut which replacement is right is genuinely open:\n\nA and B use NO accent, following the mini player (DF1) and Now Playing (2A), which both stripped accent off player chrome.\n\nC uses the SEMANTIC accent #FFB2B8 on the play block, following the detail screens, where the single primary action is a sanctioned accent use.\n\nThe widget is both things. Pick one."
+    },
+    {
+      "id": "question-empty",
+      "page": "page-1",
+      "x": 1920,
+      "y": 1200,
+      "w": 400,
+      "text": "OPEN QUESTION 2 - should the empty widget do anything?\n\nToday: hasContent == false removes MediaControls entirely, so ~320px is dead and you cannot start playback from the widget at all.\n\nA and C offer a single Play. B stays inert.\n\nRelated: C14 says widget-play after a reboot restarts the queue at track 1, so a Play here is only worth adding once C14 is fixed."
+    },
+    {
+      "id": "combo-brief",
+      "page": "page-3",
+      "x": -460,
+      "y": 0,
+      "w": 400,
+      "text": "B + C COMBINED\n\nFrom B: the cover bleeds the full 86dp, flush to the edge - no padding, no radius, no border.\n\nFrom C: two lines (title, then artist), the album dropped entirely, and the single primary action as a filled block in the SEMANTIC accent #FFB2B8.\n\nTaking C's accent block is what combining implies - B had no accent at all. If you would rather follow the mini player and strip it, that is one colour change, not a redraw."
+    },
+    {
+      "id": "combo-tradeoff",
+      "page": "page-3",
+      "x": 1920,
+      "y": 0,
+      "w": 400,
+      "text": "THE COST, DRAWN RATHER THAN HIDDEN\n\nFull-bleed art is 172px wide where C's inset cover was 124px, and that width comes straight out of the text.\n\nD keeps all three transports, so the text column is 256px = 128dp - TIGHTER than the 150dp the widget has today. The title truncates harder than before, which undercuts the reason C existed.\n\nBoth frames carry the same real title, so the ellipsis you see is the true one."
+    },
+    {
+      "id": "combo-d2",
+      "page": "page-3",
+      "x": 1920,
+      "y": 400,
+      "w": 400,
+      "text": "D2 - drop PREVIOUS\n\nRemoving one 44dp target gives the text 352px = 176dp, more than the widget has today, so the full-bleed cover stops costing the title.\n\nThe argument for it: on a glanceable 4x1 widget, previous is the least-used transport, and the app is one tap away.\n\nThe argument against: skip-back is exactly what you reach for when a track you wanted has just ended. This one is your call."
+    },
+    {
+      "id": "correction",
+      "page": "page-3",
+      "x": 1920,
+      "y": 0,
+      "w": 400,
+      "text": "SUPERSEDED - and why.\n\nD and D2 forced a choice between the cover and the title. That choice was an artefact of a constraint I never questioned: the CURRENT code lays text and transports side by side in ONE row, and I carried that into A, B, C and D.\n\nThe neighbours do not. See page \"Stacked (E)\"."
+    },
+    {
+      "id": "evidence",
+      "page": "page-2",
+      "x": -460,
+      "y": 0,
+      "w": 400,
+      "text": "THE MEASUREMENT THAT CHANGED THE DESIGN\n\nFrom dumpsys appwidget, same home screen:\n\nYouTube Music\n  [394.0x86.28571, 738.0x34.285713]\nSyncPlayer\n  [394.0x86.28571, 738.0x34.285713]\n\nByte-identical. YT Music fits art, title, artist AND five controls in it. Samsung Music fits five at 410x102.\n\nBoth STACK the right column: one text line over a transport row. Ours puts them side by side, which is the whole reason it felt out of space."
+    },
+    {
+      "id": "stacked-note",
+      "page": "page-2",
+      "x": 1920,
+      "y": 0,
+      "w": 400,
+      "text": "WHAT THE STACK BUYS\n\nText line goes from 150dp to 276dp - 84% more.\n\nVertical budget at 86.29dp:\n  8 padding + 20 text + 5 gap + 44 controls + 8 padding = 85dp. Fits, with the 44dp tap target intact.\n\nThe artist no longer competes with the title: title takes the flex and ellipsizes, artist is flex-none so it ALWAYS survives. That fixes the truncation defect outright rather than by dropping the album.\n\nE5 shows there is room for shuffle and repeat too, as both neighbours ship."
+    },
+    {
+      "id": "grid",
+      "page": "page-2",
+      "x": -460,
+      "y": 400,
+      "w": 400,
+      "text": "THE GRID, DERIVED FROM EVERY NOVA-HOSTED WIDGET\n\nPortrait row pitch 102.29dp, 16dp gap:\n  1 row  = 86.29\n  2 rows = 188.57  (Samsung Calendar)\nLandscape pitch 50.29:\n  1 row  = 34.29\n  2 rows = 84.57\n\nmaxResizeHeight=200 caps it at 2 rows; 3 would be 290.86.\n\nUNEXPLAINED: Samsung Music sits at 410x102.29 on this same grid - exactly one full cell pitch, 16dp more than us in BOTH axes. It looks like it opted out of the host's default widget padding. Unverified; if true there is 16dp of free height on the table."
+    },
+    {
+      "id": "breakpoints",
+      "page": "page-2",
+      "x": 1920,
+      "y": 800,
+      "w": 400,
+      "text": "TWO BREAKPOINTS, DECIDED 2026-09-14\n\nThe provider advertises 180x40 to 530x200, and the current set {250x72, 250x140} leaves TWO dead zones where nothing fits: landscape 1-row (34.29dp tall) and any 2-column placement (~189dp wide, under the 250 both entries declare).\n\nRather than design layouts for strips nobody asked for, the range is narrowed to what is drawn:\n  minResize 250x80, maxResize 530x200\n  STANDARD 250x86\n  TALL     250x188\n\nWhy it matters beyond tidiness: Glance composes ONCE PER DECLARED SIZE and each composition decodes art - the exact path A9 (#128) just fixed. Every breakpoint is real work on every update."
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "page-2"
+  }
+}

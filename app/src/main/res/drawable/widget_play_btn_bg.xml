@@ -1,4 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direction E (screen-refinement/widget-plan.md), Decision 2: oval to rectangle, and the fill
+     is the semantic accent (accentColor.color, #FFB2B8 in the dark scheme: GeneratedColors.kt
+     accentColorDark), fully opaque, never brandAccent's #FF1D58. The one filled block among bare
+     glyphs; scoped to play/pause only. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#33FF1D58" />
+    android:shape="rectangle">
+    <solid android:color="#FFFFB2B8" />
 </shape>
