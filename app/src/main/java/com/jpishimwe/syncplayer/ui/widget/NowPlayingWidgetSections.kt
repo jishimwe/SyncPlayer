@@ -20,8 +20,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.size
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.theme.accentColorDark
-import com.jpishimwe.syncplayer.ui.theme.onAccentColorDark
 import com.jpishimwe.syncplayer.ui.theme.onSurfaceDark
 import com.jpishimwe.syncplayer.ui.theme.onSurfaceVariantDark
 
@@ -38,8 +36,6 @@ import com.jpishimwe.syncplayer.ui.theme.onSurfaceVariantDark
 // light variant to fall back to.
 internal val WidgetOnSurface: Color = onSurfaceDark
 internal val WidgetOnSurfaceVariant: Color = onSurfaceVariantDark
-internal val WidgetAccent: Color = accentColorDark
-internal val WidgetOnAccent: Color = onAccentColorDark
 internal val WidgetPlaceholderGlyph: Color = onSurfaceVariantDark
 
 // Shared with NowPlayingWidgetUpdater, which pre-decodes art at this exact size off the main

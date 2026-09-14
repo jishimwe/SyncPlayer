@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Direction E (screen-refinement/widget-plan.md), Decision 2: oval to rectangle, and the fill
-     is the semantic accent (accentColor.color, #FFB2B8 in the dark scheme: GeneratedColors.kt
-     accentColorDark), fully opaque, never brandAccent's #FF1D58. The one filled block among bare
-     glyphs; scoped to play/pause only. -->
+<!-- Direction E (screen-refinement/widget-plan.md), Decision 2 OVERTURNED at the first device
+     COMPARE (2026-09-14): the filled accent block read as the loudest object on the home screen,
+     which is exactly the risk the plan recorded against it. Play/pause is now a bare glyph like
+     previous/next, carrying its primacy by glyph size instead of a slab of colour. That is what
+     both measured neighbours (Samsung Music, YouTube Music) do, and what the standing rule
+     "accent never on player chrome" already says for the mini player and Now Playing.
+
+     Kept as a real (if invisible) drawable so the tap target and shape stay declared in one place,
+     matching widget_control_bg.xml. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FFFFB2B8" />
+    <solid android:color="@android:color/transparent" />
 </shape>

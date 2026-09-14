@@ -226,6 +226,38 @@ Phase 1 is the spike. Phases 2-4 land after it, or fold in if their blockers cle
 - **The drawing is at 2x.** Every artboard is 788x172 px for legibility; the real surface is
   394x86.29dp. Judge type size on the device, not the canvas.
 
+## COMPARE, pass 1 (2026-09-14, device)
+
+Phases 1-2 built, installed and looked at on the S22 Ultra home screen, beside Samsung Music and
+YouTube Music. Three findings, all now fixed:
+
+- **The transports were bunched at the leading edge**, three 44dp buttons wrapping to 148dp inside
+  the 276dp column and leaving a third of the widget dead. The spike read Glance's missing
+  `horizontalArrangement` as "centre the group"; weighted `Spacer`s give a real edge-to-edge
+  spread and are what the artboard draws. Fixed at STANDARD and TALL.
+- **The artist read as stranded** at the far right rather than as a column edge. Not a defect in
+  Decision 4 (the artist must never truncate, and does not) but a consequence of the row beneath it
+  being bunched left; spreading the transports anchors the trailing edge and it now reads as
+  deliberate.
+- **Decision 2 is OVERTURNED.** The filled accent block was the loudest object on the whole home
+  screen: a flat `#FFB2B8` slab among thin white glyphs, at 44dp exactly as drawn. The plan
+  recorded this risk verbatim ("a square accent block among bare glyphs may read heavy at 44dp")
+  and it is what the rendered surface confirmed. Play/pause is now a bare glyph carrying its
+  primacy by size (32dp against 22dp at STANDARD, 40dp against 26dp at TALL), which is what both
+  measured neighbours do and what the standing "accent never on player chrome" rule already says
+  for the mini player and Now Playing. `WidgetAccent` / `WidgetOnAccent` are gone with it.
+
+Two claims from the plan corrected by the device, both about things assumed rather than measured:
+
+- **The corners were never square.** The launcher clips every widget to a rounded outline whatever
+  `widget_background.xml` declares, so removing the 16dp radius changed nothing visible. Decision 1
+  is untouched, but its radius half was moot for this surface from the start.
+- **The play block was exactly square**: 154x154px measured at 3.5x density = 44.0 x 44.0dp. Its
+  problem was weight, not shape.
+
+Still outstanding from the verification list: both states at TALL, the 4x2 resize check, the
+landscape dead-zone check, and the A9 jank re-measurement.
+
 ## Still open
 
 - Whether the placeholder-disc fallback is a null `artworkUri` or a decode miss (one check).

@@ -16,7 +16,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -92,17 +91,21 @@ internal fun TallContent(
     }
 }
 
-// Same three controls as STANDARD, at the bigger TALL targets (48dp bare / 56dp play). Grouped
-// and centered in the full-width band rather than spread edge-to-edge: the rating star and the
-// fifth slot the artboard draws here are both still undecided (rating is Phase 3, blocked on
-// #97), and a centered group can gain a button on either side later without restructuring the row.
+// Same three controls as STANDARD, at the bigger TALL targets (48dp bare / 56dp play), and spread
+// across the band the same way -- weighted Spacers, since Glance has no horizontalArrangement. The
+// artboard draws this band edge to edge; a centered cluster left the same dead margins the first
+// device COMPARE caught at STANDARD. The rating star (Phase 3, blocked on #97) and the fifth slot
+// drop into the existing gaps without restructuring the row.
 @SuppressLint("RestrictedApi")
 @Composable
 private fun TallControls(
     isPlaying: Boolean,
     context: Context = LocalContext.current,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_previous,
             contentDescription = context.getString(R.string.cd_skip_previous),
@@ -112,7 +115,7 @@ private fun TallControls(
             backgroundRes = R.drawable.widget_control_bg,
             tintColor = WidgetOnSurface,
         )
-        Spacer(modifier = GlanceModifier.width(12.dp))
+        Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
             iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
             contentDescription =
@@ -122,12 +125,12 @@ private fun TallControls(
                     context.getString(R.string.cd_play)
                 },
             btnSize = 56.dp,
-            iconSize = 30.dp,
+            iconSize = 40.dp,
             action = actionRunCallback<PlayPauseCallback>(),
             backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = WidgetOnAccent,
+            tintColor = WidgetOnSurface,
         )
-        Spacer(modifier = GlanceModifier.width(12.dp))
+        Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_next,
             contentDescription = context.getString(R.string.cd_skip_next),

@@ -16,7 +16,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -83,16 +82,26 @@ internal fun StandardContent(
     }
 }
 
-// Bare previous/next plus the one filled block (play/pause) -- accent stays scoped to that block
-// (Decision 2). A plain Row: the rating star Phase 3 adds (blocked on #97) is a fourth
-// ControlButton call here, not a restructure.
+// Three bare glyphs. Play/pause carries its primacy by glyph size (32dp against 22dp), not by the
+// filled accent block Decision 2 originally specified -- see widget_play_btn_bg.xml for why that
+// was overturned at the first device COMPARE. The rating star Phase 3 adds (blocked on #97) is a fourth ControlButton call here,
+// not a restructure.
+//
+// Spread edge to edge, not bunched at the leading edge. Glance has no horizontalArrangement, so
+// weighted Spacers carry it: without them the three buttons wrap to 148dp inside a 276dp column and
+// leave a third of the widget visibly dead, which is what the first device COMPARE caught. Spreading
+// also anchors the trailing edge under the artist, so the text row's right alignment reads as the
+// column edge it is rather than as a stranded label.
 @SuppressLint("RestrictedApi")
 @Composable
 private fun StandardControls(
     isPlaying: Boolean,
     context: Context = LocalContext.current,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_previous,
             contentDescription = context.getString(R.string.cd_skip_previous),
@@ -102,7 +111,7 @@ private fun StandardControls(
             backgroundRes = R.drawable.widget_control_bg,
             tintColor = WidgetOnSurface,
         )
-        Spacer(modifier = GlanceModifier.width(8.dp))
+        Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
             iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
             contentDescription =
@@ -112,12 +121,12 @@ private fun StandardControls(
                     context.getString(R.string.cd_play)
                 },
             btnSize = 44.dp,
-            iconSize = 24.dp,
+            iconSize = 32.dp,
             action = actionRunCallback<PlayPauseCallback>(),
             backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = WidgetOnAccent,
+            tintColor = WidgetOnSurface,
         )
-        Spacer(modifier = GlanceModifier.width(8.dp))
+        Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_next,
             contentDescription = context.getString(R.string.cd_skip_next),
