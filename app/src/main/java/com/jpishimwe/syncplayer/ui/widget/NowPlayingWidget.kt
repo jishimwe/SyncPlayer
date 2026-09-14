@@ -24,10 +24,12 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.R
 
-// CompactContent/ExpandedContent/MediaControls/ControlButton/AlbumArt live in
-// NowPlayingWidgetSections.kt, and buildSubtitle/loadAlbumArt in NowPlayingWidgetHelpers.kt --
-// split out of this file along the composable / sections / helpers seam MiniPlayer.kt uses
-// (issue #37).
+// StandardContent/TallControls live in NowPlayingWidgetStandard.kt, TallContent/TallControls in
+// NowPlayingWidgetTall.kt, the shared ControlButton/AlbumArt in NowPlayingWidgetSections.kt, and
+// the art decode helpers in NowPlayingWidgetHelpers.kt -- split along the composable / sections /
+// helpers seam MiniPlayer.kt uses (issue #37), widened into a three-file layout split for
+// Direction E (screen-refinement/widget-plan.md phases 1-2) once one file stopped fitting under
+// the 300-line cap.
 
 private fun openNowPlayingIntent(context: Context) =
     actionStartActivity(
@@ -39,13 +41,17 @@ private fun openNowPlayingIntent(context: Context) =
 
 class NowPlayingWidget : GlanceAppWidget() {
     companion object {
-        val COMPACT = DpSize(250.dp, 72.dp)
-        val EXPANDED = DpSize(250.dp, 140.dp)
+        // The two placements actually drawn on device (widget-plan.md "the measurement that set
+        // the layout"): a 4x1 portrait cell (394x86.29dp) and a 4x2 cell (394x188.57dp). Width
+        // stays a representative 250dp, matching how Glance's SizeMode.Responsive already picked
+        // the closest declared size below the real 394dp rather than the literal pixel width.
+        val STANDARD = DpSize(250.dp, 86.dp)
+        val TALL = DpSize(250.dp, 188.dp)
     }
 
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(COMPACT, EXPANDED))
+    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(STANDARD, TALL))
 
     override suspend fun provideGlance(
         context: Context,
@@ -55,14 +61,13 @@ class NowPlayingWidget : GlanceAppWidget() {
             val prefs = currentState<Preferences>()
             val title = prefs[WidgetStateKeys.TITLE]
             val artist = prefs[WidgetStateKeys.ARTIST]
-            val album = prefs[WidgetStateKeys.ALBUM]
             val albumArtUri = prefs[WidgetStateKeys.ALBUM_ART_URI]
             val isPlaying = prefs[WidgetStateKeys.IS_PLAYING] ?: false
             val hasContent = title != null
-            val subtitle = buildSubtitle(album, artist)
 
             GlanceTheme {
-                // Entire widget — dark background with rounded corners
+                // Entire widget -- opaque surfaceContainerHigh ground, square, borderless
+                // (Decision 1). Separation from the wallpaper is ground colour alone.
                 Box(
                     modifier =
                         GlanceModifier
@@ -71,17 +76,10 @@ class NowPlayingWidget : GlanceAppWidget() {
                             .clickable(openNowPlayingIntent(context)),
                 ) {
                     val size = LocalSize.current
-                    if (size.height >= EXPANDED.height) {
-                        ExpandedContent(
-                            context,
-                            title,
-                            subtitle,
-                            albumArtUri,
-                            isPlaying,
-                            hasContent,
-                        )
+                    if (size.height >= TALL.height) {
+                        TallContent(context, title, artist, isPlaying, hasContent, albumArtUri)
                     } else {
-                        CompactContent(context, title, subtitle, albumArtUri, isPlaying, hasContent)
+                        StandardContent(context, title, artist, isPlaying, hasContent, albumArtUri)
                     }
                 }
             }

@@ -9,18 +9,10 @@ import com.jpishimwe.syncplayer.util.logE
 
 // Pure/utility helpers for NowPlayingWidget.kt, split out along the composable / sections /
 // helpers seam MiniPlayer.kt uses (issue #37).
-
-internal fun buildSubtitle(
-    album: String?,
-    artist: String?,
-): String? {
-    val parts =
-        listOfNotNull(
-            album?.takeIf { it.isNotBlank() },
-            artist?.takeIf { it.isNotBlank() },
-        )
-    return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
-}
+//
+// buildSubtitle (which joined album + artist into one line) is gone as of Direction E
+// (screen-refinement/widget-plan.md): the album is dropped from the widget entirely and artist is
+// its own unweighted field now, so there is no longer a "subtitle" to build.
 
 /** Converts a widget art [size] to the pixel size to decode/cache it at, on this device density. */
 internal fun widgetArtTargetPx(

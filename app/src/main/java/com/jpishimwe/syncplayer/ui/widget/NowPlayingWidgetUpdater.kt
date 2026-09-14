@@ -35,21 +35,18 @@ object NowPlayingWidgetUpdater {
                 }
             }
 
-            // Decode both sizes off Main before composition runs, so AlbumArt's cache lookup
-            // during updateAll's recomposition is a hit rather than a blocking decode -- see A9
-            // in daily-driver-roadmap.md. This is the caller's dispatcher (PlaybackService's
+            // Decode off Main before composition runs, so AlbumArt's cache lookup during
+            // updateAll's recomposition is a hit rather than a blocking decode -- see A9 in
+            // daily-driver-roadmap.md. This is the caller's dispatcher (PlaybackService's
             // serviceScope is Dispatchers.Main), not Glance's own composition dispatcher.
+            // One decode, not two: STANDARD and TALL now share a single 86dp art size
+            // (screen-refinement/widget-plan.md, Direction E) instead of the old 56dp/80dp pair.
             if (albumArtUri != null) {
                 withContext(Dispatchers.IO) {
                     WidgetArtCache.getOrDecode(
                         context,
                         albumArtUri,
-                        widgetArtTargetPx(context, CompactArtSize),
-                    )
-                    WidgetArtCache.getOrDecode(
-                        context,
-                        albumArtUri,
-                        widgetArtTargetPx(context, ExpandedArtSize),
+                        widgetArtTargetPx(context, WidgetArtSize),
                     )
                 }
             }
