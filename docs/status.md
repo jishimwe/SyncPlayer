@@ -529,6 +529,10 @@ since neither has an issue yet.
   test that fails without the fix. Re-measure a track change per A9's note above before touching
   `DECK_MAX_FRAME_STEP_MS` — #125 is still open.
 
+  **[#128] closed on GitHub 2026-09-14** — both A9 and A10, the issue's two halves, are landed and
+  device-verified. #125 (the drought itself) and #133 (the null-RemoteViews failure A9's fix did
+  not explain) remain open as their own issues.
+
 - **Two files over the 300-line cap with no recorded decision** ([#135]) — `SyncOrchestrator.kt`
   (319, crossed in #94) and `LibraryViewModel.kt` (349, which was **already 345 before** #94 and had
   been over the cap unnoticed). Each needs either a split along a stated seam or an entry on
