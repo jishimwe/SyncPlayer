@@ -8,6 +8,8 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 object NowPlayingWidgetUpdater {
     suspend fun update(
@@ -52,8 +54,21 @@ object NowPlayingWidgetUpdater {
             }
 
             NowPlayingWidget().updateAll(context)
-        } catch (e: Exception) {
-            logE("Failed to update widget", e)
+        } catch (e: CancellationException) {
+            // Rethrown explicitly, and first: java.util.concurrent.CancellationException is a
+            // RuntimeException, so the net below would otherwise swallow it and make an ordinary
+            // cancelled scope (PlaybackService's serviceScope on destroy) log as a widget failure
+            // while leaving the coroutine "completed" rather than cancelled.
+            throw e
+        } catch (e: IOException) {
+            // The DataStore read/write behind updateAppWidgetState and updateAll. Recoverable:
+            // the host keeps its last frame until the next update.
+            logE("Failed to update widget state", e)
+        } catch (e: RuntimeException) {
+            // The AppWidget binder path -- notably a widget removed between getGlanceIds and
+            // updateAll. Deliberately non-fatal, because a widget update must never take down
+            // playback, but logged apart from the IO case so a real bug reads as one.
+            logE("Unexpected failure updating widget", e)
         }
     }
 
