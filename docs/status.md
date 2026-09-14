@@ -9,7 +9,15 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-13 — a branch-cleanup pass found three tested, complete fixes sitting
+**Last updated**: 2026-09-14 — the **Now Playing widget** refinement (Direction E, "the stack",
+phases 1–2): spiked in a worktree, merged as `5679742`, then put through its first device COMPARE,
+whose fixes landed as `fe685e2`. The widget was the last surface still wearing the pre-restyle look.
+COMPARE **overturned the plan's Decision 2** (the filled accent play block) and so also closes
+**WID-01's** standing design question — see the widget section below. Two of the plan's premises
+turned out to be wrong in the same pass, both assumed from source rather than measured on screen:
+the launcher rounds every widget's corners whatever `widget_background.xml` declares, and the play
+block was exactly the 44.0dp square it specified. Also corrected here: this file's unit-test count,
+stale at 433 against **460** actually running. Previous: 2026-09-13 — a branch-cleanup pass found three tested, complete fixes sitting
 unmerged in worktrees since 2026-09-11/12 (an earlier, untracked session had done the work but
 never merged it, and nothing here recorded it): **G4/#134** (leaked `PlayerRepository`), **A10/#128**
 (queue rebuild on every track change), and **S1/#127's** minified-build CI gate. All three
@@ -42,7 +50,11 @@ harness
 - **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
   was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
   canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
-- **Last landed**: **background sync** (#94, PR #132, 2026-09-11) — a `SyncWorker` on a 12h periodic
+- **Last landed**: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) — the stacked
+  layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the updater's
+  narrowed `catch`. Phases 3 (the rating slot) and 4 (the empty-state Play) are deliberately not in
+  it, blocked on #97 and C14 respectively. Before that: **background sync** (#94, PR #132,
+  2026-09-11) — a `SyncWorker` on a 12h periodic
   job carrying both the MediaStore rescan and the metadata sync, plus a throttled one-shot on resume
   and an expedited one-shot when playback stops. Every sync trigger now routes through WorkManager,
   so none can be cancelled by the Activity going away. **S1's R8 keep rules (#127) landed first**, in
@@ -64,11 +76,15 @@ harness
 | Mini player | DF1 — "the line between now and next" | [[mini-player-plan]] | 2026-08-30 | 4 code commits `4f1d25f`…`40dadfd`, docs `1638349` |
 | Queue sheet | B — "opaque sectioned sheet" | [[queue-redesign-plan]] | 2026-08-31 | `16137a6` plan+canvas, `d0563e4` rebuild, `e71b435` COMPARE fix |
 | Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | 2026-09-01 | 3 commits, then `449dcfb` design doc, `bbcde28` shared element, `001f498` uncropped fix |
+| Now Playing widget | E — "the stack" | [[widget-plan]] | 2026-09-14 | `5679742` merge, `fe685e2` COMPARE fixes |
 | Settings | — | — | not started | — |
 
 Every spike branch and worktree listed above is gone: `spike/album-detail-*`,
 `spike/artist-detail-ih`, `spike/playlist-detail-collage`, `spike/now-playing-2a`,
-`spike/mini-player-df1`, `spike/queue-redesign-b`.
+`spike/mini-player-df1`, `spike/queue-redesign-b`. The widget's worktree and branch
+(`worktree-agent-a23d98cc92718422f`) were removed 2026-09-14 after the merge; on Windows
+`git worktree remove` failed with "Filename too long" on the Gradle build output and the directory
+had to be cleared with the `robocopy /MIR` empty-dir trick before the registration would prune.
 
 ### Now Playing — 2A "cover as ground"
 
@@ -185,6 +201,58 @@ followed by `01` read as a numbering bug. Album detail now breaks its tracklist 
 
 ---
 
+### Now Playing widget — E "the stack" (2026-09-14)
+
+The last surface still wearing the pre-restyle look, and the only one that lives in the *launcher's*
+visual context rather than the app's. Plan and canvas: [[widget-plan]], `.design/widget/`.
+
+**What the measurement settled.** Directions A–D all forced a choice between the cover and the title
+because they inherited the current code's single row. `dumpsys appwidget` killed that constraint:
+YouTube Music sits at byte-identical geometry to ours (394 x 86.29dp) and fits art, title, artist
+and five controls, by stacking one text line over a transport row. Width was never the problem.
+
+**Shipped in phases 1–2**: opaque `surfaceContainerHigh` ground, full-bleed 86dp art, a stacked
+right column, the artist unweighted so the title absorbs truncation (the album is dropped), square
+controls, the TALL 4x2 breakpoint, and the resize range narrowed to 250x80–530x200 — which closes
+the two dead zones where no declared size fitted (landscape 1-row at 34.29dp, and any 2-column
+placement at ~189dp). `COMPACT`/`EXPANDED` became `STANDARD`/`TALL`; `NowPlayingWidgetSections.kt`
+kept only the shared primitives, with `NowPlayingWidgetStandard.kt` / `NowPlayingWidgetTall.kt`
+split off under the 300-line cap.
+
+**COMPARE, pass 1 — three findings, all fixed in `fe685e2`:**
+
+- **The transports were bunched at the leading edge.** Three 44dp buttons wrap to 148dp inside the
+  276dp column, leaving a third of the widget visibly dead. Glance has no `horizontalArrangement`,
+  which the spike read as "centre the group"; weighted `Spacer`s give the edge-to-edge spread the
+  artboard actually draws. Fixed at both breakpoints.
+- **The artist read as stranded** at the far right. Decision 4 was not at fault — the artist never
+  truncates, as intended — the bunched row beneath it was. Spreading the transports anchors the
+  trailing edge and the alignment now reads as the column edge it is.
+- **Decision 2 is OVERTURNED**, which the plan explicitly recorded it as overturnable for. The
+  filled `#FFB2B8` block was the loudest object on the entire home screen, a flat slab among thin
+  white glyphs at exactly the 44dp drawn. Play/pause now carries primacy by glyph size (32dp against
+  22dp at STANDARD, 40dp against 26dp at TALL) — what both measured neighbours do, and what the
+  standing "accent never on player chrome" rule already required of 2A and DF1. `WidgetAccent` /
+  `WidgetOnAccent` are deleted.
+
+**Two plan premises the device disproved**, both asserted from source without ever being measured:
+
+- **The corners were never square.** The launcher clips every widget to a rounded outline whatever
+  `widget_background.xml` declares, so removing the 16dp radius changed nothing visible. Decision 1
+  stands, but its radius half was moot for this surface from the start.
+- **The play block was exactly square**: 154x154px at 3.5x density = 44.0 x 44.0dp. Its problem was
+  visual weight, not shape.
+
+The lesson generalises past the widget: a claim about how something *renders* has to come from a
+capture, not from reading the composable. It cost a wasted design-decision round here.
+
+**Still outstanding** (see Open gates): TALL in both states, the 4x2 resize both ways, the landscape
+dead-zone check, and the A9 jank re-measurement that the 56/80dp → 86dp art change invalidated.
+Phase 3 (the rating slot) is blocked on #97; phase 4 (the empty-state Play) on C14. The spread row
+is deliberately sized for the five slots those phases fill — with only three glyphs it reads sparse.
+
+---
+
 ## Shared-primitive extraction
 
 Being worked down deliberately.
@@ -217,17 +285,27 @@ Being worked down deliberately.
 | B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
-| WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **Open design question: accent on the widget's play button.** |
+| WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
+| Widget E (phases 1–2) | STANDARD populated is device-verified (2026-09-14). Still to drive: **TALL** in both states, the 4x2 resize both ways (confirm TALL selects and STANDARD comes back), rotation against the narrowed 80dp `minResizeHeight`, the nothing-playing state, and the **A9 jank re-measurement** — the art went 56/80dp → a unified 86dp, so that measurement does not transfer. |
 | #126 / #130 | Fix landed in the working tree, all four offline gates green. **Device pass never run — the S22's keyguard was locked for the whole session.** Four things to drive: back from album / artist / playlist detail returns to the originating tab; tap a tab label then immediately tap the filter field (the #130 repro) and confirm label and content agree; kill and relaunch the app and confirm it reopens on the last tab; and confirm the tab row still relabels the instant a tab is tapped rather than after the scroll. |
 
-### WID-01 open question — accent on the widget transport
+### WID-01 — accent on the widget transport: DECIDED 2026-09-14
 
 Now Playing 2A and mini-player DF1 deliberately took the semantic accent **off** the transport
-controls. The Glance widget's play/pause button still paints `BrandAccent` (`NowPlayingWidget.kt`,
-`MediaControls`). The WID-01 fix left it as-is on purpose — changing it is a visual-design call,
-not a bug fix. **Decision needed**: bring the widget in line with 2A/DF1 (accent off transport,
-e.g. white glyph on the neutral `widget_control_bg`), or keep the accent play button as a
-deliberate widget-only exception. Until decided, the widget diverges from the in-app players.
+controls, while the widget's play/pause kept a coloured block — first `BrandAccent`, then (through
+Direction E phase 1) the semantic `#FFB2B8`. The question was whether to bring the widget in line
+with 2A/DF1 or keep the filled play button as a deliberate widget-only exception.
+
+**Settled in favour of the first option, on the rendered surface rather than in the abstract.**
+Direction E phase 1 shipped the exception — the plan argued the widget is a detail-screen-like
+surface entitled to accent on its single primary action — and the first device COMPARE showed it
+was the loudest thing on the home screen. Play/pause is now a bare glyph, larger than its
+neighbours, on the same transparent ground as previous/next. The widget no longer diverges from
+the in-app players, and `WidgetAccent` / `WidgetOnAccent` are gone from the tree.
+
+Worth keeping for the next surface that raises this: the argument *for* the exception was
+perfectly reasonable on paper and survived a written plan and a review. What settled it was looking
+at it next to Samsung Music and YouTube Music on a real home screen.
 
 **The instrumented gate is closed.** 187/187 device-run green on the S22 Ultra / Android 16
 (2026-09-03, 230s), which retires the four separate "never device-run" rows this table used to
@@ -334,7 +412,13 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**433 unit tests passing** (404 → 433, **+29** from #94: `SyncWorkRunnerTest`, `SyncWorkResultTest`,
+**460 unit tests passing**, measured 2026-09-14 from the `testDebugUnitTest` result XML (460 tests,
+0 failures, 0 skipped). This file carried **433** until then — a floor set by #94 and never moved as
+work landed on top of it. The **+27** is the G4/#134 and A10/#128 worktree merge (`75e23c9`, carrying
+`f574669` / `7ec8fb3` / `3a1afc8` / `d420e0c`) plus A9's ported widget tests (`27bf771` —
+`NowPlayingWidgetHelpersTest`, `WidgetArtCacheTest`). The widget refinement itself added none: a
+Glance restyle reaches no semantics tree, so no test in the suite can see it — the same blind spot
+CLAUDE.md records for restyles generally. (404 → 433 was **+29** from #94: `SyncWorkRunnerTest`, `SyncWorkResultTest`,
 `LibraryScanGateTest`, and a rewritten `SyncOrchestratorTest` now built on the existing
 `FakeDataStore` instead of a mockk'd `SharedPreferences`) and the instrumented suite compiling,
 verified with
@@ -504,6 +588,15 @@ since neither has an issue yet.
   null RemoteViews, but a widget that visibly keeps up) was not run through #133's actual
   before/after protocol, so this is a data point, not a verdict — #133 needs its own proper
   re-run, and the working hypothesis should no longer be "A9 caused it."
+
+  **Update, 2026-09-14 — recorded in [[widget-plan]], not re-verified by the session writing this
+  entry.** #133 was re-run across a plain skip, the Glance 45s session timeout and a cold launch
+  after `am force-stop`, and **did not reproduce**. The `Null RemoteViews on updateAppWidgetIds`
+  line the entire diagnosis above rests on was traced to **Samsung Music's** widget and is benign
+  for both apps; the plan records #133 as closed on that evidence. Treat the mechanism paragraphs
+  above as superseded rather than as the live working theory. Note the widget ids do not line up
+  across the two investigations — this entry says one instance at id 52, the plan works against id
+  53 with Samsung Music at 32 — so if #133 ever resurfaces, re-establish which id is ours first.
 
 - **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
   prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`
@@ -746,6 +839,13 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
   to carry the built result rather than only the intent. Its "today" artboard is the exception: the
   device was locked when the directions were drawn, so that one is drawn from the code and from the
   measured table in [[album-detail-plan]], never photographed.
+- `.design/widget/` (Direction E) is committed — 16 artboards plus `canvas.json`, `cover.jpg` and
+  `wallpaper.jpg`, carrying `Main` (the pre-restyle look), A–C and the superseded D/D2, and E in
+  both breakpoints with their empty states. Its 2.5MB seeded payload `now-playing-widget.html` is
+  gitignored like every other. **The artboards are drawn at 2x** (788x172px for a 394x86.29dp
+  surface), so type size cannot be judged from them — a `.design` convention worth knowing before
+  reading any widget artboard. No COMPARE captures are in the canvas yet; the pass-1 captures live
+  only in this session's scratch.
 
 ---
 
