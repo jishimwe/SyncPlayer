@@ -11,19 +11,24 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SongDao {
+    /**
+     * Deliberately sees hidden rows too (#147): this is the live lookup behind Now Playing.
+     * Hiding the currently-playing song must not blank its title/artist mid-track.
+     */
     @Query("SELECT * FROM songs_resolved WHERE id = :id")
     fun getSongById(id: Long): Flow<Song?>
 
     @Query("SELECT * FROM songs_resolved WHERE id IN (:idList)")
     fun getSongsByIds(idList: List<Long>): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs_resolved ORDER BY title ASC")
+    @Query("SELECT * FROM songs_resolved WHERE hiddenAt = 0 ORDER BY title ASC")
     fun getAllSongs(): Flow<List<Song>>
 
     /**
-     * Live rows only. This is `SyncOrchestrator`'s call site in both directions: `push` stops
-     * uploading documents for songs that no longer exist, and `pull` builds its fingerprint map
-     * from live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
+     * Live rows, **including hidden ones** (#146). This is `SyncOrchestrator`'s call site in
+     * both directions: `push` stops uploading documents for songs that no longer exist and must
+     * still see a hidden song to sync its `hiddenAt`, and `pull` builds its fingerprint map from
+     * live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
      * Resurrection stays the scanner's job -- it is the single source of truth for existence.
      */
     @Query("SELECT * FROM songs_resolved")
@@ -36,14 +41,15 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAllSongRowsIncludingDeleted(): List<Song>
 
-    /** Unfiltered totals for the library strip's `n of N` count (task 14c). */
-    @Query("SELECT COUNT(*) FROM songs_resolved")
+    /** The library strip's `n of N` count (task 14c) -- visible songs only. */
+    @Query("SELECT COUNT(*) FROM songs_resolved WHERE hiddenAt = 0")
     fun getSongCount(): Flow<Int>
 
     /**
      * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any song
      * metadata for [lastSync] — mirrors that method's predicate exactly (including the
-     * first-sync special case) without loading every row to answer a boolean (#94).
+     * first-sync special case) without loading every row to answer a boolean (#94). Sees hidden
+     * rows too (#146), same reasoning as [getAllSongsList].
      */
     @Query(
         """
@@ -56,11 +62,14 @@ interface SongDao {
     suspend fun hasPendingSongChanges(lastSync: Long): Boolean
 
     /** Mirrors [getAllAlbums]'s `GROUP BY album, albumArtist` so the denominator matches the list. */
-    @Query("SELECT COUNT(*) FROM (SELECT 1 FROM songs_resolved GROUP BY album, albumArtist)")
+    @Query(
+        "SELECT COUNT(*) FROM (SELECT 1 FROM songs_resolved WHERE hiddenAt = 0 " +
+            "GROUP BY album, albumArtist)",
+    )
     fun getAlbumCount(): Flow<Int>
 
     /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
-    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved")
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved WHERE hiddenAt = 0")
     fun getArtistCount(): Flow<Int>
 
     /**
@@ -80,8 +89,10 @@ interface SongDao {
                 WHERE s2.album = songs_resolved.album
                 AND s2.albumArtist = songs_resolved.albumArtist
                 AND s2.albumArtUri IS NOT NULL
+                AND s2.hiddenAt = 0
                 ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
+        WHERE hiddenAt = 0
         GROUP BY album, albumArtist
         ORDER BY album ASC
         """,
@@ -95,10 +106,12 @@ interface SongDao {
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
+                    AND s2.hiddenAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs_resolved
         LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
+        WHERE hiddenAt = 0
         GROUP BY name
         ORDER BY name ASC
         """,
@@ -112,11 +125,12 @@ interface SongDao {
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
+                    AND s2.hiddenAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs_resolved
         LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
-        WHERE albumArtist = :name
+        WHERE albumArtist = :name AND hiddenAt = 0
         GROUP BY name
         LIMIT 1
         """,
@@ -131,7 +145,7 @@ interface SongDao {
     @Query(
         """
         SELECT * FROM songs_resolved
-        WHERE EXISTS (
+        WHERE hiddenAt = 0 AND EXISTS (
             SELECT 1 FROM songs_resolved r
             WHERE r.albumId = :albumId
             AND r.album = songs_resolved.album
@@ -144,7 +158,7 @@ interface SongDao {
 
     @Query(
         "SELECT * FROM songs_resolved WHERE (artist = :artist OR albumArtist = :artist) " +
-            "ORDER BY album ASC, disc ASC, trackNumber ASC",
+            "AND hiddenAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
@@ -262,17 +276,18 @@ interface SongDao {
     fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()
 
     @Query(
-        "SELECT * FROM songs_resolved WHERE rating >= :minRating " +
+        "SELECT * FROM songs_resolved WHERE rating >= :minRating AND hiddenAt = 0 " +
             "ORDER BY rating DESC, title ASC",
     )
     fun getSongsByMinRating(minRating: Int = 4): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs_resolved WHERE playCount > 0 " +
+        "SELECT * FROM songs_resolved WHERE playCount > 0 AND hiddenAt = 0 " +
             "ORDER BY playCount DESC LIMIT :limit",
     )
     fun getMostPlayedSongs(limit: Int = 50): Flow<List<Song>>
 
+    /** Deliberately sees hidden rows too (#147) -- same live-lookup reasoning as [getSongById]. */
     @Query("SELECT rating FROM songs_resolved WHERE id = :songId")
     fun getRating(songId: Long): Flow<Int?>
 
@@ -311,9 +326,9 @@ interface SongDao {
      * Covers the whole grouped album, not one `albumId`'s share of it (B12, #129) -- otherwise
      * "hide all" on an album MediaStore split across three ids hides a third of it.
      *
-     * Matches on the *base* table rather than `songs_resolved`, because the view filters hidden
-     * rows out and this method must also be able to un-hide (`at = 0`). Album membership is a
-     * base-table property; only display columns need resolving.
+     * Matches on the *base* table rather than `songs_resolved`: album membership is a base-table
+     * property, only display columns need resolving, and this method must also be able to
+     * un-hide (`at = 0`).
      */
     @Query(
         """
@@ -347,7 +362,7 @@ interface SongDao {
     @Query(
         """
             SELECT * FROM songs_resolved
-            WHERE (title LIKE '%' || :query || '%' OR
+            WHERE hiddenAt = 0 AND (title LIKE '%' || :query || '%' OR
                    artist LIKE '%' || :query || '%' OR
                    album LIKE '%' || :query || '%')
             ORDER BY title ASC
@@ -362,9 +377,10 @@ interface SongDao {
                 WHERE s2.album = songs_resolved.album
                 AND s2.albumArtist = songs_resolved.albumArtist
                 AND s2.albumArtUri IS NOT NULL
+                AND s2.hiddenAt = 0
                 ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
-        WHERE (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
+        WHERE hiddenAt = 0 AND (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
         GROUP BY album, albumArtist
         ORDER BY album ASC
     """,
@@ -386,11 +402,12 @@ interface SongDao {
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = songs_resolved.artist
                     AND s2.albumArtUri IS NOT NULL
+                    AND s2.hiddenAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM songs_resolved
         LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
-        WHERE albumArtist LIKE '%' || :query || '%'
+        WHERE hiddenAt = 0 AND albumArtist LIKE '%' || :query || '%'
         GROUP BY name
         ORDER BY artist ASC
     """,
@@ -404,9 +421,10 @@ interface SongDao {
                 WHERE s2.album = songs_resolved.album
                 AND s2.albumArtist = songs_resolved.albumArtist
                 AND s2.albumArtUri IS NOT NULL
+                AND s2.hiddenAt = 0
                 ORDER BY s2.disc ASC, s2.trackNumber ASC LIMIT 1) AS albumArtUri
         FROM songs_resolved
-        WHERE (artist = :artist OR albumArtist = :artist)
+        WHERE (artist = :artist OR albumArtist = :artist) AND hiddenAt = 0
         GROUP BY album, albumArtist
         ORDER BY album ASC
     """,

@@ -23,7 +23,7 @@ import com.jpishimwe.syncplayer.model.SongResolved
         SongOverrideEntity::class,
     ],
     views = [SongResolved::class],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -223,6 +223,63 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                         LEFT JOIN artist_alias a2
                             ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
                         WHERE s.deletedAt = 0 AND s.hiddenAt = 0
+                        """.trimIndent(),
+                    )
+                }
+            }
+
+        /**
+         * #146/#147 -- `songs_resolved` baked `hiddenAt = 0` into the view itself, so hiding a
+         * song made it invisible to sync (#146: `getAllSongsList`/`hasPendingSongChanges` never
+         * saw the hide to push it, and a pulled un-hide could never reach a device that already
+         * hid the song locally) and blanked Now Playing the instant the playing song was hidden
+         * (#147: `getSongById`/`getRating`'s live `Flow` re-emitted null). Hiding is a browsing
+         * concern, not an existence one -- it belongs on the individual browse/search/count
+         * queries, not the shared view every read path retargets to.
+         *
+         * Recreates the view with only `deletedAt = 0` in its WHERE; every browse/search/count
+         * query in `SongDao`/`ListeningHistoryDao`/`PlaylistDao` picks up its own `hiddenAt = 0`
+         * filter in the same change that adds this migration.
+         */
+        val MIGRATION_11_12 =
+            object :
+                Migration(11, 12) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("DROP VIEW IF EXISTS `songs_resolved`")
+                    // Room-generated CREATE VIEW DDL -- must match exactly or schema
+                    // validation fails. Obtained from Room's compile-time output.
+                    db.execSQL(
+                        """
+                                            CREATE VIEW `songs_resolved` AS SELECT
+                            s.id                                            AS id,
+                            COALESCE(o.title,       s.title)                AS title,
+                            COALESCE(a2.canonical,  o.artist,      s.artist)      AS artist,
+                            COALESCE(a1.canonical,  o.albumArtist, s.albumArtist) AS albumArtist,
+                            COALESCE(o.album,       s.album)                AS album,
+                            s.albumId       AS albumId,
+                            s.duration      AS duration,
+                            s.trackNumber   AS trackNumber,
+                            s.disc          AS disc,
+                            s.year          AS year,
+                            s.dateAdded     AS dateAdded,
+                            s.contentUri    AS contentUri,
+                            s.albumArtUri   AS albumArtUri,
+                            s.displayName   AS displayName,
+                            s.playCount     AS playCount,
+                            s.rating        AS rating,
+                            s.lastPlayed    AS lastPlayed,
+                            s.lastModified  AS lastModified,
+                            s.deletedAt     AS deletedAt,
+                            s.firstMissedAt AS firstMissedAt,
+                            s.hiddenAt      AS hiddenAt
+                        FROM songs s
+                        LEFT JOIN song_override o
+                            ON o.songId = s.id AND o.deletedAt = 0
+                        LEFT JOIN artist_alias a1
+                            ON a1.variant = COALESCE(o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
+                        LEFT JOIN artist_alias a2
+                            ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
+                        WHERE s.deletedAt = 0
                         """.trimIndent(),
                     )
                 }

@@ -13,8 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column) and
- * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns).
+ * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column),
+ * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns), and
+ * [SyncPlayerDatabase.MIGRATION_11_12] (#146/#147 -- `songs_resolved` drops its `hiddenAt = 0`
+ * filter).
  *
  * The project sets `exportSchema = false`, so there are no schema JSON assets for Room's
  * `MigrationTestHelper` to replay. Instead this builds the one table the migration touches at
@@ -158,6 +160,54 @@ class SyncPlayerDatabaseMigrationTest {
                 assertEquals("Track", c.getString(0))
                 assertEquals("Artist", c.getString(1))
                 assertEquals(0L, c.getLong(2))
+            }
+        }
+    }
+
+    /**
+     * #146/#147: `songs_resolved` no longer excludes hidden rows -- hiding a song must not make
+     * it invisible to sync ([SongDao.getAllSongsList]/[SongDao.hasPendingSongChanges]) or blank
+     * a live playback lookup ([SongDao.getSongById]/[SongDao.getRating]) mid-track. Only
+     * `deletedAt = 0` (tombstones) stays baked into the view; `hiddenAt = 0` moves to the
+     * individual browse/search/count queries that need it.
+     */
+    @Test
+    fun migration11To12_dropsHiddenAtFromViewButKeepsDeletedAtFilter() {
+        openV10Database().use { db ->
+            db.execSQL(
+                """
+                INSERT INTO songs
+                    (id, title, artist, albumArtist, album, albumId, duration, trackNumber,
+                     year, dateAdded, contentUri, albumArtUri, playCount, rating, lastPlayed,
+                     lastModified, disc, deletedAt, firstMissedAt, displayName)
+                VALUES
+                    (1, 'Visible', 'Artist', 'Artist', 'Album', 7, 1000, 3, 2020, 0,
+                     NULL, NULL, 0, 0, 0, 0, 1, 0, 0, 'visible.mp3'),
+                    (2, 'Hidden', 'Artist', 'Artist', 'Album', 7, 1000, 4, 2020, 0,
+                     NULL, NULL, 0, 0, 0, 0, 1, 0, 0, 'hidden.mp3'),
+                    (3, 'Tombstoned', 'Artist', 'Artist', 'Album', 7, 1000, 5, 2020, 0,
+                     NULL, NULL, 0, 0, 0, 0, 1, 0, 0, 'gone.mp3')
+                """.trimIndent(),
+            )
+            SyncPlayerDatabase.MIGRATION_10_11.migrate(db)
+            db.execSQL("UPDATE songs SET hiddenAt = 999 WHERE id = 2")
+            db.execSQL("UPDATE songs SET deletedAt = 999 WHERE id = 3")
+
+            SyncPlayerDatabase.MIGRATION_11_12.migrate(db)
+
+            val visibleIds =
+                buildSet {
+                    db.query("SELECT id FROM songs_resolved ORDER BY id").use { c ->
+                        while (c.moveToNext()) add(c.getLong(0))
+                    }
+                }
+            // The hidden row (2) is still in the view -- sync and live lookups need it.
+            // The tombstoned row (3) stays excluded -- existence, not visibility.
+            assertEquals(setOf(1L, 2L), visibleIds)
+
+            db.query("SELECT hiddenAt FROM songs_resolved WHERE id = 2").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(999L, c.getLong(0))
             }
         }
     }

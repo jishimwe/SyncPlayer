@@ -66,7 +66,7 @@ interface PlaylistDao {
         """
         SELECT s.* FROM songs_resolved s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId
+        WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
         ORDER BY ps.position ASC
     """,
     )
@@ -76,7 +76,7 @@ interface PlaylistDao {
         """
         SELECT COUNT(*) FROM playlist_songs ps
         INNER JOIN songs_resolved s ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId
+        WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
         """,
     )
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
@@ -120,7 +120,7 @@ interface PlaylistDao {
         """
         SELECT s.* FROM songs_resolved s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId
+        WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
         ORDER BY ps.position ASC
     """,
     )
@@ -130,7 +130,7 @@ interface PlaylistDao {
         """
         SELECT DISTINCT s.albumArtUri FROM songs_resolved s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL
+        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL AND s.hiddenAt = 0
         ORDER BY ps.position ASC
         LIMIT 4
     """,
@@ -152,7 +152,7 @@ interface PlaylistDao {
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs_resolved s ON ps.songId = s.id
+        LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
         WHERE p.deletedAt = 0
         GROUP BY p.id
         ORDER BY p.name ASC
@@ -167,7 +167,7 @@ interface PlaylistDao {
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs_resolved s ON ps.songId = s.id
+        LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
         WHERE p.id = :playlistId AND p.deletedAt = 0
         GROUP BY p.id
     """,

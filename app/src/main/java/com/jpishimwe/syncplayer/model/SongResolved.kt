@@ -4,12 +4,18 @@ import androidx.room.DatabaseView
 
 /**
  * Read-only SQL view that resolves tag overrides and artist aliases on top of the base `songs`
- * table (#93). Every browse/search/count read query retargets to this view so hidden songs,
- * overridden tags and merged artists are reflected everywhere without Kotlin re-aggregation.
+ * table (#93). Every browse/search/count read query retargets to this view so overridden tags
+ * and merged artists are reflected everywhere without Kotlin re-aggregation.
  *
  * Composition order: `song_override` first, then `artist_alias` over the coalesced result.
- * The view's own WHERE filters `deletedAt = 0 AND hiddenAt = 0`, so retargeted queries drop
- * their redundant `deletedAt = 0` clause.
+ * The view's own WHERE filters only `deletedAt = 0` (tombstones are never visible anywhere), so
+ * retargeted queries drop their redundant `deletedAt = 0` clause.
+ *
+ * `hiddenAt` is deliberately **not** filtered here (#146/#147) — hiding a song is a browsing
+ * concern, not an existence one, and the two live/sync read paths that must still see a hidden
+ * row (`getSongById`/`getRating` for a currently-playing song, `getAllSongsList`/
+ * `hasPendingSongChanges` for sync) share this same view. Every browse/search/count query must
+ * add its own `hiddenAt = 0` filter explicitly.
  */
 @DatabaseView(
     """
@@ -42,7 +48,7 @@ import androidx.room.DatabaseView
         ON a1.variant = COALESCE(o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
     LEFT JOIN artist_alias a2
         ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
-    WHERE s.deletedAt = 0 AND s.hiddenAt = 0
+    WHERE s.deletedAt = 0
     """,
     viewName = "songs_resolved",
 )

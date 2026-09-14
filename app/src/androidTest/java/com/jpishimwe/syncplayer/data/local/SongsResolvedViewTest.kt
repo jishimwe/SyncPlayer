@@ -134,8 +134,12 @@ class SongsResolvedViewTest {
         }
 
     @Test
-    fun hiddenSong_absentFromResolvedView() =
+    fun hiddenSong_absentFromBrowsingButVisibleToLiveLookup() =
         runTest {
+            // #146/#147: `songs_resolved` no longer bakes `hiddenAt = 0` into the view itself --
+            // browsing queries (getAllSongs) must still exclude a hidden song, but the live/sync
+            // read paths (getSongById) must still see it, or hiding the playing song blanks Now
+            // Playing and hides the hide itself from sync.
             val song1 = testSong(1, title = "Visible")
             val song2 = testSong(2, title = "Hidden")
             songDao.insertAll(listOf(song1, song2))
@@ -144,7 +148,11 @@ class SongsResolvedViewTest {
             val all = songDao.getAllSongs().first()
             assertEquals(1, all.size)
             assertEquals(1L, all.first().id)
-            assertNull(songDao.getSongById(2L).first())
+
+            val hidden = songDao.getSongById(2L).first()
+            assertNotNull(hidden)
+            assertEquals("Hidden", hidden?.title)
+            assertEquals(t0, hidden?.hiddenAt)
         }
 
     @Test
