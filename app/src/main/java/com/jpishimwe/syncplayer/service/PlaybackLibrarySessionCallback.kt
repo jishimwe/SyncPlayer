@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.service
 
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -9,15 +10,14 @@ import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ConnectionResult
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import com.jpishimwe.syncplayer.data.SongRepository
-import com.jpishimwe.syncplayer.data.local.QueueDao
-import com.jpishimwe.syncplayer.model.toMediaItem
+import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 
 /**
@@ -32,12 +32,13 @@ import kotlinx.coroutines.guava.future
  */
 internal class PlaybackLibrarySessionCallback(
     private val browseTree: MediaBrowseTree,
-    private val queueDao: QueueDao,
-    private val songRepository: SongRepository,
+    private val savedSession: SavedPlaybackSessionReader,
     private val player: Player,
     private val serviceScope: CoroutineScope,
 ) : MediaLibrarySession.Callback {
     private var searchResults: List<MediaItem> = emptyList()
+
+    private val widgetCommands = WidgetPlaybackCommandHandler(player, savedSession)
 
     // Explicitly accept all connections and expose the full command set so
     // Android Auto's browse UI and hardware buttons both work.
@@ -50,37 +51,80 @@ internal class PlaybackLibrarySessionCallback(
         return ConnectionResult
             .AcceptedResultBuilder(session)
             .setAvailableSessionCommands(
-                ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
+                ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                    .buildUpon()
+                    .apply { WidgetPlaybackCommands.sessionCommands().forEach { add(it) } }
+                    .build(),
             ).build()
     }
 
-    // Called when the car starts up and wants to resume the last session.
+    /**
+     * The home-screen widget's transports ([WidgetPlaybackCommands]). Nothing else sends custom
+     * commands to this session; the app's own UI drives the player through its `MediaController`.
+     */
+    @OptIn(UnstableApi::class)
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> =
+        serviceScope.future {
+            if (widgetCommands.handle(customCommand.customAction)) {
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            } else {
+                SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED)
+            }
+        }
+
+    /**
+     * Resume where the user actually left off, for every surface that can start playback without
+     * the app being opened: the car, a Bluetooth or headset play, the system's own
+     * playback-resumption notification, and a `MediaController.play()` into an empty timeline --
+     * which is how the home-screen widget's play button arrives here
+     * (`MediaSessionImpl.handleMediaControllerPlayRequestInternal`).
+     *
+     * This returned `(items, 0, 0L)` until 2026-09-15, so every one of those surfaces restarted the
+     * queue at track 1 from the top no matter what was showing (widget-plan.md, W2). Media3 applies
+     * the index and position we return here, so reading the saved ones fixes all of them at once.
+     *
+     * The 3-arg overload, not the deprecated 2-arg one: when [isForPlayback] is false the caller
+     * only wants metadata for the item it would resume -- System UI populating its resumption
+     * notification at boot -- so hand back that one item and touch nothing on the player.
+     */
     @OptIn(UnstableApi::class)
     override fun onPlaybackResumption(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
-    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        return serviceScope.future {
-            val queue = queueDao.getQueue()
-            if (queue.isEmpty()) {
-                // Nothing to resume — return an empty result
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+        serviceScope.future {
+            val saved =
+                savedSession.read()
+                    ?: return@future MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+
+            if (!isForPlayback) {
                 return@future MediaSession.MediaItemsWithStartPosition(
-                    emptyList(),
+                    listOf(saved.mediaItems[saved.startIndex]),
                     0,
                     0L,
                 )
             }
-            val songIds = queue.map { it.songId }
-            val songs = songRepository.getSongsByIds(songIds).first()
-            val songMap = songs.associateBy { it.id }
-            val orderedMediaItems =
-                queue
-                    .sortedBy { it.position }
-                    .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem(entity.id) }
-            logD("onPlaybackResumption: restoring ${orderedMediaItems.size} items")
-            MediaSession.MediaItemsWithStartPosition(orderedMediaItems, 0, 0L)
+
+            // Sanctioned by the callback's contract: "any additional initial setup like setting
+            // playback speed, repeat mode or shuffle mode can be done from within this callback".
+            player.repeatMode = saved.repeatMode
+            player.shuffleModeEnabled = saved.shuffleEnabled
+            logD(
+                "onPlaybackResumption: ${saved.mediaItems.size} items, " +
+                    "index ${saved.startIndex} at ${saved.startPositionMs}ms",
+            )
+            MediaSession.MediaItemsWithStartPosition(
+                saved.mediaItems,
+                saved.startIndex,
+                saved.startPositionMs,
+            )
         }
-    }
 
     override fun onGetLibraryRoot(
         session: MediaLibrarySession,

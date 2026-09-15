@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Direction E (screen-refinement/widget-plan.md), the size strategy: narrowed to the two
      placements actually drawn (STANDARD 250x86, TALL 250x188 in NowPlayingWidget.kt), closing the
-     two dead zones the old 180x40-530x200 range left below both declared sizes. -->
+     two dead zones the old 180x40-530x200 range left below both declared sizes.
+
+     android:initialLayout is required by the provider contract and was missing (dumpsys reported
+     initialLayout=#0). It is what the host draws between placement, a reboot or an app update and
+     Glance's first composition; Glance ships this layout for exactly that. widget-plan.md, W8. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
     android:minHeight="80dp"
@@ -14,4 +18,5 @@
     android:targetCellHeight="1"
     android:widgetCategory="home_screen"
     android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
     android:updatePeriodMillis="0" />

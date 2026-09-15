@@ -83,6 +83,7 @@ internal fun AlbumArt(
     context: Context,
     albumArtUri: String?,
     size: Dp = WidgetArtSize,
+    describes: String? = null,
 ) {
     // Decoding is downsampled and cached by NowPlayingWidgetUpdater / WidgetArtCache (#128 / A9) --
     // this lookup is normally a cache hit rather than a fresh full-resolution decode.
@@ -100,7 +101,10 @@ internal fun AlbumArt(
         if (bitmap != null) {
             Image(
                 provider = ImageProvider(bitmap),
-                contentDescription = context.getString(R.string.cd_album_art),
+                // cd_album_art is a format string; every other call site passes the album or song
+                // name and this one did not, so the widget's art node announced the literal
+                // "Album art for %1$s" (widget-plan.md, W7).
+                contentDescription = context.getString(R.string.cd_album_art, describes.orEmpty()),
                 modifier = GlanceModifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )

@@ -4,11 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -52,11 +48,14 @@ class PlayerRepositoryImpl
         private val dataStore: DataStore<Preferences>,
     ) : PlayerRepository {
         private companion object {
-            val PREF_QUEUE_INDEX = intPreferencesKey("player_queue_index")
-            val PREF_QUEUE_IDS = stringPreferencesKey("player_queue_ids")
-            val PREF_POSITION = longPreferencesKey("player_position")
-            val PREF_REPEAT_MODE = intPreferencesKey("player_repeat_mode")
-            val PREF_SHUFFLE = booleanPreferencesKey("player_shuffle")
+            // Defined in PlaybackStateKeys (SavedPlaybackSession.kt) rather than here: the widget
+            // and Android Auto restore paths read the same keys without a MediaController, and two
+            // copies of the strings is how those paths drift out of step with this one.
+            val PREF_QUEUE_INDEX = PlaybackStateKeys.QUEUE_INDEX
+            val PREF_QUEUE_IDS = PlaybackStateKeys.QUEUE_IDS
+            val PREF_POSITION = PlaybackStateKeys.POSITION
+            val PREF_REPEAT_MODE = PlaybackStateKeys.REPEAT_MODE
+            val PREF_SHUFFLE = PlaybackStateKeys.SHUFFLE
 
             // The 500ms position-update loop only persists the playback position every
             // this-many ticks (10 * 500ms = 5s), instead of on every tick (#90 / PERF-A7).

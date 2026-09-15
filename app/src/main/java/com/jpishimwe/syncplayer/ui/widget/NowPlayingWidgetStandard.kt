@@ -40,7 +40,7 @@ internal fun StandardContent(
         modifier = GlanceModifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AlbumArt(context, albumArtUri)
+        AlbumArt(context, albumArtUri, describes = title)
 
         Column(modifier = GlanceModifier.defaultWeight().padding(horizontal = 16.dp)) {
             // Title takes the weight and absorbs truncation; artist has none, so it can never be

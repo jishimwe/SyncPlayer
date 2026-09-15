@@ -43,7 +43,7 @@ internal fun TallContent(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AlbumArt(context, albumArtUri)
+            AlbumArt(context, albumArtUri, describes = title)
 
             Column(modifier = GlanceModifier.defaultWeight().padding(horizontal = 16.dp)) {
                 Text(

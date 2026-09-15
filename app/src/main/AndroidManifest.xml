@@ -59,6 +59,21 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!--
+          Media3's own media-button entry point. Without it dumpsys media_session reported
+          mediaButtonReceiver=null, so the system's playback-resumption path (the resume
+          notification after a reboot, and a headset or Bluetooth play with no live session) never
+          reached this app at all. Media3 requires MediaSession.Callback.onPlaybackResumption from
+          any app that declares this receiver; PlaybackLibrarySessionCallback implements it, and
+          since 2026-09-15 it resumes at the saved track and position rather than at item 0.
+        -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".ui.widget.NowPlayingWidgetReceiver"
             android:exported="true">

@@ -9,7 +9,14 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-14 — the **Now Playing widget** refinement (Direction E, "the stack",
+**Last updated**: 2026-09-15 — a **full device audit of the Now Playing widget**, prompted by
+"the transports are buggy" and "resuming without opening the app launches a default song". Both
+were real and worse than reported: the widget was **crashing the app** on pause
+(`ForegroundServiceDidNotStartInTimeException`), and the crash left the process marked bad so every
+later tap silently failed — that is the "does nothing". Six of ten findings fixed and verified on
+device; **W3** (a long artist erases the title) and **W4** (`TALL` never renders) left open as
+design decisions. Unit tests **433 → 493**. Full write-up in [[widget-plan]], "Full audit, pass 2".
+Previous: 2026-09-14 — the **Now Playing widget** refinement (Direction E, "the stack",
 phases 1–2): spiked in a worktree, merged as `5679742`, then put through its first device COMPARE,
 whose fixes landed as `fe685e2`. The widget was the last surface still wearing the pre-restyle look.
 COMPARE **overturned the plan's Decision 2** (the filled accent play block) and so also closes
@@ -496,6 +503,41 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 ---
 
 ## Known defects
+
+**2026-09-15 — the widget audit.** A full audit of the Now Playing widget, on device, found ten
+things and fixed six. The headline one was a **crash**, and it explains the "widget buttons do
+nothing" complaint that prompted the audit:
+
+- **The widget crashed the app, and the crash bricked the widget.** `WidgetActionCallbacks` started
+  `PlaybackService` with `startForegroundService` and an app-defined action. Media3 only keeps the
+  foreground-start promise for intents it recognises (`MediaSessionService.onStartCommand` 1.11.0
+  guards `ACTION_MEDIA_BUTTON` and its own `ACTION_CUSTOM` with `stopSelfSafely()`), so any tap that
+  did not end in a posted foreground notification — pausing, or a cold start with nothing to resume
+  — died 30s later with `ForegroundServiceDidNotStartInTimeException` naming
+  `PlayPauseCallback.onAction(WidgetActionCallbacks.kt:16)`. Two of those and the system logged
+  `am_process_crashed_too_much` → **`am_proc_bad`**, after which every widget tap failed as
+  `startProcessLocked failed` in the broadcast queue and the widget was inert until the app was
+  opened by hand. All three transports reproduced it. **Fixed**: the widget now binds a short-lived
+  `MediaController` and sends a session command; binding carries no foreground promise. No crash
+  60s after a widget pause, verified.
+- **Resume played track 1 from 0:00** (C14). Both cold paths ignored the DataStore index/position,
+  so a widget showing "Ta reine" paused at 0:52 played item 0 of 1,330. Android Auto, Bluetooth and
+  the system resumption notification shared the defect through `onPlaybackResumption`. **Fixed**
+  behind a shared `SavedPlaybackSessionReader`, plus a `SavedPlaybackSessionWriter` for the
+  follow-on half — nothing persisted widget-driven skips, because only `PlayerRepositoryImpl` wrote
+  the index and it dies with the UI. Verified both ways on device.
+- Also fixed: skips no longer force playback (W5); failed album-art decodes are memoised instead of
+  re-running a failing ContentResolver open on every update, twice (W6 — which also answers whether
+  the placeholder disc was a null `artworkUri`: it is an **open miss**,
+  `FileNotFoundException: No album art found`); the art content description no longer announces the
+  literal `Album art for %1$s` (W7); and the provider finally declares an `initialLayout` (W8).
+  `MediaButtonReceiver` is now in the manifest, so `dumpsys media_session` no longer reports
+  `mediaButtonReceiver=null`.
+- **Left open, deliberately** — both are design decisions, not defects with one right answer:
+  **W3**, a long artist erases the title (measured: "Wow Thing" by a four-name credit rendered the
+  title as a bare `…`), which breaks the plan's Decision 4 as written; and **W4**, `TALL` has never
+  rendered at any real placement — a 4x2 widget draws `STANDARD` centred in a 2-row box with ~46dp
+  of dead ground above and below. See [[widget-plan]] "Full audit, pass 2".
 
 Two left (G4/#134 fixed 2026-09-13, freeing up a slot). Two more were newly surfaced on device
 2026-09-10 while verifying #123 and are recorded under §Newly surfaced below rather than here,
