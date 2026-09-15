@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -89,6 +90,22 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(widgetListener)
         player.addListener(syncAfterPlaybackListener)
         registerCallListener()
+
+        // The single consumer that makes widgetUpdates serial: one update is fully applied before
+        // the next is taken, and anything superseded while one was in flight has already been
+        // conflated away.
+        serviceScope.launch {
+            for (snapshot in widgetUpdates) {
+                NowPlayingWidgetUpdater.update(
+                    context = this@PlaybackService,
+                    title = snapshot.title,
+                    artist = snapshot.artist,
+                    album = snapshot.album,
+                    albumArtUri = snapshot.albumArtUri,
+                    isPlaying = snapshot.isPlaying,
+                )
+            }
+        }
     }
 
     // Tapping the media notification opens Now Playing, matching the widget body.
@@ -218,19 +235,41 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+    /** Everything the widget draws, read off the player in one go so it cannot self-contradict. */
+    private data class WidgetSnapshot(
+        val title: String?,
+        val artist: String?,
+        val album: String?,
+        val albumArtUri: String?,
+        val isPlaying: Boolean,
+    )
+
+    // Conflated, and drained by exactly one consumer (see onCreate). Each update writes DataStore,
+    // decodes album art and drives a full Glance recomposition, and this used to be a bare
+    // serviceScope.launch per callback -- so a single track change started two or three of them at
+    // once (onMediaItemTransition, then onIsPlayingChanged, then the state changes) with no
+    // ordering between them, and whichever finished LAST won regardless of which was newest.
+    //
+    // That is the widget going stale: caught on device 2026-09-15 showing a Play glyph while the
+    // session was PLAYING, which also makes the button lie -- the next tap pauses instead of
+    // playing, which reads as "the transport did nothing". Conflating is the right shape here
+    // because these are snapshots of one current state, not events: a superseded one has no value,
+    // and dropping it is the point.
+    private val widgetUpdates = Channel<WidgetSnapshot>(Channel.CONFLATED)
+
     private fun updateWidget() {
-        val currentItem = player.currentMediaItem
-        val metadata = currentItem?.mediaMetadata
-        serviceScope.launch {
-            NowPlayingWidgetUpdater.update(
-                context = this@PlaybackService,
+        val metadata = player.currentMediaItem?.mediaMetadata
+        // Read on the player's own thread, in the same breath as the metadata: isPlaying used to be
+        // read inside the coroutine, so it could describe a later moment than the title beside it.
+        widgetUpdates.trySend(
+            WidgetSnapshot(
                 title = metadata?.title?.toString(),
                 artist = metadata?.artist?.toString(),
                 album = metadata?.albumTitle?.toString(),
                 albumArtUri = metadata?.artworkUri?.toString(),
                 isPlaying = player.isPlaying,
-            )
-        }
+            ),
+        )
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
