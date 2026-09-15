@@ -14,6 +14,23 @@ import com.jpishimwe.syncplayer.util.logE
 // (screen-refinement/widget-plan.md): the album is dropped from the widget entirely and artist is
 // its own unweighted field now, so there is no longer a "subtitle" to build.
 
+/**
+ * Joins [title] and [artist] into the single headline the STANDARD breakpoint draws.
+ *
+ * Decision 4 originally gave the title `defaultWeight()` and left the artist unweighted so the
+ * artist "can never be pushed out". Glance compiles that to a LinearLayout whose unweighted child
+ * is measured at `wrap_content` FIRST, up to the whole row, so a four-name credit took the entire
+ * line and the title rendered as a bare ellipsis (widget-plan.md, W3). One string cannot do that
+ * to itself: truncation is character-level from the end, so the title always leads and the artist
+ * is what degrades. [format] is `R.string.widget_title_artist`; it is passed in rather than read
+ * here so this stays pure and testable off-device.
+ */
+internal fun joinTitleAndArtist(
+    format: String,
+    title: String,
+    artist: String?,
+): String = if (artist.isNullOrBlank()) title else String.format(format, title, artist)
+
 /** Converts a widget art [size] to the pixel size to decode/cache it at, on this device density. */
 internal fun widgetArtTargetPx(
     context: Context,

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Direction E (screen-refinement/widget-plan.md), the size strategy: narrowed to the two
-     placements actually drawn (STANDARD 250x86, TALL 250x188 in NowPlayingWidget.kt), closing the
-     two dead zones the old 180x40-530x200 range left below both declared sizes.
+<!-- Direction E (screen-refinement/widget-plan.md), the size strategy. This range is what the HOST
+     may resize to, in nominal cell terms; it is NOT the same thing as the responsive set in
+     NowPlayingWidget.kt, which declares selection thresholds against the host view's real content
+     box (~5dp shorter per the COMPARE pass 3 measurement, plus the launcher's own padding).
+     Conflating the two is what made TALL unselectable; see W4.
 
      android:initialLayout is required by the provider contract and was missing (dumpsys reported
      initialLayout=#0). It is what the host draws between placement, a reboot or an app update and

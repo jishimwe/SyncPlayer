@@ -22,11 +22,19 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.FixedColorProvider
 import com.jpishimwe.syncplayer.R
 
-// The TALL (4x2, 394x188.57dp) layout, Direction E "the stack"
-// (screen-refinement/widget-plan.md phase 2): the same family rule as STANDARD -- the cover hugs
-// the leading edge and the top -- but the transports get their own full-width band instead of
-// sharing a row with the text, and the title can wrap to two lines. Split out alongside
+// The TALL (4x2) layout, Direction E "the stack" (screen-refinement/widget-plan.md phase 2): the
+// same family rule as STANDARD -- the cover hugs the leading edge and the top -- but the transports
+// get their own full-width band instead of sharing a row with the text. Split out alongside
 // NowPlayingWidgetStandard.kt (issue #37 seam) so neither file grows past the 300-line cap.
+//
+// The real box is 177.71dp, not the 188.57dp dumpsys advertises (COMPARE pass 3). This layout had
+// never rendered at any placement until that pass: it was declared at 188dp, which no host could
+// ever select. See the size-set comment in NowPlayingWidget.kt.
+//
+// TALL is where title and artist STAY STACKED, in their own colours. STANDARD joins them into one
+// line because 81.14dp cannot hold two text lines and a 48dp transport row; here there is room for
+// both, so the responsive set earns its second entry rather than just redrawing the same anatomy
+// bigger.
 
 @Composable
 internal fun TallContent(

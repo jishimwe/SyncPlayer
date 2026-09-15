@@ -186,8 +186,11 @@ It has simply never been looked at, which is why TALL is drawn here rather than 
    the latter. **Recorded explicitly so COMPARE can overturn it** -- it is a colour change, not a
    redraw.
 3. **Stacked two-row right column**, from the neighbour measurement above.
-4. **The artist is unweighted and the title absorbs truncation**; the album is dropped. This fixes
-   the truncation defect outright rather than by shortening the string.
+4. **REVISED at COMPARE pass 3.** As written -- "the artist is unweighted and the title absorbs
+   truncation" -- this inverted on device: the unweighted sibling is measured first, so a
+   four-name credit erased the title (W3). Now **one joined line at STANDARD** (title first,
+   `joinTitleAndArtist`), and the stack survives only at **TALL**, where there is room for it.
+   The album stays dropped. Alternatives and their failure modes are in pass 3.
 5. **The fifth transport slot is the rating, not shuffle/repeat.** Chosen 2026-09-14: SyncPlayer
    exists to sync ratings and play counts, and a star on the home screen is the one thing neither
    neighbour can offer.
@@ -434,8 +437,8 @@ dead zone" check cannot be performed on this launcher; that is not evidence the 
 
 ## What the audit fixed, 2026-09-15
 
-W1, W2 (both halves), W5, W6, W7 and W8. **W3 and W4 are untouched** and are the next round: they
-are design decisions, not defects with one right answer.
+W1, W2 (both halves), W5, W6, W7 and W8. **W3 and W4 were left untouched** as design decisions
+rather than defects with one right answer; both were settled in COMPARE pass 3 below.
 
 ### The transports no longer start a foreground service
 
@@ -502,15 +505,189 @@ other app's alone.
 `android.util.LruCache` for an access-ordered `LinkedHashMap` so its behaviour is reachable from a
 JVM test at all -- the same treatment A9's fix needed for the same reason (`27bf771`).
 
+Pass 3 took it to **497**: `WidgetHeadlineTest` (4), over the pure `joinTitleAndArtist`. That is
+the whole of what a JVM test can see here -- the join's contract, not the row that renders it. The
+layout half of W3 and all of W4 are invisible to this suite, as every restyle in this project is,
+and were checked by measuring the device instead.
+
+## COMPARE, pass 3 (2026-09-15, device) -- W3 and W4
+
+Both of the audit's open design questions, on the S22 Ultra, widget 53, Nova, measured with
+`uiautomator dump` at density 3.5 and cross-checked against `dumpsys appwidget`. Before/after
+captures are `.design/widget/_compare3-*.png`.
+
+### W4 -- the mechanism, established
+
+**Declared sizes are compared against the host view's own content box, not against the
+`appWidgetSizes` the host advertises.** Three layers, each verified rather than inferred:
+
+1. **Glance never chooses.** On API 31+ `ForEachSize` (`SizeBox.kt:104`) takes `sizeMode.sizes`
+   verbatim, composes one `SizeBox` per declared size with `LocalSize.current` set to that
+   *declared* size, and `RemoteViewsTranslator.translateComposition` packs them into a platform
+   multi-size `RemoteViews(Map<SizeF, RemoteViews>)` via `Api31Impl.createRemoteViews`. All
+   entries ship; the host picks one.
+2. **The host picks by `fitsIn`**: keep every entry where `ceil(available) + 1 > declared` in both
+   axes, take the largest by area, and **fall back to the smallest entry when none fits**.
+3. **`available` is ~5.15dp shorter than advertised**, before the launcher adds its own padding.
+
+A probe build that rendered `LocalSize.current` into the title and declared
+`{72, 81, 84, 174, 178, 182}` pinned the boundary at both placements exactly:
+
+| Placement | `appWidgetSizes` | `rootView` measured | SizeBox chosen | Rejected |
+|---|---|---|---|---|
+| 4x1 | 86.29dp | **81.14dp** | **250x81** | 84, 86 |
+| 4x2 | 188.57dp | **177.71dp** | **250x178** | 182, 188 |
+
+So `TALL = 250x188` was **unreachable by construction**: the only 4x2 placement this device has
+offers 177.71dp, and 188 fails `fitsIn` against it. It had never been selected once.
+
+**And neither was `STANDARD = 250x86`.** At 4x1 only 81.14dp is available, so 86 fails too;
+STANDARD drew solely because it is the *smallest* declared entry and the host falls back to the
+smallest. Two consequences the plan had not recorded:
+
+- **The vertical budget was computed against a box that does not exist.** "8 + 20 + 5 + 44 + 8 =
+  85dp inside 86.29" -- the real content box is **81.14dp**, and the measured column was
+  16.29 (text) + 5.14 (spacer) + 44 (transports) = 65.43dp centred in it.
+- **The art is not square at STANDARD.** Declared 86dp, rendered **86.00 x 81.14** -- full-bleed
+  vertically, clipped by 5.15dp. (At TALL it is a true 86 x 86.) Third claim in this plan
+  corrected by the device rather than by reading, after pass 1's two.
+
+**Nova's per-widget Padding is the second layer, and it also closes a standing open question.**
+Toggling it off for widget 53: the advertised sizes became
+`[410.0x102.28571, 754.0x50.285713]` -- **byte-identical to Samsung Music's row in the table
+above** -- the view grew to 411.43 x 97.14dp, and the chosen SizeBox moved 81 -> 84. So Samsung
+Music's "extra 16dp per axis" is **not a padding opt-out an app can take**; it is a launcher
+setting the user holds, per widget. That option is closed, and the 16dp is not available to us.
+The residual 5.15dp gap survives with Nova's padding off (102.29 advertised -> 97.14 real), so it
+is `AppWidgetHostView`'s own, not the launcher's.
+
+**Fix: keep both breakpoints, declare what each layout needs instead of what the cell measures.**
+
+```
+STANDARD 250x72   (~9dp under the 4x1 box -- a genuine fit, not a fallback)
+TALL     250x130  (~49dp over the 4x1 box, ~48dp under the 4x2 box)
+```
+
+Deleting TALL was the alternative and was rejected: with the mechanism understood the fix is one
+number, the layout was already drawn and built, and a 4x2 placement is reachable in two gestures.
+Declaring the *requirement* rather than the *cell* is also what stops this recurring on a host
+with different padding -- the old numbers were not merely wrong here, they were unselectable
+anywhere that applies any padding at all.
+
+Side effect worth naming: a **4x2 landscape** placement advertises 84.57dp, under the old 86dp
+floor, so nothing fitted and the host fell back. At 72dp STANDARD is a real fit there. That dead
+zone is closed -- by the declared set, not by the `minResizeHeight` range, which is a different
+knob entirely. The 4x1 landscape strip (34.29dp) is still below `minResizeHeight="80dp"` and so
+still unreachable, unchanged and deliberate.
+
+**TALL, rendered for the first time**, measured: root 395.43 x 177.71dp; row 1 86.00dp with the
+art a true 86 x 86 flush top-left, title 18.29dp over a 4dp gap over artist 14.57dp; row 2 a
+91.71dp band with the transports 363.43dp edge to edge at 48 / 56 / 48dp targets and 26 / 40 /
+26dp glyphs.
+
+### W3 -- the anatomy, decided
+
+The plan's premise for stacking was wrong, and the device says so. **Neither neighbour stacks
+artist under title at this size**, and nor does the mini player:
+
+| | metadata | controls | box |
+|---|---|---|---|
+| YouTube Music | `trackname` + `dash` + `byline`, **one 29.14dp line**, left-packed | 50.00dp, five 48.00dp targets | 79.14dp |
+| Samsung Music | one TextView, title and artist **joined** ("Run For Roses - NMIXX"), 26.57dp | 49.43dp, five 49.43dp targets | 96.57dp |
+| Mini player (DF1) | title + remaining time -- **no artist at all** | -- | 50dp NOW band |
+
+Both neighbours also left-pack their metadata; neither pins a label to the trailing edge, which is
+what produced the "stranded" reading pass 1 left in. And both spend their spare vertical on
+**bigger targets and more of them**, not on a second text line.
+
+**Decision 4 is REVISED: one line, one `Text`, title and artist joined** by
+`R.string.widget_title_artist` (`%1$s · %2$s`, the `song_separator` dot the library rows already
+use), via the pure `joinTitleAndArtist` in `NowPlayingWidgetHelpers.kt`.
+
+The defect class being fixed is *a view collapsing to a stub*, and a single string is the only
+arrangement in which that cannot happen: truncation is character-level from the end, so the title
+always leads and the artist degrades mid-word. Measured before and after, same track
+(**Wow Thing** / `슬기 (SEULGI), 신비 (SinB), 청하 (Chung Ha), 소연 (Soyeon)`):
+
+| | title node | text block |
+|---|---|---|
+| Before | **11.14dp** -- a bare `…` | two views, 186.29 + 91.14dp, pinned to opposite edges |
+| After | 277.43dp, reads `Wow Thing · 슬기 (SEULGI), 신비 (…` | one view, left-packed |
+
+**Rejected, with reasons:**
+
+- **Stack title over artist at STANDARD** (what the W3 entry proposed). It fits -- 16.29 + 14.00 +
+  2 + 44 = 76.29dp in 81.14 -- but only by spending every remaining dp: it locks the targets at
+  44dp forever, leaves ~2.4dp above and below, and takes the room Phase 3's rating star and the
+  reserved fifth slot will want. Neither neighbour spends its vertical this way. Kept at **TALL**,
+  where there is room for it in two colours, so the responsive set earns its second entry rather
+  than redrawing one anatomy bigger.
+- **Two views, both weighted.** Glance 1.1.1's `defaultWeight()` takes no weight value, so this is
+  a 50/50 split: a short artist starts at the row's midpoint with dead space before it, and a
+  merely-longish title truncates at half width. Worse in the common case than in the rare one.
+- **Two views, swap which is unweighted** (title wrap-first, artist weighted). This is the
+  neighbours' priority and preserves the two colours, but its failure mode is the mirror image of
+  the bug: a long title -- routine in this library (`Man on the Moon: The End of Da...`) -- leaves
+  the artist as a bare `…`. Trading one stub for another.
+- **Pre-truncate the artist string to N characters.** Font- and locale-dependent, and the case
+  that broke it is double-width Korean glyphs. Fragile.
+- **Reclaim the 16dp from the padding lead.** Now verified as *not available* -- see W4 above.
+
+**What the freed space bought: targets grow 44dp -> 48dp at STANDARD.** Measured after:
+16.57 (text) + 6.00 (spacer) + 48.00 (transports) = **70.57dp** in the 81.14dp box, 5.29dp above
+and below. Backgrounds are transparent, so only the target grows; the 32/22dp glyph ratio pass 1
+settled is untouched. This closes a gap against both neighbours (48.00 and 49.43dp) rather than
+inventing a number.
+
+The cost is the two-tone title/artist colouring, which Glance cannot do inside one `Text` (no
+`AnnotatedString` in 1.1.1). Samsung Music accepts the same cost at the same size. Recorded
+explicitly so COMPARE can overturn it, the way Decision 2 was.
+
+### Newly surfaced, not fixed here
+
+- **W11 -- TALL has a void down its middle.** Now that it renders: row 1 is pinned to the art's
+  86dp while its text needs 36.86dp, and row 2 is 91.71dp while the controls need 56dp, so the
+  widget reads as two clusters with ~50dp of dead ground between them and ~18dp under the
+  transports. The artboard has the same proportions and did not show it at 2x -- the drawn-vs-
+  rendered gap again. The obvious fix is a taller cover at TALL, but `WidgetArtSize` is
+  deliberately one value for both breakpoints so the pre-warm decodes once per update (A9 / #128);
+  a second size means a second decode. Needs its own round, with the jank re-measurement.
+- **The empty state at TALL is over half dead ground.** `hasContent == false` gates the whole
+  transport band out, leaving the placeholder disc, "Nothing playing", and ~92dp of nothing. This
+  is Phase 4 (blocked on C14), but it is materially worse at TALL than the STANDARD case the plan
+  was written against. Captured as `_compare3-after-tall-empty.png`.
+- **The empty state is rarer than assumed.** Deleting `files/datastore/appWidget-53.preferences_pb`
+  and relaunching did *not* produce it: W2's `SavedPlaybackSessionReader` restores the session on
+  launch and the updater immediately repopulates the widget. Day one now means a genuinely fresh
+  install, before any playback. The empty captures here came from a build that forces
+  `hasContent = false`, not from a reachable state.
+
+### Verified on device
+
+| | Before | After |
+|---|---|---|
+| 4x1, long artist | title a bare `…` (11.14dp), artist took the row | `Wow Thing · 슬기 (SEULGI), 신비 (…`, title leads |
+| 4x1 targets | 44.00dp | **48.00dp** |
+| 4x2 | `StandardContent` -- 86dp art centred in 177.71dp, ~46dp dead top and bottom | **`TallContent`** -- art 86x86 flush top-left, stacked title/artist, 91.71dp transport band |
+| 4x2 landscape (84.57dp) | no declared size fits, host falls back | STANDARD is a genuine fit |
+
+Not verified: landscape itself (Nova keeps this home screen portrait -- W10 stands), and the A9
+track-change jank re-measurement, which the plan still owes and which W11 will move again.
+
 ## Still open
 
-- **W3 -- the text block.** Decision 4 is broken as written (a long artist erases the title) and
-  needs redrawing, not patching. Stacking artist under title is what both neighbours and the mini
-  player do, but it does not fit the 86.29dp budget beside a 44dp transport row without giving
-  something up. Needs a canvas round.
-- **W4 -- why TALL never selects**, and whether to fix the breakpoint or drop it.
-- Whether Samsung Music's extra 16dp per axis is a padding opt-out we can also take. Nova exposes a
-  per-widget **Padding** item in its long-press menu, which is a lead on the mechanism.
+- **W11 -- the void down TALL's middle**, newly surfaced the moment TALL first rendered. ~50dp of
+  dead ground between the text and the transports and ~18dp under them. The fix points at a taller
+  cover at TALL, which costs a second art decode size against A9 / #128. Needs its own round.
+- **Phase 4 at TALL.** The empty state leaves ~92dp blank, materially worse than the STANDARD case
+  the plan was written against. Still blocked on C14, but the shape of the gap changed.
+- **The A9 jank re-measurement** the plan has owed since the art grew to 86dp. Still not done, and
+  W11 would move it again.
+- *Answered in pass 3:* **W3** (Decision 4 revised to one joined line; alternatives and their
+  failure modes recorded), **W4** (declared sizes are matched against the host view's content box,
+  not `appWidgetSizes`; both breakpoints now select), and **Samsung Music's extra 16dp** -- it is
+  Nova's per-widget Padding setting, reproduced by toggling it on our own widget, and **not
+  something an app can opt into**.
 - *Answered by the audit:* the placeholder-disc fallback is an **open miss**, not a null
   `artworkUri` (W6), and the accent block did **not** survive COMPARE (decision 2, pass 1).
 
@@ -520,12 +697,15 @@ JVM test at all -- the same treatment A9's fix needed for the same reason (`27bf
 .\gradlew.bat --offline assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest
 ```
 
-All four before any commit. Unit floor is **433** and may not drop. Then, on device:
+All four before any commit. Unit floor is **497** and may not drop. Then, on device:
 
 - COMPARE the built widget against `DirectionE.dc.html`, on the home screen, at the real placement.
 - Both states: playing and nothing-playing.
-- Resize to 4x2 and confirm TALL selects; resize back and confirm STANDARD does.
+- Resize to 4x2 and confirm TALL selects; resize back and confirm STANDARD does. **Done in pass 3
+  -- and note that this is governed by the declared set in `NowPlayingWidget.kt`, measured against
+  the host view's real content box, not by the `minResizeHeight` range in the provider XML.**
 - Rotate, and confirm the narrowed `minResizeHeight` keeps landscape out of the old dead zone.
+  **Still not performed: Nova keeps this home screen portrait (W10).**
 - Re-measure track-change jank per A9, because the art size changed.
 - `svc bluetooth disable` first (the paired Bose auto-pauses over AVRCP), and remember
   `cmd media_session dispatch` targets whichever app owns the active session -- usually Samsung
