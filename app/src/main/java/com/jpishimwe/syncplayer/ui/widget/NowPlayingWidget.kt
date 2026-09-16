@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -22,7 +21,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.jpishimwe.syncplayer.MainActivity
-import com.jpishimwe.syncplayer.R
 
 // StandardContent/TallControls live in NowPlayingWidgetStandard.kt, TallContent/TallControls in
 // NowPlayingWidgetTall.kt, the shared ControlButton/AlbumArt in NowPlayingWidgetSections.kt, and
@@ -83,22 +81,50 @@ class NowPlayingWidget : GlanceAppWidget() {
             val albumArtUri = prefs[WidgetStateKeys.ALBUM_ART_URI]
             val isPlaying = prefs[WidgetStateKeys.IS_PLAYING] ?: false
             val hasContent = title != null
+            val nextTitle = prefs[WidgetStateKeys.NEXT_TITLE]
+            // Built from a stored int, never quantized here: Glance composes once per declared
+            // size, so Palette in this tree would run twice on every update.
+            val skin = widgetSkin(prefs[WidgetStateKeys.SWATCH])
 
             GlanceTheme {
-                // Entire widget -- opaque surfaceContainerHigh ground, square, borderless
-                // (Decision 1). Separation from the wallpaper is ground colour alone.
+                // Entire widget -- opaque, square, borderless (Decision 1). Separation from the
+                // wallpaper is ground colour alone.
+                //
+                // That colour is now the COVER'S OWN, multiplied down by the same recipe
+                // NowPlayingSkin.kt uses on Now Playing (round-2 canvas), rather than a fixed
+                // surfaceContainerHigh drawable. With no swatch -- nothing playing, or a cover
+                // Palette found nothing usable in -- widgetSkin falls back to the theme's
+                // neutral surfaces, which is what the day-one artboard drew.
                 Box(
                     modifier =
                         GlanceModifier
                             .fillMaxSize()
-                            .background(ImageProvider(R.drawable.widget_background))
+                            .background(skin.panel)
                             .clickable(openNowPlayingIntent(context)),
                 ) {
                     val size = LocalSize.current
                     if (size.height >= TALL.height) {
-                        TallContent(context, title, artist, isPlaying, hasContent, albumArtUri)
+                        TallContent(
+                            context,
+                            title,
+                            artist,
+                            isPlaying,
+                            hasContent,
+                            albumArtUri,
+                            nextTitle,
+                            skin,
+                        )
                     } else {
-                        StandardContent(context, title, artist, isPlaying, hasContent, albumArtUri)
+                        StandardContent(
+                            context,
+                            title,
+                            artist,
+                            isPlaying,
+                            hasContent,
+                            albumArtUri,
+                            nextTitle,
+                            skin,
+                        )
                     }
                 }
             }

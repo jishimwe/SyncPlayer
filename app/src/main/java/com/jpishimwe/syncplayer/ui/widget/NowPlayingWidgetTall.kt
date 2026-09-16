@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.widget
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -12,6 +11,7 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -44,70 +44,90 @@ internal fun TallContent(
     isPlaying: Boolean,
     hasContent: Boolean,
     albumArtUri: String?,
+    nextTitle: String?,
+    skin: WidgetSkin,
 ) {
-    Column(modifier = GlanceModifier.fillMaxSize()) {
-        // Row 1: art + text, sized to the art's own height -- title over artist, up to two lines.
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
+    Row(modifier = GlanceModifier.fillMaxSize()) {
+        // The cover GROWS with the widget -- full height, TallArtSize wide -- instead of staying at
+        // the STANDARD size and leaving the void down the middle that W11 caught the moment this
+        // breakpoint first rendered. It is a leading-edge column now rather than the top of a
+        // stack, which is what lets the text and the transports share the height beside it.
+        AlbumArt(
+            context,
+            albumArtUri,
+            skin,
+            size = TallArtSize,
+            fillHeight = true,
+            describes = title,
+        )
+
+        Column(
+            modifier =
+                GlanceModifier
+                    .defaultWeight()
+                    .fillMaxHeight()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AlbumArt(context, albumArtUri, describes = title)
-
-            Column(modifier = GlanceModifier.defaultWeight().padding(horizontal = 16.dp)) {
+            // TALL is where title and artist STAY STACKED, in their own colours. STANDARD joins
+            // them because 81.14dp cannot hold two text lines and a 48dp transport row; here there
+            // is room. Stacking is safe at this breakpoint and is not a relapse into W3 -- that was
+            // two Texts competing for width inside ONE row, and these are separate rows that each
+            // ellipsize on their own.
+            Text(
+                text = title ?: context.getString(R.string.widget_not_playing),
+                style =
+                    TextStyle(
+                        color = FixedColorProvider(skin.title),
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 17.sp,
+                    ),
+                maxLines = 2,
+            )
+            if (artist != null) {
+                Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
-                    text = title ?: context.getString(R.string.widget_not_playing),
+                    text = artist,
                     style =
                         TextStyle(
-                            color = FixedColorProvider(WidgetOnSurface),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 17.sp,
+                            color = FixedColorProvider(skin.secondary),
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
                         ),
-                    maxLines = 2,
+                    maxLines = 1,
                 )
-                if (artist != null) {
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-                    Text(
-                        text = artist,
-                        style =
-                            TextStyle(
-                                color = FixedColorProvider(WidgetOnSurfaceVariant),
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                            ),
-                        maxLines = 1,
-                    )
-                }
             }
-        }
 
-        // Row 2: the transports' own full-width band, only when there is something to control --
-        // no Play affordance here yet (Phase 4, blocked on C14), so an empty-state widget just
-        // leaves this band blank rather than growing a redraw-only placeholder.
-        if (hasContent) {
-            Row(
-                modifier =
-                    GlanceModifier
-                        .fillMaxWidth()
-                        .defaultWeight()
-                        .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TallControls(isPlaying)
+            // INLINE here, stacked at STANDARD, for one reason: this column is ~194dp, which fits
+            // the label beside the title the way MiniPlayerNextBand draws it. STANDARD's row leaves
+            // ~121dp, where inline would give the title about 13 characters.
+            if (nextTitle != null) {
+                Spacer(modifier = GlanceModifier.height(10.dp))
+                NextBand(context, nextTitle, skin, inline = true)
+            }
+
+            Spacer(modifier = GlanceModifier.defaultWeight())
+
+            if (hasContent) {
+                TallControls(isPlaying, skin)
+            } else {
+                TallEmptyAction(skin)
             }
         }
     }
 }
 
-// Same three controls as STANDARD, at the bigger TALL targets (48dp bare / 56dp play), and spread
-// across the band the same way -- weighted Spacers, since Glance has no horizontalArrangement. The
-// artboard draws this band edge to edge; a centered cluster left the same dead margins the first
-// device COMPARE caught at STANDARD. The rating star (Phase 3, blocked on #97) and the fifth slot
-// drop into the existing gaps without restructuring the row.
-@SuppressLint("RestrictedApi")
+// The transports OWN this band, so they SPREAD -- the same rule that makes them cluster at STANDARD
+// when they share a row with the NEXT band. Weighted Spacers carry it, since Glance has no
+// horizontalArrangement.
+//
+// Targets are 48dp here too, not the 56dp an earlier draft drew. Growing them beyond STANDARD's
+// only made sense while STANDARD was stuck at 44dp; one token covers both breakpoints now, and the
+// difference between the two layouts stays layout rather than sizing.
 @Composable
 private fun TallControls(
     isPlaying: Boolean,
+    skin: WidgetSkin,
     context: Context = LocalContext.current,
 ) {
     Row(
@@ -118,10 +138,10 @@ private fun TallControls(
             iconRes = R.drawable.ic_widget_skip_previous,
             contentDescription = context.getString(R.string.cd_skip_previous),
             btnSize = 48.dp,
-            iconSize = 26.dp,
+            iconSize = 24.dp,
             action = actionRunCallback<SkipPreviousCallback>(),
             backgroundRes = R.drawable.widget_control_bg,
-            tintColor = WidgetOnSurface,
+            tintColor = skin.secondary,
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
@@ -132,21 +152,49 @@ private fun TallControls(
                 } else {
                     context.getString(R.string.cd_play)
                 },
-            btnSize = 56.dp,
-            iconSize = 40.dp,
+            btnSize = 48.dp,
+            iconSize = 24.dp,
             action = actionRunCallback<PlayPauseCallback>(),
             backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = WidgetOnSurface,
+            tintColor = skin.panel,
+            blockColor = skin.title,
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
             iconRes = R.drawable.ic_widget_skip_next,
             contentDescription = context.getString(R.string.cd_skip_next),
             btnSize = 48.dp,
-            iconSize = 26.dp,
+            iconSize = 24.dp,
             action = actionRunCallback<SkipNextCallback>(),
             backgroundRes = R.drawable.widget_control_bg,
-            tintColor = WidgetOnSurface,
+            tintColor = skin.secondary,
+        )
+    }
+}
+
+// One Play, CENTRED -- where play/pause sits in the spread band above. The empty state keeps the
+// populated layout's positions and removes elements from it, rather than being a layout of its own:
+// at STANDARD the three cluster trailing, so the lone Play is trailing; here they spread, so it
+// stays in the middle. Same rule, different row.
+@Composable
+private fun TallEmptyAction(
+    skin: WidgetSkin,
+    context: Context = LocalContext.current,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ControlButton(
+            iconRes = R.drawable.ic_widget_play,
+            contentDescription = context.getString(R.string.cd_play),
+            btnSize = 48.dp,
+            iconSize = 24.dp,
+            action = actionRunCallback<PlayPauseCallback>(),
+            backgroundRes = R.drawable.widget_play_btn_bg,
+            tintColor = skin.panel,
+            blockColor = skin.title,
         )
     }
 }

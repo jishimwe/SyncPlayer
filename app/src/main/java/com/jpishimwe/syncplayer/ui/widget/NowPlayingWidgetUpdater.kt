@@ -19,11 +19,39 @@ object NowPlayingWidgetUpdater {
         album: String?,
         albumArtUri: String?,
         isPlaying: Boolean,
+        nextTitle: String? = null,
     ) {
         try {
             val manager = GlanceAppWidgetManager(context)
             val glanceIds = manager.getGlanceIds(NowPlayingWidget::class.java)
             if (glanceIds.isEmpty()) return
+
+            // Decode and quantize BEFORE the state write, so the swatch lands in the same
+            // write as the metadata it belongs to. Both breakpoints are warmed here: the
+            // responsive set declares two sizes and Glance composes every one of them, so a
+            // cold TALL art size would otherwise decode on the composition thread -- which is
+            // the path A9 (#128) exists to keep clear.
+            // A val, not a captured var: the state lambda below smart-casts it, which a
+            // closure-mutated variable would not allow.
+            val swatch: Int? =
+                if (albumArtUri == null) {
+                    null
+                } else {
+                    withContext(Dispatchers.IO) {
+                        val standard =
+                            WidgetArtCache.getOrDecode(
+                                context,
+                                albumArtUri,
+                                widgetArtTargetPx(context, StandardArtSize),
+                            )
+                        WidgetArtCache.getOrDecode(
+                            context,
+                            albumArtUri,
+                            widgetArtTargetPx(context, TallArtSize),
+                        )
+                        standard?.let { WidgetArtCache.swatchOf(albumArtUri, it) }
+                    }
+                }
 
             for (glanceId in glanceIds) {
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
@@ -32,24 +60,14 @@ object NowPlayingWidgetUpdater {
                         setOrRemove(WidgetStateKeys.ARTIST, artist)
                         setOrRemove(WidgetStateKeys.ALBUM, album)
                         setOrRemove(WidgetStateKeys.ALBUM_ART_URI, albumArtUri)
+                        setOrRemove(WidgetStateKeys.NEXT_TITLE, nextTitle)
                         this[WidgetStateKeys.IS_PLAYING] = isPlaying
+                        if (swatch != null) {
+                            this[WidgetStateKeys.SWATCH] = swatch
+                        } else {
+                            remove(WidgetStateKeys.SWATCH)
+                        }
                     }
-                }
-            }
-
-            // Decode off Main before composition runs, so AlbumArt's cache lookup during
-            // updateAll's recomposition is a hit rather than a blocking decode -- see A9 in
-            // daily-driver-roadmap.md. This is the caller's dispatcher (PlaybackService's
-            // serviceScope is Dispatchers.Main), not Glance's own composition dispatcher.
-            // One decode, not two: STANDARD and TALL now share a single 86dp art size
-            // (screen-refinement/widget-plan.md, Direction E) instead of the old 56dp/80dp pair.
-            if (albumArtUri != null) {
-                withContext(Dispatchers.IO) {
-                    WidgetArtCache.getOrDecode(
-                        context,
-                        albumArtUri,
-                        widgetArtTargetPx(context, WidgetArtSize),
-                    )
                 }
             }
 

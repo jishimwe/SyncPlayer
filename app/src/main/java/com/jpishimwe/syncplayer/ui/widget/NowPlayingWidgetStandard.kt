@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.ui.widget
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -11,6 +10,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
@@ -40,12 +40,14 @@ internal fun StandardContent(
     isPlaying: Boolean,
     hasContent: Boolean,
     albumArtUri: String?,
+    nextTitle: String?,
+    skin: WidgetSkin,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AlbumArt(context, albumArtUri, describes = title)
+        AlbumArt(context, albumArtUri, skin, describes = title)
 
         Column(modifier = GlanceModifier.defaultWeight().padding(horizontal = 16.dp)) {
             // ONE line, ONE Text -- title and artist joined (Decision 4 REVISED at the second
@@ -53,6 +55,10 @@ internal fun StandardContent(
             // one row cannot be made safe here). Both measured neighbours do exactly this at
             // this size: Samsung Music draws a single joined "Run For Roses - NMIXX" TextView,
             // YouTube Music sequences trackname/dot/byline left-packed on one 29.14dp line.
+            //
+            // One Text means ONE style, so the round-2 artboard's two-tone headline (the artist
+            // dimmer and smaller than the title) is not reachable here. The drawing is
+            // aspirational on that one line; everything else on it is buildable.
             Text(
                 text =
                     title?.let {
@@ -64,82 +70,153 @@ internal fun StandardContent(
                     } ?: context.getString(R.string.widget_not_playing),
                 style =
                     TextStyle(
-                        color = FixedColorProvider(WidgetOnSurface),
+                        color = FixedColorProvider(skin.title),
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                     ),
                 maxLines = 1,
                 modifier = GlanceModifier.fillMaxWidth(),
             )
+            Spacer(modifier = GlanceModifier.height(6.dp))
             if (hasContent) {
-                Spacer(modifier = GlanceModifier.height(6.dp))
-                StandardControls(isPlaying)
+                StandardControls(isPlaying, nextTitle, skin)
+            } else {
+                StandardEmptyAction(skin)
             }
         }
     }
 }
 
-// Three bare glyphs. Play/pause carries its primacy by glyph size (32dp against 22dp), not by the
-// filled accent block Decision 2 originally specified -- see widget_play_btn_bg.xml for why that
-// was overturned at the first device COMPARE. The rating star Phase 3 adds (blocked on #97) is a fourth ControlButton call here,
-// not a restructure.
+// Row 2 -- and the one rule that places it: TRANSPORTS CLUSTER WHEN THEY SHARE A ROW AND SPREAD
+// WHEN THEY OWN ONE.
 //
-// Targets are 48dp, up from 44dp: collapsing the text to one line (W3) freed the 5dp inter-row
-// spacer and most of the trailing air, and the measured content box at 4x1 is 81.14dp, so
-// 16.29 (text) + 6 (spacer) + 48 = 70.29dp still leaves ~5.4dp above and below. Both neighbours
-// are already bigger than 44 in a comparable box -- YouTube Music 48.00dp, Samsung Music
-// 49.43dp -- so this closes a measured gap rather than inventing a number. The backgrounds are
-// transparent, so only the tap target grows; the 32/22dp glyph ratio that pass 1 settled is
-// untouched.
+// With something queued the NEXT band takes the weight at the leading edge and the three transports
+// cluster at the trailing one, which is MiniPlayerNowBand's own shape -- weighted text, then a
+// cluster at the end of the Row. The first round-2 draft did the opposite and read lopsided for a
+// structural reason: it put the heaviest object at 37% of the width and gave the column two text
+// left edges, the headline at 0 and the band at 158dp.
 //
-// Spread edge to edge, not bunched at the leading edge. Glance has no horizontalArrangement, so
-// weighted Spacers carry it: without them the three buttons wrap to 148dp inside a 276dp column and
-// leave a third of the widget visibly dead, which is what the first device COMPARE caught. The
-// spread now also has to carry the trailing edge on its own, since the joined headline is
-// left-packed and no longer puts a label against the column's right edge.
-@SuppressLint("RestrictedApi")
+// With NOTHING queued the band is not rendered at all, the transports own the row, and they go back
+// to the weighted-Spacer spread. That fallback is load-bearing rather than tidiness: with the
+// cluster anchored trailing, dropping the band alone would leave the LEFT third dead -- the same
+// defect the first device COMPARE caught, mirrored.
+//
+// Targets are 48dp (COMPARE pass 3). The rating star Phase 3 adds (blocked on #97) is a fourth
+// ControlButton in the cluster, not a restructure.
 @Composable
 private fun StandardControls(
     isPlaying: Boolean,
+    nextTitle: String?,
+    skin: WidgetSkin,
     context: Context = LocalContext.current,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ControlButton(
-            iconRes = R.drawable.ic_widget_skip_previous,
-            contentDescription = context.getString(R.string.cd_skip_previous),
-            btnSize = 48.dp,
-            iconSize = 22.dp,
-            action = actionRunCallback<SkipPreviousCallback>(),
-            backgroundRes = R.drawable.widget_control_bg,
-            tintColor = WidgetOnSurface,
+        if (nextTitle != null) {
+            NextBand(
+                context = context,
+                nextTitle = nextTitle,
+                skin = skin,
+                inline = false,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            Transports(isPlaying, skin, spread = false)
+        } else {
+            Transports(isPlaying, skin, spread = true)
+        }
+    }
+}
+
+// The single Play the nothing-playing state offers, anchored to the trailing edge like the cluster
+// it replaces -- so the empty state is the populated layout with elements removed rather than a
+// second layout that can drift out of step with it.
+//
+// This used to be nothing at all: hasContent == false gated the controls out and left ~60% of the
+// widget dead, with no way to start playback from it. It was gated on C14, C14 is W2, and W2 was
+// fixed and measured on device on 2026-09-15 -- a cold play now resumes where you left off instead
+// of restarting the queue at item 0 position 0, so the affordance is finally safe to offer.
+@Composable
+private fun StandardEmptyAction(
+    skin: WidgetSkin,
+    context: Context = LocalContext.current,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = context.getString(R.string.widget_resume_hint),
+            style =
+                TextStyle(
+                    color = FixedColorProvider(skin.secondary),
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                ),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight(),
         )
-        Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(
-            iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-            contentDescription =
-                if (isPlaying) {
-                    context.getString(R.string.cd_pause)
-                } else {
-                    context.getString(R.string.cd_play)
-                },
+            iconRes = R.drawable.ic_widget_play,
+            contentDescription = context.getString(R.string.cd_play),
             btnSize = 48.dp,
-            iconSize = 32.dp,
+            iconSize = 24.dp,
             action = actionRunCallback<PlayPauseCallback>(),
             backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = WidgetOnSurface,
-        )
-        Spacer(modifier = GlanceModifier.defaultWeight())
-        ControlButton(
-            iconRes = R.drawable.ic_widget_skip_next,
-            contentDescription = context.getString(R.string.cd_skip_next),
-            btnSize = 48.dp,
-            iconSize = 22.dp,
-            action = actionRunCallback<SkipNextCallback>(),
-            backgroundRes = R.drawable.widget_control_bg,
-            tintColor = WidgetOnSurface,
+            tintColor = skin.panel,
+            blockColor = skin.title,
         )
     }
+}
+
+// Glance has no horizontalArrangement, so weighted Spacers carry the spread. Glyphs are a uniform
+// 24dp now: with the filled block back on play/pause, primacy no longer needs a size difference as
+// well, which is how the mini player has always done it.
+// A RowScope receiver, because defaultWeight() is scoped: the spread has to be emitted into the
+// caller's Row, not into one of its own.
+@Composable
+private fun RowScope.Transports(
+    isPlaying: Boolean,
+    skin: WidgetSkin,
+    spread: Boolean,
+    context: Context = LocalContext.current,
+) {
+    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    ControlButton(
+        iconRes = R.drawable.ic_widget_skip_previous,
+        contentDescription = context.getString(R.string.cd_skip_previous),
+        btnSize = 48.dp,
+        iconSize = 24.dp,
+        action = actionRunCallback<SkipPreviousCallback>(),
+        backgroundRes = R.drawable.widget_control_bg,
+        tintColor = skin.secondary,
+    )
+    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    ControlButton(
+        iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+        contentDescription =
+            if (isPlaying) {
+                context.getString(R.string.cd_pause)
+            } else {
+                context.getString(R.string.cd_play)
+            },
+        btnSize = 48.dp,
+        iconSize = 24.dp,
+        action = actionRunCallback<PlayPauseCallback>(),
+        backgroundRes = R.drawable.widget_play_btn_bg,
+        tintColor = skin.panel,
+        blockColor = skin.title,
+    )
+    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    ControlButton(
+        iconRes = R.drawable.ic_widget_skip_next,
+        contentDescription = context.getString(R.string.cd_skip_next),
+        btnSize = 48.dp,
+        iconSize = 24.dp,
+        action = actionRunCallback<SkipNextCallback>(),
+        backgroundRes = R.drawable.widget_control_bg,
+        tintColor = skin.secondary,
+    )
+    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
 }

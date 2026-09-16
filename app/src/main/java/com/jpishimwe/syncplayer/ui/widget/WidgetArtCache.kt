@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.widget
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.palette.graphics.Palette
 
 /**
  * Process-wide memo of decoded widget album art, keyed by art URI + target pixel size (#128 / A9).
@@ -38,6 +39,14 @@ internal object WidgetArtCache {
     private val cache = Lru<Bitmap>()
     private val misses = Lru<Boolean>()
 
+    // Keyed by URI ALONE, unlike the bitmap caches. There are two art sizes now (the responsive
+    // set declares STANDARD and TALL and Glance composes both), and a cover's dominant colour is
+    // not a function of the size it was decoded at -- keying by size too would quantize the same
+    // image twice for one update. A null result is memoised the same way a missing bitmap is, so
+    // a cover Palette finds nothing usable in is not re-quantized on every track change.
+    private val swatches = Lru<Int>()
+    private val swatchMisses = Lru<Boolean>()
+
     @Synchronized
     fun getOrDecode(
         context: Context,
@@ -56,11 +65,43 @@ internal object WidgetArtCache {
         return decoded
     }
 
+    /**
+     * The cover's dominant swatch as an ARGB int, or null when Palette finds nothing usable.
+     *
+     * The preference order is `rememberNowPlayingSkin`'s, unchanged -- lightVibrant, then vibrant,
+     * then darkVibrant (`NowPlayingSkin.kt`) -- so the widget's ground is derived the same way Now
+     * Playing's is and the two cannot drift apart for the same track.
+     *
+     * Called from the updater's IO hop, never from a composable: Glance composes once per declared
+     * size, so quantizing during composition would do this work twice per update.
+     */
+    @Synchronized
+    fun swatchOf(
+        uri: String,
+        bitmap: Bitmap,
+    ): Int? {
+        swatches[uri]?.let { return it }
+        if (swatchMisses.containsKey(uri)) return null
+        val palette = Palette.from(bitmap).generate()
+        val found =
+            palette.lightVibrantSwatch
+                ?: palette.vibrantSwatch
+                ?: palette.darkVibrantSwatch
+        if (found == null) {
+            swatchMisses[uri] = true
+            return null
+        }
+        swatches[uri] = found.rgb
+        return found.rgb
+    }
+
     /** Test seam: the caches are process-wide, so a test that fills them must be able to reset. */
     @Synchronized
     internal fun clear() {
         cache.clear()
         misses.clear()
+        swatches.clear()
+        swatchMisses.clear()
     }
 
     internal fun cacheKey(

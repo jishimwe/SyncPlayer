@@ -10,6 +10,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
@@ -103,6 +104,7 @@ class PlaybackService : MediaLibraryService() {
                     album = snapshot.album,
                     albumArtUri = snapshot.albumArtUri,
                     isPlaying = snapshot.isPlaying,
+                    nextTitle = snapshot.nextTitle,
                 )
             }
         }
@@ -203,6 +205,29 @@ class PlaybackService : MediaLibraryService() {
                 persistPlaybackPosition()
             }
 
+            // The three below exist for the NEXT band (round-2 canvas, F2). Up-next was picked
+            // partly because it "rides an update the widget already sends", which is true of a
+            // track change and false of everything else that changes what plays next: a queue
+            // reorder or add (onTimelineChanged) and a shuffle or repeat toggle all move
+            // nextMediaItemIndex without moving the current item, so the band would sit stale.
+            //
+            // They cost nothing in steady state -- all three are rare and user-initiated, and
+            // widgetUpdates is CONFLATED, so a burst of them collapses to one recomposition.
+            override fun onTimelineChanged(
+                timeline: Timeline,
+                reason: Int,
+            ) {
+                updateWidget()
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                updateWidget()
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                updateWidget()
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
                     updateWidget()
@@ -242,6 +267,7 @@ class PlaybackService : MediaLibraryService() {
         val album: String?,
         val albumArtUri: String?,
         val isPlaying: Boolean,
+        val nextTitle: String?,
     )
 
     // Conflated, and drained by exactly one consumer (see onCreate). Each update writes DataStore,
@@ -261,6 +287,16 @@ class PlaybackService : MediaLibraryService() {
         val metadata = player.currentMediaItem?.mediaMetadata
         // Read on the player's own thread, in the same breath as the metadata: isPlaying used to be
         // read inside the coroutine, so it could describe a later moment than the title beside it.
+        // nextMediaItemIndex already honours shuffle and repeat, so "what plays next" needs no
+        // arithmetic of its own -- and it is read here, on the player's thread, in the same
+        // breath as the title it will be shown beside.
+        val nextTitle =
+            player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let {
+                player
+                    .getMediaItemAt(it)
+                    .mediaMetadata.title
+                    ?.toString()
+            }
         widgetUpdates.trySend(
             WidgetSnapshot(
                 title = metadata?.title?.toString(),
@@ -268,6 +304,7 @@ class PlaybackService : MediaLibraryService() {
                 album = metadata?.albumTitle?.toString(),
                 albumArtUri = metadata?.artworkUri?.toString(),
                 isPlaying = player.isPlaying,
+                nextTitle = nextTitle,
             ),
         )
     }
