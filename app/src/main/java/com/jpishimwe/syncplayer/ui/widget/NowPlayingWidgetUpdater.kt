@@ -26,18 +26,50 @@ object NowPlayingWidgetUpdater {
             val glanceIds = manager.getGlanceIds(NowPlayingWidget::class.java)
             if (glanceIds.isEmpty()) return
 
-            // Decode and quantize BEFORE the state write, so the swatch lands in the same
-            // write as the metadata it belongs to. Both breakpoints are warmed here: the
-            // responsive set declares two sizes and Glance composes every one of them, so a
-            // cold TALL art size would otherwise decode on the composition thread -- which is
-            // the path A9 (#128) exists to keep clear.
-            // A val, not a captured var: the state lambda below smart-casts it, which a
-            // closure-mutated variable would not allow.
+            // TWO PHASES, and the split is the whole point of this function's shape.
+            //
+            // Measured on device 2026-09-16, one track change with a cold cover: art decode +
+            // Palette 181ms, DataStore 51ms, updateAll 156ms -- and updateAll is expensive because
+            // SizeMode.Responsive makes Glance compose EVERY declared size and serialise a bitmap
+            // for each. Doing all of that before writing anything meant the title on the home
+            // screen lagged the track by ~0.5s warm and ~1.2s cold, which reads as "the widget
+            // didn't update" right up until it does.
+            //
+            // Phase 1 writes only what is already in hand and shows it immediately. Phase 2 does
+            // the slow work and updates again.
+            //
+            // Phase 1 deliberately does NOT write the new ALBUM_ART_URI. The bitmap for it is not
+            // decoded yet, and AlbumArt's cache lookup would miss and decode on Glance's
+            // composition thread -- the exact path A9 (#128) exists to keep clear. So the old
+            // cover stays up for one frame longer than the title, which is what every media widget
+            // does anyway.
+            var artChanged = false
+            for (glanceId in glanceIds) {
+                updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                    if (prefs[WidgetStateKeys.ALBUM_ART_URI] != albumArtUri) artChanged = true
+                    prefs.toMutablePreferences().apply {
+                        setOrRemove(WidgetStateKeys.TITLE, title)
+                        setOrRemove(WidgetStateKeys.ARTIST, artist)
+                        setOrRemove(WidgetStateKeys.ALBUM, album)
+                        setOrRemove(WidgetStateKeys.NEXT_TITLE, nextTitle)
+                        this[WidgetStateKeys.IS_PLAYING] = isPlaying
+                    }
+                }
+            }
+            NowPlayingWidget().updateAll(context)
+
+            // Phase 2 is SKIPPED ENTIRELY when the cover has not changed, which is most updates:
+            // a pause, a resume, a queue edit and a shuffle toggle all leave it alone. Those now
+            // cost one cheap pass instead of a decode they never needed.
+            if (!artChanged) return
+
             val swatch: Int? =
                 if (albumArtUri == null) {
                     null
                 } else {
                     withContext(Dispatchers.IO) {
+                        // Both declared sizes are warmed here for the reason above: Glance composes
+                        // every one of them, so a size left cold decodes during composition.
                         val standard =
                             WidgetArtCache.getOrDecode(
                                 context,
@@ -56,12 +88,7 @@ object NowPlayingWidgetUpdater {
             for (glanceId in glanceIds) {
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
                     prefs.toMutablePreferences().apply {
-                        setOrRemove(WidgetStateKeys.TITLE, title)
-                        setOrRemove(WidgetStateKeys.ARTIST, artist)
-                        setOrRemove(WidgetStateKeys.ALBUM, album)
                         setOrRemove(WidgetStateKeys.ALBUM_ART_URI, albumArtUri)
-                        setOrRemove(WidgetStateKeys.NEXT_TITLE, nextTitle)
-                        this[WidgetStateKeys.IS_PLAYING] = isPlaying
                         if (swatch != null) {
                             this[WidgetStateKeys.SWATCH] = swatch
                         } else {
@@ -70,7 +97,6 @@ object NowPlayingWidgetUpdater {
                     }
                 }
             }
-
             NowPlayingWidget().updateAll(context)
         } catch (e: CancellationException) {
             // Rethrown explicitly, and first: java.util.concurrent.CancellationException is a

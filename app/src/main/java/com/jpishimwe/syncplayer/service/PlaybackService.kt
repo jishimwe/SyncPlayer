@@ -96,7 +96,15 @@ class PlaybackService : MediaLibraryService() {
         // the next is taken, and anything superseded while one was in flight has already been
         // conflated away.
         serviceScope.launch {
+            // Identical snapshots are dropped rather than applied twice. One track change
+            // fires two or three player callbacks (transition, then isPlaying, then the state
+            // change) and they frequently describe the SAME state; the conflated channel only
+            // collapses the ones still queued, so without this the duplicates each paid for a
+            // full DataStore write and a recomposition of every declared size.
+            var applied: WidgetSnapshot? = null
             for (snapshot in widgetUpdates) {
+                if (snapshot == applied) continue
+                applied = snapshot
                 NowPlayingWidgetUpdater.update(
                     context = this@PlaybackService,
                     title = snapshot.title,
@@ -285,6 +293,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun updateWidget() {
         val metadata = player.currentMediaItem?.mediaMetadata
+        val title = metadata?.title?.toString()
         // Read on the player's own thread, in the same breath as the metadata: isPlaying used to be
         // read inside the coroutine, so it could describe a later moment than the title beside it.
         // nextMediaItemIndex already honours shuffle and repeat, so "what plays next" needs no
@@ -299,7 +308,7 @@ class PlaybackService : MediaLibraryService() {
             }
         widgetUpdates.trySend(
             WidgetSnapshot(
-                title = metadata?.title?.toString(),
+                title = title,
                 artist = metadata?.artist?.toString(),
                 album = metadata?.albumTitle?.toString(),
                 albumArtUri = metadata?.artworkUri?.toString(),
