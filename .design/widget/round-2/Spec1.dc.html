@@ -1,0 +1,222 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; background: #FAF9F5; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #6A4A38; } a:hover { color: #452018; }
+    .sheet { width: 1180px; box-sizing: border-box; background: #FAF9F5;
+             color: #14120F; padding: 56px 60px 64px; }
+    h1 { font-size: 34px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.4px; }
+    .sub { font-size: 16px; color: #6B655C; margin: 0 0 6px; line-height: 1.5; }
+    h2 { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+         color: #A8452A; margin: 38px 0 12px; padding-bottom: 7px; border-bottom: 2px solid #E4E0D6; }
+    p  { font-size: 15px; line-height: 1.55; margin: 0 0 10px; color: #2E2A24; }
+    ul { margin: 0 0 10px; padding-left: 20px; }
+    li { font-size: 15px; line-height: 1.55; margin-bottom: 5px; color: #2E2A24; }
+    table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
+    th { text-align: left; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase;
+         color: #86806F; font-weight: 700; padding: 0 12px 7px 0; border-bottom: 1px solid #E4E0D6; }
+    td { font-size: 14.5px; line-height: 1.45; padding: 9px 12px 9px 0; border-bottom: 1px solid #EFECE3;
+         vertical-align: top; color: #2E2A24; }
+    code, .m { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 13.5px;
+               background: #F0EDE4; padding: 1px 5px; border-radius: 3px; color: #3A3229; }
+    .num { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 14px; white-space: nowrap; }
+    .no { color: #6B655C; font-style: italic; }
+    .flag { background: #FBF3EF; border-left: 3px solid #A8452A; padding: 12px 16px; margin: 0 0 10px; }
+    .flag b { color: #A8452A; }
+  </style>
+</helmet>
+<div class="sheet">
+
+  <h1>Build spec &mdash; Now Playing widget, F2</h1>
+  <p class="sub"><b>Sheet 1 of 2 &mdash; the drawing in numbers.</b> Decided 2026-09-16. Every artboard is drawn at 2x: <b>2 CSS px = 1 dp</b>.
+     Numbers below are dp unless marked. Citations are file:line in this repo, or in the Glance
+     1.1.1 sources unpacked from the Gradle cache.</p>
+
+  <h2>1 &mdash; Geometry</h2>
+  <p>Both boxes are the <b>measured view</b>, not the advertised placement. The 4x1 placement
+     advertises 86.29 and measures 81.14; the 4x2 advertises 188.57 and measures 177.71. Section 2
+     is about what that 10.86 costs.</p>
+  <table>
+    <tr><th style="width:24%">Element</th><th style="width:19%">STANDARD</th><th style="width:19%">TALL</th><th>Note</th></tr>
+    <tr><td>Content box</td><td class="num">394 x 81.14</td><td class="num">394 x 177.71</td><td>uiautomator, S22 Ultra, widget 53</td></tr>
+    <tr><td>Cover</td><td class="num">81 x 81</td><td class="num">170 w, fills height</td><td>STANDARD is square. TALL is <code>fillMaxHeight()</code> + <code>width(170.dp)</code> &mdash; a 4% horizontal crop, which beats a 7.7dp strip of dead ground under a 170-square.</td></tr>
+    <tr><td>Text column</td><td class="num">285</td><td class="num">194</td><td>394 &minus; art &minus; padding. Today's widget has 150.</td></tr>
+    <tr><td>Side padding</td><td class="num">14 / 14</td><td class="num">16 / 14</td><td></td></tr>
+    <tr><td>Vertical budget</td><td class="num">4+19+6+48+4 = 81</td><td class="num">15+21+16+30+48+13</td><td>STANDARD lands exactly on the box; TALL distributes its slack with space-between.</td></tr>
+    <tr><td>Transport target</td><td class="num">48</td><td class="num">48</td><td><b>One token for both.</b> Today ships 44 (device-measured, 154px @ 3.5x). The freed row is what pays for the Material minimum. TALL's 52/56 from the old plan is dropped &mdash; it only made sense while STANDARD was stuck at 44.</td></tr>
+    <tr><td>Play block</td><td class="num">40 square</td><td class="num">40 square</td><td>Drawn control inside the 48dp target &mdash; <code>IconSize.xl</code> + <code>AppShapes.none</code> + <code>TouchTarget</code>, the mini player's own pairing (<code>MiniPlayerSections.kt:59-65</code>). <b>Square, not a circle</b>, and <code>widget_play_btn_bg.xml</code> already declares <span class="m">shape="rectangle"</span>.</td></tr>
+    <tr><td>Glyphs</td><td class="num">24 uniform</td><td class="num">24 uniform</td><td><code>IconSize.md</code>. Was skip 22 / play 32: with the block restored, primacy no longer needs a size difference as well. Skips tint <code>onSurfaceVariant</code>, play glyph the ground colour &mdash; again the mini player's split.</td></tr>
+  </table>
+  <h2>1b &mdash; The two rules that place things</h2>
+  <p>The first draft of F2 put the transports at the <b>leading</b> edge with up-next filling the
+     rest. That read lopsided, and for a structural reason rather than a matter of taste: it put
+     the heaviest object on the widget at <b>37% of its width</b> &mdash; neither centred nor
+     anchored &mdash; and gave the column <b>two text left edges</b>, the title at 0 and the NEXT
+     block at 158dp. Text left / controls trailing is also exactly what
+     <code>MiniPlayerNowBand</code> already does (<code>MiniPlayerSections.kt:128</code>): a
+     weighted text run, then a transport cluster at the end of the Row.</p>
+  <p>Two rules fall out of it, and between them they place every row in the family &mdash; which is
+     the point of having rules rather than three separate decisions:</p>
+  <ul>
+    <li><b>Transports CLUSTER when they share a row, SPREAD when they own one.</b> STANDARD shares
+        row 2 with up-next, so the three cluster at the trailing edge (4dp apart,
+        <code>Spacing.xs</code>). With nothing queued the band is gone and the transports own the
+        row, so they spread &mdash; which is what ships today and what COMPARE pass 1 landed. TALL
+        owns its band, so it spreads. <b>The quiet state stops being a special case.</b></li>
+    <li><b>NEXT inlines where the row is wide enough and stacks where it is not.</b> TALL gives it
+        194dp: label 29dp + 157dp of title, inline, exactly as <code>MiniPlayerNextBand</code>
+        draws it. STANDARD gives it 121dp; inline would leave ~83dp, about 13 characters, which is
+        too narrow to be worth showing &mdash; so the label sits above the title there.</li>
+  </ul>
+  <p>The trailing anchor makes the quiet-state fallback <i>load-bearing</i> rather than tidy: with
+     the cluster at the trailing edge, simply dropping the NEXT band would leave the <b>left</b>
+     third dead instead of the right. Same defect as pass 1, mirrored. Spreading is what stops it.</p>
+
+  <p><b>The square cover is a TRADE, not a free defect fix</b> &mdash; this spec first called it
+     one, and <code>952248a</code> had already argued the other side on device: <i>"the art is
+     declared 86dp and therefore renders 86 x 81.14, full-bleed but not square; that is deliberate,
+     since matching the box height exactly would mean guessing each host's padding."</i> That
+     objection is real, and Glance has no square-by-height: a Box takes a fixed size or
+     <code>fillMaxHeight</code> with a fixed width, so a true square at STANDARD means hard-coding
+     81dp and hoping every launcher pads like Nova. <b>Decide it at COMPARE, not here.</b> If the
+     square wins, it also hands back 5dp of text width (285dp rather than 280).</p>
+
+  <h2>2 &mdash; Breakpoints: superseded by a measurement</h2>
+  <div class="flag"><b>This section was rewritten 2026-09-16.</b> An unmerged commit
+     (<code>952248a</code>, on <code>worktree-agent-af520a727b0e5f780</code>) had already fixed W4
+     on device, with a <b>probe build</b> rather than a reading of the Glance sources. Its numbers
+     supersede the ones this spec first carried (250x80 / 250x170), which were inferred.</div>
+  <p>On API 31+ Glance composes one <code>SizeBox</code> per declared size and packs them into a
+     platform multi-size <code>RemoteViews</code>. <b>The host chooses</b>, and the measured rule is
+     sharper than "the largest that fits":</p>
+  <p style="padding:10px 16px;background:#F0EDE4;border-radius:4px;"><span class="m">keep every entry where ceil(available) + 1 &gt; declared; take the largest by area; fall back to the SMALLEST entry when none fits</span></p>
+  <p>and <b>available</b> is the <code>AppWidgetHostView</code>'s laid-out content box, not the
+     <span class="m">appWidgetSizes</span> figure <code>dumpsys</code> prints. A probe build that
+     rendered <code>LocalSize.current</code> against declared {72, 81, 84, 174, 178, 182} pinned the
+     boundary exactly: <b>81 chosen and 84/86 rejected at 4x1; 178 chosen and 182/188 rejected at
+     4x2.</b></p>
+  <table>
+    <tr><th style="width:26%">Constant</th><th style="width:18%">Was</th><th style="width:18%">Is now</th><th>Why</th></tr>
+    <tr><td><code>STANDARD</code></td><td class="num">250 x 86</td><td class="num">250 x 72</td><td>86 was never a <i>fit</i> &mdash; it only ever drew because it is the smallest entry and the host fell back to it.</td></tr>
+    <tr><td><code>TALL</code></td><td class="num">250 x 188</td><td class="num">250 x 130</td><td>188 in a 177.71 box was unselectable by construction. 130 clears the 4x2 box by ~48dp and stays safely above the 4x1 box, so STANDARD still wins there.</td></tr>
+  </table>
+  <p><b>The principle, and it is the part worth keeping:</b> declare what each layout <i>needs</i>,
+     not what the cell nominally measures. A declared size is a <b>selection threshold</b>, not a
+     cell size. Declaring the nominal height makes an entry permanently unselectable on any host
+     that pads at all &mdash; which is the whole of W4.</p>
+  <p>It also makes a <b>4x2 landscape</b> placement (84.57dp advertised) a genuine STANDARD fit for
+     the first time. <b>4x1 landscape</b> (34.29) stays below <code>minResizeHeight</code> and is out
+     of scope. <code>now_playing_widget_info.xml</code> was adjusted in the same commit.</p>
+  <p><b>Answered while measuring this:</b> Samsung Music's mysterious "extra 16dp per axis" is
+     <b>Nova's per-widget Padding setting</b>, which the user holds &mdash; not a padding opt-out an
+     app can take. Toggling it off made our advertised sizes byte-identical to Samsung's.</p>
+  <p><b>The cost of two sizes stands:</b> two compositions and two art decode sizes on every update.</p>
+
+  <h2>1b &mdash; The two rules that place things</h2>
+  <p>The first draft of F2 put the transports at the <b>leading</b> edge with up-next filling the
+     rest. That read lopsided, and for a structural reason rather than a matter of taste: it put
+     the heaviest object on the widget at <b>37% of its width</b> &mdash; neither centred nor
+     anchored &mdash; and gave the column <b>two text left edges</b>, the title at 0 and the NEXT
+     block at 158dp. Text left / controls trailing is also exactly what
+     <code>MiniPlayerNowBand</code> already does (<code>MiniPlayerSections.kt:128</code>): a
+     weighted text run, then a transport cluster at the end of the Row.</p>
+  <p>Two rules fall out of it, and between them they place every row in the family &mdash; which is
+     the point of having rules rather than three separate decisions:</p>
+  <ul>
+    <li><b>Transports CLUSTER when they share a row, SPREAD when they own one.</b> STANDARD shares
+        row 2 with up-next, so the three cluster at the trailing edge (4dp apart,
+        <code>Spacing.xs</code>). With nothing queued the band is gone and the transports own the
+        row, so they spread &mdash; which is what ships today and what COMPARE pass 1 landed. TALL
+        owns its band, so it spreads. <b>The quiet state stops being a special case.</b></li>
+    <li><b>NEXT inlines where the row is wide enough and stacks where it is not.</b> TALL gives it
+        194dp: label 29dp + 157dp of title, inline, exactly as <code>MiniPlayerNextBand</code>
+        draws it. STANDARD gives it 121dp; inline would leave ~83dp, about 13 characters, which is
+        too narrow to be worth showing &mdash; so the label sits above the title there.</li>
+  </ul>
+  <p>The trailing anchor makes the quiet-state fallback <i>load-bearing</i> rather than tidy: with
+     the cluster at the trailing edge, simply dropping the NEXT band would leave the <b>left</b>
+     third dead instead of the right. Same defect as pass 1, mirrored. Spreading is what stops it.</p>
+
+  <p><b>The square cover is a TRADE, not a free defect fix</b> &mdash; this spec first called it
+     one, and <code>952248a</code> had already argued the other side on device: <i>"the art is
+     declared 86dp and therefore renders 86 x 81.14, full-bleed but not square; that is deliberate,
+     since matching the box height exactly would mean guessing each host's padding."</i> That
+     objection is real, and Glance has no square-by-height: a Box takes a fixed size or
+     <code>fillMaxHeight</code> with a fixed width, so a true square at STANDARD means hard-coding
+     81dp and hoping every launcher pads like Nova. <b>Decide it at COMPARE, not here.</b> If the
+     square wins, it also hands back 5dp of text width (285dp rather than 280).</p>
+
+  <h2>2 &mdash; Breakpoints: why TALL has never once rendered</h2>
+  <p>On API 31+ (min SDK 34, so always) <code>SizeMode.Responsive</code> does <b>not</b> choose a
+     size. Glance composes <b>every declared size</b> &mdash; <code>SizeBox.kt:104</code>,
+     <span class="m">sizes = sizeMode.sizes</span> &mdash; and hands the host one
+     <code>RemoteViews(Map&lt;SizeF, RemoteViews&gt;)</code>
+     (<code>RemoteViewsTranslator.kt:123,129</code>). <b>The platform picks, against the measured
+     view size.</b> The 4x2 view measures 177.71, so a TALL declared at 188 can never be chosen, and
+     the host falls back to STANDARD &mdash; the 86dp art centred in a 177dp box with ~46dp of dead
+     ground that W4 measured.</p>
+  <table>
+    <tr><th style="width:28%">Constant</th><th style="width:20%">Was</th><th style="width:20%">Becomes</th><th>Why</th></tr>
+    <tr><td><code>STANDARD</code></td><td class="num">250 x 86</td><td class="num">250 x 80</td><td>Also closes the <b>landscape 4x2</b> dead zone: that box is 84.57, which fits under 80 and not under 86.</td></tr>
+    <tr><td><code>TALL</code></td><td class="num">250 x 188</td><td class="num">250 x 170</td><td>7.7dp of margin under the real 177.71, for host padding variation.</td></tr>
+  </table>
+  <p><b>The margins are deliberately asymmetric.</b> STANDARD's floor is forgiving because STANDARD
+     <i>is</i> the fallback when nothing fits &mdash; under-declaring it costs nothing. TALL's is
+     not: falling back means STANDARD renders in a tall box, which is the bug being fixed.</p>
+  <p>Unchanged and out of scope: <b>4x1 landscape</b> (34.29) stays below
+     <code>minResizeHeight=80dp</code>, and was unreachable on the launcher tested (W10).
+     <code>now_playing_widget_info.xml</code> needs <b>no edit</b> &mdash; its 80dp floors already
+     match the new set.</p>
+  <p><b>The cost of keeping two sizes, stated plainly:</b> two compositions and now two art decode
+     sizes on every single update. That is the price of a 4x2 that looks deliberate.</p>
+
+  <h2>3 &mdash; Type and colour, from the app's own values</h2>
+  <table>
+    <tr><th style="width:22%">Role</th><th style="width:26%">Value</th><th>Source</th></tr>
+    <tr><td>Title</td><td class="num">15sp Medium / TALL 17sp</td><td><code>NowPlayingWidgetStandard.kt</code>, unchanged</td></tr>
+    <tr><td>Artist</td><td class="num">13sp Normal</td><td>unchanged</td></tr>
+    <tr><td>NEXT label</td><td class="num">10sp, Monospace, SemiBold</td><td><code>MetaLabelSmall</code> &rarr; <code>metaLabel(10.sp)</code>, <code>Type.kt:166,179</code></td></tr>
+    <tr><td>Next title</td><td class="num">13sp Normal</td><td><code>NextTitleSize</code>, <code>MiniPlayerSections.kt:68</code></td></tr>
+    <tr><td>Neutral ground</td><td class="num">#201F1F / #353434</td><td><code>surfaceContainerDark</code> / <code>HighestDark</code>, <code>GeneratedColors.kt:146,148</code></td></tr>
+    <tr><td>Neutral ink</td><td class="num">#E5E2E1 / #C7C6CA / #919095</td><td><code>onSurfaceDark</code> / <code>onSurfaceVariantDark</code> / <code>outlineDark</code>, <code>:133,135,136</code></td></tr>
+  </table>
+  <div class="flag"><b>Tracking cannot carry.</b> <code>MetaLabelSmall</code> is monospace, SemiBold,
+     <span class="m">letterSpacing = 0.13.em</span>. Glance 1.1.1 <code>TextStyle</code> has
+     <code>fontFamily</code> (verified, <code>TextStyle.kt:41-48</code>) but <b>no letterSpacing</b>.
+     The monospace face carries; the tracking does not. Judge the NEXT label on device.</div>
+
+  <h2>4 &mdash; The sampled ground</h2>
+  <p>Round 2's ground is the cover's own swatch multiplied down, the way
+     <code>NowPlayingSkin.kt</code> already does. The widget today uses fixed dark tokens, so this
+     is new work &mdash; and <b>where it runs matters</b>.</p>
+  <ul>
+    <li><b>Compute in the updater, not the composable.</b> Glance composes once per declared size, so
+        Palette in the composable would run <i>twice</i> per update &mdash; the exact shape of the A9
+        defect. <code>NowPlayingWidgetUpdater</code> already decodes on <code>Dispatchers.IO</code>;
+        the swatch comes off that same bitmap.</li>
+    <li><b>Same swatch preference order</b> as <code>rememberCoverSwatch</code>: lightVibrant &rarr;
+        vibrant &rarr; darkVibrant (<code>NowPlayingSkin.kt:213-216</code>).</li>
+    <li><b>Memoise by URI alone</b>, not by URI+targetPx the way the bitmap cache keys. There are two
+        art sizes now and the swatch depends on neither.</li>
+    <li><b>Store one ARGB Int</b>; derive with a pure <span class="m">widgetSkin(swatchArgb: Int?)</span>.
+        Deriving is a channel multiply and two lerps &mdash; doing that twice is free, running Palette
+        twice is not.</li>
+    <li><b>One recipe, not two.</b> <code>PANEL_SCALE</code> 0.15, <code>MUTED_LIFT</code> 0.48,
+        <code>MUTED_WARMTH</code> 0.18, <code>SECONDARY_WARMTH</code> 0.12 are <span class="m">private</span>
+        in <code>NowPlayingSkin.kt</code>; promote them to <span class="m">internal</span> rather than
+        copying the numbers into the widget package.</li>
+    <li><b>Null swatch falls back to the theme neutrals</b> &mdash; the same path, and the same drawing,
+        as nothing-playing. That covers a third case neither state is named for: something <i>is</i>
+        playing but Palette found nothing usable.</li>
+  </ul>
+</div>
+</x-dc>
+</body>
+</html>

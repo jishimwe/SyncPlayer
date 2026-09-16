@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E8C8A8; } a:hover { color: #F5E2CC; }
+    .stage { width: 860px; height: 450px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .blk { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #F0DCCE; }
+    .meta { font-family: "Roboto Mono", ui-monospace, monospace; font-weight: 600; letter-spacing: 2.6px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- F2 AT 4x2. Drawn at the REAL box: 788 x 355 px = 394 x 177.5dp, against the 177.71dp
+       uiautomator measured. Not the 188.57dp the placement advertises - and that gap is the whole
+       reason this breakpoint has never once rendered. See the annotation.
+
+       THE COVER GROWS with the widget instead of staying small and leaving a void down the middle,
+       which is what the current TALL would do the moment it selected.
+       It is drawn at 340 x 355 px, which is the spec exactly: 170dp wide, filling the full height.
+       That is a 4% horizontal crop rather than a true square - and it is drawn that way, crop and
+       all, because the alternative is a 170dp square leaving a 7.7dp strip of dead ground under it.
+       170 rather than 177 is the declared TALL width, kept as margin for host padding.
+
+       THE SAME TWO RULES AS STANDARD, giving different results here, which is the point of having
+       rules rather than per-screen decisions:
+         - transports CLUSTER when they share a row, SPREAD when they own one. Here they own the
+           band, so they spread across the full 194dp.
+         - NEXT inlines when the row is wide enough and stacks when it is not. 194dp is enough
+           (label 29dp + 157dp of title); STANDARD's 121dp is not.
+
+       Title and artist get their OWN LINES here, where STANDARD has to join them. That is not a
+       relapse into W3: W3 was two Texts competing for width inside ONE row, and these are separate
+       rows that each ellipsize on their own.
+
+       TARGETS ARE 48dp HERE TOO, not the 52/56dp the plan drew. Growing them further only made
+       sense while STANDARD was stuck at 44dp. One token covers both breakpoints now, and the
+       difference between them stays layout rather than sizing.
+
+       THE COST, stated rather than hidden: a 170dp cover leaves the text column 194dp, against
+       STANDARD's 285dp. Still wider than the 150dp the widget ships with today, so nothing
+       regresses. If COMPARE says the column is tight, the cover shrinks; the family rule does not. -->
+  <div style="width: 788px; height: 355px; box-sizing: border-box; background: #452018; display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 340px; height: 355px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 28px 26px 32px;">
+
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 34px; font-weight: 600; color: #FBEFE6; line-height: 42px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">Lovers' Eyes</div>
+        <div class="ellip" style="font-size: 26px; line-height: 32px; font-weight: 400; color: #D8B49E;">Mumford &amp; Sons</div>
+      </div>
+
+      <!-- Inline, exactly as MiniPlayerNextBand draws it: label beside the title, not above it. -->
+      <div style="display: flex; align-items: baseline; gap: 16px; min-width: 0;">
+        <div class="meta" style="font-size: 20px; line-height: 24px; color: #A87560; flex: none;">NEXT</div>
+        <div class="ellip" style="flex: 1; min-width: 0; font-size: 26px; line-height: 32px; font-weight: 400; color: #D8B49E;">Gold Digger</div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn"><div class="blk"><svg width="48" height="48" viewBox="0 0 24 24" fill="#452018"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div></div>
+        <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

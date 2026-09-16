@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E8C8A8; } a:hover { color: #F5E2CC; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .blk { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #F0DCCE; }
+    .meta { font-family: "Roboto Mono", ui-monospace, monospace; font-weight: 600; letter-spacing: 2.6px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- F2 - UP NEXT. DECIDED 2026-09-16, REBALANCED 2026-09-16 after the first draft read lopsided.
+
+       WHAT WAS WRONG with the first draft: the transports grouped at the LEADING edge and up-next
+       filled the rest, which put the heaviest object on the widget at 37% of its width - neither
+       centred nor anchored - and gave the column TWO text left edges, the title at 0 and the NEXT
+       block at 158dp. Three zones, none of them aligned to anything.
+
+       THE FIX is not a tweak, it is the mini player's own shape. MiniPlayerNowBand
+       (MiniPlayerSections.kt:128) is a Row of: weighted text, then a transport cluster at the
+       trailing edge. Text left, controls right. So:
+         - title and NEXT now share the column's left edge. One text axis.
+         - the cluster anchors the trailing edge, which is what COMPARE pass 1 said the transports
+           should do when it found them bunched left.
+         - cover anchors the left, information fills the middle, action anchors the right.
+
+       ONE RULE COVERS ALL THREE ROWS IN THIS FAMILY: transports CLUSTER when they share a row and
+       SPREAD when they own one. That is why this row clusters, why the nothing-queued artboard
+       spreads, and why the 4x2 band spreads - not three decisions, one.
+
+       THE PLAY BLOCK IS BACK, and it is not a relapse. What COMPARE pass 1 overturned was the
+       ACCENT (#FFB2B8, Decision 2), under the standing rule "accent never on player chrome".
+       #F0DCCE is onSurface warmed by the swatch, not accent - and the mini player SHIPS this exact
+       treatment today, with a reason recorded in code: "The play block stays filled in both states
+       ... a block that empties out reads as disabled."
+       Drawn at the mini player's own geometry: 40dp SQUARE (IconSize.xl, AppShapes.none) inside a
+       48dp target (TouchTarget), not a 48dp circle. Glyphs are a uniform 24dp (IconSize.md) - with
+       the block back, primacy no longer needs a size difference to carry it.
+
+       BOX 788 x 162 px = the real 394 x 81.14dp content box at 2x. Cover 162 x 162 = 81dp SQUARE:
+       today it is declared 86dp wide inside that 81.14dp box and renders as a stretched crop.
+       Squaring it is a defect fix owed to whichever variant won, and it hands back 5dp of text. -->
+  <div style="width: 788px; height: 162px; box-sizing: border-box; background: #452018; display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 162px; height: 162px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 28px;">
+
+      <!-- ONE joined line. A long artist can only truncate itself, because it comes second - it can
+           no longer erase the title, which is W3. -->
+      <div class="ellip" style="font-size: 30px; line-height: 38px; font-weight: 600; color: #FBEFE6;">Lovers' Eyes <span style="color: #C99C82;">·</span> <span style="font-weight: 400; color: #D8B49E;">Mumford &amp; Sons</span></div>
+
+      <div style="display: flex; align-items: center; gap: 24px; min-width: 0;">
+        <!-- NEXT stacks here and inlines at 4x2, for one reason: 121dp is not wide enough to put
+             the label beside the title (it would leave ~83dp, about 13 characters), and 194dp is. -->
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+          <div class="meta" style="font-size: 20px; line-height: 24px; color: #A87560;">NEXT</div>
+          <div class="ellip" style="font-size: 26px; line-height: 32px; font-weight: 400; color: #D8B49E;">Gold Digger</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex: none;">
+          <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+          <div class="btn"><div class="blk"><svg width="48" height="48" viewBox="0 0 24 24" fill="#452018"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div></div>
+          <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

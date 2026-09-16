@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E8C8A8; } a:hover { color: #F5E2CC; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- NOT PICKED, 2026-09-16. Drawing preserved exactly as drawn; the verdict is the annotation
+       beside it. Short version: F1 spends both remaining slots on shuffle and repeat, which leaves
+       the rating star of Decision 5 nowhere to land - and that star is the one thing neither
+       measured neighbour can offer. Choosing F1 would have been overturning Decision 5, not
+       deferring it. It was also the most plumbing of the three: two state keys, two callbacks, two
+       icons with on/off states, two more session commands. F2 adds no controls at all. -->
+  <!-- F1 - FIVE ACROSS. H's answer (spend the space on function) inside F's sampled ground.
+       Shuffle and repeat fill the row the position line was going to sit in.
+       Why these two and not a position line: shuffle and repeat are STATE, not POSITION. They
+       change only when tapped, so they ride the update the widget already sends on a track change
+       and add no new tracking of their own - which is the whole point of dropping the seam.
+       Cost: five 48dp targets leaves the headline one line, so title and artist stay joined. -->
+  <div style="width: 790px; height: 162px; box-sizing: border-box; background: #452018; display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 172px; height: 162px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 28px;">
+
+      <div class="ellip" style="font-size: 29px; font-weight: 600; color: #FBEFE6;">Lovers' Eyes <span style="color: #C99C82;">·</span> <span style="font-weight: 400; color: #D8B49E;">Mumford &amp; Sons</span></div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="btn"><svg width="38" height="38" viewBox="0 0 24 24" fill="#B0806C"><path d="M10.6 12L7 7h3l2.6 3.6L10.6 12zM17 7V4l4 4-4 4V9h-2.4l-1.4-2H17zM3 7h3l7 10h4v-3l4 4-4 4v-3h-5L5 9H3V7z"/></svg></div>
+        <div class="btn"><svg width="42" height="42" viewBox="0 0 24 24" fill="#F0DCCE"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn" style="background: #F0DCCE; border-radius: 48px;"><svg width="54" height="54" viewBox="0 0 24 24" fill="#452018"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+        <div class="btn"><svg width="42" height="42" viewBox="0 0 24 24" fill="#F0DCCE"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+        <div class="btn"><svg width="38" height="38" viewBox="0 0 24 24" fill="#B0806C"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

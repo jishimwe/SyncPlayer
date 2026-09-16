@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #C7C6CA; } a:hover { color: #E5E2E1; }
+    .stage { width: 860px; height: 450px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .blk { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #E5E2E1; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- NOTHING PLAYING, at 4x2. The state round 1 had at TALL and round 2 was missing.
+
+       It is the populated TALL layout with elements REMOVED, not a layout of its own: same ground,
+       same art box grown to the same 170dp-wide full-height crop, same text block at the top, same
+       transport band at the bottom - carrying one Play where play/pause sits, and nothing where
+       prev and next sit. That is the whole point of drawing it: if the empty state needed its own
+       composition the two would drift, and the reason this widget has an empty state worth drawing
+       at all is that today's simply deletes the controls and leaves dead ground.
+
+       The Play stays CENTRED here while it is trailing at STANDARD, and that is the positions-kept
+       rule rather than an inconsistency: in the populated band the three transports spread, so
+       play/pause sits in the middle. Remove prev and next and the middle is where it stays.
+       At STANDARD the three CLUSTER at the trailing edge, so removing the band leaves the action
+       at the trailing edge. Same rule, different row.
+
+       The NEXT band is absent, as it is at STANDARD with nothing queued - there is no queue to
+       report. The gap it leaves is the space between the two blocks, not a hole in one of them.
+
+       Same neutral fallback as STANDARD, same tokens to the byte: #201F1F surfaceContainer,
+       #353434 surfaceContainerHighest, #E5E2E1 onSurface, #C7C6CA onSurfaceVariant, #919095
+       outline. One skin function serves both breakpoints and both states. -->
+  <div style="width: 788px; height: 355px; box-sizing: border-box; background: #201F1F; display: flex; align-items: stretch;">
+    <div style="width: 340px; height: 355px; flex: none; background: #353434; display: flex; align-items: center; justify-content: center;">
+      <svg width="104" height="104" viewBox="0 0 24 24" fill="none" stroke="#919095" stroke-width="1.5">
+        <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/>
+      </svg>
+    </div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 28px 26px 32px;">
+
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 34px; line-height: 42px; font-weight: 600; color: #E5E2E1;">Nothing playing</div>
+        <div style="font-size: 26px; line-height: 32px; font-weight: 400; color: #C7C6CA;">Resume where you left off</div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: center;">
+        <div class="btn"><div class="blk"><svg width="48" height="48" viewBox="0 0 24 24" fill="#201F1F"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E5E2E1; } a:hover { color: #FFFFFF; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- I - FLOATING. The slab is not restyled, it is deleted: no panel, no ground, nothing between
+       the widget and the wallpaper. This is what Samsung Music does on this same home screen, and
+       it is the only direction where "empty space" stops being a defect, because there is no box
+       for space to be empty inside - the cover and the controls sit directly on the wallpaper.
+       The honest cost: Glance cannot blur and TextStyle has no shadow, so legibility over a light
+       or busy wallpaper rests entirely on the one tool available - the soft scrim behind the text
+       block below. On a pale wallpaper this is the direction most likely to fail. -->
+  <div style="width: 790px; height: 162px; box-sizing: border-box; display: flex; align-items: center; gap: 28px;">
+    <img src="./cover.jpg" alt="" style="width: 150px; height: 150px; object-fit: cover; flex: none; border-radius: 12px;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+                background: radial-gradient(120% 140% at 10% 50%, rgba(10,9,9,0.72) 0%, rgba(10,9,9,0.34) 60%, rgba(10,9,9,0) 100%);
+                padding: 14px 20px; margin-left: -20px;">
+      <div class="ellip" style="font-size: 32px; font-weight: 700; color: #FFFFFF;">Lovers' Eyes</div>
+      <div class="ellip" style="font-size: 24px; font-weight: 400; color: #D6D2CF;">Mumford &amp; Sons</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 2px; flex: none;">
+      <div class="btn"><svg width="46" height="46" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+      <div class="btn"><svg width="66" height="66" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+      <div class="btn"><svg width="46" height="46" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

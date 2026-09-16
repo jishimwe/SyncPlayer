@@ -674,13 +674,58 @@ explicitly so COMPARE can overturn it, the way Decision 2 was.
 Not verified: landscape itself (Nova keeps this home screen portrait -- W10 stands), and the A9
 track-change jank re-measurement, which the plan still owes and which W11 will move again.
 
+## Round 2 canvas (2026-09-16) -- F2, decided
+
+Canvas: <https://claude.ai/artifact/8fiVSxiGSLBYgVihyM1rh1>, mirrored at `.design/widget/round-2/`.
+Round 1 (A-E) stays untouched in `.design/widget/`.
+
+The position indicator was dropped -- it is the one element needing continuous updates, which is
+what pass 3 confirmed was making the widget go stale. The canvas existed to answer what fills the
+row it would have occupied. Three variants were drawn on sampled ground; **F2 (up next) won**.
+
+- **F1 (shuffle + repeat)** rejected: it fills the last slot, so Decision 5's rating star would have
+  had nowhere to land. Picking it meant overturning Decision 5, not deferring it.
+- **F3 (two text lines)** rejected: it buys the second line by dropping targets back to 44dp -- the
+  one variant that would not have fixed the sub-minimum target. Its square cover and its grouped
+  cluster survived into F2 regardless.
+- **F2** adds a NEXT band in the mini player's own vocabulary (`MetaLabelSmall` 10sp over 13sp), and
+  **adds no controls**, so `WidgetActionCallbacks.kt` is untouched.
+
+**Rebalanced after a first draft read lopsided.** Grouping the transports at the leading edge put
+the heaviest object at 37% of the width and gave the column two text left edges. The fix is
+`MiniPlayerNowBand`'s own shape -- weighted text, then a transport cluster at the trailing edge.
+Two rules fall out and place every row in the family:
+
+- **Transports cluster when they share a row, spread when they own one.** This makes the
+  nothing-queued fallback load-bearing rather than tidy: with the cluster anchored trailing, simply
+  dropping the NEXT band would leave the *left* third dead -- pass 1's defect, mirrored.
+- **NEXT inlines where the row is wide enough (TALL, 194dp) and stacks where it is not**
+  (STANDARD, 121dp).
+
+**W11 is answered:** the cover grows at 4x2 to fill the height, which is what closes the dead
+ground. It costs a second art decode size, as predicted -- so the A9 re-measurement is now owed
+twice over.
+
+**Reconciled against pass 3, after the fact.** The canvas was drawn before `952248a` was found
+(it sat unmerged on `worktree-agent-af520a727b0e5f780`), and pass 3 corrected three of its claims:
+its breakpoint numbers were inferred where pass 3 measured them with a probe build; its "square
+cover defect fix" is a trade pass 3 had already declined, since a true square means guessing each
+host's padding; and it proposed swapping the text row's weights, where pass 3's single joined
+`Text` is the stronger fix. The canvas carries all three corrections.
+
+**One thing the canvas draws that the build cannot.** `Main.dc.html` shows the artist dimmer and
+smaller on the joined headline. Glance `Text` takes a plain `String`, and one joined `Text` means
+one style. Either redraw it flat or accept the drawing is aspirational on that line.
+
+**Not yet built.** F2's own additions -- the NEXT band, the sampled ground, the trailing cluster,
+the shared empty state and the grown 4x2 cover -- are drawn and specified, not implemented.
+
 ## Still open
 
-- **W11 -- the void down TALL's middle**, newly surfaced the moment TALL first rendered. ~50dp of
-  dead ground between the text and the transports and ~18dp under them. The fix points at a taller
-  cover at TALL, which costs a second art decode size against A9 / #128. Needs its own round.
-- **Phase 4 at TALL.** The empty state leaves ~92dp blank, materially worse than the STANDARD case
-  the plan was written against. Still blocked on C14, but the shape of the gap changed.
+- **W11 -- the void down TALL's middle.** *Answered by the round-2 canvas* (the cover grows to fill
+  the height) but **not built**. It costs the second art decode size the finding predicted.
+- **Phase 4 at TALL.** Drawn in round 2 (`MainTallEmpty.dc.html`), and **no longer blocked**: it was
+  gated on C14, C14 is W2, and W2 was fixed and device-measured on 2026-09-15. Not built.
 - **The A9 jank re-measurement** the plan has owed since the art grew to 86dp. Still not done, and
   W11 would move it again.
 - *Answered in pass 3:* **W3** (Decision 4 revised to one joined line; alternatives and their

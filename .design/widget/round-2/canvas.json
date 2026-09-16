@@ -1,0 +1,246 @@
+{
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Decided - F2"
+    },
+    {
+      "id": "page-2",
+      "name": "4x2"
+    },
+    {
+      "id": "page-3",
+      "name": "Build spec"
+    },
+    {
+      "id": "page-4",
+      "name": "Not picked (F1, F3)"
+    },
+    {
+      "id": "page-5",
+      "name": "Round 1"
+    }
+  ],
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "title": "F2 - Up next - DECIDED",
+      "page": "page-1",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "MainQuiet.dc.html",
+      "title": "F2 - nothing queued",
+      "page": "page-1",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "MainEmpty.dc.html",
+      "title": "Nothing playing - shared",
+      "page": "page-1",
+      "x": 0,
+      "y": 370,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "MainTall.dc.html",
+      "title": "F2 at 4x2 - 394x177.71dp",
+      "page": "page-2",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 450
+    },
+    {
+      "file": "MainTallEmpty.dc.html",
+      "title": "4x2 - nothing playing",
+      "page": "page-2",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 450
+    },
+    {
+      "file": "Spec1.dc.html",
+      "title": "Build spec 1/2 - geometry, breakpoints, ground",
+      "page": "page-3",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 3780
+    },
+    {
+      "file": "Spec2.dc.html",
+      "title": "Build spec 2/2 - code, and what COMPARE owns",
+      "page": "page-3",
+      "x": 1340,
+      "y": 0,
+      "w": 1240,
+      "h": 3260
+    },
+    {
+      "file": "DirectionF1.dc.html",
+      "title": "F1 - Five across",
+      "page": "page-4",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionF3.dc.html",
+      "title": "F3 - Squared",
+      "page": "page-4",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "Before.dc.html",
+      "title": "Before - what is on the phone now",
+      "page": "page-5",
+      "x": 0,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionG.dc.html",
+      "title": "G - Cover bleed",
+      "page": "page-5",
+      "x": 960,
+      "y": 0,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionH.dc.html",
+      "title": "H - Instrument",
+      "page": "page-5",
+      "x": 0,
+      "y": 370,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionI.dc.html",
+      "title": "I - Floating",
+      "page": "page-5",
+      "x": 960,
+      "y": 370,
+      "w": 860,
+      "h": 250
+    },
+    {
+      "file": "DirectionIEmpty.dc.html",
+      "title": "I - nothing playing",
+      "page": "page-5",
+      "x": 0,
+      "y": 740,
+      "w": 860,
+      "h": 250
+    }
+  ],
+  "annotations": [
+    {
+      "id": "unmerged",
+      "page": "page-1",
+      "x": -460,
+      "y": 0,
+      "w": 420,
+      "text": "STOP - READ FIRST. Found on device 2026-09-16, not from the repo.\n\nThe phone is NOT running this branch. It is running 952248a, on the unmerged worktree branch\nworktree-agent-af520a727b0e5f780. Two commits sit there, both built, both device-verified, neither merged:\n\n  952248a  W3 + W4 fixed\n  b5e0466  the real #133\n\nThis is the same pattern CLAUDE.md records for 2026-09-13, when a branch cleanup surfaced three finished fixes that had been sitting in worktrees for days.\n\nWHAT THAT MEANS FOR THIS CANVAS:\n\nAlready built, so F2 does not introduce them - it builds on them: the JOINED HEADLINE (one Text, via joinTitleAndArtist) and the 48dp TARGETS.\n\nSuperseded: the breakpoint numbers. 952248a measured the host's real rule with a probe build - keep entries where ceil(available)+1 > declared, largest by area, fall back to smallest - and declared 72/130. This spec had inferred 80/170. Sheet 1 section 2 is rewritten.\n\nContested: the square cover. 952248a declined it deliberately, because a true square means guessing each host's padding. It is a trade, not the free defect fix this canvas called it.\n\nAnswered: W11 (dead ground at TALL) - the grown 4x2 cover on page 2 is its fix. And Samsung's extra 16dp is Nova's per-widget Padding, a user setting.\n\nSTILL F2's OWN, and unaffected: up-next, the sampled ground, the trailing cluster, the shared empty state, the grown 4x2 cover."
+    },
+    {
+      "id": "decided",
+      "page": "page-1",
+      "x": 1900,
+      "y": 0,
+      "w": 400,
+      "text": "F2 WINS - decided 2026-09-16.\n\nThe row the position indicator was going to occupy goes to INFORMATION.\n\nWhat settled it, in order:\n\n1. It fixes W3 for free. A long artist can only truncate itself, because it comes second. It can no longer erase the title, which is what Decision 4 does today.\n\n2. It raises the transport target from the 44dp that ships to 48dp, the Material minimum. F3 was the only variant that would not have.\n\n3. 'Next' is already this app's vocabulary - the mini player carries the same NEXT band, and this draws it at the mini player's real type: MetaLabelSmall 10sp over 13sp.\n\n4. It adds no controls, so WidgetActionCallbacks.kt is untouched.\n\nThe position indicator stays dropped, for a structural reason rather than a visual one: it is the one element needing continuous updates, and that traffic is what was making the widget go stale.\n\nREBALANCED the same day. The first draft put the transports at the LEADING edge with up-next filling the rest. It read lopsided, and structurally so: the heaviest object on the widget landed at 37% of its width, and the column had TWO text left edges - title at 0, NEXT at 158dp.\n\nText left, controls anchored trailing is what MiniPlayerNowBand already does. So the cover anchors the left, information fills the middle, action anchors the right - and title and NEXT share one left edge."
+    },
+    {
+      "id": "costs",
+      "page": "page-1",
+      "x": 1900,
+      "y": 370,
+      "w": 400,
+      "text": "F2'S TWO COSTS, drawn rather than argued.\n\nQUIET. On a single-track queue, or at the end of one with repeat off, there is no next track.\n\nThe rule: the NEXT band is not rendered at all, and the transports stop grouping - they spread edge to edge, which is exactly what ships today and what COMPARE pass 1 landed after the bunched version left a third of the widget dead.\n\nSo the degenerate state is not 'F2 minus the up-next'. It is the shipped layout with better targets. See the artboard beside this one.\n\nTHE STAR. Decision 5 reserves a slot for a rating star (blocked on #97). In F2 it becomes a fourth button in the leading group: 4 x 48 = 192 of 285dp, leaving 93dp for up-next. Tight, but real. Under F1 there would have been no room at all.\n\nSince the rebalance the quiet fallback is LOAD-BEARING, not tidiness. With the cluster anchored trailing, simply dropping the NEXT band would leave the LEFT third dead instead of the right - pass 1's defect, mirrored. Spreading is what stops it, and it falls out of the family rule rather than being a special case: transports cluster when they share a row, spread when they own one."
+    },
+    {
+      "id": "playblock",
+      "page": "page-1",
+      "x": 1900,
+      "y": 740,
+      "w": 400,
+      "text": "RE-FOUNDED, and the earlier version of this note was wrong.\n\nIt said the filled play block might be a relapse into what COMPARE pass 1 rejected. It is not. What pass 1 overturned was the ACCENT (#FFB2B8, Decision 2), under the rule 'accent never on player chrome'.\n\nThe block drawn here is onSurface warmed by the swatch - not accent - and MiniPlayerNowBand SHIPS this exact treatment today, with its reason in code: 'The play block stays filled in both states ... a block that empties out reads as disabled.'\n\nSo the RULE objection is gone. The WEIGHT objection is not: near-white at 40dp is only 17% smaller in area than the pink at 44dp that read as the loudest thing on the home screen, and it is no darker.\n\nWhat changed is that it is now the mini player's geometry rather than an invention - 40dp SQUARE (IconSize.xl, AppShapes.none) inside a 48dp target (TouchTarget), not the 48dp circle the first draft drew. widget_play_btn_bg.xml already declares shape=rectangle.\n\nStill a fill change, not a redraw. COMPARE can drop it without moving a dimension."
+    },
+    {
+      "id": "corrections",
+      "page": "page-1",
+      "x": 1900,
+      "y": 1110,
+      "w": 400,
+      "text": "THREE PREMISES THE SOURCE CORRECTED WHILE THIS WAS BEING FINISHED.\n\n1. The square cover is not F3's idea. It is a defect fix - 86dp declared inside an 81.14dp box - and it belongs to whichever variant won. F2 takes it, and gains 5dp of text width doing so: 285dp, not the 276dp the plan quotes.\n\n2. 'Up next rides an update the widget already sends' is true for a track change and FALSE for a queue reorder, an add-to-queue and a shuffle/repeat toggle. PlaybackService.widgetListener fires on none of those. Three more listener overrides - build spec, section 6.\n\n3. The empty state is no longer blocked. widget-plan.md gates it on C14; C14 is W2, and W2 was fixed and measured on device on 2026-09-15 (cold play resumed CHE.R.RY at 0:45 instead of item 0 of 1,330 at 0:00). It ships with the relayout, not after it."
+    },
+    {
+      "id": "tall-why",
+      "page": "page-2",
+      "x": 1900,
+      "y": 0,
+      "w": 400,
+      "text": "WHY TALL HAS NEVER ONCE RENDERED.\n\nThe 4x2 placement advertises 188.57dp and MEASURES 177.71. TALL is declared at 188.\n\nGlance on API 31+ does not choose a size. It composes every declared size (SizeBox.kt:104) and hands the host one RemoteViews size-map (RemoteViewsTranslator.kt:123). The platform picks, against the measured view. 188 never fits inside 177.71, so the host falls back to STANDARD - the 86dp art centred in a 177dp box with ~46dp of dead ground that W4 measured.\n\nThe fix is one number:\n  TALL      250x188 -> 250x170\n  STANDARD  250x86  -> 250x80\n\nSTANDARD moves too because 250x80 also closes the landscape 4x2 dead zone: that box is 84.57dp, which fits under 80 and not under 86.\n\nThe margins are asymmetric on purpose. STANDARD is the fallback when nothing fits, so under-declaring it costs nothing. TALL is not - falling back is the bug."
+    },
+    {
+      "id": "tall-buys",
+      "page": "page-2",
+      "x": 1900,
+      "y": 370,
+      "w": 400,
+      "text": "WHAT THE HEIGHT BUYS - and what it costs.\n\nThe cover GROWS with the widget instead of staying small and leaving a void down the middle, which is what the current TALL would do the moment it selected.\n\nTitle and artist get their own lines, where STANDARD has to join them. That is not a relapse into W3: W3 was two Texts competing for width inside ONE row, and these are separate rows that each ellipsize on their own.\n\nTargets are 48dp here too, not the 52/56dp the plan drew. Growing them further only made sense while STANDARD was stuck at 44dp. One token now covers both breakpoints, and the difference between them stays layout rather than sizing.\n\nTHE COST: two declared sizes means two compositions AND two decode sizes on every update, and a 170dp square at 3.5x is ~595px, about 1.4MB over the Binder. Verify before shipping - and if it is too large, shrink the art rather than dropping the breakpoint.\n\nThe same two rules as STANDARD, giving different answers here: the transports OWN this band so they spread, and NEXT has 194dp so it INLINES (label beside the title, as MiniPlayerNextBand draws it) where STANDARD's 121dp forces it to stack."
+    },
+    {
+      "id": "spec-note",
+      "page": "page-3",
+      "x": 2680,
+      "y": 0,
+      "w": 400,
+      "text": "THE BUILD SPEC.\n\nReal dp, the breakpoint arithmetic, the Kotlin file list, and four things flagged for COMPARE.\n\nEverything in it is either measured on device, read out of this repo, or read out of the Glance 1.1.1 sources unpacked from the Gradle cache. Citations are file:line, so none of it has to be taken on trust.\n\nTwo entries in the file table say NO CHANGE, deliberately: now_playing_widget_info.xml (its 80dp floors already match the new size set) and WidgetActionCallbacks.kt (F2 adds no controls). Those are results, not omissions.\n\nMirrored into .design/widget/round-2/ alongside round 1, which stays untouched."
+    },
+    {
+      "id": "why-f1",
+      "page": "page-4",
+      "x": 1900,
+      "y": 0,
+      "w": 400,
+      "text": "F1 - NOT PICKED.\n\nIts idea was H's, and a good one: spend the space on FUNCTION. Shuffle and repeat are STATE, not position - they change only when tapped, so they ride the update the widget already sends and add no tracking of their own. That reasoning is sound, and is preserved here.\n\nWhat lost it: Decision 5 reserves the remaining slot for a RATING star, on the grounds that SyncPlayer exists to sync ratings and play counts, and a star on the home screen is the one thing neither measured neighbour can offer. Five transports fill 240 of 285dp. Picking F1 meant OVERTURNING Decision 5, not deferring it.\n\nIt was also the most plumbing of the three - two state keys, two callbacks, two icons with on/off states, two more session commands - against an F2 that adds no controls at all."
+    },
+    {
+      "id": "why-f3",
+      "page": "page-4",
+      "x": 1900,
+      "y": 370,
+      "w": 400,
+      "text": "F3 - NOT PICKED.\n\nIts case sounded strongest: add nothing, make what is there correct. Two things changed against the phone - a truly square cover, and transports grouped as one cluster instead of flung to the edges with a weighted spacer between each.\n\nBOTH SURVIVE, which is the point of keeping this page.\n\nThe square cover turned out not to be F3's at all: it is a defect fix that belongs to whichever variant won, and F2 took it. The grouped cluster became F2's leading-edge transport group.\n\nWhat was left that was distinctly F3: two text lines, bought by dropping the targets from 48dp back to 44dp. That made it the only variant that would NOT have fixed the sub-minimum touch target - to buy a second line that F2's joined line already makes unnecessary."
+    },
+    {
+      "id": "roundone",
+      "page": "page-5",
+      "x": 1900,
+      "y": 0,
+      "w": 400,
+      "text": "Round 1, kept for reference. G, H and I were not picked; 'Before' is the build on the phone.\n\nH's idea survived into F1 - spend the space on function - without H's position line and times. F1 then lost in round 2; see the previous page.\n\nWhat did survive round 1 is the whole reason round 2 exists on sampled ground: the stack (art flush to the leading edge, a text row over a transport row) and the decision to drop the position indicator."
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "page-1"
+  }
+}
