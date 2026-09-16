@@ -720,6 +720,94 @@ one style. Either redraw it flat or accept the drawing is aspirational on that l
 **Not yet built.** F2's own additions -- the NEXT band, the sampled ground, the trailing cluster,
 the shared empty state and the grown 4x2 cover -- are drawn and specified, not implemented.
 
+## W12 -- the widget lagged the track by up to 1.2s (2026-09-16, device)
+
+Reported as "the widget doesn't update when I change songs in app", and it survived
+`b5e0466`, which is why it read as the same bug twice. It is not the same bug: `b5e0466` fixed
+**ordering**, and this is **latency**. Nothing was ever lost -- which is exactly why it was always
+correct by the time you tapped it.
+
+Measured with temporary `logD` instrumentation, one track change from Now Playing's next:
+
+| Phase | Cold cover |
+|---|---|
+| art decode + Palette | 181ms |
+| DataStore write | 51ms |
+| `updateAll` | 156ms |
+| **tap -> host receives the view** | **1.15s** |
+
+Nothing was visible until the last of those finished. `updateAll` is expensive because
+`SizeMode.Responsive` makes Glance compose **every declared size** and serialise a bitmap for each,
+and the art work had just got heavier: the round-2 cover made it two decodes, one of them 170dp
+(595px, ~1.4MB). **The build spec flagged that bitmap as "verify before shipping" and it was not
+verified** -- this is that verification arriving late, via the user.
+
+### The fix (`9758d85`)
+
+Two phases. Phase 1 writes only what is already in hand -- title, artist, next, isPlaying -- and
+calls `updateAll` immediately. Phase 2 decodes, quantizes, then writes the art URI and swatch and
+updates again. Phase 1 deliberately leaves the **old** art URI in place: the new bitmap is not
+decoded yet, so writing it would make `AlbumArt` miss its cache and decode on Glance's composition
+thread, which is the path A9 (#128) exists to keep clear.
+
+Phase 2 is skipped entirely when the cover has not changed -- pause, resume, queue edit, shuffle
+toggle. The consumer also drops a snapshot identical to the one it just applied: one track change
+fires two or three player callbacks that often describe the same state, and the conflated channel
+only collapses what is still *queued*, so a single tap was doing the whole job twice.
+
+Measured after, isolated taps: **text at 220ms and 285ms** against ~476ms before, cover following at
+~490-570ms. Halved, not eliminated. Bursts are noisier -- the first update after the process comes
+to the foreground still runs ~630ms on a cold DataStore and composition.
+
+### What the neighbours actually do (measured, same device, same method)
+
+The obvious question was how other players make this feel instant. **Samsung Music does not use a
+lighter framework -- it uses Glance too.** Its widget action intent carries
+`dat=glance-action:/...`, Glance's own action-URI scheme, and its log line is
+`SMUSIC-AppWidget: UseCase updateAll`.
+
+```
+43.261  tap intent received
+43.298  track changed                  +37ms
+43.357  updateAll called               +96ms
+43.433  framework touches widget 32   +172ms
+```
+
+So ~172ms against our 220-285ms: the same order, not a different league. What they do is **less per
+update** -- no Palette (their ground is a fixed surface, not sampled), one small cover, and almost
+certainly one declared size. The difference is appetite, not craft: the sampled ground and the grown
+4x2 cover are both round-2 decisions, and both are billed on every skip.
+
+### The two remaining levers, and which fixes what
+
+- **Text latency** is now entirely DataStore + Glance composing **two** declared sizes. The only
+  cuts are dropping the TALL breakpoint or shrinking `TallArtSize`. Samsung's 172ms is what one
+  declared size looks like.
+- **Cover/ground latency** is Palette. A **Room-backed swatch store** would remove it for any album
+  played before, on any previous launch.
+
+**The swatch store does NOT fix the text lag** -- it is phase 2 only. Recorded explicitly because
+the two were conflated once already in this session.
+
+### The swatch store, scoped but not built
+
+`ArtistImage` / `ArtistImageDao` is the precedent, line for line. Today there are **two** independent
+swatch computations, both memory-only and both lost on process death: `CoverSwatchCache`
+(`NowPlayingSkin.kt`, used by Now Playing, the mini player and the queue sheet) and
+`WidgetArtCache.swatchOf`. Every app restart re-quantizes every cover you touch, in two caches.
+
+| Step | Detail |
+|---|---|
+| Entity + DAO | `CoverSwatch(artUri PK, swatch INT?, computedAt)` |
+| Migration | version 10 -> 11, one `CREATE TABLE`; migrations here are hand-written `execSQL` |
+| Store | `getOrCompute(artUri)`; **must memoise nulls** -- the W6 miss-memo lesson, since plenty of `artworkUri`s do not resolve |
+| Widget | `NowPlayingWidgetUpdater.update()` takes the store; `PlaybackService` is already `@AndroidEntryPoint` |
+| App | point `rememberCoverSwatch` at the same store -- the invasive half, three composables reach it via `LocalContext` |
+| Optional | a backfill worker after a scan; WorkManager is already wired for `SyncWorker` |
+
+Not synced to Firestore: derived, device-local, cheap to recompute. Expected effect: phase 2
+~270ms -> ~120ms, and the durability wart gone. Phase 1 unchanged.
+
 ## Still open
 
 - **W11 -- the void down TALL's middle.** *Answered by the round-2 canvas* (the cover grows to fill
@@ -728,6 +816,15 @@ the shared empty state and the grown 4x2 cover -- are drawn and specified, not i
   gated on C14, C14 is W2, and W2 was fixed and device-measured on 2026-09-15. Not built.
 - **The A9 jank re-measurement** the plan has owed since the art grew to 86dp. Still not done, and
   W11 would move it again.
+- **W12's two remaining levers.** Text latency is now DataStore + Glance composing two declared
+  sizes; the only cuts are dropping TALL or shrinking `TallArtSize`. Cover latency is Palette, and
+  the Room-backed swatch store above is scoped but not built. **They fix different halves.**
+- **F2's empty state and TALL are still unverified on device.** Reaching the empty state needs an
+  empty player, and a force-stop masks the widget (W9); TALL needs a resize that has not been
+  driven. Both are drawn, built and unseen.
+- **The filled play block reads LOUD** at 48dp against the sampled ground on device -- the same
+  weight objection COMPARE pass 1 raised against the accent version, in a quieter colour. It is a
+  colour swap away from bare glyphs. Top of the next COMPARE.
 - *Answered in pass 3:* **W3** (Decision 4 revised to one joined line; alternatives and their
   failure modes recorded), **W4** (declared sizes are matched against the host view's content box,
   not `appWidgetSizes`; both breakpoints now select), and **Samsung Music's extra 16dp** -- it is
