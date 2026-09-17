@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/screen-refinement
 ---
 
@@ -674,7 +674,7 @@ explicitly so COMPARE can overturn it, the way Decision 2 was.
 Not verified: landscape itself (Nova keeps this home screen portrait -- W10 stands), and the A9
 track-change jank re-measurement, which the plan still owes and which W11 will move again.
 
-## Round 2 canvas (2026-09-16) -- F2, decided
+## Round 2 canvas (2026-09-16) -- F2, decided and built
 
 Canvas: <https://claude.ai/artifact/8fiVSxiGSLBYgVihyM1rh1>, mirrored at `.design/widget/round-2/`.
 Round 1 (A-E) stays untouched in `.design/widget/`.
@@ -717,8 +717,15 @@ host's padding; and it proposed swapping the text row's weights, where pass 3's 
 smaller on the joined headline. Glance `Text` takes a plain `String`, and one joined `Text` means
 one style. Either redraw it flat or accept the drawing is aspirational on that line.
 
-**Not yet built.** F2's own additions -- the NEXT band, the sampled ground, the trailing cluster,
-the shared empty state and the grown 4x2 cover -- are drawn and specified, not implemented.
+**Built in `f6c5330`.** All of F2's additions landed: the NEXT band (stacked at STANDARD, inlined
+at TALL), the sampled ground (`WidgetSkin.kt`, with Palette in the updater and never in a
+composable), the trailing cluster with its spread fallback for a queue with nothing next, the
+shared empty state, and the grown 4x2 cover that closes W11. Two rules place every row in the
+family: transports cluster when they share a row and spread when they own one, and NEXT inlines
+where the row is wide enough and stacks where it is not. Device-checked in the same session, but
+only the ground: warm brown #251611 under a red cover, neutral #201F1F under two low-saturation
+ones, and a widget skip moved the track and the NEXT band together. **The empty state and TALL
+were not seen** -- see Still open.
 
 ## W12 -- the widget lagged the track by up to 1.2s (2026-09-16, device)
 
@@ -810,10 +817,12 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
 
 ## Still open
 
-- **W11 -- the void down TALL's middle.** *Answered by the round-2 canvas* (the cover grows to fill
-  the height) but **not built**. It costs the second art decode size the finding predicted.
-- **Phase 4 at TALL.** Drawn in round 2 (`MainTallEmpty.dc.html`), and **no longer blocked**: it was
-  gated on C14, C14 is W2, and W2 was fixed and device-measured on 2026-09-15. Not built.
+- *Closed by `f6c5330`, and both still unseen:* **W11 -- the void down TALL's middle.** The cover
+  now fills the band's height at `TallArtSize` wide. It cost the second art decode size the finding
+  predicted, so both sizes are pre-warmed in the updater. And **Phase 4 at TALL**, built from
+  `MainTallEmpty.dc.html`: one centred Play, where play/pause sits in the spread band above. Neither
+  has been driven on device -- TALL needs a resize, and the empty state needs an empty player that a
+  force-stop cannot give (W9).
 - **The A9 jank re-measurement** the plan has owed since the art grew to 86dp. Still not done, and
   W11 would move it again.
 - **W12's two remaining levers.** Text latency is now DataStore + Glance composing two declared
@@ -839,7 +848,8 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
 .\gradlew.bat --offline assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest
 ```
 
-All four before any commit. Unit floor is **497** and may not drop. Then, on device:
+All four before any commit. Unit floor is **502** (497 after pass 3, 502 once `WidgetSkinTest`
+landed with the sampled ground) and may not drop. Then, on device:
 
 - COMPARE the built widget against `DirectionE.dc.html`, on the home screen, at the real placement.
 - Both states: playing and nothing-playing.
