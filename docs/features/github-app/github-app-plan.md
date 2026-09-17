@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: github-app
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/github-app
 ---
 
@@ -27,7 +27,9 @@ tags:
 
 ## Approach
 
-Use `actions/create-github-app-token@v1` to exchange the app credentials for a short-lived token at the start of the job. Pass that token to the `actions/checkout` step and to the `git push` commands. This makes the tag push appear to come from the app (not `GITHUB_TOKEN`), which GitHub allows to trigger downstream workflows.
+Use `actions/create-github-app-token` to exchange the app credentials for a short-lived token at the start of the job, and pass that token to `actions/checkout`, which persists it for the pushes. This makes the tag push come from the app rather than from `GITHUB_TOKEN`, which GitHub allows to trigger downstream workflows.
+
+**Pinned at `@v3`**, not the `@v1` this plan originally named -- the action is at v3.2.0 as of 2026-09-17. Checked against the tag list rather than assumed, since a wrong major here fails the release, not the build.
 
 ## Tasks
 
@@ -58,4 +60,28 @@ None.
 
 ## Verification
 
-- Trigger `bump.yml` and confirm `release.yml` starts automatically after the tag is pushed
+- Trigger `bump.yml` and confirm `release.yml` starts automatically after the tag is pushed.
+
+## State, 2026-09-17
+
+**Task 10 (the code) is done; tasks 1-9 (the app itself) are not.** `bump.yml` mints an app token
+and hands it to `actions/checkout`, and a first step fails the job outright, before anything is
+committed or tagged, if `APP_ID` or `APP_PRIVATE_KEY` is missing. That guard is **verified**: a
+dispatch with neither secret set failed in 3s with `Checkout`, `Bump version` and
+`Commit, tag, and push` all skipped, and `origin/main` and the tag list both unchanged (run
+35252216965, which was still pointed at a PAT secret at the time -- the shape of the guard is the
+same).
+
+**Until the app exists, `bump.yml` cannot cut a release at all.** That is deliberate: the failure it
+replaces looked like a complete success and produced nothing.
+
+What this plan diagnosed in April is now measured. The default `GITHUB_TOKEN` push really does
+swallow the trigger: **`v1.0.0-2` and `v1.0.0-3` are both real tags with no GitHub Release behind
+them**, and `v1.1.0-1` (2026-09-17) only produced a signed APK and AAB because the tag was deleted
+and re-pushed by hand afterwards. The bump commit is skipped too -- `8462aa9` has no `CI Main` run,
+so the version commit never met the gates; the app token fixes that half as well.
+
+A fine-grained PAT was implemented first (`02bd00a`) and then replaced by this, on the reasoning
+that a PAT expires *into the release path*: the guard would fire on some future release day and the
+renewal would land at the worst moment. The app's token is minted per run, lives an hour, and
+belongs to the app rather than to an account.

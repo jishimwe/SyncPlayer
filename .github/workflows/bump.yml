@@ -29,24 +29,34 @@ jobs:
       # to stop runs recursing. This job's whole purpose is to push a tag that Release listens for,
       # so on the default token it tagged into a void: v1.0.0-2 and v1.0.0-3 are both real tags
       # with no release behind them, and v1.1.0-1 only built because the tag was re-pushed by hand.
-      # Pushing as a PAT holder makes the actor a user, and the tag fires Release normally.
-      - name: Require the release token
+      # A GitHub App's installation token is not the GITHUB_TOKEN, so the push counts as a real
+      # actor and the tag fires Release normally -- and unlike a PAT it is minted per run, lasts an
+      # hour, and belongs to the app rather than to a person's account. See [[github-app-plan]].
+      - name: Require the app credentials
         env:
-          RELEASE_TAG_TOKEN: ${{ secrets.RELEASE_TAG_TOKEN }}
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          if [[ -z "${RELEASE_TAG_TOKEN:-}" ]]; then
-            echo "::error::RELEASE_TAG_TOKEN is not set, so a tag pushed here would not trigger the Release workflow. Add a PAT with contents:write (fine-grained) or repo (classic) as that secret. Failing now rather than tagging into a void."
+          if [[ -z "${APP_ID:-}" || -z "${APP_PRIVATE_KEY:-}" ]]; then
+            echo "::error::APP_ID and APP_PRIVATE_KEY must both be set, or the tag this job pushes will not trigger the Release workflow. See docs/features/github-app/github-app-plan.md for the one-time app setup. Failing now rather than tagging into a void."
             exit 1
           fi
+
+      - name: Mint an app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # Persisted for the push below, so main and the tag both land as a real user: the tag
+          # Persisted for the push below, so main and the tag both land as the app: the tag
           # triggers Release, and the version commit gets its CI Main run like any other push.
-          token: ${{ secrets.RELEASE_TAG_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Bump version
         id: bump
