@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E8C8A8; } a:hover { color: #F5E2CC; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .blk { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #F0DCCE; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- F2, NOTHING QUEUED. F2's one named cost, drawn rather than left as a sentence. It happens on
+       a single-track queue, and at the end of a queue with repeat off.
+
+       THE RULE, and it is the SAME rule the populated layout follows, not an exception:
+       transports CLUSTER when they share a row and SPREAD when they own one.
+       With no next track the NEXT band is not rendered at all, so the transports now own row 2 -
+       and they spread edge to edge. Which is exactly what ships today, and exactly what COMPARE
+       pass 1 landed after finding the bunched version left a third of the widget visibly dead.
+
+       That matters more since the rebalance than it did before. With the cluster anchored to the
+       TRAILING edge in the populated layout, a naive "just drop the NEXT band" would leave the
+       LEFT third dead instead of the right - the same defect, mirrored. Spreading is what stops it.
+
+       So the degenerate state is not "F2 minus the up-next". It is the shipped layout with better
+       targets and a squared cover. Nothing about it reads broken.
+
+       What it deliberately does NOT do: split the joined line into title over artist to use the
+       space. There is no vertical room - 4 + 19 + 6 + 48 + 4 = 81dp is the whole box - so a second
+       text line would have to buy itself from the tap targets, which is the trade F3 made and lost. -->
+  <div style="width: 788px; height: 162px; box-sizing: border-box; background: #452018; display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 162px; height: 162px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 28px;">
+
+      <div class="ellip" style="font-size: 30px; line-height: 38px; font-weight: 600; color: #FBEFE6;">Lovers' Eyes <span style="color: #C99C82;">·</span> <span style="font-weight: 400; color: #D8B49E;">Mumford &amp; Sons</span></div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn"><div class="blk"><svg width="48" height="48" viewBox="0 0 24 24" fill="#452018"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div></div>
+        <div class="btn"><svg width="48" height="48" viewBox="0 0 24 24" fill="#D8B49E"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

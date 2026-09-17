@@ -10,15 +10,15 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.jpishimwe.syncplayer.MainActivity
-import com.jpishimwe.syncplayer.data.SongRepository
-import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
+import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
-import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.widget.NowPlayingWidgetUpdater
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logW
@@ -27,24 +27,26 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import javax.inject.Inject
 
+// The widget's transports no longer arrive here as custom start-service actions. They go through
+// the session, as a MediaController -- see WidgetActionCallbacks. The old
+// startForegroundService(ACTION_PLAY_PAUSE) pattern crashed the app with
+// ForegroundServiceDidNotStartInTimeException whenever the action did not end in a posted
+// foreground notification (pausing, or a cold start with nothing to resume), and two such crashes
+// had the system mark the process bad, after which every widget tap silently failed to start it at
+// all. Media3 only keeps the foreground promise for intents it recognises, and ours were not
+// among them. See widget-plan.md, W1.
 @AndroidEntryPoint
 class PlaybackService : MediaLibraryService() {
-    companion object {
-        const val ACTION_PLAY_PAUSE = "com.jpishimwe.syncplayer.ACTION_PLAY_PAUSE"
-        const val ACTION_SKIP_NEXT = "com.jpishimwe.syncplayer.ACTION_SKIP_NEXT"
-        const val ACTION_SKIP_PREVIOUS = "com.jpishimwe.syncplayer.ACTION_SKIP_PREVIOUS"
-    }
-
     @Inject lateinit var browseTree: MediaBrowseTree
 
-    @Inject lateinit var queueDao: QueueDao
+    @Inject lateinit var savedSession: SavedPlaybackSessionReader
 
-    @Inject lateinit var songRepository: SongRepository
+    @Inject lateinit var savedSessionWriter: SavedPlaybackSessionWriter
 
     @Inject lateinit var syncScheduler: SyncScheduler
 
@@ -79,8 +81,7 @@ class PlaybackService : MediaLibraryService() {
                     player,
                     PlaybackLibrarySessionCallback(
                         browseTree = browseTree,
-                        queueDao = queueDao,
-                        songRepository = songRepository,
+                        savedSession = savedSession,
                         player = player,
                         serviceScope = serviceScope,
                     ),
@@ -90,6 +91,31 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(widgetListener)
         player.addListener(syncAfterPlaybackListener)
         registerCallListener()
+
+        // The single consumer that makes widgetUpdates serial: one update is fully applied before
+        // the next is taken, and anything superseded while one was in flight has already been
+        // conflated away.
+        serviceScope.launch {
+            // Identical snapshots are dropped rather than applied twice. One track change
+            // fires two or three player callbacks (transition, then isPlaying, then the state
+            // change) and they frequently describe the SAME state; the conflated channel only
+            // collapses the ones still queued, so without this the duplicates each paid for a
+            // full DataStore write and a recomposition of every declared size.
+            var applied: WidgetSnapshot? = null
+            for (snapshot in widgetUpdates) {
+                if (snapshot == applied) continue
+                applied = snapshot
+                NowPlayingWidgetUpdater.update(
+                    context = this@PlaybackService,
+                    title = snapshot.title,
+                    artist = snapshot.artist,
+                    album = snapshot.album,
+                    albumArtUri = snapshot.albumArtUri,
+                    isPlaying = snapshot.isPlaying,
+                    nextTitle = snapshot.nextTitle,
+                )
+            }
+        }
     }
 
     // Tapping the media notification opens Now Playing, matching the widget body.
@@ -164,16 +190,49 @@ class PlaybackService : MediaLibraryService() {
 
     // ─── Widget ───────────────────────────────────────────────────────────────
 
+    // Refreshes the widget, and records where playback has reached.
+    //
+    // The second job used to belong to PlayerRepositoryImpl alone, which only exists while the
+    // app's UI does. Playback driven from the widget has no UI, so a widget skip was never written
+    // down and the next restore rewound to whatever the app last saw (widget-plan.md, W2 follow-on;
+    // measured on device 2026-09-15). Writing from here covers both cases -- when the app is also
+    // open the two writers write the same values from the same player.
     private val widgetListener =
         object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updateWidget()
+                // On pause especially: this is the position a later cold resume starts from.
+                persistPlaybackPosition()
             }
 
             override fun onMediaItemTransition(
                 mediaItem: MediaItem?,
                 reason: Int,
             ) {
+                updateWidget()
+                persistPlaybackPosition()
+            }
+
+            // The three below exist for the NEXT band (round-2 canvas, F2). Up-next was picked
+            // partly because it "rides an update the widget already sends", which is true of a
+            // track change and false of everything else that changes what plays next: a queue
+            // reorder or add (onTimelineChanged) and a shuffle or repeat toggle all move
+            // nextMediaItemIndex without moving the current item, so the band would sit stale.
+            //
+            // They cost nothing in steady state -- all three are rare and user-initiated, and
+            // widgetUpdates is CONFLATED, so a burst of them collapses to one recomposition.
+            override fun onTimelineChanged(
+                timeline: Timeline,
+                reason: Int,
+            ) {
+                updateWidget()
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                updateWidget()
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
                 updateWidget()
             }
 
@@ -183,6 +242,16 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         }
+
+    private fun persistPlaybackPosition() {
+        val queueIndex = player.currentMediaItemIndex
+        val positionMs = player.currentPosition
+        val repeatMode = player.repeatMode
+        val shuffleEnabled = player.shuffleModeEnabled
+        serviceScope.launch {
+            savedSessionWriter.persist(queueIndex, positionMs, repeatMode, shuffleEnabled)
+        }
+    }
 
     // ─── Background sync (#94) ───────────────────────────────────────────────
 
@@ -199,89 +268,57 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+    /** Everything the widget draws, read off the player in one go so it cannot self-contradict. */
+    private data class WidgetSnapshot(
+        val title: String?,
+        val artist: String?,
+        val album: String?,
+        val albumArtUri: String?,
+        val isPlaying: Boolean,
+        val nextTitle: String?,
+    )
+
+    // Conflated, and drained by exactly one consumer (see onCreate). Each update writes DataStore,
+    // decodes album art and drives a full Glance recomposition, and this used to be a bare
+    // serviceScope.launch per callback -- so a single track change started two or three of them at
+    // once (onMediaItemTransition, then onIsPlayingChanged, then the state changes) with no
+    // ordering between them, and whichever finished LAST won regardless of which was newest.
+    //
+    // That is the widget going stale: caught on device 2026-09-15 showing a Play glyph while the
+    // session was PLAYING, which also makes the button lie -- the next tap pauses instead of
+    // playing, which reads as "the transport did nothing". Conflating is the right shape here
+    // because these are snapshots of one current state, not events: a superseded one has no value,
+    // and dropping it is the point.
+    private val widgetUpdates = Channel<WidgetSnapshot>(Channel.CONFLATED)
+
     private fun updateWidget() {
-        val currentItem = player.currentMediaItem
-        val metadata = currentItem?.mediaMetadata
-        serviceScope.launch {
-            NowPlayingWidgetUpdater.update(
-                context = this@PlaybackService,
-                title = metadata?.title?.toString(),
+        val metadata = player.currentMediaItem?.mediaMetadata
+        val title = metadata?.title?.toString()
+        // Read on the player's own thread, in the same breath as the metadata: isPlaying used to be
+        // read inside the coroutine, so it could describe a later moment than the title beside it.
+        // nextMediaItemIndex already honours shuffle and repeat, so "what plays next" needs no
+        // arithmetic of its own -- and it is read here, on the player's thread, in the same
+        // breath as the title it will be shown beside.
+        val nextTitle =
+            player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let {
+                player
+                    .getMediaItemAt(it)
+                    .mediaMetadata.title
+                    ?.toString()
+            }
+        widgetUpdates.trySend(
+            WidgetSnapshot(
+                title = title,
                 artist = metadata?.artist?.toString(),
                 album = metadata?.albumTitle?.toString(),
                 albumArtUri = metadata?.artworkUri?.toString(),
                 isPlaying = player.isPlaying,
-            )
-        }
+                nextTitle = nextTitle,
+            ),
+        )
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
-
-    override fun onStartCommand(
-        intent: Intent?,
-        flags: Int,
-        startId: Int,
-    ): Int {
-        when (intent?.action) {
-            ACTION_PLAY_PAUSE -> {
-                when {
-                    player.isPlaying -> {
-                        player.pause()
-                        logD("Widget: paused")
-                    }
-                    player.mediaItemCount > 0 -> {
-                        player.play()
-                        logD("Widget: resumed")
-                    }
-                    else -> {
-                        // Cold start from widget — restore saved queue then play
-                        serviceScope.launch { restoreQueueAndPlay() }
-                    }
-                }
-            }
-            ACTION_SKIP_NEXT -> {
-                if (player.mediaItemCount > 0) {
-                    player.seekToNext()
-                    player.play()
-                    logD("Widget: skip next")
-                } else {
-                    serviceScope.launch { restoreQueueAndPlay() }
-                }
-            }
-            ACTION_SKIP_PREVIOUS -> {
-                if (player.mediaItemCount > 0) {
-                    player.seekToPrevious()
-                    player.play()
-                    logD("Widget: skip previous")
-                } else {
-                    serviceScope.launch { restoreQueueAndPlay() }
-                }
-            }
-        }
-        return super.onStartCommand(intent, flags, startId)
-    }
-
-    private suspend fun restoreQueueAndPlay() {
-        val queue = queueDao.getQueue()
-        if (queue.isEmpty()) {
-            logD("Widget: cold start — no saved queue, nothing to play")
-            return
-        }
-        val songIds = queue.map { it.songId }
-        val songs = songRepository.getSongsByIds(songIds).first()
-        val songMap = songs.associateBy { it.id }
-        val items =
-            queue
-                .sortedBy { it.position }
-                .mapNotNull { entity -> songMap[entity.songId]?.toMediaItem(entity.id) }
-        if (items.isEmpty()) {
-            logD("Widget: cold start — queue songs not found in library")
-            return
-        }
-        player.setMediaItems(items)
-        player.prepare()
-        player.play()
-        logD("Widget: cold start — restored ${items.size} items and started playback")
-    }
 
     override fun onDestroy() {
         unregisterCallListener()

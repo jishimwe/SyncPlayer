@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #C7C6CA; } a:hover { color: #E5E2E1; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .blk { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #E5E2E1; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- NOTHING PLAYING - the family's ONE empty state, at STANDARD.
+
+       SHARED BY CONSTRUCTION, not by agreement. The three variants differed only in what filled the
+       freed row: F1 controls, F2 up-next, F3 a second text line. With nothing playing there is no
+       next track, no second text line worth having and no transport to group - so the question the
+       canvas existed to answer does not arise here at all. One drawing covers whichever had won.
+
+       IT FOLLOWS THE SAME RULE as the rebalanced populated layout: text left, action anchored to
+       the trailing edge. That is why the Play moved here from the leading edge, where the first
+       draft put it - the empty state should be the populated layout with elements removed, not a
+       layout of its own, or the two drift.
+
+       GROUND. With no cover there is no swatch, so the ground falls back to the theme's neutral
+       surfaces. Not a compromise: it is what NowPlayingSkin.kt already does on day one ("with no
+       swatch the ground stops being a picture"). Verified against GeneratedColors.kt, to the byte:
+       #201F1F surfaceContainer, #353434 surfaceContainerHighest, #E5E2E1 onSurface,
+       #C7C6CA onSurfaceVariant, #919095 outline.
+       The same fallback covers a THIRD case neither state is named for: something IS playing but
+       Palette found no usable swatch. Same code path, same drawing - see the build spec.
+
+       Today hasContent == false gates the controls out entirely, so ~60% of the widget is dead and
+       there is no way to start playback from it at all. One Play, and a line saying what it does.
+
+       NO LONGER BLOCKED. widget-plan.md gates this on C14 ("widget-play after a reboot restarts at
+       track 1, position 0"). C14 is W2, and W2 was fixed on 2026-09-15 and measured on device: cold
+       play resumed CHE.R.RY at 0:45 instead of item 0 of 1,330 at 0:00. The reason it was deferred
+       is gone, so it ships with the relayout rather than after it.
+
+       The filled block is uncontested here on its own terms too: it is the surface's single primary
+       action, which is exactly the case the detail screens sanction. -->
+  <div style="width: 788px; height: 162px; box-sizing: border-box; background: #201F1F; display: flex; align-items: stretch;">
+    <div style="width: 162px; height: 162px; flex: none; background: #353434; display: flex; align-items: center; justify-content: center;">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#919095" stroke-width="1.6">
+        <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/>
+      </svg>
+    </div>
+    <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px; padding: 0 28px;">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+        <div style="font-size: 30px; line-height: 38px; font-weight: 600; color: #E5E2E1;">Nothing playing</div>
+        <div style="font-size: 26px; line-height: 32px; font-weight: 400; color: #C7C6CA;">Resume where you left off</div>
+      </div>
+      <div class="btn"><div class="blk"><svg width="48" height="48" viewBox="0 0 24 24" fill="#201F1F"><path d="M8 5v14l11-7z"/></svg></div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

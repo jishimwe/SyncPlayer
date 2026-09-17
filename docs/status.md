@@ -9,7 +9,27 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-14 — the **Now Playing widget** refinement (Direction E, "the stack",
+**Last updated**: 2026-09-17 — the widget's **round 2**, plus the doc pass recording it. All of it
+sits on the unmerged local branch `fix/widget-transports-and-resume`: seven commits ahead of `main`,
+never pushed, no PR. Three device passes since the audit landed code this file did not carry until
+now — **W3 and W4 fixed** (`952248a`; the 2026-09-15 entry below lists them as "left open,
+deliberately", and they are not); **the widget going stale**, which was two different bugs wearing
+one symptom, ordering (`b5e0466`) and then latency (W12, `9758d85`); and the **round-2 canvas
+built** (decided in `e403eb3`, built in `f6c5330`) — direction **F2**: an up-next band, a
+cover-sampled ground, and a 4x2 cover grown to full height, which is also W11's fix. Unit tests
+**493 → 502**, all four gates green at `cff16ab`. **What is not done is the device COMPARE** — F2's
+empty state and TALL are drawn, built and unseen, and the A9 jank re-measurement is now owed twice
+over. Full write-up in [[widget-plan]] — "COMPARE, pass 3", "Round 2 canvas" and "W12". Previous: 2026-09-15 — a **full device
+audit of the Now Playing widget**, prompted by "the transports are buggy" and "resuming without
+opening the app launches a default song". Both
+were real and worse than reported: the widget was **crashing the app** on pause
+(`ForegroundServiceDidNotStartInTimeException`), and the crash left the process marked bad so every
+later tap silently failed — that is the "does nothing". Six of ten findings fixed and verified on
+device; **W3** (a long artist erases the title) and **W4** (`TALL` never renders) left open as
+design decisions — **both fixed the next day**, see above. Unit tests **433 → 493** as that commit
+recorded it, but the pre-audit figure was really **460**, so its delta is **+33**. Full write-up in
+[[widget-plan]], "Full audit, pass 2".
+Previous: 2026-09-14 — the **Now Playing widget** refinement (Direction E, "the stack",
 phases 1–2): spiked in a worktree, merged as `5679742`, then put through its first device COMPARE,
 whose fixes landed as `fe685e2`. The widget was the last surface still wearing the pre-restyle look.
 COMPARE **overturned the plan's Decision 2** (the filled accent play block) and so also closes
@@ -50,10 +70,16 @@ harness
 - **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
   was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
   canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
-- **Last landed**: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) — the stacked
-  layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the updater's
-  narrowed `catch`. Phases 3 (the rating slot) and 4 (the empty-state Play) are deliberately not in
-  it, blocked on #97 and C14 respectively. Before that: **background sync** (#94, PR #132,
+- **In flight, not merged**: `fix/widget-transports-and-resume` — the widget audit (2026-09-15) and
+  round 2 (2026-09-16), seven commits, all four gates green, 502 unit tests. **Local only**: no
+  upstream, no PR, and `main` has not moved since 2026-09-14. One device COMPARE stands between it
+  and a merge — F2's empty state, TALL in either state, the 48dp play block that reads loud against
+  the sampled ground, and the A9 jank re-measurement.
+- **Last landed on `main`**: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) —
+  the stacked layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the
+  updater's narrowed `catch`. Phases 3 (the rating slot) and 4 (the empty-state Play) are not in
+  it, blocked on #97 and C14 respectively — **phase 4 is built on the branch above**, C14 having
+  turned out to be W2. Before that: **background sync** (#94, PR #132,
   2026-09-11) — a `SyncWorker` on a 12h periodic
   job carrying both the MediaStore rescan and the metadata sync, plus a throttled one-shot on resume
   and an expedited one-shot when playback stops. Every sync trigger now routes through WorkManager,
@@ -201,7 +227,7 @@ followed by `01` read as a numbering bug. Album detail now breaks its tracklist 
 
 ---
 
-### Now Playing widget — E "the stack" (2026-09-14)
+### Now Playing widget — E "the stack" (2026-09-14), then F2 "up next" (2026-09-16)
 
 The last surface still wearing the pre-restyle look, and the only one that lives in the *launcher's*
 visual context rather than the app's. Plan and canvas: [[widget-plan]], `.design/widget/`.
@@ -246,10 +272,117 @@ split off under the 300-line cap.
 The lesson generalises past the widget: a claim about how something *renders* has to come from a
 capture, not from reading the composable. It cost a wasted design-decision round here.
 
-**Still outstanding** (see Open gates): TALL in both states, the 4x2 resize both ways, the landscape
-dead-zone check, and the A9 jank re-measurement that the 56/80dp → 86dp art change invalidated.
-Phase 3 (the rating slot) is blocked on #97; phase 4 (the empty-state Play) on C14. The spread row
-is deliberately sized for the five slots those phases fill — with only three glyphs it reads sparse.
+**Pass 2 — the full audit (2026-09-15)**: ten findings, six fixed, recorded under §Known defects.
+
+**Pass 3 — W3 and W4 (`952248a`, 2026-09-15).** The audit left both open as design decisions; both
+are now fixed, and W4 explains W3's budget.
+
+- **W4: `TALL` was unreachable by construction, and had never once rendered.** Glance does not
+  choose a responsive size — on API 31+ `ForEachSize` composes one `SizeBox` per declared size and
+  the **host** chooses, keeping entries where `ceil(available) + 1 > declared` and falling back to
+  the smallest when none fits. "Available" is the `AppWidgetHostView`'s own content box, **not** the
+  `appWidgetSizes` figure `dumpsys` prints: measured on the S22 Ultra, 86.29dp advertised is
+  **81.14dp real** at 4x1, and 188.57 is 177.71 at 4x2. A probe build rendering `LocalSize.current`
+  against a declared `{72, 81, 84, 174, 178, 182}` pinned it exactly. Declared sizes are now what
+  each layout *needs* rather than what the cell nominally measures — STANDARD 72dp, TALL 130dp —
+  which also makes a 4x2 landscape placement a real STANDARD fit for the first time. STANDARD at
+  86dp had not been a fit either; it drew only because it was the smallest entry.
+- **W3: a long artist erased the title.** Decision 4 put title and artist on one row with the artist
+  unweighted, reasoning it could never be pushed out. Glance compiles that to a `LinearLayout` whose
+  unweighted child is measured at `wrap_content` first, so a four-name Korean credit took the whole
+  row and the title rendered as a bare `…`. They are now **one joined `Text`** at STANDARD — what
+  both measured neighbours do at this size, and a single string cannot collapse a view to a stub,
+  since truncation is character-level from the end and the title always leads. The stack survives at
+  TALL, in two colours, where there is room for it. Rejected alternatives and their failure modes
+  are recorded in [[widget-plan]].
+- The freed vertical bought **48dp tap targets**, up from 44dp, closing a measured gap against both
+  neighbours (48.00 and 49.43dp). And a standing question closed: Samsung Music's "extra 16dp per
+  axis" is **Nova's per-widget Padding setting**, reproduced by toggling it on our own widget — not
+  a padding opt-out an app can take.
+
+**Pass 4 — round 2, direction F2 (`e403eb3` decided, `f6c5330` built, 2026-09-16).** The position
+indicator was dropped — it is the one element needing continuous updates, which pass 3 had just
+confirmed is what makes the widget go stale — so the round-2 canvas existed to answer what fills the
+row it freed. **F2, "up next", wins**: it adds no controls, so `WidgetActionCallbacks` is untouched,
+and it speaks the mini player's own NEXT vocabulary at the mini player's own type. F1 (shuffle +
+repeat) was rejected for filling the last slot and leaving Decision 5's rating star nowhere to land;
+F3 (two text lines) for buying its second line by dropping targets back to 44dp. Both drawings are
+kept with their reasoning.
+
+- **Two rules now place every row in the family**: transports **cluster** when they share a row and
+  **spread** when they own one; the NEXT band **inlines** where the row is wide enough and **stacks**
+  where it is not. The nothing-queued fallback is load-bearing rather than tidy — with the cluster
+  anchored trailing, dropping the band alone would leave the left third dead, which is pass 1's
+  defect mirrored. Text left, controls trailing is `MiniPlayerNowBand`'s own shape, and reading it is
+  what fixed the first draft, which put the heaviest object at 37% of the width and gave the column
+  two text left edges.
+- **The ground is the cover's own swatch**, multiplied down by the *same* recipe Now Playing uses:
+  `PANEL_SCALE` and friends are promoted out of private in `NowPlayingSkin.kt` rather than copied, so
+  the two surfaces cannot drift for one track. Palette runs in the **updater**, on the bitmap already
+  decoded there, never in a composable — Glance composes once per declared size, so quantizing during
+  composition would do that work twice per update, which is the shape of A9. A null swatch falls back
+  to the theme's neutral surfaces.
+- **W11 is fixed**: TALL's cover fills the band's height at `TallArtSize` wide, closing the ~50dp of
+  dead ground down its middle that had been there since the breakpoint first rendered. It costs the
+  second decode size the finding predicted, so both sizes are pre-warmed.
+- **Phase 4 is built** — the empty state finally offers a Play. It was gated on C14, C14 is W2, and
+  W2 was fixed 2026-09-15, so a cold play resumes where you left off instead of restarting at item 0.
+  Phase 3 (the rating slot) is still blocked on #97.
+- `WidgetSkin.kt` is its own file: the sampled ground pushed `Sections` against the 300-line cap, and
+  pure colour derivation is a real seam — reachable from a JVM test, which `WidgetSkinTest` uses.
+- Verified on device in the same session: the sampled ground is warm brown `#251611` under a red
+  cover and the neutral `#201F1F` under two low-saturation ones — the fallback working rather than
+  failing — and a widget skip moved the track **and** the NEXT band together.
+
+**The widget going stale — one symptom, two bugs.** Reported twice, as "I changed song in the app
+and the widget doesn't show it" and "I changed song and it didn't work".
+
+- **Ordering (`b5e0466`, 2026-09-15).** `updateWidget()` did `serviceScope.launch` per player
+  callback, and a single track change fires two or three of those — each writing DataStore, decoding
+  art and driving a full Glance recomposition, with **no ordering between them**, so whichever
+  finished *last* won regardless of which described the newest state. Measured: 8 skips produced ~15
+  concurrent recompositions of one widget, and the widget was caught showing a Play glyph while the
+  session was PLAYING — which also makes the button lie, since the next tap calls pause. Callbacks
+  now capture one coherent `WidgetSnapshot` **on the player's thread** and `trySend` it to a
+  **conflated** channel drained by a single consumer started in `onCreate`. Serial, latest-wins:
+  these are snapshots of one current state rather than events, so dropping a superseded one is the
+  point. Verified on device: 10 skips then 6 pause/play cycles matched every time, and 6 skips cost
+  2 recompositions instead of ~12. **This is also the real #133** — see §Newly surfaced.
+- **Latency (W12, `9758d85`, 2026-09-16).** The symptom survived the ordering fix, because it was
+  never the same bug: nothing was being lost, the update was just **slow** — which is exactly why the
+  widget was always correct by the time you tapped it. Measured on one track change: art decode +
+  Palette 181ms, DataStore 51ms, `updateAll` 156ms, and **nothing visible until the last of them
+  finished**; 1.15s end to end. `updateAll` is expensive because `SizeMode.Responsive` makes Glance
+  compose **every** declared size and serialise a bitmap for each, and round 2's grown cover made the
+  art work heavier — two decodes now, one at 170dp (595px, ~1.4MB), a bitmap the build spec had
+  flagged "verify before shipping" and which was never verified until the user reported the lag. The
+  update is now **two phases**: phase 1 writes only what is already in hand (title, artist, next,
+  isPlaying) and calls `updateAll` immediately, deliberately leaving the **old** art URI in place so
+  `AlbumArt` cannot miss its cache and decode on Glance's composition thread — the exact path A9
+  exists to keep clear; phase 2 decodes, quantizes, then writes art URI and swatch and updates again.
+  Phase 2 is skipped entirely when the cover has not changed (a pause, a resume, a queue edit, a
+  shuffle toggle), which used to pay for a decode it never needed. Measured after: text visible at
+  **220–285ms** against ~476ms, cover following at ~490–570ms. Not eliminated — halved.
+- **What the neighbours actually do, measured rather than assumed.** Samsung Music is **not** on a
+  lighter framework: it uses Glance too (`dat=glance-action:/…`, and it logs
+  `SMUSIC-AppWidget: UseCase updateAll`), and it lands ~172ms against our 220–285ms. The same order,
+  not a different league. It simply does **less per update** — no Palette, one small cover, almost
+  certainly one declared size. The difference is appetite, not craft, and the appetite is round 2's
+  sampled ground and grown cover.
+- **The two remaining levers fix different halves**, which were conflated once already: text latency
+  is now DataStore + Glance composing **two** declared sizes, cut only by dropping TALL or shrinking
+  `TallArtSize`; cover latency is Palette, and its fix is a **Room-backed swatch store** — scoped
+  against the `ArtistImage` precedent in [[widget-plan]], **not built**, and it does **not** touch
+  the text lag. Today two independent swatch caches exist (`CoverSwatchCache` and
+  `WidgetArtCache.swatchOf`), both memory-only, both lost on process death.
+
+**Still outstanding** (see Open gates): the whole of round 2's COMPARE — **F2's empty state and TALL
+in either state have never been seen on device**, only built — plus the landscape dead-zone check
+(Nova keeps this home screen portrait, W10) and the **A9 jank re-measurement**, owed twice over now
+that there are two decode sizes. The filled play block reads **loud** at 48dp against the sampled
+ground, which is the same weight objection pass 1 raised against the accent version, in a quieter
+colour; it is a colour swap away from bare glyphs if the next pass agrees. Phase 3 (the rating slot)
+is still blocked on #97.
 
 ---
 
@@ -286,7 +419,7 @@ Being worked down deliberately.
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
-| Widget E (phases 1–2) | STANDARD populated is device-verified (2026-09-14). Still to drive: **TALL** in both states, the 4x2 resize both ways (confirm TALL selects and STANDARD comes back), rotation against the narrowed 80dp `minResizeHeight`, the nothing-playing state, and the **A9 jank re-measurement** — the art went 56/80dp → a unified 86dp, so that measurement does not transfer. |
+| Widget F2 (round 2) | On the **unmerged** `fix/widget-transports-and-resume`. STANDARD populated is device-verified at every pass, and the 4x2 resize both ways was driven in pass 3. Still to drive: **F2's empty state** (it needs an empty player, and a force-stop masks the widget — W9) and **TALL in either state** — both are drawn, built and have never been seen; the **play block's weight** at 48dp against the sampled ground; rotation against the narrowed `minResizeHeight` (Nova keeps this home screen portrait, W10); and the **A9 jank re-measurement**, owed twice over now that there are two decode sizes. |
 | #126 / #130 | Fix landed in the working tree, all four offline gates green. **Device pass never run — the S22's keyguard was locked for the whole session.** Four things to drive: back from album / artist / playlist detail returns to the originating tab; tap a tab label then immediately tap the filter field (the #130 repro) and confirm label and content agree; kill and relaunch the app and confirm it reopens on the last tab; and confirm the tab row still relabels the instant a tab is tapped rather than after the scroll. |
 
 ### WID-01 — accent on the widget transport: DECIDED 2026-09-14
@@ -412,9 +545,18 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**460 unit tests passing**, measured 2026-09-14 from the `testDebugUnitTest` result XML (460 tests,
-0 failures, 0 skipped). This file carried **433** until then — a floor set by #94 and never moved as
-work landed on top of it. The **+27** is the G4/#134 and A10/#128 worktree merge (`75e23c9`, carrying
+**502 unit tests passing** on `fix/widget-transports-and-resume`, measured 2026-09-17 from the
+`testDebugUnitTest` result XML (502 tests, 0 failures). **`main` is at 460**, measured the same way
+2026-09-14. The +42 is all widget work, in three steps: the audit **460 → 493** (`d831006` —
+`SavedPlaybackSessionReaderTest`, `SavedPlaybackSessionWriterTest`, `PlaybackResumptionTest`,
+`WidgetPlaybackCommandHandlerTest`, `WidgetArtCacheMissTest`; its commit message says "433 → 493"
+against the stale figure, so its real delta is **+33**, not +60), then **493 → 497** (`952248a`,
+`WidgetHeadlineTest`, over the pure `joinTitleAndArtist`), then **497 → 502** (`f6c5330`,
+`WidgetSkinTest`, over the swatch derivation — the sampled ground was split into `WidgetSkin.kt`
+partly *because* pure colour derivation is reachable from a JVM test). The two fixes that carry no
+tests are the widget-update ones (`b5e0466`, `9758d85`): both are service-thread ordering and
+timing, verified by device measurement. Before all of that, this file carried **433** — a floor set
+by #94 and never moved as work landed on top of it. The **+27** is the G4/#134 and A10/#128 worktree merge (`75e23c9`, carrying
 `f574669` / `7ec8fb3` / `3a1afc8` / `d420e0c`) plus A9's ported widget tests (`27bf771` —
 `NowPlayingWidgetHelpersTest`, `WidgetArtCacheTest`). The widget refinement itself added none: a
 Glance restyle reaches no semantics tree, so no test in the suite can see it — the same blind spot
@@ -496,6 +638,42 @@ module (`com.android.test` + `androidx.baselineprofile` 1.5.0-rc02, Macrobenchma
 ---
 
 ## Known defects
+
+**2026-09-15 — the widget audit.** A full audit of the Now Playing widget, on device, found ten
+things and fixed six. The headline one was a **crash**, and it explains the "widget buttons do
+nothing" complaint that prompted the audit:
+
+- **The widget crashed the app, and the crash bricked the widget.** `WidgetActionCallbacks` started
+  `PlaybackService` with `startForegroundService` and an app-defined action. Media3 only keeps the
+  foreground-start promise for intents it recognises (`MediaSessionService.onStartCommand` 1.11.0
+  guards `ACTION_MEDIA_BUTTON` and its own `ACTION_CUSTOM` with `stopSelfSafely()`), so any tap that
+  did not end in a posted foreground notification — pausing, or a cold start with nothing to resume
+  — died 30s later with `ForegroundServiceDidNotStartInTimeException` naming
+  `PlayPauseCallback.onAction(WidgetActionCallbacks.kt:16)`. Two of those and the system logged
+  `am_process_crashed_too_much` → **`am_proc_bad`**, after which every widget tap failed as
+  `startProcessLocked failed` in the broadcast queue and the widget was inert until the app was
+  opened by hand. All three transports reproduced it. **Fixed**: the widget now binds a short-lived
+  `MediaController` and sends a session command; binding carries no foreground promise. No crash
+  60s after a widget pause, verified.
+- **Resume played track 1 from 0:00** (C14). Both cold paths ignored the DataStore index/position,
+  so a widget showing "Ta reine" paused at 0:52 played item 0 of 1,330. Android Auto, Bluetooth and
+  the system resumption notification shared the defect through `onPlaybackResumption`. **Fixed**
+  behind a shared `SavedPlaybackSessionReader`, plus a `SavedPlaybackSessionWriter` for the
+  follow-on half — nothing persisted widget-driven skips, because only `PlayerRepositoryImpl` wrote
+  the index and it dies with the UI. Verified both ways on device.
+- Also fixed: skips no longer force playback (W5); failed album-art decodes are memoised instead of
+  re-running a failing ContentResolver open on every update, twice (W6 — which also answers whether
+  the placeholder disc was a null `artworkUri`: it is an **open miss**,
+  `FileNotFoundException: No album art found`); the art content description no longer announces the
+  literal `Album art for %1$s` (W7); and the provider finally declares an `initialLayout` (W8).
+  `MediaButtonReceiver` is now in the manifest, so `dumpsys media_session` no longer reports
+  `mediaButtonReceiver=null`.
+- **Left open by the audit as design decisions — and both fixed the next day** (`952248a`, see
+  the widget section above): **W3**, a long artist erasing the title (measured: "Wow Thing" by a
+  four-name credit rendered the title as a bare `…`), fixed by joining title and artist into one
+  `Text` at STANDARD; and **W4**, `TALL` never having rendered at any real placement, fixed by
+  declaring what each layout needs (72dp / 130dp) rather than what the cell nominally measures.
+  Note both fixes are on the unmerged branch, not on `main`.
 
 Two left (G4/#134 fixed 2026-09-13, freeing up a slot). Two more were newly surfaced on device
 2026-09-10 while verifying #123 and are recorded under §Newly surfaced below rather than here,
@@ -597,6 +775,18 @@ since neither has an issue yet.
   above as superseded rather than as the live working theory. Note the widget ids do not line up
   across the two investigations — this entry says one instance at id 52, the plan works against id
   53 with Samsung Music at 32 — so if #133 ever resurfaces, re-establish which id is ours first.
+
+  **Update, 2026-09-15 — and this one is a mechanism and a fix (`b5e0466`).** #133 is the
+  **ordering** bug: `updateWidget()` launched one coroutine per player callback with no ordering
+  between them, so the last to *finish* won rather than the last to *describe* the state.
+  Measured at 8 skips → ~15 concurrent recompositions, and caught showing a Play glyph against a
+  PLAYING session. Fixed by a conflated channel drained by one serial consumer; verified over 10
+  skips and 6 pause/play cycles. The `Null RemoteViews on updateAppWidgetIds` line that the whole
+  diagnosis above rests on is a **red herring on this build** — it *is* logged against our own
+  widget (53), not Samsung Music's as the 2026-09-14 update says, but the host receives a real
+  view immediately afterwards (`AppWidgetHost: updateAppWidgetView … v = ab.o{…}`), so nothing is
+  lost there. The loss was ordering, in our own code. **On the unmerged branch**, so #133 is not
+  fixed on `main`. See the widget section above.
 
 - **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
   prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`
@@ -846,6 +1036,13 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
   surface), so type size cannot be judged from them — a `.design` convention worth knowing before
   reading any widget artboard. No COMPARE captures are in the canvas yet; the pass-1 captures live
   only in this session's scratch.
+- **`.design/widget/round-2/` (F2) is committed on the unmerged branch** — 12 artboards plus
+  `canvas.json`, its own `cover.jpg` / `wallpaper.jpg`, and two build specs (`Spec1` / `Spec2`).
+  It keeps the rejected **F1** and **F3** with their reasoning, and draws `Main` / `MainTall` in
+  both states. **The COMPARE captures reached git this time** — `_compare3-*` (pass 3, before and
+  after at both breakpoints, including the long-artist case) and `_compare4-*` (round 2, the
+  sampled ground against the neutral fallback), at the canvas root rather than inside `round-2/`.
+  They are the first widget device captures in the repository at all.
 
 ---
 

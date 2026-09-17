@@ -154,6 +154,13 @@
     <!-- Widget -->
     <string name="widget_description">Shows the currently playing song</string>
     <string name="widget_not_playing">Nothing playing</string>
+    <!-- The nothing-playing state's one line, beside its Play. Offering Play at all was gated
+         on C14 (widget-plan.md W2), which was fixed and device-measured 2026-09-15. -->
+    <string name="widget_resume_hint">Resume where you left off</string>
+    <!-- One joined headline for the STANDARD breakpoint, where title and artist share a single
+         line (widget-plan.md, Decision 4 REVISED). Separator matches song_separator so the widget
+         reads in the same metadata language as the library rows. -->
+    <string name="widget_title_artist">%1$s · %2$s</string>
 
     <!-- Queue sheet (Direction B). Uppercase in the resource, not via a text transform: the mono
          meta label style does not uppercase anything. -->

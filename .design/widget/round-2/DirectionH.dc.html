@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #C7C6CA; } a:hover { color: #E5E2E1; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+    .meta { font-size: 20px; font-weight: 500; color: #9A989B; font-variant-numeric: tabular-nums; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- H - INSTRUMENT. Treats the emptiness as a CONTENT problem rather than a colour one: the
+       space was empty because three controls and one short line cannot fill 276dp. So it carries
+       what a player actually has - five transports, elapsed and remaining, a real position line -
+       and the ground stops being flat by being a gradient drawable (#201F1F -> #2B2A2A, which
+       RemoteViews can do; the widget already shipped a gradient before the restyle removed it).
+       The cost: five 48dp targets plus a scrubber is a lot of furniture at 81dp, and the fifth
+       slot the plan wants is the rating star, which is blocked on #97. -->
+  <div style="width: 790px; height: 162px; box-sizing: border-box; background: linear-gradient(160deg, #2E2D2D 0%, #1B1A1A 100%); display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 162px; height: 162px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 28px;">
+
+      <div style="display: flex; align-items: baseline; gap: 16px; min-width: 0;">
+        <div class="ellip" style="flex: 1; min-width: 0; font-size: 28px; font-weight: 600; color: #E5E2E1;">Lovers' Eyes</div>
+        <div class="ellip" style="flex: none; max-width: 40%; font-size: 22px; font-weight: 400; color: #9A989B;">Mumford &amp; Sons</div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="meta">2:41</div>
+        <div style="flex: 1; height: 4px; background: #3A3939; border-radius: 2px; display: flex;">
+          <div style="width: 38%; background: #E5E2E1; border-radius: 2px;"></div>
+        </div>
+        <div class="meta">-4:23</div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="btn"><svg width="38" height="38" viewBox="0 0 24 24" fill="#9A989B"><path d="M17 3l4 4-4 4V8h-4.6l-2.2 3.1 2.2 3.1H17v-3l4 4-4 4v-3h-5.6L8.6 12 11.4 8H3V6h8.4l2.8 4H17V3z" opacity="0"/><path d="M10.6 12L7 7h3l2.6 3.6L10.6 12zM17 7V4l4 4-4 4V9h-2.4l-1.4-2H17zM3 7h3l7 10h4v-3l4 4-4 4v-3h-5L5 9H3V7z"/></svg></div>
+        <div class="btn"><svg width="42" height="42" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn"><svg width="58" height="58" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+        <div class="btn"><svg width="42" height="42" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+        <div class="btn"><svg width="38" height="38" viewBox="0 0 24 24" fill="#9A989B"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -22,7 +21,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.jpishimwe.syncplayer.MainActivity
-import com.jpishimwe.syncplayer.R
 
 // StandardContent/TallControls live in NowPlayingWidgetStandard.kt, TallContent/TallControls in
 // NowPlayingWidgetTall.kt, the shared ControlButton/AlbumArt in NowPlayingWidgetSections.kt, and
@@ -41,12 +39,31 @@ private fun openNowPlayingIntent(context: Context) =
 
 class NowPlayingWidget : GlanceAppWidget() {
     companion object {
-        // The two placements actually drawn on device (widget-plan.md "the measurement that set
-        // the layout"): a 4x1 portrait cell (394x86.29dp) and a 4x2 cell (394x188.57dp). Width
-        // stays a representative 250dp, matching how Glance's SizeMode.Responsive already picked
-        // the closest declared size below the real 394dp rather than the literal pixel width.
-        val STANDARD = DpSize(250.dp, 86.dp)
-        val TALL = DpSize(250.dp, 188.dp)
+        // These are SELECTION THRESHOLDS, not cell sizes, and that distinction is the whole of
+        // W4 (widget-plan.md, COMPARE pass 3 -- measured on device 2026-09-15, not inferred).
+        //
+        // On API 31+ Glance composes one SizeBox per declared size (SizeBox.kt ForEachSize) and
+        // packs them into a platform multi-size RemoteViews; the HOST then picks one, keeping
+        // every entry where ceil(available) + 1 > declared and taking the largest by area, or
+        // falling back to the SMALLEST entry when none fits. The "available" size is the
+        // AppWidgetHostView's own laid-out content box -- NOT the appWidgetSizes figure dumpsys
+        // prints. Measured here: 86.29dp advertised -> 81.14dp real at 4x1, 188.57 -> 177.71 at
+        // 4x2 (a constant ~5.15dp of AppWidgetHostView padding, plus the launcher's own).
+        //
+        // So declaring the nominal cell height makes an entry permanently UNSELECTABLE. The old
+        // TALL = 188dp never rendered once in a 177.71dp box, and the old STANDARD = 86dp only
+        // ever drew because it was the smallest entry and the host fell back to it. Probe builds
+        // confirmed the boundary exactly: at 4x1 a declared 81 was chosen and 84/86 rejected; at
+        // 4x2 a declared 178 was chosen and 182/188 rejected.
+        //
+        // Declaring what each layout NEEDS instead of what the cell nominally measures leaves
+        // both entries reachable with room to spare on any host: 72 sits ~9dp under the 4x1 box,
+        // and 130 sits ~48dp clear of both the 4x1 box (81.14, so STANDARD wins there) and the
+        // 4x2 box (177.71, so TALL wins there). It also makes a 4x2 LANDSCAPE placement
+        // (84.57dp advertised) a genuine STANDARD fit for the first time, closing the dead zone
+        // the old 86dp floor left open.
+        val STANDARD = DpSize(250.dp, 72.dp)
+        val TALL = DpSize(250.dp, 130.dp)
     }
 
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -64,22 +81,50 @@ class NowPlayingWidget : GlanceAppWidget() {
             val albumArtUri = prefs[WidgetStateKeys.ALBUM_ART_URI]
             val isPlaying = prefs[WidgetStateKeys.IS_PLAYING] ?: false
             val hasContent = title != null
+            val nextTitle = prefs[WidgetStateKeys.NEXT_TITLE]
+            // Built from a stored int, never quantized here: Glance composes once per declared
+            // size, so Palette in this tree would run twice on every update.
+            val skin = widgetSkin(prefs[WidgetStateKeys.SWATCH])
 
             GlanceTheme {
-                // Entire widget -- opaque surfaceContainerHigh ground, square, borderless
-                // (Decision 1). Separation from the wallpaper is ground colour alone.
+                // Entire widget -- opaque, square, borderless (Decision 1). Separation from the
+                // wallpaper is ground colour alone.
+                //
+                // That colour is now the COVER'S OWN, multiplied down by the same recipe
+                // NowPlayingSkin.kt uses on Now Playing (round-2 canvas), rather than a fixed
+                // surfaceContainerHigh drawable. With no swatch -- nothing playing, or a cover
+                // Palette found nothing usable in -- widgetSkin falls back to the theme's
+                // neutral surfaces, which is what the day-one artboard drew.
                 Box(
                     modifier =
                         GlanceModifier
                             .fillMaxSize()
-                            .background(ImageProvider(R.drawable.widget_background))
+                            .background(skin.panel)
                             .clickable(openNowPlayingIntent(context)),
                 ) {
                     val size = LocalSize.current
                     if (size.height >= TALL.height) {
-                        TallContent(context, title, artist, isPlaying, hasContent, albumArtUri)
+                        TallContent(
+                            context,
+                            title,
+                            artist,
+                            isPlaying,
+                            hasContent,
+                            albumArtUri,
+                            nextTitle,
+                            skin,
+                        )
                     } else {
-                        StandardContent(context, title, artist, isPlaying, hasContent, albumArtUri)
+                        StandardContent(
+                            context,
+                            title,
+                            artist,
+                            isPlaying,
+                            hasContent,
+                            albumArtUri,
+                            nextTitle,
+                            skin,
+                        )
                     }
                 }
             }

@@ -30,14 +30,14 @@ import kotlinx.coroutines.async
 // against its swatch #EEB36B is a flat 0.15 multiply, the up-next strip 0.11, the rating cell
 // 0.21. Multiplying rather than blending toward black keeps the hue exactly the cover's own,
 // which is the whole point of the direction -- the ground has to look sampled, not tinted.
-private const val PANEL_SCALE = 0.15f
-private const val STRIP_SCALE = 0.11f
-private const val CELL_SCALE = 0.21f
+internal const val PANEL_SCALE = 0.15f
+internal const val STRIP_SCALE = 0.11f
+internal const val CELL_SCALE = 0.21f
 
 private const val SEAM_TRACK_ALPHA = 0.16f
-private const val SECONDARY_WARMTH = 0.12f
-private const val MUTED_LIFT = 0.48f
-private const val MUTED_WARMTH = 0.18f
+internal const val SECONDARY_WARMTH = 0.12f
+internal const val MUTED_LIFT = 0.48f
+internal const val MUTED_WARMTH = 0.18f
 private const val DIM_ALPHA = 0.62f
 
 // The paused play block. It is lifted a quarter of the way to onSurface rather than set to a
@@ -77,8 +77,14 @@ data class NowPlayingSkin(
     val isArtDerived: Boolean,
 )
 
-/** Multiplies each channel, holding hue and dropping value. Not a blend toward black. */
-private fun Color.scaled(factor: Float): Color =
+/**
+ * Multiplies each channel, holding hue and dropping value. Not a blend toward black.
+ *
+ * Internal rather than private, with the scale constants above, because the home screen widget
+ * derives its ground from the same swatch by the same recipe (`widgetSkin`, ui/widget). Copying
+ * the numbers there would let the two surfaces drift apart for the same track.
+ */
+internal fun Color.scaled(factor: Float): Color =
     Color(red = red * factor, green = green * factor, blue = blue * factor, alpha = 1f)
 
 @Composable

@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; background: #FAF9F5; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #6A4A38; } a:hover { color: #452018; }
+    .sheet { width: 1180px; box-sizing: border-box; background: #FAF9F5;
+             color: #14120F; padding: 56px 60px 64px; }
+    h1 { font-size: 34px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.4px; }
+    .sub { font-size: 16px; color: #6B655C; margin: 0 0 6px; line-height: 1.5; }
+    h2 { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+         color: #A8452A; margin: 38px 0 12px; padding-bottom: 7px; border-bottom: 2px solid #E4E0D6; }
+    p  { font-size: 15px; line-height: 1.55; margin: 0 0 10px; color: #2E2A24; }
+    ul { margin: 0 0 10px; padding-left: 20px; }
+    li { font-size: 15px; line-height: 1.55; margin-bottom: 5px; color: #2E2A24; }
+    table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
+    th { text-align: left; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase;
+         color: #86806F; font-weight: 700; padding: 0 12px 7px 0; border-bottom: 1px solid #E4E0D6; }
+    td { font-size: 14.5px; line-height: 1.45; padding: 9px 12px 9px 0; border-bottom: 1px solid #EFECE3;
+         vertical-align: top; color: #2E2A24; }
+    code, .m { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 13.5px;
+               background: #F0EDE4; padding: 1px 5px; border-radius: 3px; color: #3A3229; }
+    .num { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 14px; white-space: nowrap; }
+    .no { color: #6B655C; font-style: italic; }
+    .flag { background: #FBF3EF; border-left: 3px solid #A8452A; padding: 12px 16px; margin: 0 0 10px; }
+    .flag b { color: #A8452A; }
+  </style>
+</helmet>
+<div class="sheet">
+  <h1>Build spec &mdash; Now Playing widget, F2</h1>
+  <p class="sub">Sheet 2 of 2 &mdash; what changes in code, and what COMPARE still owns.</p>
+
+  <h2>5 &mdash; What changes in Kotlin</h2>
+  <div class="flag"><b>Read this before the table.</b> Two commits on
+     <code>worktree-agent-af520a727b0e5f780</code> are <b>built, device-verified and unmerged</b>,
+     and the phone is running them:
+     <code>952248a</code> (W3 + W4) and <code>b5e0466</code> (the real #133).
+     <b>The joined headline and the 48dp targets already exist</b> &mdash; F2 does not introduce
+     them, it builds on them. Rows below marked DONE are already in that branch.</div>
+  <table>
+    <tr><th style="width:36%">File</th><th>Change</th></tr>
+    <tr><td><code>ui/widget/NowPlayingWidget.kt</code></td><td><b>DONE in 952248a</b>: <span class="m">STANDARD 250x72</span>, <span class="m">TALL 250x130</span> &mdash; measured with a probe build, not the 80/170 this spec first inferred. See sheet 1, section 2. The <span class="m">size.height &gt;= TALL.height</span> dispatch is <b>correct as written</b> and stays &mdash; it compares against the same constant.</td></tr>
+    <tr><td><code>ui/widget/NowPlayingWidgetStandard.kt</code></td><td><b>DONE in 952248a</b> &mdash; and it went further than this spec proposed. The headline is now <b>ONE Text</b> built by <code>joinTitleAndArtist</code> with <span class="m">widget_title_artist</span> (<span class="m">%1$s &middot; %2$s</span>), not a Row with the weights swapped. That is the stronger fix: swapping the weight is a mirror-image bug (a long <i>title</i> then stubs the artist), and a single string truncates character-wise from the end so the title always leads. <b>The cost F2 inherits:</b> one Text means one style, so the drawn two-tone line (artist dimmer and smaller) is not achievable at STANDARD &mdash; the artboard shows it, the build cannot. Fix the drawing or accept one colour. Then row 2: the NEXT block takes the weight at the <b>leading</b> edge and the three transports cluster at the <b>trailing</b> one, 4dp apart &mdash; the same order as <code>MiniPlayerNowBand</code>. When <span class="m">nextTitle == null</span> the band is omitted and the transports fall back to weighted Spacers, because they then own the row.</td></tr>
+    <tr><td><code>ui/widget/NowPlayingWidgetTall.kt</code></td><td>Stack and breakpoint <b>DONE in 952248a</b>. F2 adds: art <span class="m">fillMaxHeight().width(TallArtSize)</span> &mdash; which is also the fix for <b>W11</b>, the ~50dp of dead ground that commit surfaced once TALL started rendering; title over artist, stacked (safe here &mdash; separate rows, not one weighted row); NEXT band; transport band at 48dp, not 48/56.</td></tr>
+    <tr><td><code>ui/widget/NowPlayingWidgetSections.kt</code></td><td><span class="m">WidgetArtSize 86.dp</span> splits into <span class="m">StandardArtSize 81.dp</span> + <span class="m">TallArtSize 170.dp</span>. New <span class="m">NextBand</span>. New <span class="m">WidgetSkin</span> + <span class="m">widgetSkin()</span>. <code>AlbumArt</code> already takes a <span class="m">size</span> parameter &mdash; no signature change. <span class="m">NextBand</span> takes an <span class="m">inline</span> flag (TALL) or stacks (STANDARD). <code>ControlButton</code> gains a drawn-block size distinct from its target size, so a 40dp square can sit inside a 48dp target the way <code>ControlSize</code>/<code>ControlTouchSize</code> do in the mini player.</td></tr>
+    <tr><td><code>ui/widget/WidgetStateKeys.kt</code></td><td>+ <span class="m">NEXT_TITLE</span> (string), + <span class="m">SWATCH</span> (int). <b>&minus; <span class="m">ALBUM</span></b>: written on every update and read by nothing since Direction E dropped the album.</td></tr>
+    <tr><td><code>ui/widget/NowPlayingWidgetUpdater.kt</code></td><td>Carry nextTitle and swatch. Pre-warm <b>both</b> art sizes, not one. Compute the swatch on the IO hop that already exists.</td></tr>
+    <tr><td><code>ui/widget/WidgetArtCache.kt</code></td><td>+ a swatch memo keyed by URI alone. The existing miss-memo pattern applies unchanged.</td></tr>
+    <tr><td><code>service/PlaybackService.kt</code></td><td>See section 6 &mdash; the one change that is not in the widget package.</td></tr>
+    <tr><td><code>res/values/strings.xml</code></td><td>The NEXT label already exists as <span class="m">mini_player_next</span>. Reuse it, or rename to a shared <span class="m">next_label</span> so a widget is not referencing a mini-player resource.</td></tr>
+    <tr><td><code>res/xml/now_playing_widget_info.xml</code></td><td class="no">No change. Its 80dp floors already match the new size set.</td></tr>
+    <tr><td><code>ui/widget/WidgetActionCallbacks.kt</code></td><td class="no">No change. F2 adds no controls &mdash; which is most of why it is cheaper to build than F1.</td></tr>
+  </table>
+
+  <h2>6 &mdash; Where the next title is read</h2>
+  <p>F2 was picked partly because up-next "rides an update the widget already sends". True for a
+     track change, and <b>false for three other things that change what plays next</b>: a queue
+     reorder, an add-to-queue, and a shuffle or repeat toggle. <code>widgetListener</code> fires on
+     none of them. <b>Add <code>onTimelineChanged</code>, <code>onShuffleModeEnabledChanged</code> and
+     <code>onRepeatModeChanged</code>.</b> All three are rare and user-initiated, so the <i>no clock</i>
+     property that justified F2 survives; the <i>free</i> one costs three overrides.</p>
+  <div class="flag"><b>Corrected.</b> This spec first said to read the next title "before the
+     <span class="m">serviceScope.launch</span>". <b>That launch no longer exists.</b>
+     <code>b5e0466</code> rebuilt <code>updateWidget()</code>: player callbacks capture one coherent
+     <span class="m">WidgetSnapshot</span> on the player's thread and <span class="m">trySend</span>
+     it to a <b>conflated Channel</b> drained by a single consumer, because the old per-callback
+     launch produced ~15 concurrent recompositions for 8 skips and whichever finished last won.
+     <b>So the next title is a field on <span class="m">WidgetSnapshot</span></b>, read from
+     <span class="m">player.nextMediaItemIndex</span> in the same breath as the title and
+     <span class="m">isPlaying</span>. That is strictly better for F2: latest-wins conflation is
+     exactly right for "what plays next", and the three new listeners just emit snapshots.
+     <span class="m">nextMediaItemIndex</span> already respects shuffle and repeat, so there is no
+     arithmetic to write.</div>
+
+  <h2>7 &mdash; Carried into the build, flagged for COMPARE</h2>
+  <div class="flag"><b>The filled play block &mdash; the flag, re-founded.</b> An earlier draft of
+     this spec called the filled block a possible relapse into the treatment COMPARE pass 1
+     rejected. <b>That was wrong, and the mini player is why.</b> What pass 1 overturned was the
+     <i>accent</i> (<span class="m">#FFB2B8</span>, Decision 2), under the standing rule "accent
+     never on player chrome". The block drawn here is <code>onSurface</code> warmed by the swatch,
+     which is not accent &mdash; and <code>MiniPlayerNowBand</code> <b>ships this exact treatment
+     today</b>, with its reason recorded in code: <i>"The play block stays filled in both states:
+     the glyph and the seam carry playing/paused, and a block that empties out reads as
+     disabled."</i> So the <b>rule</b> objection is gone.
+     <br><br>The <b>weight</b> objection is not, and should not be waved through: near-white at
+     40dp is only 17% smaller in area than the pink at 44dp that read as the loudest thing on the
+     home screen, and it is no darker. What has changed is that the block is now the mini player's
+     geometry rather than an invention &mdash; 40dp square inside a 48dp target, not a 48dp circle.
+     <b>Still a fill change, not a redraw:</b> COMPARE can drop it and go back to bare glyphs
+     without moving a dimension in section 1. The empty state's Play is out of scope either way
+     &mdash; there it is the surface's single primary action.</div>
+  <div class="flag"><b>1.4MB of bitmap.</b> A 170dp square at 3.5x is ~595px &asymp; 1.4MB as
+     ARGB_8888, crossing the Binder as RemoteViews. <b>Verify before shipping.</b> If it is too large,
+     shrink <code>TallArtSize</code> &mdash; do not drop the breakpoint.</div>
+  <div class="flag"><b>Re-measure A9 jank.</b> The widget now decodes at <b>two</b> sizes per update
+     where A9 was tuned against one. That measurement does not transfer, per
+     <code>daily-driver-roadmap.md</code> A9 &mdash; and it did not transfer last time either.</div>
+  <div class="flag"><b>TALL's text column is 194dp against STANDARD's 285dp.</b> Still wider than the
+     150dp shipping today, so nothing regresses &mdash; but if COMPARE says it is tight, the cover
+     shrinks. The family rule does not change.</div>
+
+  <div class="flag"><b>The artboard draws a two-tone headline the build cannot produce.</b>
+     Main.dc.html shows the artist dimmer and smaller than the title on the joined line. Glance
+     <code>Text</code> takes a plain <span class="m">String</span> (<code>Text.kt:39-44</code>), and
+     <code>952248a</code> settled on one joined Text for good reasons. So at STANDARD the headline is
+     <b>one colour, one size</b>. Either redraw the artboard flat, or accept that the drawing is
+     aspirational on this one line. It is the only place the canvas and the build cannot meet.</div>
+  <h2>8 &mdash; Gates</h2>
+  <p><span class="m">.\gradlew.bat assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest</span>
+     &mdash; all four before any commit. Unit floor <b>493</b> (widget-plan.md, 2026-09-15; CLAUDE.md's
+     snapshot still says 433 and is stale). Then on device: COMPARE at the real placement, both states,
+     and <b>resize to 4x2 and confirm TALL now actually selects</b> &mdash; the one gate this whole
+     breakpoint change exists to pass.</p>
+</div>
+</x-dc>
+</body>
+</html>

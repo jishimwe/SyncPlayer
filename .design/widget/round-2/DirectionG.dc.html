@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E5E2E1; } a:hover { color: #FFFFFF; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- G - COVER BLEED. There is no panel at all: the cover IS the widget, cropped to the band and
+       scrimmed left-to-right so the trailing half stays legible. Nothing can be empty because
+       nothing is unfilled, and nothing can be grey because the ground is a photograph.
+       The cost is honest: legibility rides on the cover, and this is the only direction that needs
+       the art decoded at 395dp wide rather than 86dp - straight against what A9 / #128 just fixed. -->
+  <div style="width: 790px; height: 162px; box-sizing: border-box; position: relative; overflow: hidden;
+              background-image: url('./cover.jpg'); background-size: cover; background-position: center 38%;">
+    <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,6,4,0.10) 0%, rgba(10,6,4,0.62) 34%, rgba(10,6,4,0.86) 100%);"></div>
+    <div style="position: relative; height: 100%; display: flex; align-items: center; gap: 24px; padding: 0 28px 0 200px; box-sizing: border-box;">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+        <div class="ellip" style="font-size: 32px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.2px;">Lovers' Eyes</div>
+        <div class="ellip" style="font-size: 24px; font-weight: 400; color: #DCD6D2;">Mumford &amp; Sons</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 4px; flex: none;">
+        <div class="btn"><svg width="44" height="44" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn"><svg width="64" height="64" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+        <div class="btn"><svg width="44" height="44" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: "Roboto", system-ui, sans-serif; }
+    a { color: #E8C8A8; } a:hover { color: #F5E2CC; }
+    .stage { width: 860px; height: 250px; display: flex; align-items: center; justify-content: center;
+             background-image: url("./wallpaper.jpg"); background-size: cover; background-position: center; }
+    .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; }
+  </style>
+</helmet>
+<div class="stage">
+  <!-- NOT PICKED, 2026-09-16. Drawing preserved exactly as drawn; the verdict is the annotation
+       beside it. Short version: F3's square cover was never really F3's - it is a defect fix that
+       belongs to whichever variant won, and F2 took it. What remained that was distinctly F3 was
+       two text lines bought by dropping the targets from 48dp back to 44dp, which is the one
+       variant that would NOT have fixed the sub-minimum touch target. Its grouped-cluster idea did
+       survive, into F2's leading-edge transport group. -->
+  <!-- F3 - SQUARED. The fallback: add nothing, and make what is there correct.
+       Two things change against the build on the phone. The cover is drawn TRULY SQUARE at
+       162x162 - today it is declared 86dp wide inside an 81.14dp box and renders 86.00 x 81.14,
+       which is a stretched crop nobody chose. And the transports stop being flung to the far edges
+       with a weighted spacer between each: they group as one cluster, so the row reads as a control
+       rather than three unrelated marks, and the emptiness becomes deliberate margin instead of a
+       gap in the middle of a thing.
+       Two text lines fit here BECAUSE nothing else is in the row: 58 + 12 + 88 = 158 of 162 - the
+       targets come back down to 44dp to buy it. That is the trade this variant makes. -->
+  <div style="width: 790px; height: 162px; box-sizing: border-box; background: #452018; display: flex; align-items: stretch;">
+    <img src="./cover.jpg" alt="" style="width: 162px; height: 162px; object-fit: cover; flex: none;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 28px 0 32px;">
+
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+        <div class="ellip" style="font-size: 30px; font-weight: 600; color: #FBEFE6;">Lovers' Eyes</div>
+        <div class="ellip" style="font-size: 24px; font-weight: 400; color: #D8B49E;">Mumford &amp; Sons</div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <div class="btn" style="width: 88px; height: 88px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="#F0DCCE"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+        <div class="btn" style="width: 88px; height: 88px; background: #F0DCCE; border-radius: 44px;"><svg width="50" height="50" viewBox="0 0 24 24" fill="#452018"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+        <div class="btn" style="width: 88px; height: 88px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="#F0DCCE"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
