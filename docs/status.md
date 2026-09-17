@@ -9,9 +9,10 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-17 — the widget's **round 2**, plus the doc pass recording it. All of it
-sits on the unmerged local branch `fix/widget-transports-and-resume`: seven commits ahead of `main`,
-never pushed, no PR. Three device passes since the audit landed code this file did not carry until
+**Last updated**: 2026-09-17 — the widget's **round 2**, the doc pass recording it, and the merge.
+`fix/widget-transports-and-resume` went to `origin`, CI passed, and it landed on `main` as `de14885`
+(`--no-ff`, eight commits kept). **No release was cut** — deliberately: the bump to **v1.1.0-1**
+waits on the device COMPARE. Three device passes since the audit landed code this file did not carry until
 now — **W3 and W4 fixed** (`952248a`; the 2026-09-15 entry below lists them as "left open,
 deliberately", and they are not); **the widget going stale**, which was two different bugs wearing
 one symptom, ordering (`b5e0466`) and then latency (W12, `9758d85`); and the **round-2 canvas
@@ -70,15 +71,18 @@ harness
 - **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
   was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
   canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
-- **In flight, not merged**: `fix/widget-transports-and-resume` — the widget audit (2026-09-15) and
-  round 2 (2026-09-16), seven commits, all four gates green, 502 unit tests. **Local only**: no
-  upstream, no PR, and `main` has not moved since 2026-09-14. One device COMPARE stands between it
-  and a merge — F2's empty state, TALL in either state, the 48dp play block that reads loud against
-  the sampled ground, and the A9 jank re-measurement.
-- **Last landed on `main`**: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) —
+- **Last landed on `main`**: the **widget audit and round 2** — `fix/widget-transports-and-resume`,
+  eight commits, merged `--no-ff` as `de14885` on 2026-09-17 after its CI passed. **The release is
+  deliberately not cut**: `bump.yml` with `release_type=feature` would write `versionName 1.1.0-1` /
+  `versionCode 3`, tag `v1.1.0-1` and build the signed APK + AAB, and it waits on the device COMPARE
+  — F2's empty state, TALL in either state, the 48dp play block that reads loud against the sampled
+  ground, and the A9 jank re-measurement. (Version note: the last tag is `v1.0.0-3` from 2026-04-14,
+  but that commit and `main` both carry `1.0.0-2` — the bump commit never landed — so a `hotfix`
+  bump would recompute an existing tag and abort.)
+- Before that: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) —
   the stacked layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the
   updater's narrowed `catch`. Phases 3 (the rating slot) and 4 (the empty-state Play) are not in
-  it, blocked on #97 and C14 respectively — **phase 4 is built on the branch above**, C14 having
+  it, blocked on #97 and C14 respectively — **phase 4 has been built since `de14885`**, C14 having
   turned out to be W2. Before that: **background sync** (#94, PR #132,
   2026-09-11) — a `SyncWorker` on a 12h periodic
   job carrying both the MediaStore rescan and the metadata sync, plus a throttled one-shot on resume
@@ -419,7 +423,7 @@ Being worked down deliberately.
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
-| Widget F2 (round 2) | On the **unmerged** `fix/widget-transports-and-resume`. STANDARD populated is device-verified at every pass, and the 4x2 resize both ways was driven in pass 3. Still to drive: **F2's empty state** (it needs an empty player, and a force-stop masks the widget — W9) and **TALL in either state** — both are drawn, built and have never been seen; the **play block's weight** at 48dp against the sampled ground; rotation against the narrowed `minResizeHeight` (Nova keeps this home screen portrait, W10); and the **A9 jank re-measurement**, owed twice over now that there are two decode sizes. |
+| Widget F2 (round 2) | On `main` since `de14885` (2026-09-17), **unreleased pending this pass**. STANDARD populated is device-verified at every pass, and the 4x2 resize both ways was driven in pass 3. Still to drive: **F2's empty state** (it needs an empty player, and a force-stop masks the widget — W9) and **TALL in either state** — both are drawn, built and have never been seen; the **play block's weight** at 48dp against the sampled ground; rotation against the narrowed `minResizeHeight` (Nova keeps this home screen portrait, W10); and the **A9 jank re-measurement**, owed twice over now that there are two decode sizes. |
 | #126 / #130 | Fix landed in the working tree, all four offline gates green. **Device pass never run — the S22's keyguard was locked for the whole session.** Four things to drive: back from album / artist / playlist detail returns to the originating tab; tap a tab label then immediately tap the filter field (the #130 repro) and confirm label and content agree; kill and relaunch the app and confirm it reopens on the last tab; and confirm the tab row still relabels the instant a tab is tapped rather than after the scroll. |
 
 ### WID-01 — accent on the widget transport: DECIDED 2026-09-14
@@ -545,9 +549,9 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**502 unit tests passing** on `fix/widget-transports-and-resume`, measured 2026-09-17 from the
-`testDebugUnitTest` result XML (502 tests, 0 failures). **`main` is at 460**, measured the same way
-2026-09-14. The +42 is all widget work, in three steps: the audit **460 → 493** (`d831006` —
+**502 unit tests passing** on `main`, measured 2026-09-17 from the `testDebugUnitTest` result XML
+(502 tests, 0 failures) and confirmed by the branch's CI before the merge. `main` stood at **460**
+until `de14885`; the +42 is all widget work, in three steps: the audit **460 → 493** (`d831006` —
 `SavedPlaybackSessionReaderTest`, `SavedPlaybackSessionWriterTest`, `PlaybackResumptionTest`,
 `WidgetPlaybackCommandHandlerTest`, `WidgetArtCacheMissTest`; its commit message says "433 → 493"
 against the stale figure, so its real delta is **+33**, not +60), then **493 → 497** (`952248a`,
@@ -673,7 +677,7 @@ nothing" complaint that prompted the audit:
   four-name credit rendered the title as a bare `…`), fixed by joining title and artist into one
   `Text` at STANDARD; and **W4**, `TALL` never having rendered at any real placement, fixed by
   declaring what each layout needs (72dp / 130dp) rather than what the cell nominally measures.
-  Note both fixes are on the unmerged branch, not on `main`.
+  Both are on `main` since `de14885` (2026-09-17).
 
 Two left (G4/#134 fixed 2026-09-13, freeing up a slot). Two more were newly surfaced on device
 2026-09-10 while verifying #123 and are recorded under §Newly surfaced below rather than here,
@@ -785,8 +789,9 @@ since neither has an issue yet.
   diagnosis above rests on is a **red herring on this build** — it *is* logged against our own
   widget (53), not Samsung Music's as the 2026-09-14 update says, but the host receives a real
   view immediately afterwards (`AppWidgetHost: updateAppWidgetView … v = ab.o{…}`), so nothing is
-  lost there. The loss was ordering, in our own code. **On the unmerged branch**, so #133 is not
-  fixed on `main`. See the widget section above.
+  lost there. The loss was ordering, in our own code. On `main` since `de14885` (2026-09-17), so
+  **#133 can be closed** once the widget's COMPARE confirms it in the shipped build. See the widget
+  section above.
 
 - **`PlayerRepository` is unscoped *and* never released** ([#134], roadmap G4) — promoted from a
   prediction to an observed mechanism. `repositoryScope` is never cancelled and the `MediaController`
@@ -1036,7 +1041,7 @@ plus `canvas.json`; seeded HTML payloads are gitignored.
   surface), so type size cannot be judged from them — a `.design` convention worth knowing before
   reading any widget artboard. No COMPARE captures are in the canvas yet; the pass-1 captures live
   only in this session's scratch.
-- **`.design/widget/round-2/` (F2) is committed on the unmerged branch** — 12 artboards plus
+- **`.design/widget/round-2/` (F2) is committed** — 12 artboards plus
   `canvas.json`, its own `cover.jpg` / `wallpaper.jpg`, and two build specs (`Spec1` / `Spec2`).
   It keeps the rejected **F1** and **F3** with their reasoning, and draws `Main` / `MainTall` in
   both states. **The COMPARE captures reached git this time** — `_compare3-*` (pass 3, before and

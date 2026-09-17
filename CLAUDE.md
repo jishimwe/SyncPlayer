@@ -268,15 +268,15 @@ Before marking any work complete:
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
-- **In flight, unmerged**: the **Now Playing widget**, round 2 (F2 "up next") on the local branch
-  `fix/widget-transports-and-resume` — 7 commits, all four gates green, **502 unit tests**, never
-  pushed and no PR. It carries the 2026-09-15 audit (a crash that bricked the widget, and resume
-  playing track 1 from 0:00), W3/W4, the widget going stale (ordering, then latency), and the
-  round-2 build. **One device COMPARE stands between it and a merge**: F2's empty state and TALL
-  (drawn, built, never seen), the 48dp play block that reads loud against the sampled ground, and
-  the A9 jank re-measurement. See [[status]] and [[widget-plan]].
-- **Last landed on `main`**: the **Now Playing widget** refinement (Direction E, 2026-09-14) — the
-  last surface still wearing the pre-restyle look. Before that, **a branch cleanup on 2026-09-13**
+- **Last landed**: the **widget audit and round 2** (F2 "up next") — merged to `main` as `de14885`
+  on 2026-09-17, eight commits, **502 unit tests**, CI green. It carries the 2026-09-15 audit (a
+  crash that bricked the widget, and resume playing track 1 from 0:00), W3/W4, the widget going
+  stale (ordering, then latency), and the round-2 build. **Unreleased on purpose**: the bump to
+  **v1.1.0-1** waits on one device COMPARE — F2's empty state and TALL (drawn, built, never seen),
+  the 48dp play block that reads loud against the sampled ground, and the A9 jank re-measurement.
+  See [[status]] and [[widget-plan]].
+- Before that: the **Now Playing widget** refinement (Direction E, 2026-09-14) — the last surface
+  still wearing the pre-restyle look, and **a branch cleanup on 2026-09-13**
   surfaced and merged three fixes that had been sitting complete and tested in unmerged
   worktrees since 2026-09-11/12: **G4/#134** (leaked
   player repository), **A10/#128** (queue rebuild on every track change), and **S1/#127's**
@@ -287,8 +287,8 @@ Before marking any work complete:
 - **Shipped**: album, artist and playlist detail; Now Playing (2A) and its song-change deck
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
   grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123); the Now Playing widget
-  (E — round 2 is the unmerged branch above).
-- **Next screen**: **Settings** — after the widget's COMPARE closes and its branch merges.
+  (E, then round 2's F2 — built and merged, COMPARE still open).
+- **Next screen**: **Settings** — after the widget's COMPARE closes.
 - **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
   areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
   graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
@@ -320,10 +320,10 @@ Before marking any work complete:
   Compose-**screen** instrumented re-run. **#94's box 1 is unverified** — "play counts reach the
   other device" needs **#134 fixed (done 2026-09-13)** → #131 done *and* a **two-device** test; only
   one device has ever been used, and the cross-device pull is exactly what S1 silently broke.
-  **#133 is bisected and fixed on the widget branch** — pre-existing, not a #94 regression; the
+  **#133 is bisected and fixed on `main`** (`de14885`) — pre-existing, not a #94 regression; the
   cause was widget-update ordering. See [[status]].
-- **Tests**: **502 unit** on the widget branch, **460** on `main`, all passing — the +42 is the
-  widget audit (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
+- **Tests**: **502 unit** on `main`, all passing — the +42 since 2026-09-14 is the widget audit
+  (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
   #94 and never moved as work landed on it. Instrumented grew +27 with the reconciliation work,
   +3 from #123; the data-layer suite is device-run green (2026-09-08) but a locked keyguard
   blocked the
@@ -357,7 +357,7 @@ Before marking any work complete:
     `updateWidget()` launched one coroutine per player callback, so the last to *finish* won
     rather than the last to *describe* the state — 8 skips produced ~15 concurrent
     recompositions. The null-RemoteViews line the earlier diagnosis rested on is a red herring:
-    the host receives a real view straight after it. Unmerged, so not fixed on `main`. See
+    the host receives a real view straight after it. On `main` since 2026-09-17. See
     [[status]]); **G4** (#134, above); and **two files over the 300-line cap** with no
     recorded decision (#135 — `SyncOrchestrator.kt` 319, `LibraryViewModel.kt` 349, the latter
     already over before #94).

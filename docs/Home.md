@@ -102,7 +102,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | Queue sheet | B — opaque sectioned sheet | [[queue-redesign-plan]] | ✅ implemented |
 | Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | ✅ implemented |
 | Library grids | G — name as ground | [[library-grids-plan]] | ⛔ superseded *(dropped at device COMPARE)* |
-| Now Playing widget | E — the stack, then F2 — up next | [[screen-refinement/widget-plan\|widget-plan]] | 🔨 built, COMPARE open *(on the unmerged `fix/widget-transports-and-resume`)* |
+| Now Playing widget | E — the stack, then F2 — up next | [[screen-refinement/widget-plan\|widget-plan]] | 🔨 built and merged (`de14885`), COMPARE open — unreleased pending it |
 | Settings | — | — | 🔲 next |
 
 - [[session-2-handoff]] *(working notes)*
