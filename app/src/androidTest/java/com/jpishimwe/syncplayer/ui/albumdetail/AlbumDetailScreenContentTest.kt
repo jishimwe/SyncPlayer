@@ -2,10 +2,13 @@ package com.jpishimwe.syncplayer.ui.albumdetail
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,6 +18,23 @@ import org.junit.Test
 class AlbumDetailScreenContentTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    /**
+     * Bring [text] into the tracklist's viewport before asserting on it.
+     *
+     * The tracklist is a `LazyColumn` sitting under a tall album hero, so how much of an album is
+     * on screen at once is a property of the *device*, not of the screen. On a tall phone a short
+     * multi-disc album fits whole; on the CI emulator's shorter viewport the rows further down are
+     * never composed, and a bare `onNodeWithText` then fails with "not displayed" or finds no node
+     * at all -- which is how the two multi-disc cases below failed on every CI run from the day
+     * they landed while passing by luck on a 3088px-tall handset.
+     *
+     * The list is reached by its scroll action rather than by a test tag, so this stays entirely
+     * inside the test and no production tag exists purely to be scrolled.
+     */
+    private fun scrollTracklistTo(text: String) {
+        composeTestRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+    }
 
     // Direction I+H sets the album name lowercase, at the pivot's own scale -- the same transform
     // CustomTabRow applies to its labels. That is a real text change, so it reaches semantics.
@@ -128,8 +148,13 @@ class AlbumDetailScreenContentTest {
             )
         }
 
+        // Scrolled to one at a time rather than asserted in place: the claim is that a header
+        // exists per disc and is really drawn, not that three discs happen to share one screen.
+        scrollTracklistTo("DISC 1")
         composeTestRule.onNodeWithText("DISC 1").assertIsDisplayed()
+        scrollTracklistTo("DISC 2")
         composeTestRule.onNodeWithText("DISC 2").assertIsDisplayed()
+        scrollTracklistTo("DISC 3")
         composeTestRule.onNodeWithText("DISC 3").assertIsDisplayed()
     }
 
@@ -180,6 +205,7 @@ class AlbumDetailScreenContentTest {
             )
         }
 
+        scrollTracklistTo("Crown")
         composeTestRule.onNodeWithText("Crown").performClick()
         assertEquals(3, clickedIndex)
     }

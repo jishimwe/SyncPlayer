@@ -225,6 +225,10 @@ class NowPlayingScreenContentTest {
                             QueueItem(song = next, index = 1, id = "b"),
                         ),
                     currentQueueIndex = 0,
+                    // The strip names the song at nextQueueIndex, not at currentQueueIndex + 1
+                    // (#108), so it stays right under shuffle. Left at its -1 default the strip
+                    // has no next song and drops out of the tree entirely.
+                    nextQueueIndex = 1,
                 ),
         )
 

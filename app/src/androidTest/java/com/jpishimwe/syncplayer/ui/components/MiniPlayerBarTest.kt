@@ -106,6 +106,13 @@ class MiniPlayerBarTest {
         duration = 213_000L,
         queue = queueOf(queueSize),
         currentQueueIndex = 0,
+        // Load-bearing since #108. The bar reads the NEXT band's title from nextQueueIndex, NOT
+        // from currentQueueIndex + 1, so that shuffle cannot make it name the wrong track. That
+        // field defaults to -1, and a "queued" fixture which leaves it there renders the
+        // *degraded* bar -- no NEXT band in the tree at all and a 77dp solo NOW band -- which is
+        // exactly what every assertion below is not about. Index 1 is the next slot in play order
+        // for this unshuffled queue, which is what PlayerRepositoryImpl.neighbourIndices reports.
+        nextQueueIndex = 1,
     )
 
     private fun dayOneState() =
