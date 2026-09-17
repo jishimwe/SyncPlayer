@@ -266,6 +266,10 @@ Before marking any work complete:
 **Snapshot only. The full record — commits, open gates, per-spike test deltas, dropped directions
 — is in [[status]]. Update that file, not this one.**
 
+**Picking up mid-flight?** [[handoff-2026-09-17]] is a temporary handoff for the 2026-09-17
+session (v1.1.0-1 shipped, the device COMPARE it shipped without, and the GitHub App the next
+release needs). Delete it once its open items are picked up.
+
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
 - **Last landed**: the **widget audit and round 2** (F2 "up next") — merged to `main` as `de14885`
