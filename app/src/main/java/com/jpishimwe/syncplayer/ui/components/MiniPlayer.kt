@@ -154,9 +154,12 @@ fun MiniPlayer(
     val isPlaying = uiState.playbackState == PlaybackState.PLAYING
 
     val fraction = progressFraction(uiState.currentPosition, uiState.duration)
-    val upNext = upNextCount(uiState.queue.size, uiState.currentQueueIndex)
+    val upNext = uiState.upNextCount
     val nextTitle = nextSongTitle(uiState.queue, uiState.nextQueueIndex)
-    val hasNext = upNext > 0 && nextTitle != null
+    // Gated on the title alone. Pairing it with a count derived from the TIMELINE used to drop the
+    // whole NEXT band -- and collapse the bar to its solo height -- whenever shuffle left the
+    // playhead on the last timeline item, which says nothing about whether a next track exists.
+    val hasNext = nextTitle != null
 
     val scheme = MaterialTheme.colorScheme
     val hairlineColor = scheme.outlineVariant

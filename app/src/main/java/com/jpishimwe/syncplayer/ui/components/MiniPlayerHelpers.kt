@@ -14,19 +14,6 @@ internal fun progressFraction(
 }
 
 /**
- * Songs remaining in the queue after the current one. `currentQueueIndex` defaults to -1
- * (nothing loaded yet), which must read as 0 — not `queueSize` — so the segment is omitted
- * rather than showing one too many.
- */
-internal fun upNextCount(
-    queueSize: Int,
-    currentQueueIndex: Int,
-): Int {
-    if (currentQueueIndex < 0) return 0
-    return (queueSize - currentQueueIndex - 1).coerceAtLeast(0)
-}
-
-/**
  * Combines the remaining time with the up-next count, omitting the segment entirely at 0.
  *
  * DF1 no longer calls this: the queue count moved out of the NOW meta and into the NEXT band's

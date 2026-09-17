@@ -28,23 +28,6 @@ class MiniPlayerTest {
         assertEquals(1f, progressFraction(currentPosition = 300L, duration = 200L))
     }
 
-    // ── upNextCount ───────────────────────────────────────────────────────────
-
-    @Test
-    fun `upNextCount is 0 when currentQueueIndex is -1`() {
-        assertEquals(0, upNextCount(queueSize = 10, currentQueueIndex = -1))
-    }
-
-    @Test
-    fun `upNextCount is 0 for the last track`() {
-        assertEquals(0, upNextCount(queueSize = 5, currentQueueIndex = 4))
-    }
-
-    @Test
-    fun `upNextCount is the remaining tracks after the current one`() {
-        assertEquals(2, upNextCount(queueSize = 5, currentQueueIndex = 2))
-    }
-
     // ── buildMiniPlayerSecondLine ─────────────────────────────────────────────
 
     @Test

@@ -33,7 +33,6 @@ import com.jpishimwe.syncplayer.ui.components.PlayerControls
 import com.jpishimwe.syncplayer.ui.components.QueueSheet
 import com.jpishimwe.syncplayer.ui.components.SeekBar
 import com.jpishimwe.syncplayer.ui.components.progressFraction
-import com.jpishimwe.syncplayer.ui.components.upNextCount
 
 // Gaps measured off the 2A artboards, panel-relative: seam block to title 8, title block to
 // rating 20, rating to transport 40, transport to state label 8, state label to strip 12.
@@ -142,7 +141,7 @@ fun NowPlayingScreenContent(
 
     val skin = rememberNowPlayingSkin(rememberCoverSwatch(uiState.currentSong?.albumArtUri))
     val fraction = progressFraction(uiState.currentPosition, uiState.duration)
-    val upNext = upNextCount(uiState.queue.size, uiState.currentQueueIndex)
+    val upNext = uiState.upNextCount
     val nextTitle = nextSongTitle(uiState.queue, uiState.nextQueueIndex)
     val nextSong = uiState.queue.getOrNull(uiState.nextQueueIndex)?.song
     val previousSong = uiState.queue.getOrNull(uiState.previousQueueIndex)?.song
