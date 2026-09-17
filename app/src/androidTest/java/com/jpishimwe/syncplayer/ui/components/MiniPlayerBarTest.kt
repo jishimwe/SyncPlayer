@@ -113,6 +113,9 @@ class MiniPlayerBarTest {
         // exactly what every assertion below is not about. Index 1 is the next slot in play order
         // for this unshuffled queue, which is what PlayerRepositoryImpl.neighbourIndices reports.
         nextQueueIndex = 1,
+        // Likewise the count: it is carried in play order now rather than derived from the queue's
+        // size, so a fixture has to state it. 11 is this unshuffled queue's remainder after index 0.
+        upNextCount = queueSize - 1,
     )
 
     private fun dayOneState() =

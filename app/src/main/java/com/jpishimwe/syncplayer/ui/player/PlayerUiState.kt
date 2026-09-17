@@ -16,6 +16,10 @@ data class PlayerUiState(
     // item. See PlayerRepositoryImpl.neighbourIndices.
     val nextQueueIndex: Int = -1,
     val previousQueueIndex: Int = -1,
+    // Tracks still to play after this one, in PLAY order -- so it agrees with nextQueueIndex
+    // above rather than with arithmetic on the timeline. Under repeat-all the queue never ends,
+    // and this is then everything but the track playing now. See PlayerRepositoryImpl.
+    val upNextCount: Int = 0,
     val isShuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val playbackError: PlaybackError? = null,

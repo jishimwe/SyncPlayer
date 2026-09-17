@@ -227,8 +227,11 @@ class NowPlayingScreenContentTest {
                     currentQueueIndex = 0,
                     // The strip names the song at nextQueueIndex, not at currentQueueIndex + 1
                     // (#108), so it stays right under shuffle. Left at its -1 default the strip
-                    // has no next song and drops out of the tree entirely.
+                    // has no next song and drops out of the tree entirely. The count beside it is
+                    // carried in play order for the same reason, so it is stated rather than
+                    // derived from the queue's size.
                     nextQueueIndex = 1,
+                    upNextCount = 1,
                 ),
         )
 

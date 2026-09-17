@@ -700,6 +700,7 @@ class PlayerRepositoryImpl
                     currentQueueIndex = controller.currentMediaItemIndex,
                     nextQueueIndex = nextIndex,
                     previousQueueIndex = previousIndex,
+                    upNextCount = controller.upNextCount(),
                 )
             }
         }
@@ -716,7 +717,11 @@ class PlayerRepositoryImpl
             val controller = mediaController ?: return
             val (nextIndex, previousIndex) = controller.neighbourIndices()
             _playbackState.update {
-                it.copy(nextQueueIndex = nextIndex, previousQueueIndex = previousIndex)
+                it.copy(
+                    nextQueueIndex = nextIndex,
+                    previousQueueIndex = previousIndex,
+                    upNextCount = controller.upNextCount(),
+                )
             }
         }
 
@@ -732,4 +737,26 @@ class PlayerRepositoryImpl
          */
         private fun Player.neighbourIndices(): Pair<Int, Int> =
             nextMediaItemIndex to previousMediaItemIndex
+
+        /**
+         * How many tracks follow this one in **play** order.
+         *
+         * Walks the timeline exactly as a next-press does, so shuffle and repeat are honoured for
+         * the count the same way [neighbourIndices] honours them for the slot. `REPEAT_MODE_ONE`
+         * is mapped to `OFF` for the walk, as `getNextMediaItemIndex` does -- left alone it would
+         * return the current index forever.
+         */
+        private fun Player.upNextCount(): Int {
+            val timeline = currentTimeline
+            if (timeline.isEmpty) return 0
+            val navigationRepeatMode =
+                if (repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else repeatMode
+            return upNextCountInPlayOrder(
+                itemCount = timeline.windowCount,
+                currentIndex = currentMediaItemIndex,
+                nextIndexOf = { index ->
+                    timeline.getNextWindowIndex(index, navigationRepeatMode, shuffleModeEnabled)
+                },
+            )
+        }
     }
