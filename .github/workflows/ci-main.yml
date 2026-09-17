@@ -8,6 +8,10 @@ on:
       - 'docs/**'
       - '.obsidian/**'
       - '.idea/**'
+  # On demand, and on any ref: the emulator job lives only here, so before this it could
+  # not be observed until after a push to main -- which is how it ran red for eight
+  # consecutive runs with nobody seeing it.
+  workflow_dispatch:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true

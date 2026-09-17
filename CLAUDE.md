@@ -326,9 +326,12 @@ Before marking any work complete:
   (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
   #94 and never moved as work landed on it. Instrumented grew +27 with the reconciliation work,
   +3 from #123; the data-layer suite is device-run green (2026-09-08) but a locked keyguard
-  blocked the
-  Compose-**screen** re-run. Last clean full run: 187/187 on the S22 Ultra / Android 16
-  (2026-09-03).
+  blocked the Compose-**screen** re-run. **Instrumented is 262 and green on CI's AVD as of
+  2026-09-17** — it had been **red for eight consecutive runs** with the same 13 failures,
+  unnoticed because this file quoted a *device* run (187/187, 2026-09-03) as the suite's
+  health. Eleven were a #108 fixture regression (`nextQueueIndex` defaults to -1 and nothing
+  set it, so the bar rendered its degraded no-NEXT-band form), two were #123 tests that had
+  never been green on CI. See [[status]].
 - **Known defects** — two left, plus the three newly filed below:
   1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
      `getFavoriteSongs()` is really `getSongsByMinRating(4)`.

@@ -574,8 +574,32 @@ verified with
 2/2 (incl. `migration9To10`), plus `PlaylistDao` / `ListeningHistoryDao` / `QueueDao`. A full
 `connectedAndroidTest` in the same session had 24 Compose-**screen** tests fail on
 `"Activity did not launch"` — the device keyguard was locked, unrelated to the change (other
-screen suites passed); pending a re-run with the device unlocked. Prior clean full run:
-2026-09-03 (187/187 in 230s).
+screen suites passed); pending a re-run with the device unlocked.
+
+**The instrumented suite is 262 tests, and it is green on CI as of 2026-09-17** (run
+35213827100, on the `CI Main` AVD: api 34 / google_apis / x86_64). That number replaces the
+**187/187 of 2026-09-03** this file quoted as the suite's health for two weeks — a *device*
+run, which is exactly why nobody saw what follows.
+
+**CI's emulator job had been red for eight consecutive runs**, 2026-09-09 to 2026-09-17,
+always the same 13 failures, while `build-and-test` and `release-apk` stayed green. It was
+green on run 34330446325 (2026-09-09) and red on the very next one. Eleven of the thirteen
+were a **#108 regression in the fixtures, not in the app**: the mini player reads its NEXT
+title from `PlayerUiState.nextQueueIndex` rather than `currentQueueIndex + 1` so shuffle
+cannot make it name the wrong track, that field defaults to `-1`, and **no fixture in the
+tree ever set it** — so every "queued" fixture rendered the *degraded* bar: `hasNext` false,
+no NEXT band in the semantics tree, and a 77dp solo NOW band where the test asserts 48
+(48 + 29 = 77, the two bands summed). The other two are the #123 disc tests, which had
+**never** been green on CI: the tracklist is a `LazyColumn` under a tall hero, so rows far
+enough down are never composed on a shorter viewport, and they passed only on the S22's
+3088px screen. Fixed test-side in `de14885`'s successor (3 files, +37 lines, no production
+code, no assertion weakened); the disc tests now reach their rows through the list's own
+scroll action rather than a production test tag.
+
+**Two process lessons, both worth more than the fix.** A *device* number cannot stand in for
+CI's health — it is the wrong environment and it ages silently. And the emulator job lived
+only in `ci-main.yml`, triggered only by a push to `main`, so it could not be observed until
+after the merge that broke it; `workflow_dispatch` was added so it can be run on demand.
 
 | Delta | Source |
 |-------|--------|
