@@ -27,8 +27,17 @@
     <init>();
 }
 
-# Glance AppWidget: keep ActionCallback subclasses used for widget buttons
--keep class * extends androidx.glance.appwidget.action.ActionCallback
+# Glance AppWidget: keep ActionCallback subclasses used for widget buttons.
+# Glance instantiates these reflectively (Class.getDeclaredConstructor), so the no-arg
+# constructor has to be kept as well: keeping only the class name lets R8 strip it, and
+# every transport then dies at tap time with
+#   NoSuchMethodException: ...SkipNextCallback.<init> []
+# while the widget still renders and updates normally, so nothing looks wrong until you
+# press a button on a MINIFIED build. Debug is unaffected, which is how this shipped in
+# v1.1.0-1. Same shape as the InputMerger rule above.
+-keep class * extends androidx.glance.appwidget.action.ActionCallback {
+    <init>();
+}
 
 # gRPC OkHttp transport references OkHttp 2.x classes that aren't on the classpath;
 # these are optional and not needed at runtime
