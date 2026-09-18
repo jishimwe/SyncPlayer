@@ -101,8 +101,14 @@ internal fun TallContent(
             // INLINE here, stacked at STANDARD, for one reason: this column is ~194dp, which fits
             // the label beside the title the way MiniPlayerNextBand draws it. STANDARD's row leaves
             // ~121dp, where inline would give the title about 13 characters.
+            // TWO weighted Spacers, not one -- MainTall.dc.html lays this column out with
+            // justify-content: space-between over THREE children (title+artist, NEXT, transports),
+            // which splits the slack evenly. A single trailing weight instead dumps all of it into
+            // one gap: COMPARE pass 5 measured 7.4dp / 13.4dp / 48.3dp on device, so the band read
+            // as a void with the transports pinned to the bottom edge. Even weights give ~24dp on
+            // either side of the NEXT band, which is what the drawing shows.
             if (nextTitle != null) {
-                Spacer(modifier = GlanceModifier.height(10.dp))
+                Spacer(modifier = GlanceModifier.defaultWeight())
                 NextBand(context, nextTitle, skin, inline = true)
             }
 
@@ -156,8 +162,7 @@ private fun TallControls(
             iconSize = 24.dp,
             action = actionRunCallback<PlayPauseCallback>(),
             backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = skin.panel,
-            blockColor = skin.title,
+            tintColor = skin.title,
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
         ControlButton(

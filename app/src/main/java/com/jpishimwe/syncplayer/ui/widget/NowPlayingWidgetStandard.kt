@@ -170,6 +170,16 @@ private fun StandardEmptyAction(
     }
 }
 
+// COMPARE pass 5 (2026-09-18, device, release build): the filled block is gone again, and this
+// time the objection is measured rather than eyeballed. Against the sampled ground the 40dp slab
+// ran 13.5:1 and was 13x brighter than the album art beside it -- the loudest object on the home
+// screen, which is the SAME finding COMPARE pass 1 made against the accent version (see
+// widget_play_btn_bg.xml, Decision 2 OVERTURNED). Round 2 brought it back in a quieter colour and
+// the loudness came back with it, because the cause is lit AREA (1600dp2), not hue: warming the
+// block toward the swatch the way Main.dc.html draws it moves contrast only 13.5 -> 12.7:1.
+// Play/pause keeps its primacy with skin.title against previous/next's skin.secondary.
+// The EMPTY state keeps its filled block: there it is the surface's single action, which is the
+// case the detail screens sanction and the round-2 drawing argues on its own terms.
 // Glance has no horizontalArrangement, so weighted Spacers carry the spread. Glyphs are a uniform
 // 24dp now: with the filled block back on play/pause, primacy no longer needs a size difference as
 // well, which is how the mini player has always done it.
@@ -205,8 +215,7 @@ private fun RowScope.Transports(
         iconSize = 24.dp,
         action = actionRunCallback<PlayPauseCallback>(),
         backgroundRes = R.drawable.widget_play_btn_bg,
-        tintColor = skin.panel,
-        blockColor = skin.title,
+        tintColor = skin.title,
     )
     if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
     ControlButton(
