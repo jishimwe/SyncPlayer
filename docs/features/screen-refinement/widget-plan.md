@@ -817,6 +817,13 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
 
 ## Still open
 
+> **Superseded in part by COMPARE pass 5 (2026-09-18).** Closed since this list was written: **TALL
+> and W11 have been seen on a device**, the **A9 re-measurement is done and passes**, the **play
+> block is decided (bare) and shipped**, and **006e4a4 is verified under shuffle**. Still open from
+> this list: the empty state, and W12 two remaining levers. Read the pass 5 section for the
+> current state, and note that it also found a CRITICAL shipped defect (W13) that this list predates.
+
+
 - *Closed by `f6c5330`, and both still unseen:* **W11 -- the void down TALL's middle.** The cover
   now fills the band's height at `TallArtSize` wide. It cost the second art decode size the finding
   predicted, so both sizes are pre-warmed in the updater. And **Phase 4 at TALL**, built from
@@ -841,6 +848,183 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
   something an app can opt into**.
 - *Answered by the audit:* the placeholder-disc fallback is an **open miss**, not a null
   `artworkUri` (W6), and the accent block did **not** survive COMPARE (decision 2, pass 1).
+
+## COMPARE, pass 5 (2026-09-18, device, RELEASE build) -- TALL seen, and a shipped dead widget
+
+The pass v1.1.0-1 shipped without. Run on a **release** build, which is what found W13: every
+prior device pass was debug, and the defect below exists only under R8.
+
+**First, a correction that invalidates older numbers.** The device is **560dpi -- 3.5px/dp, 411 x
+882dp** -- not the "450dp x 965dp, 3.2px/dp" [[screen-refinement-prompt]] states. Every dp figure
+in this section is at 3.5, and at 3.2 every measurement reads ~9.4% too large. The check that
+settles it: at 3.5 the cover measures **86.00dp** (`StandardArtSize`), the block **40.00dp**
+(`blockSize`) and the 4x1 content box **81.43dp** against pass 3's independently measured 81.14dp.
+Three tokens landing exactly is not a coincidence; 3.2 misses all three.
+
+### W13 -- CRITICAL, and it SHIPPED. Every widget button is dead in a minified build
+
+Tapping skip-next did nothing. logcat:
+
+```
+E GlanceAppWidget: java.lang.NoSuchMethodException:
+    com.jpishimwe.syncplayer.ui.widget.SkipNextCallback.<init> []
+```
+
+Glance instantiates an `ActionCallback` reflectively via `Class.getDeclaredConstructor()`. The keep
+rule was
+
+```
+-keep class * extends androidx.glance.appwidget.action.ActionCallback
+```
+
+which keeps the **class name** and nothing else, so R8 stripped the implicit no-arg constructor.
+Confirmed in `mapping.txt`: `PlayPauseCallback`, `SkipNextCallback` and `SkipPreviousCallback` each
+had **zero `<init>` entries**, only `onAction`. The widget still renders, updates and samples its
+ground perfectly -- nothing looks wrong until you press a button -- which is exactly why it got
+through. **v1.1.0-1 shipped this.**
+
+Fixed by adding the members clause, the same shape the `androidx.work.InputMerger` rule directly
+above it already uses:
+
+```
+-keep class * extends androidx.glance.appwidget.action.ActionCallback {
+    <init>();
+}
+```
+
+Verified on device against a rebuilt release APK: skip-next advanced the track to exactly the title
+the NEXT band named, play/pause toggled the session to PLAYING, skip-previous fired, and logcat is
+clean. `mapping.txt` now carries `<init>` for all three.
+
+**The durable fix is not in.** `checkFirestoreKeepRules` exists because S1/#127 was this same class
+of bug -- a keep rule that looked right and silently wasn't. A sibling gate asserting these three
+constructors survive R8 is the thing that stops a third one. Not built.
+
+### TALL, seen on a screen for the first time
+
+Measured: content box **395.4 x 178.0dp** (plan predicted 177.71), cover **170.0dp** =
+`TallArtSize`, full height. **W11 is closed and confirmed closed** -- there is no void down the
+middle. Title and artist take their own lines, NEXT inlines, transports spread. All as drawn.
+
+**One divergence, fixed here.** The column used a single trailing `Spacer(defaultWeight())`, which
+dumps every pixel of slack into one gap. Measured on device: **7.4dp / 13.4dp / 48.3dp**, so the
+band read as a void with the transports pinned to the bottom edge. `MainTall.dc.html` lays the
+column out with `space-between` over three children, which splits the slack evenly. Now two
+weighted Spacers.
+
+**Verified on device after the fix**: the two spacers measure **31.4dp each** in layout terms. The
+ink gap below NEXT reads ~45dp rather than ~31dp because the transports Row is a 48dp target around
+a 24dp glyph -- the drawing has that same padding, its `.btn` being 96px at 2x. Before: 13.4 / 48.3.
+
+### STANDARD, measured against `Main.dc.html`
+
+Everything structural holds: the joined headline (W3's fix), NEXT stacked, transports clustered
+trailing. Two things the drawing gets wrong rather than the build:
+
+- **The square cover.** `Main.dc.html` still calls squaring the 86dp art "a defect fix owed to
+  whichever variant won". Pass 3 had already declined that trade -- a true square means guessing
+  each host's padding -- and `NowPlayingWidgetStandard.kt` records the decline in a comment. The
+  plan claims "the canvas carries all three corrections"; **it does not carry this one.**
+- **The column is centred.** It reads top-weighted, but that is the 48dp targets padding the lower
+  row, and the drawing does the same thing. Measured and discarded as a finding.
+
+### The play block -- decided: BARE, on measurement
+
+The objection the plan has carried since round 2, now quantified. Against the sampled ground the
+40dp slab runs **13.5:1** and is **13x brighter than the album art beside it** -- the loudest
+object on the home screen.
+
+The important part is *why*, because the drawing's own remedy would not have worked:
+
+| | contrast vs ground | lit area |
+|---|---|---|
+| (a) shipped, `#E5E2E1` | 13.5:1 | 1600dp2 |
+| (b) warmed to the swatch, `#E2DCC7` | **12.7:1** | 1600dp2 |
+| (c) bare glyph | 13.5:1 | ~24dp of stroke |
+
+**The cause is lit AREA, not hue.** Warming moves contrast 6%.
+
+And a divergence nobody had recorded: **the build never implemented the drawing's warmed block at
+all.** `Main.dc.html` specifies `#F0DCCE`, "onSurface warmed by the swatch", but `widgetSkin()` sets
+`title = onSurfaceDark` in *both* branches, so `blockColor = skin.title` is flat neutral. The block
+that was judged loud was never the block that was drawn.
+
+Decided bare in both breakpoints, `skin.title` against previous/next's `skin.secondary` so
+play/pause keeps its primacy without a slab. **Verified on device**: lit area in the transport band
+fell from **1600dp2 to 282dp2**, an 82% drop, and the three transports now read as a set. **This is the second time this objection has won** --
+`widget_play_btn_bg.xml` already records COMPARE pass 1 overturning the accent version for the same
+reason. Round 2 brought the block back in a quieter colour and the loudness came back with it.
+
+**The empty state keeps its filled block** -- there it is the surface's single action, which is the
+case the detail screens sanction and `MainEmpty.dc.html` argues on its own terms.
+
+### A9 re-measurement -- DONE, and it passes
+
+Owed twice over since the art grew, and now closed. Release build, widget at TALL, eight on-screen
+skips from the mini player:
+
+| | legacy jank | missed vsync | p99 |
+|---|---|---|---|
+| before A9 (2026-09-13) | ~33% | 80 | -- |
+| after A9, widget-removed baseline | ~14% | ~25 | -- |
+| **now, round-2's two decode sizes** | **15.42%** (70/454) | **23** | 150ms |
+
+Round 2's second decode size (170dp) cost **nothing measurable**. This does not close #125: gfxinfo
+counts frames the app drew, so it stays blind to the drought.
+
+### The empty state -- STILL unverified, but no longer mysterious
+
+`hasContent = title != null`, and **nothing available on a device nulls that title**:
+
+- `PlayerRepositoryImpl.clearQueue()` removes only items *after* the current one, by design -- the
+  confirm dialog says "The song playing now keeps going". So the queue sheet cannot empty it.
+- A force-stop masks the widget (W9).
+- Deleting `files/datastore/appWidget-53.preferences_pb` (possible via `run-as` on a debug build)
+  does **not** make the launcher recompose -- it keeps serving its cached RemoteViews, and a resize
+  did not dislodge it.
+
+**Shortest path next time: remove widget 53 and re-add it.** A fresh widget id has no DataStore
+state, so `hasContent` is false by construction and the empty state renders on the first
+composition. That was blocked today by a separate small defect:
+
+- **The provider declares no `android:label`** (nor does the receiver in the manifest), so the
+  widget does not come up in Nova's widget-picker search. Worth fixing for its own sake: it is how
+  a user finds the widget to place it.
+
+### `006e4a4` under shuffle -- VERIFIED on device
+
+The third thing v1.1.0-1 shipped unseen. Confirmed by the **count**, which is the half `006e4a4`
+actually fixed (the title was already right, since it reads `nextMediaItemIndex`).
+
+With shuffle ON, playing "Miss Atomic Bomb" (an **M** title, timeline index ~700 of ~1330), the
+mini player read **UP NEXT 1083**. One skip moved the playhead to "Bad Blood" (a **B** title,
+timeline index ~100) and it read **UP NEXT 1082**.
+
+That is the whole proof. A play-order counter decrements by exactly one per skip wherever the
+timeline index lands, which is what happened. The old
+`queueSize - currentQueueIndex - 1` would instead have **jumped up to ~1230**, because the playhead
+had moved backwards through the timeline. The skip also played exactly the title the NEXT band
+named, from the widget, under shuffle.
+
+### Observed, not chased
+
+- **After an APK reinstall the queue came back wrong.** It had been 147 queued / NEXT "Crack a
+  Bottle"; after the upgrade it was **958 queued / NEXT "PTT-20220126-WA0000"**, the whole library
+  in title order. The *position* resumed correctly (W2 holds). Needs a clean force-stop repro
+  before filing -- a reinstall is not a normal cold start.
+- **W7 is still live**: the album-art content description is still the unformatted
+  `"Album art for %1$s"`, visible in the view hierarchy.
+- Artist strings carry a raw `;` delimiter ("Vald;Zeg P"). Metadata, not the widget.
+
+### Still owed after this pass
+
+- **The empty state**, at both breakpoints -- via the re-add route above.
+- **A keep-rule CI gate for the Glance callbacks**, the sibling of `checkFirestoreKeepRules`.
+
+Assets: `.design/widget/_compare5-standard-playing.png`, `_compare5-tall-playing-sampled.png`,
+`_compare5-tall-playing-neutral.png` (the null-swatch fallback, a black-and-white cover) and
+`_compare5-play-block-options.png` (the three block treatments on the real render). After the
+fixes: `_compare5-after-standard-bare.png` and `_compare5-after-tall-bare.png`.
 
 ## Verification (the four gates + device)
 
