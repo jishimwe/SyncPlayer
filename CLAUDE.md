@@ -266,9 +266,11 @@ Before marking any work complete:
 **Snapshot only. The full record — commits, open gates, per-spike test deltas, dropped directions
 — is in [[status]]. Update that file, not this one.**
 
-**Picking up mid-flight?** [[handoff-2026-09-17]] is a temporary handoff for the 2026-09-17
-session (v1.1.0-1 shipped, the device COMPARE it shipped without, and the GitHub App the next
-release needs). Delete it once its open items are picked up.
+**Picking up mid-flight?** [[handoff-2026-09-18]] is a temporary handoff for the 2026-09-18
+session (COMPARE pass 5 on a release build, which found that **every widget button was dead in
+v1.1.0-1** as shipped; the widget empty state, still the one surface never seen; and the GitHub App
+the next release still needs). It replaces the 2026-09-17 handoff and carries forward everything
+that file still had open. Delete it once its open items are picked up.
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
@@ -326,8 +328,9 @@ release needs). Delete it once its open items are picked up.
   one device has ever been used, and the cross-device pull is exactly what S1 silently broke.
   **#133 is bisected and fixed on `main`** (`de14885`) — pre-existing, not a #94 regression; the
   cause was widget-update ordering. See [[status]].
-- **Tests**: **502 unit** on `main`, all passing — the +42 since 2026-09-14 is the widget audit
-  (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
+- **Tests**: **507 unit** on `main`, all passing — the +5 since `de14885` is `UpNextCountTest`
+  (+8) less the three `MiniPlayerTest` cases the same fix retired; the +42 before that was the
+  widget audit (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
   #94 and never moved as work landed on it. Instrumented grew +27 with the reconciliation work,
   +3 from #123; the data-layer suite is device-run green (2026-09-08) but a locked keyguard
   blocked the Compose-**screen** re-run. **Instrumented is 262 and green on CI's AVD as of
