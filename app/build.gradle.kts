@@ -297,3 +297,104 @@ tasks.register("checkFirestoreKeepRules") {
         }
     }
 }
+
+/**
+ * Verifies that every Glance `ActionCallback` still carries its no-arg constructor after R8.
+ *
+ * Glance instantiates a callback reflectively through `Class.getDeclaredConstructor()`, so a keep
+ * rule naming only the class lets R8 keep the name and strip the constructor. Every widget
+ * transport then dies at tap time with `NoSuchMethodException: ...SkipNextCallback.<init> []`
+ * while the widget still renders, updates and re-samples its ground normally. That is how
+ * v1.1.0-1 shipped with three dead buttons past four gates and five COMPARE passes -- only a
+ * minified build can show it. See W13, and [checkFirestoreKeepRules] above for the same class of
+ * bug in #127: R8's own output is the only evidence about what R8 did.
+ */
+tasks.register("checkWidgetCallbackKeepRules") {
+    group = "verification"
+    description = "Verifies Glance ActionCallback subclasses keep their reflective constructor."
+    dependsOn("assembleRelease")
+
+    val mappingFile = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    val sourceDir = layout.projectDirectory.dir("src/main/java")
+    inputs.file(mappingFile)
+    inputs.dir(sourceDir)
+
+    doLast {
+        val file = mappingFile.get().asFile
+        if (!file.exists()) throw GradleException("Mapping file not found: ${file.absolutePath}")
+
+        // Discovered from source rather than hardcoded, so a fourth callback is gated the day it
+        // is written. The scan reads the text between a class name and its opening brace, which
+        // covers a declaration ktlint has wrapped.
+        val declaration = Regex("""\bclass\s+(\w+)\b([^{]{0,200}?)\{""")
+        val packageName = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
+        val callbacks = mutableSetOf<String>()
+        sourceDir.asFile.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { src ->
+            val text = src.readText()
+            if (!text.contains("ActionCallback")) return@forEach
+            val pkg = packageName.find(text)?.groupValues?.get(1) ?: return@forEach
+            declaration.findAll(text).forEach { match ->
+                if (match.groupValues[2].contains("ActionCallback")) {
+                    callbacks.add("$pkg.${match.groupValues[1]}")
+                }
+            }
+        }
+        // An empty result means the scan rotted, not that the app is clean. A gate that silently
+        // measures zero classes is the same shape of bug this task exists to catch.
+        if (callbacks.isEmpty()) {
+            throw GradleException(
+                "Found no ActionCallback subclasses under ${sourceDir.asFile}. They moved, or " +
+                    "this scan needs updating; either way the gate is verifying nothing.",
+            )
+        }
+
+        // One pass over the mapping: remember which callback's section we are inside, and note
+        // whether a no-arg constructor survived within it. Constructors are never renamed, so
+        // presence is the whole question.
+        val renamedTo = mutableMapOf<String, String>()
+        val keptConstructor = mutableMapOf<String, Boolean>()
+        var current: String? = null
+        file.forEachLine { line ->
+            val isHeader =
+                !line.startsWith(" ") &&
+                    !line.startsWith("\t") &&
+                    line.contains(" -> ") &&
+                    line.endsWith(":")
+            if (isHeader) {
+                val body = line.removeSuffix(":")
+                val orig = body.substringBefore(" -> ").trim()
+                current = if (orig in callbacks) orig else null
+                if (current != null) {
+                    renamedTo[orig] = body.substringAfter(" -> ").trim()
+                    keptConstructor[orig] = false
+                }
+            } else {
+                val inside = current
+                if (inside != null && line.contains("<init>()")) keptConstructor[inside] = true
+            }
+        }
+
+        val errors = mutableListOf<String>()
+        for (className in callbacks.sorted()) {
+            val target = renamedTo[className]
+            when {
+                target == null -> errors.add("Missing from mapping: $className")
+                // Glance addresses the callback by name, so a rename breaks a tap as surely as a
+                // stripped constructor does.
+                target != className -> errors.add("Renamed class: $className -> $target")
+                keptConstructor[className] != true ->
+                    errors.add(
+                        "Stripped no-arg constructor: $className.<init>() is absent, so Glance " +
+                            "cannot instantiate it and its widget button will do nothing",
+                    )
+            }
+        }
+        if (errors.isNotEmpty()) {
+            val message = errors.joinToString("\n") { "  - $it" }
+            throw GradleException(
+                "Glance ActionCallback keep rules verification failed " +
+                    "(checked ${callbacks.size}):\n$message",
+            )
+        }
+    }
+}

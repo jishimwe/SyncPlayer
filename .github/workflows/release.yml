@@ -50,6 +50,17 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew bundleRelease
 
+      # The gates run here too, not just in ci-shared.yml, because this is the build that ships.
+      # Keep the signing env identical to the steps above: without it the signingConfig falls back
+      # to debug, assembleRelease re-runs, and the APK about to be uploaded is overwritten.
+      - name: Verify R8 keep rules in the shipped build
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:checkFirestoreKeepRules :app:checkWidgetCallbackKeepRules
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:

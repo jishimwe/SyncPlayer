@@ -74,3 +74,6 @@ jobs:
       - name: Verify Firestore R8 keep rules
         run: ./gradlew :app:checkFirestoreKeepRules
 
+      - name: Verify Glance callback R8 keep rules
+        run: ./gradlew :app:checkWidgetCallbackKeepRules
+
