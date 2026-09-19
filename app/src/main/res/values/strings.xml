@@ -152,6 +152,9 @@
     <string name="cd_pause_playlist">Pause playlist</string>
 
     <!-- Widget -->
+    <!-- The receiver's android:label. This is the name the host widget picker lists and searches
+         on; without it the widget is effectively unfindable, which is also how a user places it. -->
+    <string name="widget_label">Now Playing</string>
     <string name="widget_description">Shows the currently playing song</string>
     <string name="widget_not_playing">Nothing playing</string>
     <!-- The nothing-playing state's one line, beside its Play. Offering Play at all was gated
