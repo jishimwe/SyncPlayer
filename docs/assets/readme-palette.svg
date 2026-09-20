@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 152" width="1108" height="152" role="img" aria-label="SyncPlayer colour tokens">
+  <rect width="1108" height="152" rx="20" fill="#141313"/>
+  <rect x="0.5" y="0.5" width="1107" height="151" rx="19.5" fill="none" stroke="#2B2A2A"/>
+  <rect x="24" y="20" width="160" height="60" rx="12" fill="#FF1D58" stroke="#3A3939"/>
+  <text x="24" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">ACCENT</text>
+  <text x="24" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#FF1D58</text>
+  <text x="24" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">state, never decoration</text>
+  <rect x="204" y="20" width="160" height="60" rx="12" fill="#141313" stroke="#3A3939"/>
+  <text x="204" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">BACKGROUND</text>
+  <text x="204" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#141313</text>
+  <text x="204" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">screen ground</text>
+  <rect x="384" y="20" width="160" height="60" rx="12" fill="#201F1F" stroke="#3A3939"/>
+  <text x="384" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">SURFACE CONT.</text>
+  <text x="384" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#201F1F</text>
+  <text x="384" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">cards, sheets</text>
+  <rect x="564" y="20" width="160" height="60" rx="12" fill="#1C1C1E" stroke="#3A3939"/>
+  <text x="564" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">GLASS</text>
+  <text x="564" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#1C1C1E</text>
+  <text x="564" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">frosted overlays</text>
+  <rect x="744" y="20" width="160" height="60" rx="12" fill="#E5E2E1" stroke="#3A3939"/>
+  <text x="744" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">ON SURFACE</text>
+  <text x="744" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#E5E2E1</text>
+  <text x="744" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">primary text</text>
+  <rect x="924" y="20" width="160" height="60" rx="12" fill="#919095" stroke="#3A3939"/>
+  <text x="924" y="103" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.8" fill="#919095">OUTLINE</text>
+  <text x="924" y="123" font-family="'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="13" fill="#E5E2E1">#919095</text>
+  <text x="924" y="141" font-family="'Nunito Sans','Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="11" fill="#6F6E6E">secondary text</text>
+</svg>

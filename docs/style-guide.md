@@ -192,8 +192,7 @@ private fun SongArtwork(...) {
 **By feature under `ui/`:**
 ```
 ui/
-├── theme/            # Pure theme: Color, Theme, Type
-├── effect/           # Visual effects: BlurredBackground, GlassEffect, Modifiers
+├── theme/            # Color, Theme, Type, Dimens, MotionTokens, Modifiers
 ├── shared/           # Shared ViewModels and detail components
 │   ├── LibraryViewModel.kt
 │   ├── MetadataViewModel.kt

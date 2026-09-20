@@ -38,10 +38,10 @@ a backlog item — reopening it needs its own phase plan.
 | Category   | Library                      | Version                 |
 |------------|------------------------------|-------------------------|
 | DI         | Hilt                         | 2.60.1                  |
-| DB         | Room                         | 2.7.1                   |
+| DB         | Room                         | 2.8.4                   |
 | KSP        | KSP                          | 2.3.11                  |
 | Images     | Coil                         | 3.6.0                   |
-| Navigation | Navigation Compose           | 2.9.0                   |
+| Navigation | Navigation Compose           | 2.10.0                  |
 | Playback   | Media3 (ExoPlayer + Session) | 1.11.0                  |
 | Sync       | Firebase Auth + Firestore    | BOM 34.18.0             |
 | Widgets    | Glance                       | 1.1.1                   |
@@ -84,8 +84,7 @@ Gotchas:
 ```
 app/src/main/java/com/jpishimwe/syncplayer/
 ├── ui/               # Screens, composables, ViewModels
-│   ├── theme/        # Color, Theme, Type (pure theme definitions)
-│   ├── effect/       # Visual effects (BlurredBackground, GlassEffect, Modifiers)
+│   ├── theme/        # Color, Theme, Type, Dimens, MotionTokens, Modifiers
 │   ├── components/   # Reusable UI components (LibraryTile, LetterHeader, MiniPlayer…)
 │   ├── shared/       # Shared ViewModels (Library, Metadata) and detail components
 │   ├── home/         # Home scaffold and its library tabs

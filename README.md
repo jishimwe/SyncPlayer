@@ -1,49 +1,209 @@
-# SyncPlayer
+<div align="center">
 
-A local audio player for Android that syncs listening metadata — play counts, ratings, playlists, and history — across devices via the cloud.
+<img src="docs/assets/readme-banner.svg" alt="SyncPlayer" width="100%">
 
-## Features
+<p>
+<img src="https://img.shields.io/badge/Android-14%2B-FF1D58?style=flat-square&labelColor=141313" alt="Android 14+">
+<img src="https://img.shields.io/badge/Kotlin-2.4.10-E5E2E1?style=flat-square&labelColor=141313" alt="Kotlin 2.4.10">
+<img src="https://img.shields.io/badge/Compose-Material%203-E5E2E1?style=flat-square&labelColor=141313" alt="Jetpack Compose, Material 3">
+<img src="https://img.shields.io/badge/Media3-1.11.0-E5E2E1?style=flat-square&labelColor=141313" alt="Media3 1.11.0">
+<img src="https://img.shields.io/badge/release-v1.1.0--1-FF1D58?style=flat-square&labelColor=141313" alt="Release v1.1.0-1">
+</p>
 
-| Phase | Feature                                      | Status     |
-|-------|----------------------------------------------|------------|
-| 1     | Library browsing (songs, albums, artists)    | ✅ Done     |
-| 2     | Background playback, queue, audio focus      | ✅ Done     |
-| 3     | Album and artist detail screens              | ✅ Done     |
-| 4     | Playlist management                          | ✅ Done     |
-| 5     | Play counts, star ratings, listening history | ✅ Done     |
-| 6     | Cross-device sync via Firebase               | ✅ Done     |
-| 7     | Material 3 UI redesign, Now Playing sheet    | ✅ Done     |
-| 8     | Home screen widget, Android Auto support     | ✅ Done     |
-| —     | CI/CD (GitHub Actions)                       | ✅ Done     |
-| —     | M3U playlist import/export                   | 🔜 Planned |
-| —     | Queue sheet, songs tab refactor              | 🔜 Planned |
+**A local audio player for Android that keeps its metadata in sync.**<br>
+Play counts, ratings, playlists and listening history follow you between devices — and, from Phase 8,
+between players.
 
-## Tech Stack
+</div>
 
-- **Language:** Kotlin 2.2.10
-- **UI:** Jetpack Compose + Material 3
-- **Architecture:** MVVM, single Activity, Hilt DI
-- **Playback:** Media3 ExoPlayer with `MediaSessionService`
-- **Database:** Room
-- **Min SDK:** 34 | **Target SDK:** 36
+---
+
+## Scope
+
+SyncPlayer plays audio from on-device storage. It syncs the *listening data*, never the files, and
+**it does not stream** — it replaces the local player and lives alongside YouTube Music, which keeps
+its streaming and discovery role. Adding a streaming path is explicitly out of scope
+([decided 2026-09-06](CLAUDE.md#scope-boundary)).
+
+## What it does
+
+**Library** — a `MediaStore` scan reconciled into Room, so the library survives cold starts and
+flight mode, refreshed by a background job rather than on every screen entry. Six-tab pivot:
+History · Faves · Songs · Albums · Artists · Playlists.
+Sticky A–Z letter headers, full-text search over songs, albums and artists, sort orders, album and
+artist detail screens with parallax hero art and shared-element transitions, artist portraits
+fetched from Deezer.
+
+**Playback** — Media3 ExoPlayer behind a `MediaLibraryService`: background playback, notification
+and lock-screen controls, and an Android Auto browse tree. Custom audio-focus handling with 500 ms
+volume fades, pause on headphone disconnect, shuffle and repeat, a queue with drag reorder /
+play-next / clear, and queue, index and position restored after process death.
+
+**Metadata** — play count (counted once the position passes `min(150s, 70%)` of a track), 5-star
+ratings, an append-only listening history, and `lastPlayed` — feeding the Top Plays, Faves and
+Recent views.
+
+**Sync** — Google sign-in through Credential Manager, Cloud Firestore as the backend. Tracks are
+matched across devices by a SHA-256 fingerprint of `title + artist + album + duration`. Conflicts
+resolve per entity: play count max-wins, ratings and playlists last-write-wins, history a union
+merge. WorkManager carries scan-and-sync every 12 hours on a network constraint, plus a pass on
+foreground throttled to 30 minutes and one after playback when there is anything pending — so sync
+no longer needs the app to be open. Firestore's offline persistence covers flights and dead zones.
+
+**Playlists** — create, rename, delete, drag to reorder, add through a song picker, soft-delete so
+the removal itself syncs, plus M3U import and export through the Storage Access Framework.
+
+**Surfaces** — a Glance home-screen widget (responsive standard and tall layouts, with transport
+controls and an "up next" band) and Android Auto.
+
+## Design language
+
+<img src="docs/assets/readme-palette.svg" alt="SyncPlayer colour tokens: accent #FF1D58, background #141313, surface container #201F1F, glass #1C1C1E, on surface #E5E2E1, outline #919095" width="100%">
+
+**Content-forward, chrome-minimal.** Album art and artist portraits are the heroes; the chrome steps
+back. **Zune-inspired** — bold type, large imagery, confident negative space. **Glass language** —
+frosted overlays at layer boundaries, drawn as static blur snapshots rather than continuous GPU
+effects, because performance comes first.
+
+- **Accent is state, never decoration.** One or two accented elements per screen, reserved for the
+  playing item, the active tab and active transport controls. Playing state is coded four ways —
+  weight, colour, the `GraphicEq` glyph and the words "now playing" — so it survives greyscale.
+- **Type**: Nunito Sans Variable. Display 32sp/800 down to Label Small 12sp/400; the active tab is
+  physically *larger* than the inactive ones, not just a different colour.
+- **Rhythm**: 8dp base unit, a 16dp horizontal spine, 72dp song rows, 56dp artwork thumbnails.
+- **Dark only.** The light scheme exists in the token set but is undesigned and unverified.
+
+Full spec: [`docs/features/ui-redesign/visual-design-spec.md`](docs/features/ui-redesign/visual-design-spec.md).
+Screens are refined one at a time against a drawn canvas in `.design/<screen>/`, then compared on a
+real device — the workflow is in
+[`docs/features/screen-refinement/screen-refinement-prompt.md`](docs/features/screen-refinement/screen-refinement-prompt.md).
+
+## Architecture
+
+MVVM, single Activity, unidirectional state. ViewModels own `StateFlow` state; composables receive
+it. Every `FooScreen()` has a `FooScreenContent()` so it can be tested without a ViewModel.
+
+```
+Compose UI  ──events──▶  ViewModel  ──▶  Repository  ──▶  Room (source of truth)
+     ▲                       │                              │
+     └────── StateFlow ──────┘                        SyncOrchestrator
+                                                   ┌────────┴────────┐
+                                          PlaybackService        Firestore
+                                        (Media3 · Auto · widget)
+```
+
+```
+app/src/main/java/com/jpishimwe/syncplayer/
+├── ui/          # Screens, composables, ViewModels (theme, components, shared,
+│                #   home, player, albumdetail, artistdetail, playlists,
+│                #   settings, navigation, widget)
+├── service/     # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── data/        # Repositories; local/ (Room), m3u/, remote/, sync/
+├── model/       # Song, Album, Artist, PlaybackState
+├── util/        # DurationFormatter, PermissionHandler, LetterKey
+└── di/          # Hilt modules
+
+baselineprofile/ # Macrobenchmark: profile generator + StartupBenchmark
+```
+
+Details in [`docs/architecture.md`](docs/architecture.md); the view tree is mapped in
+[`docs/view-tree-audit.md`](docs/view-tree-audit.md).
+
+## Tech stack
+
+`gradle/libs.versions.toml` is the source of truth; this table is a convenience copy.
+
+| Layer        | Choice                                      | Version         |
+|--------------|---------------------------------------------|-----------------|
+| Language     | Kotlin (bundled by AGP 9)                   | 2.4.10          |
+| UI           | Jetpack Compose + Material 3                | BOM 2026.08.00  |
+| Playback     | Media3 — ExoPlayer, Session, MediaLibrary   | 1.11.0          |
+| DI           | Hilt                                        | 2.60.1          |
+| Database     | Room (KSP 2.3.11)                           | 2.8.4           |
+| Navigation   | Navigation Compose                          | 2.10.0          |
+| Images       | Coil                                        | 3.6.0           |
+| Sync         | Firebase Auth + Firestore                   | BOM 34.18.0     |
+| Background   | WorkManager                                 | 2.11.2          |
+| Widget       | Glance                                      | 1.1.1           |
+| Startup      | Baseline Profile + Macrobenchmark           | 1.5.0-rc02      |
+| Lint         | ktlint Gradle plugin                        | 14.2.0          |
+| Tests        | JUnit 5 · Turbine · MockK                   | 5.11.4 · 1.2.1 · 1.14.9 |
+| Build        | AGP · Gradle · Kotlin DSL + version catalog | 9.3.2 · 9.5.0   |
+
+**SDK**: min 34 · target 36 · compile 37. Compatibility notes — especially the AGP 9 cascade — are in
+[`docs/dependencies.md`](docs/dependencies.md).
 
 ## Building
 
+Windows shell: always `.\gradlew.bat`, never `./gradlew`.
+
 ```bash
-# Debug APK
-.\gradlew.bat assembleDebug
-
-# Unit tests
-.\gradlew.bat test
-
-# Instrumented tests (device/emulator required)
-.\gradlew.bat connectedAndroidTest
+.\gradlew.bat assembleDebug              # Debug APK
+.\gradlew.bat testDebugUnitTest          # Unit tests
+.\gradlew.bat ktlintCheck                # Lint
+.\gradlew.bat assembleDebugAndroidTest   # Compile instrumented tests
+.\gradlew.bat connectedAndroidTest       # Run them (needs an unlocked device)
+.\gradlew.bat --stop                     # Kill daemons (file locks)
 ```
+
+The four offline gates, run before any work counts as done:
+
+```bash
+.\gradlew.bat assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest
+```
+
+**First build** needs `app/google-services.json` from your own Firebase project (gitignored) and an
+SDK path in `local.properties`. **Gotcha**: the `--tests` filter does not work in this setup — run
+the whole unit suite. And a UI or animation change is not verified by any test in the suite; icons
+never reach the semantics tree, so a device check is the only real gate.
+
+CI (GitHub Actions) runs ktlint, `assembleDebug`, the baseline-profile module, unit tests,
+`lintDebug`, and two R8 gates that parse the release `mapping.txt` to prove the Firestore models and
+the Glance callback constructors survived minification. `main` additionally runs the instrumented
+suite on an AVD and builds a release APK.
+
+## Status
+
+Shipped and merged unless noted. Current version `v1.1.0-1`; roughly 500 unit tests and 262
+instrumented tests, green on CI.
+
+| Phase | Scope                                                       | State                            |
+|-------|-------------------------------------------------------------|----------------------------------|
+| 1     | Library browsing — songs, albums, artists                    | ✅ Shipped                        |
+| 2     | Playback, queue, audio focus, media session                  | ✅ Shipped                        |
+| 3     | Album and artist detail screens                              | ✅ Shipped                        |
+| 4     | Playlists                                                    | ✅ Shipped                        |
+| 5     | Play counts, star ratings, listening history                 | ✅ Shipped                        |
+| 6     | Cross-device sync via Firebase                               | ✅ Shipped                        |
+| 7     | Polish, then the 7.5 UI redesign                             | ✅ Shipped                        |
+| —     | M3U import / export                                          | ✅ Shipped                        |
+| —     | Background scan + sync (WorkManager)                         | ✅ Shipped                        |
+| —     | State restoration across process death                       | ✅ Shipped                        |
+| —     | Glance home-screen widget                                    | ✅ Shipped                        |
+| —     | Android Auto browse tree                                     | ⚠️ Shipped, unverified on a head unit |
+| —     | Baseline profile, startup benchmark, CI/CD                   | ✅ Shipped                        |
+| 8     | External integrations — MusicBee, YouTube Music              | 🔜 Planned                        |
+
+**Now**: screen refinement — draw the canvas, decide, spike in a worktree, compare on a device.
+Settings is the next screen. Phase 8 designs a `SyncProvider` plugin interface so other players
+(MusicBee, YouTube Music, later Last.fm or Jellyfin) can be added without touching the core sync
+logic.
+
+The live record — open gates, known defects, per-phase detail — is
+[`docs/status.md`](docs/status.md); the snapshot lives at the bottom of
+[`CLAUDE.md`](CLAUDE.md).
 
 ## Documentation
 
-- [`CLAUDE.md`](CLAUDE.md) — project conventions and AI instructions
-- [`docs/architecture.md`](docs/architecture.md) — MVVM pattern and project structure
-- [`docs/style-guide.md`](docs/style-guide.md) — coding conventions
-- [`docs/dependencies.md`](docs/dependencies.md) — tech stack and compatibility notes
-- [`docs/features/`](docs/features/) — per-feature plans and design docs
+| Doc                                                            | What it covers                                  |
+|-----------------------------------------------------------------|-------------------------------------------------|
+| [`docs/Home.md`](docs/Home.md)                                   | Obsidian entry point: doc index + feature tracker |
+| [`docs/PLAN.md`](docs/PLAN.md)                                   | Phase-by-phase project overview                 |
+| [`docs/status.md`](docs/status.md)                               | Current status in full                          |
+| [`docs/process.md`](docs/process.md)                             | The implementation workflow                     |
+| [`docs/architecture.md`](docs/architecture.md)                   | MVVM pattern and layering                       |
+| [`docs/style-guide.md`](docs/style-guide.md)                     | Project coding conventions                      |
+| [`docs/coding-guidelines.md`](docs/coding-guidelines.md)         | Official Android / Compose / Kotlin guidance    |
+| [`docs/dependencies.md`](docs/dependencies.md)                   | Tech stack and compatibility notes              |
+| [`docs/features/`](docs/features/)                               | Per-feature plan and design docs                |
+| [`CLAUDE.md`](CLAUDE.md)                                         | Conventions and instructions for Claude Code    |

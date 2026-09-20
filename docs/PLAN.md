@@ -14,18 +14,18 @@ SyncPlayer plays audio from on-device storage and syncs listening data — not t
 
 | Layer        | Technology                                                   |
 |--------------|--------------------------------------------------------------|
-| Language     | Kotlin 2.2.10 (bundled by AGP 9)                             |
-| UI           | Jetpack Compose + Material 3                                 |
+| Language     | Kotlin 2.4.10 (bundled by AGP 9)                             |
+| UI           | Jetpack Compose + Material 3 (BOM 2026.08.00)                |
 | Architecture | MVVM, single Activity                                        |
-| Local DB     | Room 2.7.1                                                   |
-| Playback     | Media3 1.9.2 (ExoPlayer)                                     |
-| DI           | Hilt 2.59                                                    |
-| KSP          | 2.3.5                                                        |
-| Images       | Coil 3.1.0                                                   |
-| Navigation   | Navigation Compose 2.9.0                                     |
+| Local DB     | Room 2.8.4                                                   |
+| Playback     | Media3 1.11.0 (ExoPlayer + MediaLibraryService)              |
+| DI           | Hilt 2.60.1                                                  |
+| KSP          | 2.3.11                                                       |
+| Images       | Coil 3.6.0                                                   |
+| Navigation   | Navigation Compose 2.10.0                                    |
 | Auth         | Firebase Auth (Google sign-in)                               |
-| Sync         | Cloud Firestore                                              |
-| Build        | AGP 9.0.1, Gradle 9.1.0, Kotlin DSL, version catalog         |
+| Sync         | Cloud Firestore (BOM 34.18.0), WorkManager 2.11.2            |
+| Build        | AGP 9.3.2, Gradle 9.5.0, Kotlin DSL, version catalog         |
 | Tests        | JUnit 5 5.11.4, Turbine 1.2.1, MockK 1.14.9, Compose UI Test |
 
 ## Architecture
@@ -34,25 +34,29 @@ Single Activity, Jetpack Compose, MVVM pattern.
 
 ```
 app/src/main/java/com/jpishimwe/syncplayer/
-├── ui/             # Screens, composables, ViewModels
-│   ├── theme/      # Color, Theme, Type (pure theme definitions)
-│   ├── effect/     # Visual effects: BlurredBackground, GlassEffect, Modifiers
-│   ├── components/ # Reusable UI components
-│   ├── shared/     # Shared ViewModels (Library, Metadata) and detail components
+├── ui/               # Screens, composables, ViewModels
+│   ├── theme/        # Color, Theme, Type, Dimens, MotionTokens, Modifiers
+│   ├── components/   # Reusable UI components (LibraryTile, LetterHeader, MiniPlayer…)
+│   ├── shared/       # Shared ViewModels (Library, Metadata) and detail components
+│   ├── home/         # Home scaffold and its library tabs (tabs/)
+│   ├── player/       # Now Playing screen, player controls, queue sheet
 │   ├── albumdetail/  # Album detail screen
 │   ├── artistdetail/ # Artist detail screen
-│   ├── home/       # Main screen with tab pager
-│   ├── player/     # Now Playing screen, player controls, MiniPlayer
-│   ├── playlists/  # Playlist management (list, detail, song picker)
-│   ├── settings/   # Sign-in, sync status, manual trigger
-│   └── navigation/ # NavGraph, Screen routes, top tab row
-├── util/           # Non-UI utilities (DurationFormatter, PermissionHandler)
-├── data/           # Repositories, local DB
-│   ├── local/      # Room database, DAOs, entities
-│   └── sync/       # Firebase Auth, Firestore, conflict resolution, orchestrator
-├── model/          # Data classes (Song, Album, Artist, PlaybackState, PlayerUiState)
-├── service/        # PlaybackService, AudioFocusHandler
-└── di/             # Hilt modules
+│   ├── playlists/    # Playlist management (list, detail, song picker)
+│   ├── settings/     # Sign-in, sync status, manual trigger
+│   ├── navigation/   # NavGraph, Screen routes, top tab row, player sheet panel
+│   └── widget/       # Glance home screen widget
+├── util/             # Non-UI utilities (DurationFormatter, PermissionHandler, LetterKey…)
+├── data/             # Repositories, scanner, reconciler
+│   ├── local/        # Room database, DAOs, entities
+│   ├── m3u/          # M3U import/export
+│   ├── remote/       # Remote data sources (artist images)
+│   └── sync/         # Firebase Auth, Firestore, conflict resolution, orchestrator, worker
+├── model/            # Data classes (Song, Album, Artist, Playlist, QueueItem)
+├── service/          # PlaybackService, AudioFocusHandler, MediaBrowseTree
+└── di/               # Hilt modules
+
+baselineprofile/      # :baselineprofile — Macrobenchmark: profile generator + StartupBenchmark
 ```
 
 - **UI layer**: Compose screens observe ViewModel state via `StateFlow`

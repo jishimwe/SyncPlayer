@@ -27,8 +27,7 @@ flowchart TD
 ```
 app/src/main/java/com/jpishimwe/syncplayer/
 ├── ui/
-│   ├── theme/              # Color, Theme, Type (pure theme definitions only)
-│   ├── effect/             # Visual effects: BlurredBackground, GlassEffect, Modifiers
+│   ├── theme/              # Color, Theme, Type, Dimens, MotionTokens, Modifiers
 │   ├── home/               # Main screen coordinating all tabs
 │   │   ├── HomeScreen.kt          # PermissionHandler + ViewModel wiring
 │   │   └── tabs/                  # One file per tab
