@@ -26,8 +26,10 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.ClassRule
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 
 /**
  * Direction DF1's geometry, measured.
@@ -38,6 +40,41 @@ import org.junit.Test
  * eyeball.
  */
 class MiniPlayerBarTest {
+    companion object {
+        /**
+         * #122: root cause of the intermittent "No compose hierarchies found in the app" failures.
+         *
+         * `createAndroidComposeRule<ComponentActivity>()` launches and tears down a fresh Activity
+         * for every `@Test` (verified against the `ui-test-junit4`/`ui-test` 1.12.0 sources:
+         * `AndroidComposeTestRule.apply()` wraps `ActivityScenarioRule` inside
+         * `AndroidComposeUiTestEnvironment.runTest`, so each method gets its own launch/finish
+         * pair). This class has 33 cases -- by a wide margin the most of any class in the
+         * instrumented suite (the next-largest, `NowPlayingScreenContentTest`, has 22) -- so it
+         * pays that launch/finish cost far more often than any other class.
+         *
+         * `getAllSemanticsNodes` (androidx.compose.ui.test `TestOwner.kt`) already waits up to two
+         * seconds for a compose root to register before it throws that exact exception, and
+         * `AndroidComposeTestRule.setContent()` calls `waitForIdle()` (which enforces that same
+         * wait) right after posting content -- so this is not a framework bug and not a case of
+         * this file's `setContent()` helper missing a wait. It is a real, if rare, Activity launch
+         * taking longer than that 2-second grace window on-device. Confirmed contributor: this
+         * device runs with `window_animation_scale` / `transition_animation_scale` /
+         * `animator_duration_scale` all at the default `1` (checked via `adb shell settings get
+         * global ...` before this fix), so every one of this class's 33 Activity transitions carries
+         * real, system-driven animation time instead of completing immediately -- exactly the kind
+         * of variance that occasionally pushes a launch past two seconds, and precisely why AndroidX's
+         * own testing guidance calls out disabling these scales for instrumented UI runs.
+         *
+         * The fix is to remove that variance for the class, not to wait longer or retry: zero the
+         * three scales before the class's tests run and restore whatever was there afterward. This
+         * runs once for the whole class (a `@ClassRule`, not a per-test rule) since the risk this
+         * addresses is systemic to the class's Activity churn, not to any single test.
+         */
+        @JvmStatic
+        @ClassRule
+        val disableSystemAnimationsRule: TestRule = DisableSystemAnimationsRule()
+    }
+
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
