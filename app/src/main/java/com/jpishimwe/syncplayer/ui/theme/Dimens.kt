@@ -38,7 +38,6 @@ object IconSize {
 object AppShapes {
     val none: Shape = RectangleShape
     val subtle: Shape = RoundedCornerShape(4.dp)
-    val pill: Shape = RoundedCornerShape(percent = 50)
 }
 
 /**
