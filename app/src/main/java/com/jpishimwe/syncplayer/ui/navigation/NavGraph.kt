@@ -273,13 +273,16 @@ fun NavGraph(
                     status = libraryStatus,
                     onSettingsClicked = { navController.navigate(Screen.Settings.route) },
                 )
-                // The label follows the pager rather than the ViewModel flow. targetPage moves the
-                // instant a tap starts the scroll, so the row still relabels immediately, but it
-                // falls back to currentPage if that scroll is interrupted -- so the row and the
-                // content cannot end up stranded on different tabs (#130). Read here, inside the
-                // overlay's content lambda, so a tab change invalidates this and not all of NavGraph.
+                // The row is driven by the pager's continuous position, not a discrete "which tab"
+                // read off it -- currentPage + currentPageOffsetFraction moves smoothly through a
+                // swipe, a tap-triggered animateScrollToPage, or either one interrupted partway,
+                // so the row and the content can never end up stranded on different tabs (#130):
+                // there is no separately-derived target to fall out of sync with the pager it was
+                // read from. Read here, inside the overlay's content lambda, so this (necessarily
+                // per-frame, during a drag) invalidates only this Column and not all of NavGraph.
                 CustomTabRow(
-                    selectedTab = LibraryTab.entries[tabPagerState.targetPage],
+                    tabPosition =
+                        tabPagerState.currentPage + tabPagerState.currentPageOffsetFraction,
                     onSelectedTabChanged = {
                         scope.launch { tabPagerState.animateScrollToPage(it.ordinal) }
                     },

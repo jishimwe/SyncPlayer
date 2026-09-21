@@ -36,7 +36,7 @@ class CustomTabRowTest {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
                 CustomTabRow(
-                    selectedTab = selected,
+                    tabPosition = selected.ordinal.toFloat(),
                     onSelectedTabChanged = onSelectedTabChanged,
                 )
             }
