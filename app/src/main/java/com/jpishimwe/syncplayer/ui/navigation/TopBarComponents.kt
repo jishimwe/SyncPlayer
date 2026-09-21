@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -44,8 +45,9 @@ import kotlin.math.roundToInt
 
 // Inactive labels shrink to ~26sp against the active displaySmall's 36sp (Samsung's active tab
 // reads ~1.40x its inactive ones on device; 36 / 1.4 ~= 25.7, rounded to a clean 26sp target).
-// Expressed as a scale ratio since it drives a graphicsLayer transform, not a fontSize -- see the
-// comment on labelScale below for why.
+// Expressed as a scale ratio since it drives a graphicsLayer transform plus a matching `layout`
+// report, not a fontSize -- see the comments on the Text modifier below for why, and for how the
+// two are kept from fighting each other.
 private const val INACTIVE_LABEL_SCALE = 26f / 36f
 
 @Composable
@@ -152,19 +154,38 @@ fun CustomTabRow(
                         ).padding(vertical = Spacing.sm)
                         // graphicsLayer over interpolating fontSize: fontSize would re-measure
                         // and re-layout the text every frame of a drag, which is the one thing
-                        // this row cannot afford mid-scroll. graphicsLayer only scales what's
-                        // already been measured and laid out, so the box stays full (unscaled)
-                        // size -- tabBounds, the scroll maths below and trailingSpacerDp all see
-                        // the same geometry regardless of animation state. The cost: scaling
-                        // shrinks toward the transform origin, and the default origin (box
-                        // centre) would make a shrunk label visually float upward off the row's
-                        // shared baseline under Alignment.Bottom. Anchoring the origin to the
-                        // box's bottom-centre keeps every label's visual foot on the same line
-                        // regardless of scale.
+                        // this row cannot afford mid-scroll. graphicsLayer only *paints* the
+                        // already-measured text smaller -- the box it was measured into stays
+                        // full size, so on its own this is invisible to layout: tabBounds,
+                        // selectable's touch target and the Row's spacedBy gaps all still saw the
+                        // full, unscaled width (measured on device: byte-identical box geometry
+                        // before/after, and the 16dp inter-label gaps blew out to 26-42dp, worse
+                        // for longer labels, because the paint shrank but the box it sat in
+                        // didn't). This `layout` is what makes the shrink real to everyone else:
+                        // it measures the text once (still no per-frame re-measurement) and then
+                        // reports a *scaled-down* width upward, so the touch target, tabBounds
+                        // (and so the scroll lerp below) and the row's packing all agree with
+                        // what graphicsLayer is about to paint.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val scaledWidth = (placeable.width * labelScale).roundToInt()
+                            layout(scaledWidth, placeable.height) {
+                                placeable.placeRelative(0, 0)
+                            }
+                        }
+                        // Anchored bottom-LEFT (0f, 1f), not bottom-centre: `layout` above shrinks
+                        // the box from its left edge (the placeable is placed at x = 0 inside a
+                        // narrower reported box), so the paint has to shrink toward that same
+                        // corner or the two fight -- a centre-anchored paint inside a left-shrunk
+                        // box drifts the glyphs rightward past their own tighter box. The 1f
+                        // (bottom) half is unchanged from the original approximation: boxes are
+                        // still full (unscaled) height under Alignment.Bottom, so anchoring paint
+                        // to the box's bottom edge keeps every label's visual foot on the same
+                        // line regardless of scale.
                         .graphicsLayer {
                             scaleX = labelScale
                             scaleY = labelScale
-                            transformOrigin = TransformOrigin(0.5f, 1f)
+                            transformOrigin = TransformOrigin(0f, 1f)
                         },
                 // displaySmall is ExtraLight by definition now (task 27d) -- CustomTabRow was
                 // the role's only consumer and always overrode it to this weight anyway.
