@@ -68,17 +68,27 @@ harness
 - **Focus**: **Screen refinement** — the successor the library restyle handed off. Prototype each
   screen in a design canvas, decide, spike it in a worktree, then COMPARE the build against the
   drawing. The workflow is in [[screen-refinement-prompt]] and **it is not optional**.
-- **Next screen**: **Settings** — still open. `5e0399d` touched `SettingsScreenContent`, but that
-  was audit-issue repair (NAV-01, SET-01, string extraction), **not** a screen refinement: no
-  canvas, no direction, no plan doc, no COMPARE. The refinement workflow still has to be run.
-- **Last landed on `main`**: the **widget audit and round 2** — `fix/widget-transports-and-resume`,
-  eight commits, merged `--no-ff` as `de14885` on 2026-09-17 after its CI passed. **The release is
-  deliberately not cut**: `bump.yml` with `release_type=feature` would write `versionName 1.1.0-1` /
-  `versionCode 3`, tag `v1.1.0-1` and build the signed APK + AAB, and it waits on the device COMPARE
-  — F2's empty state, TALL in either state, the 48dp play block that reads loud against the sampled
-  ground, and the A9 jank re-measurement. (Version note: the last tag is `v1.0.0-3` from 2026-04-14,
-  but that commit and `main` both carry `1.0.0-2` — the bump commit never landed — so a `hotfix`
-  bump would recompute an existing tag and abort.)
+- **Next screen**: **parked, deliberately.** Settings was next in the queue and is now **#155** —
+  it is not a restyle problem. `SettingsScreenContent.kt` is 251 lines rendering **two rows**
+  (account, and a sync row shown only when signed in), so a signed-out user sees one row; all 15
+  `settings_*` strings are account or sync. It is also the last stock-Material screen in the app.
+  What the screen should *hold* is an open design question, and #155 frames it as that. `5e0399d`
+  touched `SettingsScreenContent` but that was audit repair (NAV-01, SET-01, string extraction),
+  not a refinement: no canvas, no direction, no plan doc, no COMPARE.
+- **Focus since 2026-09-20**: **component-by-component**, chosen over continuing screen-by-screen
+  now that nine of ten screens have shipped a direction. See the component audit below.
+- **Last landed on `main`**: `355c848`, dropping the unused `AppShapes.pill` token (four gates
+  green, 507 tests). Before it, `ba74f28` — a README rewrite and version-table resync, landed by a
+  parallel session.
+- **The release is still not cut, and the reason has changed.** The device COMPARE that used to
+  gate it is **closed** (pass 6, accepted 2026-09-21). What blocks it now is entirely
+  infrastructural: **`APP_ID` and `APP_PRIVATE_KEY` do not exist** — verified 2026-09-21, the repo
+  carries only the five April secrets — so `bump.yml` fails at its first step by design. Meanwhile
+  **`v1.1.0-1` is still the Latest release** and is the build where every widget transport is dead
+  under R8; W13's fix (`356af5b`) has been on `main` since 2026-09-17, unshipped. Anyone installing
+  from the releases page gets the broken widget. Creating the GitHub App is the one remaining step
+  and it is an account action. (Version note: `v1.0.0-2` and `v1.0.0-3` are real tags with no
+  releases behind them.)
 - Before that: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) —
   the stacked layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the
   updater's narrowed `catch`. Phases 3 (the rating slot) and 4 (the empty-state Play) are not in
@@ -107,7 +117,7 @@ harness
 | Queue sheet | B — "opaque sectioned sheet" | [[queue-redesign-plan]] | 2026-08-31 | `16137a6` plan+canvas, `d0563e4` rebuild, `e71b435` COMPARE fix |
 | Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | 2026-09-01 | 3 commits, then `449dcfb` design doc, `bbcde28` shared element, `001f498` uncropped fix |
 | Now Playing widget | E — "the stack" | [[widget-plan]] | 2026-09-14 | `5679742` merge, `fe685e2` COMPARE fixes |
-| Settings | — | — | not started | — |
+| Settings | — | — | **not started, now #155** | — |
 
 Every spike branch and worktree listed above is gone: `spike/album-detail-*`,
 `spike/artist-detail-ih`, `spike/playlist-detail-collage`, `spike/now-playing-2a`,
@@ -115,6 +125,56 @@ Every spike branch and worktree listed above is gone: `spike/album-detail-*`,
 (`worktree-agent-a23d98cc92718422f`) were removed 2026-09-14 after the merge; on Windows
 `git worktree remove` failed with "Filename too long" on the Gradle build output and the directory
 had to be cleared with the `robocopy /MIR` empty-dir trick before the registration would prune.
+
+---
+
+## Component audit (2026-09-20)
+
+With nine of ten screens shipped, the effort moved from screen-by-screen to component-by-component.
+The first pass was **static** on purpose: no screenshot harness exists, so "looks right" has to mean
+checkable against the standing decisions or it means re-driving the phone for every component.
+
+**Rules that hold clean across the whole `ui/` tree** — no work outstanding:
+
+| Rule | Result |
+|------|--------|
+| No borders | **0 hits** for `.border(` / `BorderStroke` |
+| Never `brandAccent` | Clean — only comments and its definition in `Color.kt` |
+| Accent on sanctioned uses only | All 15 `accentColor` call sites map to the amendment list |
+| No hardcoded user-visible strings | Clean in `Text(` |
+| No hardcoded colours | Clean — the five `Color(0x…)` hits are all inside `@Preview` bodies |
+| 48dp touch targets | `TouchTarget` used across 8 components; tiles route via `OverlayIconButton`, `PlaylistItem` via stock `IconButton` |
+
+That is better discipline than expected: the violations are concentrated, not spread.
+
+**What the audit found:**
+
+1. **The two picker sheets never got the restyle.** `ui/playlists/SongPickerSheet.kt` and
+   `ui/components/PlaylistPickerSheet.kt` are still stock `ListItem` + stock `Button`, and
+   `SongPickerSheet.kt:133` clips a 40dp album-art thumbnail to `AppShapes.subtle` — **the only
+   rounded artwork left in the app**, against a standing rule of `RectangleShape` for artwork. Its
+   own comment concedes the 40dp is an "off-scale one-off … no matching Spacing token", while
+   `SongItem` renders the same 40dp artwork on seven screens via `IconSize.xl`, square. These are
+   the add-to-playlist flows: user-facing, and the last stock surfaces besides Settings. **They
+   need the full refinement loop**, canvas and COMPARE included — they are visible surfaces, not
+   internal helpers.
+2. **`AppShapes.pill` was dead** — zero call sites. Deleted in `355c848`. `AppShapes.subtle` is
+   left in place deliberately: its one call site is finding 1, and squaring it is a visual change
+   that belongs to that sheet's refinement, not to a hygiene commit.
+3. **Five more files over the 300-line cap** with no recorded decision — appended to **#135**
+   (DEBT-3), which makes that issue seven files. Only **one** needs code moved:
+   `QueueSheet.kt` (374) has a real second seam, its chrome (`QueueGrabber`, `QueueHeader`,
+   `queueHeaderSummary`, `ClearQueueConfirmDialog`) against `QueueSheetContent`'s partition-and-lay-out
+   job. The reason #37's original split never worked is that `QueueSheetSections.kt` is itself 324
+   lines and cannot absorb more — this needs a *third* file. The other four (`PlayerControls` 333,
+   `NavGraph` 331, `PlaylistDetailScreen` 321, `MiniPlayerSections` 315) want a recorded exception:
+   each has private helpers or local state meaningless apart from the thing they serve, and
+   splitting them means inventing collaborators for a line count, which is the outcome CLAUDE.md's
+   own exception clause exists to prevent.
+4. **`HomeScreen.kt:210`** — a lone stock `Button` on the error Retry, one of the last rounded
+   controls.
+5. **Doc gap, not code**: the History tab's accent seam follows the sanctioned principle, but
+   [[screen-refinement-prompt]]'s amendment list names only album / artist / playlist detail.
 
 ### Now Playing — 2A "cover as ground"
 
@@ -415,16 +475,16 @@ Being worked down deliberately.
 
 | Item | What is open |
 |------|--------------|
-| History tab | COMPARE-against-the-drawing pass never device-run — now also covers the #72 grid migration (Albums/Artists facets on `LibraryGrid`, 12dp row gap) |
-| DEBT-2 | Not device-verified: grid COMPARE on the two library tabs, and the four coverless grounds |
+| History tab | COMPARE-against-the-drawing pass never device-run — now also covers the #72 grid migration (Albums/Artists facets on `LibraryGrid`, 12dp row gap). **Blocked, and now known to be blocked**: attempted 2026-09-20 and abandoned before driving the device, because DRIFT-5 means there is no artboard on disk to compare against. Fix DRIFT-5 first. |
+| DEBT-2 | **Grid COMPARE done 2026-09-20.** Both tabs measured pixel-exact at 3.5px/dp and identical: 56px / 56px / 42px = **16.0dp spine, 16.0dp end margin, 12.0dp gutter**, matching `Spacing.lg` / `Spacing.md`. The per-column inset fix holds; no drift. Residual: only **one of the four coverless grounds** was confirmed (the playlist one, which matches its contract). The other three and the History hero were not reached — a heavily-synced library has too little art-less content to hit them on demand. |
 | DRIFT-5 | `.design/history/Synthesis.dc.html` still to be committed — no on-disk or in-git copy exists, so it needs a manual export from canvas artifact `eae2940e`, then one `git add`. Design doc and instrumented test are both done. |
-| GRID-5 (#41) | Fix landed; device COMPARE of a non-square cover in the grid still pending |
+| GRID-5 (#41) | **Closed 2026-09-20.** "1989" (a landscape polaroid cover) renders uncropped in the Albums grid, letterboxed top and bottom by the flat tile background, square tile bounds intact, caption below the art on the list background. Matches GRID-3. |
 | B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
 | PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
-| Widget F2 (round 2) | On `main` since `de14885` (2026-09-17), **unreleased pending this pass**. STANDARD populated is device-verified at every pass, and the 4x2 resize both ways was driven in pass 3. Still to drive: **F2's empty state** (it needs an empty player, and a force-stop masks the widget — W9) and **TALL in either state** — both are drawn, built and have never been seen; the **play block's weight** at 48dp against the sampled ground; rotation against the narrowed `minResizeHeight` (Nova keeps this home screen portrait, W10); and the **A9 jank re-measurement**, owed twice over now that there are two decode sizes. |
-| #126 / #130 | Fix landed in the working tree, all four offline gates green. **Device pass never run — the S22's keyguard was locked for the whole session.** Four things to drive: back from album / artist / playlist detail returns to the originating tab; tap a tab label then immediately tap the filter field (the #130 repro) and confirm label and content agree; kill and relaunch the app and confirm it reopens on the last tab; and confirm the tab row still relabels the instant a tab is tapped rather than after the scroll. |
+| Widget F2 (round 2) | **CLOSED 2026-09-21.** COMPARE pass 6 (2026-09-20, release build) put the empty state on a screen — the last surface in the effort never seen — via the remove-and-re-add route, and the human accepted it. W13's fix re-verified on release. One caveat recorded rather than smoothed over: the empty state was only ever captured at **218dp**, under its own 250dp minimum, because Nova kept reinterpreting resize drags; its subtitle read truncated there, which may be an artefact of the undersized box. STANDARD and TALL empty remain unseen but are **not gating**. See [[widget-plan]] pass 6. |
+| #126 / #130 | **Half verified 2026-09-20.** Confirmed on device: back from album, artist and playlist detail each returns to the originating tab with scroll position (3/3), and kill-and-relaunch reopens on the last tab. **Not verified, and not to be read as green**: the #130 repro did not reproduce in two valid attempts, and the instant-relabel check was inconclusive — `adb input tap` sequencing and a ~300–600ms screencap round trip are both coarser than the interaction being tested, so neither is evidence of a fix. These two want a human thumb, not another automated pass. |
 
 ### WID-01 — accent on the widget transport: DECIDED 2026-09-14
 
@@ -869,7 +929,11 @@ Both found while driving the device for #123's COMPARE; neither is that change's
   content waits on a suspending `animateScrollToPage` in `LaunchedEffect(selectedTab)`; interrupt
   that animation and nothing restarts it — the effect will not re-run and `targetPage` already
   equals the target. Same `selectedTab` lifecycle area as #126. **Fix written 2026-09-10, offline
-  gates green, device COMPARE still open** — see *The home pivot* under Fixed.
+  gates green. Device pass attempted 2026-09-20 and the repro did NOT reproduce in two valid
+  attempts — but that is not evidence of a fix**: `adb input tap` sequencing cannot replicate a
+  human's "immediately", and the companion instant-relabel check was inconclusive for the same
+  reason (a ~300–600ms screencap round trip against a faster animation). This one needs a human
+  thumb. See *The home pivot* under Fixed.
 
 [#129]: https://github.com/jishimwe/SyncPlayer/issues/129
 [#130]: https://github.com/jishimwe/SyncPlayer/issues/130

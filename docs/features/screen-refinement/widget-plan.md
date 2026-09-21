@@ -817,11 +817,14 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
 
 ## Still open
 
-> **Superseded in part by COMPARE pass 5 (2026-09-18).** Closed since this list was written: **TALL
+> **Largely superseded by COMPARE passes 5 and 6.** Closed since this list was written: **TALL
 > and W11 have been seen on a device**, the **A9 re-measurement is done and passes**, the **play
-> block is decided (bare) and shipped**, and **006e4a4 is verified under shuffle**. Still open from
-> this list: the empty state, and W12 two remaining levers. Read the pass 5 section for the
-> current state, and note that it also found a CRITICAL shipped defect (W13) that this list predates.
+> block is decided (bare) and shipped**, **006e4a4 is verified under shuffle**, and -- in pass 6
+> (2026-09-20) -- **the empty state has finally been seen**, which was the last surface in the whole
+> effort never put on a screen. **The widget COMPARE was accepted and closed on 2026-09-21.** The
+> only item left from this list is W12's two remaining levers, neither of them gating. Read the pass
+> 5 and 6 sections for the current state, and note that pass 5 also found a CRITICAL shipped defect
+> (W13) that this list predates.
 
 
 - *Closed by `f6c5330`, and both still unseen:* **W11 -- the void down TALL's middle.** The cover
@@ -830,17 +833,17 @@ Not synced to Firestore: derived, device-local, cheap to recompute. Expected eff
   `MainTallEmpty.dc.html`: one centred Play, where play/pause sits in the spread band above. Neither
   has been driven on device -- TALL needs a resize, and the empty state needs an empty player that a
   force-stop cannot give (W9).
-- **The A9 jank re-measurement** the plan has owed since the art grew to 86dp. Still not done, and
-  W11 would move it again.
+- *Done in pass 5:* **the A9 jank re-measurement** the plan had owed since the art grew to 86dp.
 - **W12's two remaining levers.** Text latency is now DataStore + Glance composing two declared
   sizes; the only cuts are dropping TALL or shrinking `TallArtSize`. Cover latency is Palette, and
   the Room-backed swatch store above is scoped but not built. **They fix different halves.**
-- **F2's empty state and TALL are still unverified on device.** Reaching the empty state needs an
-  empty player, and a force-stop masks the widget (W9); TALL needs a resize that has not been
-  driven. Both are drawn, built and unseen.
-- **The filled play block reads LOUD** at 48dp against the sampled ground on device -- the same
-  weight objection COMPARE pass 1 raised against the accent version, in a quieter colour. It is a
-  colour swap away from bare glyphs. Top of the next COMPARE.
+- *Closed by passes 5 and 6:* **F2's empty state and TALL.** TALL was seen in pass 5; the empty
+  state in pass 6, via the remove-and-re-add route. The empty state was only ever captured at
+  218dp, under its own 250dp minimum -- see pass 6 for what that does and does not settle.
+- *Decided in pass 5:* **the filled play block**, which read LOUD at 48dp against the sampled
+  ground -- the same weight objection COMPARE pass 1 raised against the accent version, in a
+  quieter colour. Shipped bare (`4ca9390`). The empty state keeps its filled block, where it is
+  that surface's single action.
 - *Answered in pass 3:* **W3** (Decision 4 revised to one joined line; alternatives and their
   failure modes recorded), **W4** (declared sizes are matched against the host view's content box,
   not `appWidgetSizes`; both breakpoints now select), and **Samsung Music's extra 16dp** -- it is
@@ -1025,6 +1028,61 @@ Assets: `.design/widget/_compare5-standard-playing.png`, `_compare5-tall-playing
 `_compare5-tall-playing-neutral.png` (the null-swatch fallback, a black-and-white cover) and
 `_compare5-play-block-options.png` (the three block treatments on the real render). After the
 fixes: `_compare5-after-standard-bare.png` and `_compare5-after-tall-bare.png`.
+
+## COMPARE, pass 6 (2026-09-20, device, RELEASE build) -- the empty state, seen at last
+
+The last unseen surface in the whole widget effort. **Accepted 2026-09-21; the widget COMPARE is
+closed** and no longer gates the release.
+
+### The empty state, via the re-add route
+
+The route pass 5 worked out is the one that worked: **remove widget 53, re-add it.** A fresh widget
+id has no DataStore state, so `hasContent` is false by construction and the empty state renders on
+the first composition. Nothing else reaches it -- `clearQueue()` keeps the current item by design, a
+force-stop masks the widget (W9), and deleting the `appWidget-53.preferences_pb` file leaves the
+launcher serving cached RemoteViews.
+
+Content matches `MainEmpty.dc.html`'s family layout: cover-placeholder square at the leading edge
+running the full height, "Nothing playing" as the title, filled light Play block anchored trailing.
+The **block is genuinely wired** -- a tap on it started real playback, so the empty state is a
+working control and not a drawing.
+
+**The caveat, recorded rather than smoothed over.** The capture is at **218.29dp wide**, not the
+394dp STANDARD placement: automated resize-handle drags on this Nova home screen kept being
+reinterpreted as page swipes or an Assistant overlay, three attempts, and the pass stopped rather
+than keep retrying. So:
+
+- **STANDARD (394x86dp) and TALL empty were still never seen**, only the 218dp box.
+- The subtitle rendered **truncated, as "Resume ..."** against the full `widget_resume_hint`
+  ("Resume where you left off"). At 218dp the host box is **below the declared 250dp minimum**, so
+  this is as likely an artefact of the undersized placement as a real defect. It was accepted on
+  that basis; if the string ever reads truncated at a legitimate width, it is a live defect.
+
+The measurement confirms the 3.5px/dp scale independently: the box measured 764px = 218.29dp against
+the host's own reported `appWidgetMinWidth` of 218.28572, to the pixel.
+
+### W13 re-verified on a release build
+
+The fix (`356af5b`) holds. Play/pause and skip-next both acted instantly, with the media
+notification appearing and the track, art and NEXT band all changing. No `NoSuchMethodException` in
+logcat at any point.
+
+**One observation, not chased**: skip-previous ignored its **first** tap when fired ~2s after a
+skip-next -- `MediaSessionService` position kept climbing, no seek. A retry minutes later, at
+115897ms, worked correctly (BUFFERING, restart at 0). Not the W13 class of bug, since that one
+throws; the likelier suspect is a race with W12's ~1.15s `updateAll` RemoteViews-replace window.
+
+### The label fix, confirmed
+
+`d691ec2` holds on a release build: searching Nova's widget picker for "Now Playing" now surfaces
+**"Sync Player -- Now Playing"**. That is also how a user finds it to place it, which is why the
+missing `android:label` blocked pass 5 from reaching the empty state at all.
+
+### Still owed after this pass
+
+- **STANDARD and TALL empty at a legitimate width**, if the truncated subtitle is ever to be ruled
+  in or out. Not gating: the layout family is confirmed and the human accepted the state.
+- Nothing else. The keep-rule CI gate this list previously owed **landed as `88d074d`**.
 
 ## Verification (the four gates + device)
 

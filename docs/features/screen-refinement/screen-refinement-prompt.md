@@ -216,7 +216,13 @@ whether anything is worth extracting. That order is the point.
   - Test floors: 255 unit, 130 instrumented. Neither may drop. Count units with:
       grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | awk -F'"' '{t+=$2;f+=$6;e+=$8} END {print t,f,e}'
   - adb is NOT on PATH: $env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe
-  - A Galaxy S22 Ultra (450dp x 965dp, 3.2px/dp) is usually attached. Three
+  - A Galaxy S22 Ultra is usually attached. It is 560dpi: **3.5 px/dp, 411 x
+    882 dp**, on a 1440x3088 panel. THIS PAGE SAID "450dp x 965dp, 3.2px/dp"
+    UNTIL 2026-09-21 AND IT WAS WRONG -- at 3.2 every measurement reads ~9.4%
+    too large, and COMPARE pass 5 "found" two defects that were pure artefacts
+    of it. Run `adb shell wm density` first; the check that a ratio is right is
+    that real tokens land exactly (at 3.5 the widget cover is 86.00dp,
+    `StandardArtSize`, and the block 40.00dp, `blockSize`). Three
     traps, all of which have cost real time:
       * It locks. A locked device gives black screenshots (FLAG_SECURE) and
         fails half the instrumented suite. Check `dumpsys window` for
@@ -231,7 +237,7 @@ whether anything is worth extracting. That order is the point.
     counts, a "Wave6Test" playlist, and possibly a filter left set. Clear
     filters before judging any screen — a filter left on makes every row
     repeat for the wrong reason.
-  - The device is 450dp; the design targets ~640dp. For anything
+  - The device is 411dp; the design targets ~640dp. For anything
     proportional, force a phone viewport with
     `adb shell wm size 1080x2400` + `wm density 420`, and reset afterwards.
 

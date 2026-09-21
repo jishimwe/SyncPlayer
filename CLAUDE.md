@@ -265,21 +265,28 @@ Before marking any work complete:
 **Snapshot only. The full record — commits, open gates, per-spike test deltas, dropped directions
 — is in [[status]]. Update that file, not this one.**
 
-**Picking up mid-flight?** [[handoff-2026-09-18]] is a temporary handoff for the 2026-09-18
-session (COMPARE pass 5 on a release build, which found that **every widget button was dead in
-v1.1.0-1** as shipped; the widget empty state, still the one surface never seen; and the GitHub App
-the next release still needs). It replaces the 2026-09-17 handoff and carries forward everything
-that file still had open. Delete it once its open items are picked up.
+**Picking up mid-flight?** [[handoff-2026-09-18]] is a temporary handoff, now **mostly discharged**
+— the widget empty state it listed as the one unseen surface was seen on 2026-09-20 and the COMPARE
+closed, and its keep-rule CI gate landed as `88d074d`. What survives it is the **GitHub App the next
+release still needs**, which is the single thing standing between `main` and a build that fixes the
+dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
-- **Focus**: **Screen refinement** — canvas → decide → spike in a worktree → COMPARE on device.
-- **Last landed**: the **widget audit and round 2** (F2 "up next") — merged to `main` as `de14885`
-  on 2026-09-17, eight commits, **502 unit tests**, CI green. It carries the 2026-09-15 audit (a
-  crash that bricked the widget, and resume playing track 1 from 0:00), W3/W4, the widget going
-  stale (ordering, then latency), and the round-2 build. **Unreleased on purpose**: the bump to
-  **v1.1.0-1** waits on one device COMPARE — F2's empty state and TALL (drawn, built, never seen),
-  the 48dp play block that reads loud against the sampled ground, and the A9 jank re-measurement.
-  See [[status]] and [[widget-plan]].
+- **Focus**: **component-by-component** since 2026-09-20 — nine of ten screens have shipped a
+  direction, so the remaining leverage is in the shared components. Screen refinement's loop
+  (canvas → decide → spike in a worktree → COMPARE on device) still governs any **visible
+  surface**, components included. See the component audit in [[status]].
+- **Last landed**: `355c848`, dropping the unused `AppShapes.pill` token — four gates green, 507
+  tests.
+- **The widget COMPARE is CLOSED** (pass 6, 2026-09-20, accepted 2026-09-21). The empty state was
+  finally seen, via remove-and-re-add; W13's fix re-verified on a release build. One caveat stands
+  in [[widget-plan]]: it was only captured at 218dp, under its own 250dp minimum, so STANDARD and
+  TALL empty remain unseen — **not gating**.
+- **The release is still not cut, for a different reason now.** **`APP_ID` and `APP_PRIVATE_KEY` do
+  not exist** (verified 2026-09-21 — only the five April secrets), so `bump.yml` fails at its first
+  step. Meanwhile **`v1.1.0-1` is still the Latest release** and is the build with dead widget
+  transports under R8; the fix has been on `main` since 2026-09-17. Creating the GitHub App is the
+  one remaining step, and it is an account action.
 - Before that: the **Now Playing widget** refinement (Direction E, 2026-09-14) — the last surface
   still wearing the pre-restyle look, and **a branch cleanup on 2026-09-13**
   surfaced and merged three fixes that had been sitting complete and tested in unmerged
@@ -292,8 +299,10 @@ that file still had open. Delete it once its open items are picked up.
 - **Shipped**: album, artist and playlist detail; Now Playing (2A) and its song-change deck
   (D, #108); the mini player (DF1); the queue sheet (B); the History tab (Synthesis); the library
   grids (one `LibraryTile`, GRID-3); the album disc separator (C, #123); the Now Playing widget
-  (E, then round 2's F2 — built and merged, COMPARE still open).
-- **Next screen**: **Settings** — after the widget's COMPARE closes.
+  (E, then round 2's F2 — COMPARE closed 2026-09-21).
+- **Next screen**: **parked.** Settings is now **#155** — it is not a restyle problem: two rows,
+  one of them shown only when signed in, and the last stock-Material screen in the app. What it
+  should *hold* is an open design question.
 - **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
   areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
   graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
