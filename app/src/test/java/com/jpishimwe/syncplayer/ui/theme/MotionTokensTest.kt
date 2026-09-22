@@ -46,11 +46,12 @@ class MotionTokensTest {
         // consumer once the fixed-ground direction dropped the fade-in it drove, and it had no
         // consumer of its own. OverlaySlide / NowPlayingEnter / NowPlayingExit were removed the
         // same way (ANM, #65): the player sheet drives its own translate/alpha, so nothing
-        // consumed them.
+        // consumed them. TabSizeTransition and TabColorTransition followed: the tab row derives
+        // colour, alpha and scale from the pager's continuous position now, so the
+        // animateColorAsState/animateFloatAsState pair that was their only consumer is gone.
         requireNotNull(MotionTokens.SharedElementBoundsSpec)
         requireNotNull(MotionTokens.BackgroundColorCrossFade)
         requireNotNull(MotionTokens.SnapBackSpring)
-        requireNotNull(MotionTokens.TabSizeTransition)
         requireNotNull(MotionTokens.FadeInSpec)
         requireNotNull(MotionTokens.FadeOutSpec)
         requireNotNull(MotionTokens.PlayPauseToggle)

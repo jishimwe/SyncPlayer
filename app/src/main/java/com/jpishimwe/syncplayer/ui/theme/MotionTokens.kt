@@ -55,14 +55,6 @@ object MotionTokens {
     val SnapBackSpring: AnimationSpec<Float> =
         spring(dampingRatio = 0.6f, stiffness = 400f)
 
-    /** Tab opacity transition in CustomTabRow (active/inactive crossfade). */
-    val TabSizeTransition: AnimationSpec<Float> =
-        tween(DURATION_SHORT_4, easing = EasingStandard)
-
-    /** Tab label color transition — same duration as font-size so they stay in sync. */
-    val TabColorTransition: AnimationSpec<Color> =
-        tween(DURATION_SHORT_4, easing = EasingStandard)
-
     /** Standard fade-in for overlays. */
     val FadeInSpec: FiniteAnimationSpec<Float> =
         tween(DURATION_MEDIUM_2)
