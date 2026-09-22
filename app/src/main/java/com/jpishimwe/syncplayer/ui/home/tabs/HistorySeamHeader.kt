@@ -24,7 +24,7 @@ import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.noRippleClickable
-import java.util.Locale
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 
 /** Identical numbers to `ArtistSeamHeader`'s own trade -- see that file's kdoc for why. */
 private const val SWITCH_PINNED_SCALE = 13f / 19f
@@ -94,6 +94,7 @@ fun HistorySeamHeader(
                     bottom = HeaderBottomPadding,
                 ),
     ) {
+        val locale = rememberDisplayLocale()
         Text(
             text = activeFacet.singular,
             style = MaterialTheme.typography.displaySmall,
@@ -140,7 +141,7 @@ fun HistorySeamHeader(
                             pluralStringResource(R.plurals.artist_count_label, count, count)
                     }
                 Text(
-                    text = label.uppercase(Locale.getDefault()),
+                    text = label.uppercase(locale),
                     style = MetaLabelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.noRippleClickable { onFacetChanged(facet) },

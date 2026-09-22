@@ -211,6 +211,9 @@ private fun SortControl(
             )
             Spacer(Modifier.width(Spacing.xs))
             Text(
+                // Deliberately Locale.ROOT, not rememberDisplayLocale(): a fixed sort-order label
+                // from a small app-defined set, not library content, so a stable casing is the
+                // stated choice rather than a coin flip (I18N, #70 / #160).
                 text = stringResource(selectedSort.labelRes).uppercase(Locale.ROOT),
                 // `labelSmall`'s size (12sp) and line height, the shared meta-label recipe for
                 // the rest -- unchanged from the inline copy this replaced (VIS-11).
