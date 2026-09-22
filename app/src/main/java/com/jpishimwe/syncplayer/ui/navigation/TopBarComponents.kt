@@ -4,10 +4,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -15,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -29,11 +26,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Opacity
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -63,32 +58,18 @@ fun CustomTabRow(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+
+    // Written by each label's onGloballyPositioned, and read only inside the LaunchedEffect
+    // below -- a coroutine body, not a composition read -- so a tab-geometry callback (one write
+    // per tab on entry, then again on every width change) now invalidates nothing at all. The
+    // trailing Spacer that used to read this through a derivedStateOf went with the dead scroll
+    // range; see the Row's end padding. viewPortWidth below is still read directly as a
+    // LaunchedEffect key, so a viewport change does still recompose the row; taking that further
+    // is more than a derivedStateOf wrap (#63).
     val tabBounds = remember { mutableStateMapOf<LibraryTab, TabBounds>() }
 
-    val density = LocalDensity.current
-
     var viewPortWidth by remember { mutableIntStateOf(0) }
-    val lastTab = LibraryTab.entries.last()
     val lastIndex = LibraryTab.entries.lastIndex
-
-    // Under left-edge pinning the leading spacer (which used to let tab 0 reach centre) is
-    // pure dead scroll range, so it's gone. This one keeps the last, widest tab reachable —
-    // it was under-sized even before this change; the old centring formula just absorbed the
-    // shortfall via the coerceIn below.
-    //
-    // The viewPortWidth / tabBounds reads sit inside derivedStateOf so a tab-geometry callback
-    // (one onGloballyPositioned write per tab on entry, then again on every width change)
-    // invalidates only the trailing Spacer that reads trailingSpacerDp, not the whole
-    // CustomTabRow body and its per-tab forEach. viewPortWidth is still read directly by the
-    // LaunchedEffect below, which needs it as a key for scroll sync, so a viewport change still
-    // recomposes the row; taking that further is more than a derivedStateOf wrap (#63).
-    val trailingSpacerDp by remember(density) {
-        derivedStateOf {
-            val viewPortWidthDp = with(density) { viewPortWidth.toDp() }
-            val lastTabWidthDp = with(density) { (tabBounds[lastTab]?.width ?: 0).toDp() }
-            (viewPortWidthDp - Spacing.lg - lastTabWidthDp).coerceAtLeast(0.dp)
-        }
-    }
 
     Row(
         modifier =
@@ -97,7 +78,13 @@ fun CustomTabRow(
                 .selectableGroup()
                 .onGloballyPositioned { viewPortWidth = it.size.width }
                 .horizontalScroll(scrollState)
-                .padding(start = Spacing.lg, end = 0.dp),
+                // Symmetric 16dp margins: the spine on the leading side, and on the trailing
+                // side the stop that the scroll now clamps to. The old `end = 0.dp` paired with a
+                // trailing Spacer sized to drag the last tab all the way to the spine, which
+                // left 291.57dp -- 71% of the screen -- blank past the end of the row. With that
+                // spacer gone, scrollState.maxValue is the content's own width, so the last tab
+                // comes to rest against this padding instead.
+                .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.Bottom,
         // The inter-tab gap is stated once here rather than as padding on each label (36b) --
         // see the Text's own modifier comment for why that also fixes the scroll-pinning maths.
@@ -193,17 +180,19 @@ fun CustomTabRow(
                 color = labelColor.copy(alpha = labelAlpha),
             )
         }
-        // Trailing spacer — see the comment above; leading spacer removed entirely.
-        Spacer(Modifier.width(trailingSpacerDp))
     }
 
     // The row's scroll is a derived position, not an animation with its own curve: it reads
     // straight off tabPosition, the same float driving colour/alpha/scale above, so it cannot
     // fall out of step with them or with the pager. Pins the active tab's LEFT EDGE to the spine
     // (one-directional bleed) instead of centering it, interpolating between the two tabs
-    // tabPosition sits between. scrollState.maxValue is in the key set because it depends on the
-    // trailing spacer, which depends on tabBounds — on cold start the target would otherwise be
-    // clamped by an under-sized range before the last tab's width is known.
+    // tabPosition sits between, then clamps to the content. That clamp is what now stops the
+    // last tab at the end margin rather than dragging it to the spine: for the last tab or two
+    // the active label no longer sits at 16dp, which is deliberate -- the spine stays the rule,
+    // departed from only where the content genuinely ends. scrollState.maxValue is in the key
+    // set because it depends on the labels' measured (scaled) widths, which only resolve after
+    // the first layout pass -- on cold start the target would otherwise be clamped by an
+    // under-sized range before the last tab's width is known.
     LaunchedEffect(tabPosition, viewPortWidth, scrollState.maxValue) {
         if (viewPortWidth == 0) return@LaunchedEffect
 
