@@ -1,28 +1,23 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
-import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
-import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
+import com.jpishimwe.syncplayer.ui.shared.SeamHeaderLayout
 import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 import com.jpishimwe.syncplayer.util.formatTotalDuration
-import java.util.Locale
 
 /**
  * The playlist name at the pivot's own scale, trading down to a compact line as the seam travels,
@@ -46,38 +41,20 @@ fun PlaylistSeamHeader(
     collapseFraction: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val locale = rememberDisplayLocale()
     val meta =
         pluralStringResource(
             R.plurals.playlist_song_summary,
             songCount,
             songCount,
             formatTotalDuration(totalDurationMs),
-        ).uppercase(Locale.getDefault())
+        ).uppercase(locale)
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clipToBounds()
-                .padding(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
-                    top = HeaderTopPadding,
-                    bottom = HeaderBottomPadding,
-                ),
+    SeamHeaderLayout(
+        title = playlistName.lowercase(locale),
+        collapseFraction = collapseFraction,
+        modifier = modifier,
     ) {
-        Text(
-            text = playlistName.lowercase(Locale.getDefault()),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.scaledFromTopStart {
-                    1f + (PINNED_TITLE_SCALE - 1f) * collapseFraction()
-                },
-        )
-
         Text(
             text = meta,
             style = MetaLabelDefault,

@@ -1,18 +1,18 @@
 package com.jpishimwe.syncplayer.ui.artistdetail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,19 +21,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
-import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
-import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
+import com.jpishimwe.syncplayer.ui.shared.SeamHeaderLayout
 import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
 import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.fontFamily
 import com.jpishimwe.syncplayer.ui.theme.noRippleClickable
-import java.util.Locale
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 import kotlin.math.roundToInt
 
 /** The facet switch's second size: 13sp against its own 19sp, straight off the artboards. */
@@ -67,10 +64,10 @@ private val FacetLabelStyle: TextStyle =
  * parameter type.
  */
 enum class ArtistSubTab(
-    val label: String,
+    @StringRes val labelRes: Int,
 ) {
-    Albums("Albums"),
-    Songs("Songs"),
+    Albums(R.string.artist_subtab_albums),
+    Songs(R.string.artist_subtab_songs),
 }
 
 /**
@@ -99,37 +96,19 @@ fun ArtistSeamHeader(
     collapseFraction: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val locale = rememberDisplayLocale()
     val meta =
         (
             pluralStringResource(R.plurals.album_count_label, albumCount, albumCount) +
                 " · " +
                 pluralStringResource(R.plurals.song_count_label, songCount, songCount)
-        ).uppercase(Locale.getDefault())
+        ).uppercase(locale)
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clipToBounds()
-                .padding(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
-                    top = HeaderTopPadding,
-                    bottom = HeaderBottomPadding,
-                ),
+    SeamHeaderLayout(
+        title = artistName.lowercase(locale),
+        collapseFraction = collapseFraction,
+        modifier = modifier,
     ) {
-        Text(
-            text = artistName.lowercase(Locale.getDefault()),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.scaledFromTopStart {
-                    1f + (PINNED_TITLE_SCALE - 1f) * collapseFraction()
-                },
-        )
-
         // The meta fact collapses to nothing -- same scale mechanism as the title, run in
         // reverse (1 -> 0 instead of 1 -> a fraction) -- while the facet switch below survives.
         // That asymmetry is the whole point the artboards make: you can't act on a fact, but you
@@ -171,6 +150,7 @@ private fun FacetSwitchRow(
                 1f + (FACET_LABEL_PINNED_SCALE - 1f) * collapseFraction()
             },
     ) {
+        val locale = rememberDisplayLocale()
         val fraction = collapseFraction()
         ArtistSubTab.entries.forEachIndexed { index, tab ->
             val isSelected = tab == selectedFacet
@@ -200,7 +180,7 @@ private fun FacetSwitchRow(
                 }
             if (index > 0) Spacer(Modifier.width(FacetLabelGap))
             Text(
-                text = tab.label.lowercase(Locale.getDefault()),
+                text = stringResource(tab.labelRes).lowercase(locale),
                 style = FacetLabelStyle,
                 fontWeight = FontWeight(weight),
                 color = color,

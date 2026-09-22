@@ -26,6 +26,13 @@
     <string name="library_tab_artists">Artists</string>
     <string name="library_tab_playlists">Playlists</string>
 
+    <!-- Artist detail facet switch (ui/artistdetail/ArtistSeamHeader.kt ArtistSubTab). The switch
+         renders these lowercased, case-converted with the display locale (I18N, #160) rather than
+         Locale.ROOT: unlike the tab strip and sort chip above, this text is read as prose next to
+         an artist's own name. -->
+    <string name="artist_subtab_albums">Albums</string>
+    <string name="artist_subtab_songs">Songs</string>
+
     <!-- Sort order labels (ui/shared/LibraryViewModel.kt SortOrder). The library strip renders the
          active label uppercased and the dropdown items as-is; case conversion uses Locale.ROOT
          (I18N, #70). -->

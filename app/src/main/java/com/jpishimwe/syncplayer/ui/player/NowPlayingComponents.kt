@@ -34,7 +34,7 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
-import java.util.Locale
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 
 private val ArtistSize = 17.sp
 private val TitleToArtistGap: Dp = 10.dp
@@ -57,7 +57,7 @@ fun NowPlayingTrackInfo(
     skin: NowPlayingSkin,
     modifier: Modifier = Modifier,
 ) {
-    val locale = Locale.getDefault()
+    val locale = rememberDisplayLocale()
     val meta =
         buildList {
             song?.album?.takeIf { it.isNotBlank() }?.let { add(it) }

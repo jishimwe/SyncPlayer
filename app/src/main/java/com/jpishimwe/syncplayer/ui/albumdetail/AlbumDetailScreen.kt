@@ -3,50 +3,34 @@ package com.jpishimwe.syncplayer.ui.albumdetail
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
+import com.jpishimwe.syncplayer.ui.shared.DetailSeamScaffold
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
-import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
-import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
-import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
-import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 // -- Proportions -------------------------------------------------------------
 //
 // The seam geometry (fractions, block and corner dimensions, scrim alpha) is shared with Artist
 // and Playlist detail and lives in `DetailSeam.kt` beside the machinery it drives -- see its
 // header for the fraction derivation. The coverless ground is `EmptyNameGround`, also in
-// `ui/shared`.
+// `ui/shared`. The `BoxWithConstraints` -> seam -> panel -> seam-line chain itself is
+// `DetailSeamScaffold` (issue #159), also `ui/shared` -- this file only supplies the four things
+// that vary: the ground, the header, the list, and the corner blocks.
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -140,101 +124,75 @@ fun AlbumDetailScreenContent(
     // Beside the track-number decision because it is the same kind of decision: both are settled
     // once for the whole album, from the album's own data (issue #123). Empty for a single disc.
     val discRuns = remember(songs) { songs.discRuns() }
-    val extended = LocalExtendedColorScheme.current
-    val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
 
-    BoxWithConstraints(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-    ) {
-        val density = LocalDensity.current
-        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
-        val seam =
-            rememberDetailSeamState(
-                maxSeamPx = with(density) { arrivalSeam.toPx() },
-                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
-                canCollapseFurther = { lazyListState.canScrollForward },
+    DetailSeamScaffold(
+        lazyListState = lazyListState,
+        modifier = modifier,
+        ground = { height, _ ->
+            // Exactly the arrival seam's height, not the full viewport: cropping real square
+            // artwork to a 2.14 viewport would show only 47% of a cover's width. Below this line
+            // the panel always covers, so nothing is lost and the crop falls to ~25%.
+            AlbumGround(
+                albumArtUri = albumArtUri,
+                albumName = albumName,
+                albumId = albumId,
+                height = height,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
             )
-
-        // -- The ground ------------------------------------------------------
-        // Exactly the arrival seam's height, not the full viewport: cropping real square artwork
-        // to a 2.14 viewport would show only 47% of a cover's width. Below this line the panel
-        // always covers, so nothing is lost and the crop falls to ~25%.
-        AlbumGround(
-            albumArtUri = albumArtUri,
-            albumName = albumName,
-            albumId = albumId,
-            height = arrivalSeam,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-        )
-
-        // -- The panel -------------------------------------------------------
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .panelBelowSeam { seam.seamPx }
-                    .background(MaterialTheme.colorScheme.background)
-                    .nestedScroll(seam.nestedScrollConnection),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(SeamThickness)
-                    .background(accent, RectangleShape),
-            )
-
+        },
+        header = { collapseFraction ->
             AlbumSeamHeader(
                 albumName = albumName,
                 artist = artist,
                 year = year,
                 trackCount = songs.size,
                 totalDurationMs = songs.sumOf { it.duration },
-                collapseFraction = { seam.collapseFraction },
+                collapseFraction = collapseFraction,
             )
-
-            AlbumTrackList(
-                songs = songs,
-                discRuns = discRuns,
-                currentSongId = currentSongId,
-                showTrackNumbers = showTrackNumbers,
-                onSongClick = onSongClick,
-                onPlayNext = onPlayNext,
-                onAddToQueue = onAddToQueue,
-                onAddToPlaylist = onAddToPlaylist,
-                onNavigateToArtist = onNavigateToArtist,
-                lazyListState = lazyListState,
-                isPlayerVisible = currentSongId != null,
-                modifier = Modifier.fillMaxSize(),
+        },
+        cornerBlocks = { blockModifier ->
+            DetailCornerBlocks(
+                optionsContentDescription =
+                    stringResource(R.string.cd_album_options, albumName),
+                onNavigateBack = onNavigateBack,
+                menuExpanded = menuExpanded,
+                onMenuExpandedChange = { menuExpanded = it },
+                onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
+                modifier = blockModifier,
             )
-        }
-
-        // -- Corner blocks ---------------------------------------------------
-        DetailCornerBlocks(
-            optionsContentDescription =
-                stringResource(R.string.cd_album_options, albumName),
-            onNavigateBack = onNavigateBack,
-            menuExpanded = menuExpanded,
-            onMenuExpandedChange = { menuExpanded = it },
-            onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
-            modifier = Modifier.align(Alignment.TopStart),
+        },
+        actionBlocks = { seam, accent, onAccentColor, blockModifier ->
+            if (songs.isNotEmpty()) {
+                DetailActionBlocks(
+                    playContentDescription =
+                        stringResource(R.string.cd_play_album, albumName),
+                    accent = accent,
+                    onAccentColor = onAccentColor,
+                    seam = seam,
+                    onShuffleClick = { onShuffle(songs) },
+                    onPlayClick = { onPlayAll(songs) },
+                    modifier = blockModifier,
+                )
+            }
+        },
+    ) {
+        AlbumTrackList(
+            songs = songs,
+            discRuns = discRuns,
+            currentSongId = currentSongId,
+            showTrackNumbers = showTrackNumbers,
+            onSongClick = onSongClick,
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onNavigateToArtist = onNavigateToArtist,
+            lazyListState = lazyListState,
+            isPlayerVisible = currentSongId != null,
+            modifier = Modifier.fillMaxSize(),
         )
-
-        // -- The straddling play block ---------------------------------------
-        if (songs.isNotEmpty()) {
-            DetailActionBlocks(
-                playContentDescription =
-                    stringResource(R.string.cd_play_album, albumName),
-                accent = accent,
-                onAccentColor = extended.accentColor.onColor,
-                seam = seam,
-                onShuffleClick = { onShuffle(songs) },
-                onPlayClick = { onPlayAll(songs) },
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = Spacing.lg),
-            )
-        }
     }
 }
 
