@@ -700,6 +700,47 @@ class SongDaoTest {
             assertEquals(fromGetAll.artist, fromByArtist.artist)
         }
 
+    // Collapsing the album queries onto `album_summaries` (#158) briefly narrowed album search to
+    // the album's credited artist, because post-`GROUP BY` the view carries no per-track `artist`.
+    // That dropped a real affordance: a guest performer's name no longer found the compilation
+    // they appear on. `searchAlbums` reaches back into `songs` through a subquery to keep it.
+    @Test
+    fun searchAlbums_stillMatchesAGuestTrackArtistNotJustTheAlbumArtist() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(
+                        1,
+                        "Track 1",
+                        artist = "Guest A",
+                        albumArtist = "Various Artists",
+                        album = "Now That's What I Call Music",
+                        albumId = 1,
+                    ),
+                    testSong(
+                        2,
+                        "Track 2",
+                        artist = "Guest B",
+                        albumArtist = "Various Artists",
+                        album = "Now That's What I Call Music",
+                        albumId = 1,
+                    ),
+                ),
+            )
+
+            // The guest is a track artist only -- never the album artist, never in the album name.
+            val byGuest = dao.searchAlbums("Guest B").first().single()
+            assertEquals("Now That's What I Call Music", byGuest.name)
+            // Still the album's credited artist, and still the album's real total.
+            assertEquals("Various Artists", byGuest.artist)
+            assertEquals(2, byGuest.songCount)
+
+            // The album artist and the album name both still match.
+            assertEquals(1, dao.searchAlbums("Various").first().size)
+            assertEquals(1, dao.searchAlbums("Now That").first().size)
+            assertEquals(0, dao.searchAlbums("Nobody").first().size)
+        }
+
     // `getAlbumsByArtist` used to `GROUP BY` only the rows matching the artist filter, so a
     // guest-featured track's album undercounted -- 1 song rather than the album's real total.
     // Filtering post-aggregation over `album_summaries` fixes that as a consequence of sharing

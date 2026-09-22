@@ -256,13 +256,23 @@ interface SongDao {
     fun searchSongs(query: String): Flow<List<Song>>
 
     /**
-     * Filters over `album_summaries`, so a match is against the same `name`/`artist` the tab
-     * displays (#158).
+     * The projection comes from `album_summaries`, but the *match* deliberately reaches past it
+     * into `songs` (#158). Collapsing the three copied album queries onto the view narrowed this
+     * to `albumArtist` alone, which silently dropped a real affordance: typing a guest performer
+     * or a compilation contributor used to surface the albums they play on, and post-`GROUP BY`
+     * the view no longer carries a per-track `artist` to match against. The subquery restores it
+     * -- the same shape [getAlbumsByArtist] uses, and for the same reason -- and matches both
+     * `artist` and `albumArtist`, so it is a superset of what either version found alone.
      */
     @Query(
         """
         SELECT * FROM album_summaries
-        WHERE name LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'
+        WHERE name LIKE '%' || :query || '%'
+        OR id IN (
+            SELECT albumId FROM songs
+            WHERE (artist LIKE '%' || :query || '%' OR albumArtist LIKE '%' || :query || '%')
+            AND deletedAt = 0
+        )
         ORDER BY name ASC
         """,
     )
