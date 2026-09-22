@@ -778,7 +778,24 @@ since neither has an issue yet.
    `assembleRelease`. Found unmerged in a worktree that had sat complete since 2026-09-11 (from an
    untracked earlier session); surfaced only during a 2026-09-13 branch-cleanup pass. Re-verified
    before merging: clean merge against current `main`, and the task itself run directly — it
-   passes. **#127 is now fully closed.** The original finding, kept because it is the clearest
+   passes.
+
+   **The gate was hardened 2026-09-22** (`12afba1`, [[s1-gate-hardening-plan]]). As first merged it
+   carried a **hardcoded list of four classes and their fields**, so a fifth model or a new field
+   was gated by nothing — and `feat/93-library-hygiene` adds both, touching neither
+   `build.gradle.kts` nor `proguard-rules.pro`. `checkFirestoreKeepRules` now discovers
+   `Firestore*` data classes and their constructor properties from source (the shape
+   `checkWidgetCallbackKeepRules` already used), asserts the no-arg constructor `CustomClassMapper`
+   needs, and fails on a model declared outside the package the keep rule covers. Proven against
+   #93's own `FirestoreModels.kt`: it checks **5** classes, and forced red it names `getHiddenAt`,
+   `getOverrideTitle`, `getOverrideAlbumArtist` and all four `FirestoreArtistAlias` accessors.
+   Known hole: the scan matches `data class Firestore*` only, so a plain `class FirestoreFoo`
+   would go unverified.
+
+   **#127 is not closed.** Every code deliverable in it has landed; what is left is the
+   **two-device round-trip**. The failure was asymmetric — the pushing device always looked
+   healthy — so a single device has never been able to show either the bug or the fix. The
+   original finding, kept because it is the clearest
    statement of the failure mode — found 2026-09-10 by the daily-driver second-pass review, and
    **verified against the real mapping file**, not inferred. R8 renames the app's own
    `data/sync/Firestore*` classes and their fields (`FirestoreSongMetadata -> gc.k`,
@@ -791,8 +808,9 @@ since neither has an issue yet.
    string-keyed map), so the pushing device sees a healthy sync and only the receiver is wrong.
    Invisible to the suite: every sync test fakes `SyncRepository` and all four gates build `debug`.
    Fix and the gate it needs are S1 in [[daily-driver-roadmap]] and in [#127]. **It no longer blocks
-   [[library-hygiene-plan]]** now the keep rules are in, though that plan widens the same class by
-   five fields and so depends on them staying in.
+   [[library-hygiene-plan]]**: the keep rule is a wildcard, so it already covers that plan's five
+   extra fields and its new `FirestoreArtistAlias`, and since `12afba1` the gate discovers them
+   from source rather than from a hardcoded list — B5 needs no keep-rule or gate edit of its own.
 2. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
    value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
    spike, which removed the heart (see [[now-playing-plan]]). Wider than the issue records:

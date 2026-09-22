@@ -39,20 +39,21 @@ widget, R8 output, the manifest and the DI graph** — and that is where everyth
 | **C** — the features a daily driver needs | 🔲 **Not started.** #95 open; every feature in the table below still returns zero matches across the main source set. One entry (gapless) is probably mis-stated — see C4. |
 | **D** — the streaming question | ✅ **Decided** 2026-09-06 — stay local-only, #98 closed. |
 | **E** — polish | ✅ **Empty.** All eight issues listed here have closed, #78 and #67 included. |
-| **S** — the sync layer *(new)* | 🔨 **S1's keep rules landed** (`531a651`) so a release build deserialises again; #127 stays open for a minified gate. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
+| **S** — the sync layer *(new)* | 🔨 **S1 is code-complete**: keep rules (`531a651`), the minified-build gate (`7d8d434`), and its hardening (`12afba1`, 2026-09-22) so the gate discovers its own subjects. #127 stays open only for the **two-device round-trip**. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
 | **G** — release engineering *(new)* | 🔲 Not started. Lint has never gated anything; there is no crash reporting; backup is unspecified. |
 
 **The three things that should happen next, in order:**
 
-1. **S1 (#127)** — R8 obfuscates the app's own Firestore model classes, so every `pull()` in a release
-   build deserialises to defaults. Sync is the product's distinctive value and it is broken in the
-   only build that ships. Verified against a real mapping file, not inferred. **It also blocks
-   [[library-hygiene-plan]]**, which adds five more fields to the same obfuscated class and a
-   whole new synced collection beside it.
-2. **A9 (#128)** — the widget decodes full-resolution album art on the composition thread on every track
-   change. It is the best untested hypothesis for #125, and the experiment takes one minute.
+1. ✅ **S1 (#127) — code-complete 2026-09-22.** R8 obfuscated the app's own Firestore model classes,
+   so every `pull()` in a release build deserialised to defaults. Keep rules `531a651`, gate
+   `7d8d434`, gate hardening `12afba1`. **It no longer blocks [[library-hygiene-plan]]**, whose five
+   extra fields and new synced collection are now gated automatically. **The issue stays open for
+   the two-device round-trip** — see S1 below.
+2. ✅ **A9 (#128) — fixed 2026-09-13.** The widget's full-resolution album art decode is now
+   downsampled, cached and pre-warmed off `Dispatchers.Main`; jank measured back to the
+   widget-removed baseline. It did **not** reproduce #125's ~460ms drought, so #125 stays open.
 3. **Re-measure cold-launch-then-scroll p99.** Everything Phase A promised is in the build and
-   none of it has been measured together. It is what decides A8.
+   none of it has been measured together. It is what decides A8. **This is now the top item.**
 
 **Two defects surfaced on device on 2026-09-10**, both now filed. Both belong here rather than in
 the audit backlog:
@@ -562,12 +563,15 @@ overrides carried across a re-link by the reconciler; all three synced. It is a 
 roadmap does not restate it. **Three things from the second pass bear on it directly**, and all
 three are cheaper to settle before Phase 1 than after:
 
-1. **S1 blocks its sync half outright.** The plan adds five fields to `FirestoreSongMetadata` and
-   a new `users/{uid}/artistAliases/{docId}` collection read back with `toObject`. Both are
-   deserialised by reflection on field names, and R8 renames both — so on a release build the
-   alias table would pull as `variant=""`, `canonical=""` and every override as `null`, exactly as
-   the four existing fields already do. **Land the keep rules first**, or B5 ships a sync feature
-   that only works in `debug`.
+1. ~~**S1 blocks its sync half outright.**~~ **Settled 2026-09-22 — nothing to do here.** The plan
+   adds five fields to `FirestoreSongMetadata` and a new `users/{uid}/artistAliases/{docId}`
+   collection read back with `toObject`, both deserialised by reflection on field names. The keep
+   rule is a wildcard (`…data.sync.Firestore**`), so it already covers `FirestoreArtistAlias` and
+   the five new fields; and since `12afba1` the gate **discovers** its subjects from source, so
+   they are verified the day B5 merges. Confirmed by running `checkFirestoreKeepRules` against
+   #93's own `FirestoreModels.kt`: it checks 5 classes, and forced red it names `getHiddenAt`,
+   `getOverrideTitle`, `getOverrideAlbumArtist` and all four `FirestoreArtistAlias` accessors.
+   **B5 needs no keep-rule or gate edit of its own.**
 2. **S6 undermines its conflict resolution.** The plan arbitrates `hiddenAt` and all four override
    strings by last-write-wins on `songs.lastModified` — the same column `incrementPlayCount`
    bumps on every play. So *playing a track* on device A makes A's tag edit win over a genuinely
@@ -786,14 +790,24 @@ The first pass never opened this directory. It is the app's distinctive value �
 SyncPlayer exists rather than being one more local player — and it has **one unit-test class
 against fakes** and no release-build verification of any kind.
 
-### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127 — 🔨 **keep rules landed 2026-09-11**
+### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127 — 🔨 **code-complete 2026-09-22, awaiting a two-device test**
 
 > **The keep rules shipped in `531a651`** (ahead of #94, so background sync would never run the
 > destructive playlist pull unattended). Verified against a fresh release `mapping.txt`:
 > `FirestoreSongMetadata` now maps to **itself**, `getPlayCount`/`getRating`/`getLastPlayed`/
 > `getLastModified` survive unrenamed, and the no-arg constructor the mapper needs is kept — all
-> five `Firestore*` symbols. **#127 stays open for its second half**: a gate that actually runs
-> against a minified build, since all four offline gates build `debug`.
+> five `Firestore*` symbols.
+>
+> **The minified-build gate shipped in `7d8d434`** and was **hardened in `12afba1` (2026-09-22,
+> [[s1-gate-hardening-plan]])**. As first merged it carried a hardcoded list of four classes and
+> their fields, so a fifth model or a new field was gated by nothing — and `feat/93-library-hygiene`
+> adds both without touching `build.gradle.kts` or `proguard-rules.pro`. `checkFirestoreKeepRules`
+> now discovers `Firestore*` data classes and their constructor properties from source, asserts the
+> no-arg constructor, and fails on a model declared outside the package the keep rule covers.
+>
+> **What is still open on #127 is the two-device round-trip.** The failure is asymmetric — the
+> pushing device always looked healthy — so one device has never been able to show either the bug
+> or its fix. Until that runs, S1 is verified against R8's *output*, not against a real pull.
 
 `SyncRepositoryImpl` reads remote documents with Firestore's reflective mapper:
 
@@ -879,8 +893,10 @@ or annotate the four data classes `@Keep`. Then, so it cannot regress silently:
 - Turn on `-keepattributes SourceFile,LineNumberTable` (currently commented out at
   `proguard-rules.pro:17`) so the next release crash is readable at all.
 
-Until S1 lands, treat every other item in this phase as latent rather than live — most of them are
-currently masked by pull returning nothing.
+*(That was written while the keep rules were still missing: until S1 landed, every other item in
+this phase was latent rather than live, most of them masked by pull returning nothing. The rules
+are in as of `531a651`, so the rest of Phase S is live — but nothing below has been re-checked on
+a device since.)*
 
 ### S2 · Listening history duplicates on every sync, and amplifies between devices
 
@@ -1092,7 +1108,7 @@ The app's distinctive value is the sync layer, and adding streaming is a differe
 that would stall all of it. Nothing else in the roadmap depends on this decision.
 
 **Phase S is the reason to feel good about it** — the sync layer being the distinctive value is
-exactly why S1 outranks everything else in this document.
+exactly why S1 outranked everything else in this document, and why it was the first thing fixed.
 
 ---
 
@@ -1326,10 +1342,10 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
 0. ✅ **Done 2026-09-11** — **S1's keep rules** (`531a651`) and **A11 + B6 (#94)** (`918143c`, PR #132).
    What those spawned, in order: **#134 (G4)** → **#131** (play-count capture) → re-test **#94's box 1**
    on two devices. #134 first, or a service-side counter and a leaked repository will both count one play.
-1. **S1's second half (#127)** — a gate that runs against a **minified** build. The keep rules have
-   landed and are verified in `mapping.txt`, but all four offline gates build `debug`, so nothing
-   would catch the next regression. #133 (widget) also wants an answer before more is built on the
-   WorkManager bump.
+1. ✅ **S1's second half (#127) — done.** The minified-build gate landed `7d8d434` and was hardened
+   `12afba1` (2026-09-22) to discover its own subjects, so #93's fifth model and five new fields
+   are gated the day they merge. **#127 itself stays open for the two-device round-trip**, which is
+   a manual acceptance step, not code. #133 (widget) was fixed `b5e0466` and is on `main`.
 2. ✅ **A9 — experiment and fix done 2026-09-13.** Experiment confirmed the widget as a real,
    repeatable contributor (roughly 2x the legacy jank rate, 3x the missed vsyncs) but did **not**
    reproduce #125's ~460ms drought at this sample size. Fix landed (downsample + cache + pre-warm
@@ -1384,7 +1400,8 @@ put in it.
 
 - [ ] **Sync round-trips on a release build** — a play count set on one device arrives on another,
       verified on a minified APK, with a gate that would catch it regressing *(S1, #127)*.
-      **The gate landed 2026-09-13** (`checkFirestoreKeepRules` in CI); **the two-device round-trip
+      **The gate landed 2026-09-13** (`checkFirestoreKeepRules` in CI) and was **hardened
+      2026-09-22** (`12afba1`) to discover its own subjects; **the two-device round-trip
       itself is still unverified** — G4/#134 (blocking) is now fixed, so #131 is the only thing
       left in the way of running it
 - [ ] Cold-launch-then-scroll p99 under 40ms on the S22 Ultra, from ~95ms at the start — **not
