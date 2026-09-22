@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
+import com.jpishimwe.syncplayer.ui.permission.PermissionScreen
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
 import com.jpishimwe.syncplayer.ui.shared.LibraryUiState
@@ -31,7 +32,6 @@ import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.MetadataUiState
 import com.jpishimwe.syncplayer.ui.shared.MetadataViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
-import com.jpishimwe.syncplayer.util.PermissionHandler
 
 @Composable
 fun HomeScreen(
@@ -49,7 +49,7 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel = activityViewModel(),
     playlistViewModel: PlaylistViewModel = activityViewModel(),
 ) {
-    PermissionHandler {
+    PermissionScreen {
         val libraryUiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
         val metadataUiState by metadataViewModel.uiState.collectAsStateWithLifecycle()
         val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
