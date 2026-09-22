@@ -660,6 +660,96 @@ class SongDaoTest {
             )
         }
 
+    // ── #158: the album/artist projections, unified into `album_summaries` /
+    // `artist_summaries` views, must no longer drift by call site ────────────────────────────
+
+    // `getAllAlbums`/`searchAlbums` used to select the raw track `artist`, while
+    // `getAlbumsByArtist` selected `albumArtist` -- so a compilation's Album.artist read
+    // differently depending on which screen asked. All three now read the same view, so they
+    // must agree, and that agreed value must be the album artist, not an arbitrary track's.
+    @Test
+    fun compilationAlbum_reportsSameArtistThroughAllThreeAlbumPaths() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(
+                        1,
+                        "Track 1",
+                        artist = "Guest A",
+                        albumArtist = "Various Artists",
+                        album = "Now That's What I Call Music",
+                        albumId = 1,
+                    ),
+                    testSong(
+                        2,
+                        "Track 2",
+                        artist = "Guest B",
+                        albumArtist = "Various Artists",
+                        album = "Now That's What I Call Music",
+                        albumId = 1,
+                    ),
+                ),
+            )
+
+            val fromGetAll = dao.getAllAlbums().first().single()
+            val fromSearch = dao.searchAlbums("Now That").first().single()
+            val fromByArtist = dao.getAlbumsByArtist("Various Artists").first().single()
+
+            assertEquals("Various Artists", fromGetAll.artist)
+            assertEquals(fromGetAll.artist, fromSearch.artist)
+            assertEquals(fromGetAll.artist, fromByArtist.artist)
+        }
+
+    // `getAlbumsByArtist` used to `GROUP BY` only the rows matching the artist filter, so a
+    // guest-featured track's album undercounted -- 1 song rather than the album's real total.
+    // Filtering post-aggregation over `album_summaries` fixes that as a consequence of sharing
+    // one projection.
+    @Test
+    fun getAlbumsByArtist_reportsTheFullAlbumSongCount_notJustTheMatchingTracks() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(
+                        1,
+                        "Track 1",
+                        artist = "Guest Feature",
+                        albumArtist = "Headliner",
+                        albumId = 1,
+                    ),
+                    testSong(
+                        2,
+                        "Track 2",
+                        artist = "Headliner",
+                        albumArtist = "Headliner",
+                        albumId = 1,
+                    ),
+                ),
+            )
+
+            val album = dao.getAlbumsByArtist("Guest Feature").first().single()
+            assertEquals(2, album.songCount)
+        }
+
+    // `getAllArtists` ordered by the displayed `name` (the grouping key); `searchArtists`
+    // ordered by the raw `artist` column, which was not even in its own projection. Filtering
+    // the Artists tab must not silently reorder it.
+    @Test
+    fun searchArtists_keepsGetAllArtistsOrderUnderAFilter() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "T1", artist = "Zulu", albumArtist = "AAA Band", albumId = 1),
+                    testSong(2, "T2", artist = "Alpha", albumArtist = "ZZZ Band", albumId = 2),
+                ),
+            )
+
+            val allNames = dao.getAllArtists().first().map { it.name }
+            val filteredNames = dao.searchArtists("Band").first().map { it.name }
+
+            assertEquals(listOf("AAA Band", "ZZZ Band"), allNames)
+            assertEquals(allNames, filteredNames)
+        }
+
     @Test
     fun getAllSongsList_excludesSoftDeleted_whileReconcileVariantIncludesThem() =
         runTest {

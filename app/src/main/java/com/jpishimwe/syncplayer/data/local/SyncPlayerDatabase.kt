@@ -5,9 +5,36 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_NAME
+import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_SQL
+import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
+import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_SQL
+import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistImage
 import com.jpishimwe.syncplayer.model.RatingConverter
 import com.jpishimwe.syncplayer.model.Song
+
+/**
+ * The exact `CREATE VIEW ...` text Room's generated `onValidateSchema` expects for a
+ * `@DatabaseView`-annotated class -- `ViewInfo.equals` is a verbatim text comparison against
+ * what `sqlite_master` reports for the view, not a semantic one, so a migration that creates the
+ * view with hand-retyped SQL throws on every existing install the moment that text differs from
+ * the annotation by so much as a newline or an `IF NOT EXISTS`.
+ *
+ * This can't be read back off the annotation at runtime the way a validation-style helper
+ * normally would: `@DatabaseView` is `AnnotationRetention.BINARY` (Room's own source), so it is
+ * present in the `.class` file for KSP to read at compile time but invisible to
+ * `Class.getAnnotation()` at runtime -- that returns `null` unconditionally, on every JVM,
+ * always. The single source of truth is instead [ALBUM_SUMMARIES_VIEW_SQL] /
+ * [ARTIST_SUMMARIES_VIEW_SQL] themselves: `const val`s the `@DatabaseView` annotations on
+ * [Album] / [Artist] and this function both reference, so the annotation and the migration
+ * literally cannot drift apart the way the six `SongDao` queries drifted from each other (#158).
+ */
+private fun createViewSql(
+    viewName: String,
+    selectSql: String,
+): String = "CREATE VIEW `$viewName` AS ${selectSql.trim()}"
 
 @Database(
     entities = [
@@ -17,7 +44,8 @@ import com.jpishimwe.syncplayer.model.Song
         ListeningHistoryEntity::class,
         ArtistImage::class,
     ],
-    version = 10,
+    views = [Album::class, Artist::class],
+    version = 11,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -128,6 +156,30 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                         "ALTER TABLE songs ADD COLUMN firstMissedAt INTEGER NOT NULL DEFAULT 0",
                     )
                     db.execSQL("ALTER TABLE songs ADD COLUMN displayName TEXT NOT NULL DEFAULT ''")
+                }
+            }
+
+        /**
+         * #158: `SongDao` built the album and artist projections three times each by
+         * copy-paste, and the copies had drifted -- two of the three album queries disagreed
+         * with the third on what `artist` even meant, and `searchArtists`'s ordering silently
+         * diverged from `getAllArtists`'s. Collapses both into the `album_summaries` and
+         * `artist_summaries` views ([Album] / [Artist]) so the six call sites read one
+         * definition instead of six.
+         *
+         * Purely additive -- two new views, no table or column changes -- so there is nothing
+         * to migrate for existing data and no reasonable case for a destructive migration. Each
+         * view is dropped first (without `IF NOT EXISTS` on the create, since Room's expected
+         * text -- see [createViewSql] -- doesn't carry one) so the migration stays re-runnable.
+         */
+        val MIGRATION_10_11 =
+            object :
+                Migration(10, 11) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
+                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
+                    db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
+                    db.execSQL(createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_VIEW_SQL))
                 }
             }
     }
