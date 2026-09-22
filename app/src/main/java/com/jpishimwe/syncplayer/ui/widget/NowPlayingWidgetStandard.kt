@@ -121,9 +121,9 @@ private fun StandardControls(
                 inline = false,
                 modifier = GlanceModifier.defaultWeight(),
             )
-            Transports(isPlaying, skin, spread = false)
+            Transports(isPlaying, skin, spacing = TransportSpacing.None)
         } else {
-            Transports(isPlaying, skin, spread = true)
+            Transports(isPlaying, skin, spacing = TransportSpacing.Around)
         }
     }
 }

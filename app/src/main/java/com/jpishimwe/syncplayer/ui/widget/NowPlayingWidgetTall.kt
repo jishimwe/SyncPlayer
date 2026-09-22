@@ -123,8 +123,8 @@ internal fun TallContent(
     }
 }
 
-// Call the shared Transports with spread=false: TALL's transports own their own full-width band
-// (unlike STANDARD's cluster when sharing a row), but TALL's layout never emits outer spacers.
+// Call the shared Transports with TransportSpacing.Between: TALL's transports own their own
+// full-width band and spread with weighted spacers between buttons only, flush to both edges.
 @Composable
 private fun TallTransports(
     isPlaying: Boolean,
@@ -134,7 +134,7 @@ private fun TallTransports(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Transports(isPlaying, skin, spread = false)
+        Transports(isPlaying, skin, spacing = TransportSpacing.Between)
     }
 }
 

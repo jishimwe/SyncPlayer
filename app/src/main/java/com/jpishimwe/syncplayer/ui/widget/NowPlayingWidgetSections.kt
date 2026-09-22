@@ -52,6 +52,18 @@ internal val WidgetOnSurface: Color = onSurfaceDark
 internal val WidgetOnSurfaceVariant: Color = onSurfaceVariantDark
 internal val WidgetPlaceholderGlyph: Color = onSurfaceVariantDark
 
+/**
+ * Spacer placement for the transport button row.
+ * - [None]: no spacers (Standard with a next-track band present)
+ * - [Between]: weighted spacers between buttons only (Tall layout)
+ * - [Around]: weighted spacers before, between, and after buttons (Standard without a next-track band)
+ */
+internal enum class TransportSpacing {
+    None,
+    Between,
+    Around,
+}
+
 // Shared with NowPlayingWidgetUpdater, which pre-decodes at BOTH sizes off the main thread before
 // composition runs -- the composable's cache lookup only hits if the key matches, and Glance
 // composes every declared size, so a cold TALL decode would land on the composition thread.
@@ -250,14 +262,15 @@ internal fun NextBand(
 // well, which is how the mini player has always done it.
 // A RowScope receiver, because defaultWeight() is scoped: the spread has to be emitted into the
 // caller's Row, not into one of its own.
+// Three layouts use three spacer patterns: STANDARD with NEXT band (None), STANDARD without NEXT (Around), TALL (Between).
 @Composable
 internal fun RowScope.Transports(
     isPlaying: Boolean,
     skin: WidgetSkin,
-    spread: Boolean,
+    spacing: TransportSpacing,
     context: Context = LocalContext.current,
 ) {
-    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    if (spacing == TransportSpacing.Around) Spacer(modifier = GlanceModifier.defaultWeight())
     ControlButton(
         iconRes = R.drawable.ic_widget_skip_previous,
         contentDescription = context.getString(R.string.cd_skip_previous),
@@ -267,7 +280,7 @@ internal fun RowScope.Transports(
         backgroundRes = R.drawable.widget_control_bg,
         tintColor = skin.secondary,
     )
-    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    if (spacing != TransportSpacing.None) Spacer(modifier = GlanceModifier.defaultWeight())
     ControlButton(
         iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
         contentDescription =
@@ -282,7 +295,7 @@ internal fun RowScope.Transports(
         backgroundRes = R.drawable.widget_play_btn_bg,
         tintColor = skin.title,
     )
-    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    if (spacing != TransportSpacing.None) Spacer(modifier = GlanceModifier.defaultWeight())
     ControlButton(
         iconRes = R.drawable.ic_widget_skip_next,
         contentDescription = context.getString(R.string.cd_skip_next),
@@ -292,5 +305,5 @@ internal fun RowScope.Transports(
         backgroundRes = R.drawable.widget_control_bg,
         tintColor = skin.secondary,
     )
-    if (spread) Spacer(modifier = GlanceModifier.defaultWeight())
+    if (spacing == TransportSpacing.Around) Spacer(modifier = GlanceModifier.defaultWeight())
 }
