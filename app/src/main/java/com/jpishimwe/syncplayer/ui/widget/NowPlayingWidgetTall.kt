@@ -115,7 +115,7 @@ internal fun TallContent(
             Spacer(modifier = GlanceModifier.defaultWeight())
 
             if (hasContent) {
-                TallControls(isPlaying, skin)
+                TallTransports(isPlaying, skin)
             } else {
                 TallEmptyAction(skin)
             }
@@ -123,57 +123,18 @@ internal fun TallContent(
     }
 }
 
-// The transports OWN this band, so they SPREAD -- the same rule that makes them cluster at STANDARD
-// when they share a row with the NEXT band. Weighted Spacers carry it, since Glance has no
-// horizontalArrangement.
-//
-// Targets are 48dp here too, not the 56dp an earlier draft drew. Growing them beyond STANDARD's
-// only made sense while STANDARD was stuck at 44dp; one token covers both breakpoints now, and the
-// difference between the two layouts stays layout rather than sizing.
+// Call the shared Transports with spread=false: TALL's transports own their own full-width band
+// (unlike STANDARD's cluster when sharing a row), but TALL's layout never emits outer spacers.
 @Composable
-private fun TallControls(
+private fun TallTransports(
     isPlaying: Boolean,
     skin: WidgetSkin,
-    context: Context = LocalContext.current,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ControlButton(
-            iconRes = R.drawable.ic_widget_skip_previous,
-            contentDescription = context.getString(R.string.cd_skip_previous),
-            btnSize = 48.dp,
-            iconSize = 24.dp,
-            action = actionRunCallback<SkipPreviousCallback>(),
-            backgroundRes = R.drawable.widget_control_bg,
-            tintColor = skin.secondary,
-        )
-        Spacer(modifier = GlanceModifier.defaultWeight())
-        ControlButton(
-            iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-            contentDescription =
-                if (isPlaying) {
-                    context.getString(R.string.cd_pause)
-                } else {
-                    context.getString(R.string.cd_play)
-                },
-            btnSize = 48.dp,
-            iconSize = 24.dp,
-            action = actionRunCallback<PlayPauseCallback>(),
-            backgroundRes = R.drawable.widget_play_btn_bg,
-            tintColor = skin.title,
-        )
-        Spacer(modifier = GlanceModifier.defaultWeight())
-        ControlButton(
-            iconRes = R.drawable.ic_widget_skip_next,
-            contentDescription = context.getString(R.string.cd_skip_next),
-            btnSize = 48.dp,
-            iconSize = 24.dp,
-            action = actionRunCallback<SkipNextCallback>(),
-            backgroundRes = R.drawable.widget_control_bg,
-            tintColor = skin.secondary,
-        )
+        Transports(isPlaying, skin, spread = false)
     }
 }
 
