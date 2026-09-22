@@ -5,6 +5,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistImage
 import com.jpishimwe.syncplayer.model.RatingConverter
 import com.jpishimwe.syncplayer.model.Song
@@ -17,7 +19,8 @@ import com.jpishimwe.syncplayer.model.Song
         ListeningHistoryEntity::class,
         ArtistImage::class,
     ],
-    version = 10,
+    views = [Album::class, Artist::class],
+    version = 11,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -128,6 +131,52 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                         "ALTER TABLE songs ADD COLUMN firstMissedAt INTEGER NOT NULL DEFAULT 0",
                     )
                     db.execSQL("ALTER TABLE songs ADD COLUMN displayName TEXT NOT NULL DEFAULT ''")
+                }
+            }
+
+        /**
+         * #158: `SongDao` built the album and artist projections three times each by
+         * copy-paste, and the copies had drifted -- two of the three album queries disagreed
+         * with the third on what `artist` even meant, and `searchArtists`'s ordering silently
+         * diverged from `getAllArtists`'s. Collapses both into the `album_summaries` and
+         * `artist_summaries` views ([Album] / [Artist]) so the six call sites read one
+         * definition instead of six.
+         *
+         * Purely additive -- two new views, no table or column changes -- so there is nothing
+         * to migrate for existing data and no reasonable case for a destructive migration.
+         */
+        val MIGRATION_10_11 =
+            object :
+                Migration(10, 11) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE VIEW IF NOT EXISTS `album_summaries` AS
+                        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+                               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+                        FROM songs
+                        WHERE deletedAt = 0
+                        GROUP BY albumId
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        """
+                        CREATE VIEW IF NOT EXISTS `artist_summaries` AS
+                        SELECT albumArtist AS name, COUNT(*) AS songCount,
+                               COUNT(DISTINCT albumId) AS albumCount,
+                               COALESCE(ai.imageUrl,
+                                   (SELECT albumArtUri FROM songs s2
+                                    WHERE s2.albumArtist = songs.albumArtist
+                                    AND s2.albumArtUri IS NOT NULL
+                                    AND s2.deletedAt = 0
+                                    ORDER BY s2.dateAdded DESC LIMIT 1)
+                               ) AS artUri
+                        FROM songs
+                        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+                        WHERE deletedAt = 0
+                        GROUP BY albumArtist
+                        """.trimIndent(),
+                    )
                 }
             }
     }
