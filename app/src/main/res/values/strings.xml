@@ -299,4 +299,11 @@
     <string name="settings_syncing">Syncing...</string>
     <string name="settings_sync_now">Sync now</string>
     <string name="settings_retry">Retry</string>
+
+    <!-- Permission screen (ui/permission/PermissionScreenContent.kt) -->
+    <string name="permission_access_required">Music Library Access Required</string>
+    <string name="permission_denied_body">SyncPlayer scans your device for music files to build your library. Without this permission, the app cannot function.</string>
+    <string name="permission_denied_button">Grant permission</string>
+    <string name="permission_permanently_denied_body">You\'ve denied permission to access your music library. To use SyncPlayer, please enable the permission in your device settings.</string>
+    <string name="permission_permanently_denied_button">Open settings</string>
 </resources>
