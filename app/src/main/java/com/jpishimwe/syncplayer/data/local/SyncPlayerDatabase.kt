@@ -5,11 +5,36 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_NAME
+import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_SQL
+import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
+import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_SQL
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistImage
 import com.jpishimwe.syncplayer.model.RatingConverter
 import com.jpishimwe.syncplayer.model.Song
+
+/**
+ * The exact `CREATE VIEW ...` text Room's generated `onValidateSchema` expects for a
+ * `@DatabaseView`-annotated class -- `ViewInfo.equals` is a verbatim text comparison against
+ * what `sqlite_master` reports for the view, not a semantic one, so a migration that creates the
+ * view with hand-retyped SQL throws on every existing install the moment that text differs from
+ * the annotation by so much as a newline or an `IF NOT EXISTS`.
+ *
+ * This can't be read back off the annotation at runtime the way a validation-style helper
+ * normally would: `@DatabaseView` is `AnnotationRetention.BINARY` (Room's own source), so it is
+ * present in the `.class` file for KSP to read at compile time but invisible to
+ * `Class.getAnnotation()` at runtime -- that returns `null` unconditionally, on every JVM,
+ * always. The single source of truth is instead [ALBUM_SUMMARIES_VIEW_SQL] /
+ * [ARTIST_SUMMARIES_VIEW_SQL] themselves: `const val`s the `@DatabaseView` annotations on
+ * [Album] / [Artist] and this function both reference, so the annotation and the migration
+ * literally cannot drift apart the way the six `SongDao` queries drifted from each other (#158).
+ */
+private fun createViewSql(
+    viewName: String,
+    selectSql: String,
+): String = "CREATE VIEW `$viewName` AS ${selectSql.trim()}"
 
 @Database(
     entities = [
@@ -143,40 +168,18 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
          * definition instead of six.
          *
          * Purely additive -- two new views, no table or column changes -- so there is nothing
-         * to migrate for existing data and no reasonable case for a destructive migration.
+         * to migrate for existing data and no reasonable case for a destructive migration. Each
+         * view is dropped first (without `IF NOT EXISTS` on the create, since Room's expected
+         * text -- see [createViewSql] -- doesn't carry one) so the migration stays re-runnable.
          */
         val MIGRATION_10_11 =
             object :
                 Migration(10, 11) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        """
-                        CREATE VIEW IF NOT EXISTS `album_summaries` AS
-                        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
-                               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
-                        FROM songs
-                        WHERE deletedAt = 0
-                        GROUP BY albumId
-                        """.trimIndent(),
-                    )
-                    db.execSQL(
-                        """
-                        CREATE VIEW IF NOT EXISTS `artist_summaries` AS
-                        SELECT albumArtist AS name, COUNT(*) AS songCount,
-                               COUNT(DISTINCT albumId) AS albumCount,
-                               COALESCE(ai.imageUrl,
-                                   (SELECT albumArtUri FROM songs s2
-                                    WHERE s2.albumArtist = songs.albumArtist
-                                    AND s2.albumArtUri IS NOT NULL
-                                    AND s2.deletedAt = 0
-                                    ORDER BY s2.dateAdded DESC LIMIT 1)
-                               ) AS artUri
-                        FROM songs
-                        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-                        WHERE deletedAt = 0
-                        GROUP BY albumArtist
-                        """.trimIndent(),
-                    )
+                    db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
+                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
+                    db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
+                    db.execSQL(createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_VIEW_SQL))
                 }
             }
     }

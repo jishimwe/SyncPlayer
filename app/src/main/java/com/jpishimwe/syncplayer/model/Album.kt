@@ -2,6 +2,24 @@ package com.jpishimwe.syncplayer.model
 
 import androidx.room.DatabaseView
 
+/** The `album_summaries` view name -- shared with `SyncPlayerDatabase.MIGRATION_10_11`. */
+const val ALBUM_SUMMARIES_VIEW_NAME = "album_summaries"
+
+/**
+ * The `album_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_10_11` so a
+ * migration cannot hand-retype this and drift from what Room actually expects on the class
+ * below. `@DatabaseView.value` requires a compile-time constant, and this is a `const val`
+ * precisely so it can be that single shared source rather than two copies of the same string.
+ */
+const val ALBUM_SUMMARIES_VIEW_SQL =
+    """
+        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+        FROM songs
+        WHERE deletedAt = 0
+        GROUP BY albumId
+    """
+
 /**
  * One album, grouped by `songs.albumId` (#129 is open on whether that's the right grouping
  * key -- unrelated to this view, which only fixes what gets *displayed* per group).
@@ -18,14 +36,8 @@ import androidx.room.DatabaseView
  * group SQLite chooses -- a bare column under `GROUP BY` is otherwise unspecified.
  */
 @DatabaseView(
-    viewName = "album_summaries",
-    value = """
-        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
-               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
-        GROUP BY albumId
-    """,
+    viewName = ALBUM_SUMMARIES_VIEW_NAME,
+    value = ALBUM_SUMMARIES_VIEW_SQL,
 )
 data class Album(
     val id: Long,

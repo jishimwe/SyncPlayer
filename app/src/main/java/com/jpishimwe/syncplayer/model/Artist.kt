@@ -2,17 +2,17 @@ package com.jpishimwe.syncplayer.model
 
 import androidx.room.DatabaseView
 
+/** The `artist_summaries` view name -- shared with `SyncPlayerDatabase.MIGRATION_10_11`. */
+const val ARTIST_SUMMARIES_VIEW_NAME = "artist_summaries"
+
 /**
- * One artist, grouped by `songs.albumArtist` -- the same key every `SongDao` album/artist
- * query now agrees on (#158). `artUri` prefers a manually fetched
- * [ArtistImage][com.jpishimwe.syncplayer.model.ArtistImage] and otherwise falls back to the
- * most recently added album art among songs sharing this same `albumArtist` (correlated on
- * `albumArtist`, not the unrelated per-track `artist`, so the fallback cannot pick art from a
- * same-named track artist that isn't part of this group).
+ * The `artist_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_10_11` so a
+ * migration cannot hand-retype this and drift from what Room actually expects on the class
+ * below. `@DatabaseView.value` requires a compile-time constant, and this is a `const val`
+ * precisely so it can be that single shared source rather than two copies of the same string.
  */
-@DatabaseView(
-    viewName = "artist_summaries",
-    value = """
+const val ARTIST_SUMMARIES_VIEW_SQL =
+    """
         SELECT albumArtist AS name, COUNT(*) AS songCount,
                COUNT(DISTINCT albumId) AS albumCount,
                COALESCE(ai.imageUrl,
@@ -26,7 +26,24 @@ import androidx.room.DatabaseView
         LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
         WHERE deletedAt = 0
         GROUP BY albumArtist
-    """,
+    """
+
+/**
+ * One artist, grouped by `songs.albumArtist` -- the same key every `SongDao` album/artist
+ * query now agrees on (#158). `artUri` prefers a manually fetched
+ * [ArtistImage][com.jpishimwe.syncplayer.model.ArtistImage] and otherwise falls back to the
+ * most recently added album art among songs sharing this same `albumArtist` (correlated on
+ * `albumArtist`, not the unrelated per-track `artist`, so the fallback cannot pick art from a
+ * same-named track artist that isn't part of this group).
+ *
+ * `ai.imageUrl` is a bare column under `GROUP BY albumArtist` but not an instance of the
+ * nondeterminism this view otherwise guards against: `artist_images.artistName` is that table's
+ * primary key, so the `LEFT JOIN` can match at most one `artist_images` row per group -- there
+ * is no other row for SQLite to have picked instead.
+ */
+@DatabaseView(
+    viewName = ARTIST_SUMMARIES_VIEW_NAME,
+    value = ARTIST_SUMMARIES_VIEW_SQL,
 )
 data class Artist(
     val name: String,
