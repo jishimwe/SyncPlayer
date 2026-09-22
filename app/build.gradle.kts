@@ -203,38 +203,122 @@ gradle.taskGraph.whenReady {
     }
 }
 
+/**
+ * Verifies that every `Firestore*` data class discovered under `src/main/java` still has its
+ * class name, no-arg constructor and property getters unrenamed in the release R8 mapping.
+ *
+ * Firebase Firestore's `CustomClassMapper` deserialises documents by reflection: it needs the
+ * class name, a no-arg constructor (Kotlin synthesises one only because every constructor
+ * parameter has a default), and a getter per field. The keep rule at
+ * `com.jpishimwe.syncplayer.data.sync.Firestore**` covers all of this today, but only for classes
+ * declared in that package -- a `Firestore*` class declared anywhere else is unprotected by
+ * construction. See #127.
+ */
 tasks.register("checkFirestoreKeepRules") {
     group = "verification"
     description = "Verifies Firestore models and accessors are unrenamed in release R8 mapping."
     dependsOn("assembleRelease")
 
     val mappingFile = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    val sourceDir = layout.projectDirectory.dir("src/main/java")
     inputs.file(mappingFile)
+    inputs.dir(sourceDir)
 
     doLast {
         val file = mappingFile.get().asFile
         if (!file.exists()) throw GradleException("Mapping file not found: ${file.absolutePath}")
 
-        val models =
-            mapOf(
-                "FirestoreSongMetadata" to
-                    listOf(
-                        "playCount",
-                        "rating",
-                        "lastPlayed",
-                        "lastModified",
-                    ),
-                "FirestorePlaylistSong" to listOf("fingerprint", "position"),
-                "FirestorePlaylist" to
-                    listOf(
-                        "name",
-                        "createdAt",
-                        "lastModified",
-                        "deletedAt",
-                        "songs",
-                    ),
-                "FirestoreHistoryEvent" to listOf("fingerprint", "playedAt"),
+        val requiredPackage = "com.jpishimwe.syncplayer.data.sync"
+
+        // Discovered from source rather than hardcoded, so a fifth document class or a new field
+        // is gated the day it is written -- see checkWidgetCallbackKeepRules above for the same
+        // idea applied to a different reflection mechanism. Only a `data class` whose name starts
+        // with `Firestore` is a subject; `FirestoreModelsKt`'s `isDeleted` extension property is a
+        // compile-time facade member, never resolved reflectively, and this scan must not (and,
+        // by only matching `data class`, does not) pick it up.
+        data class DiscoveredModel(
+            val pkg: String,
+            val name: String,
+            val properties: List<String>,
+        )
+
+        val classRegex = Regex("""\bdata\s+class\s+(Firestore\w*)\s*\(""")
+        val packageRegex = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
+        val propertyRegex = Regex("""(?:val|var)\s+(\w+)\s*:""")
+
+        val discovered = mutableListOf<DiscoveredModel>()
+        sourceDir.asFile.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { src ->
+            val text = src.readText()
+            if (!text.contains("data class Firestore")) return@forEach
+            val pkg = packageRegex.find(text)?.groupValues?.get(1) ?: return@forEach
+            classRegex.findAll(text).forEach { match ->
+                val name = match.groupValues[1]
+                // match.range.last is the index of the '(' the pattern ends on. Walk forward
+                // counting paren depth to find the ')' that closes the parameter list -- a plain
+                // "up to the first )" would break on a default value like `emptyList()`.
+                val openIdx = match.range.last
+                var depth = 0
+                var closeIdx = -1
+                var i = openIdx
+                while (i < text.length && closeIdx == -1) {
+                    when (text[i]) {
+                        '(' -> depth++
+                        ')' -> {
+                            depth--
+                            if (depth == 0) closeIdx = i
+                        }
+                    }
+                    i++
+                }
+                if (closeIdx == -1) {
+                    throw GradleException(
+                        "Unbalanced parentheses parsing the constructor of $name in ${src.path}",
+                    )
+                }
+                val paramText = text.substring(openIdx + 1, closeIdx)
+
+                // Split on commas at depth zero only -- both () and <> count, so a default value
+                // with a call and a type argument with a comma (e.g. Map<String, Int>) are not
+                // mistaken for a parameter boundary.
+                val segments = mutableListOf<String>()
+                var pDepth = 0
+                var start = 0
+                for (idx in paramText.indices) {
+                    when (paramText[idx]) {
+                        '(', '<' -> pDepth++
+                        ')', '>' -> pDepth--
+                        ',' ->
+                            if (pDepth == 0) {
+                                segments.add(paramText.substring(start, idx))
+                                start = idx + 1
+                            }
+                    }
+                }
+                segments.add(paramText.substring(start))
+
+                val properties =
+                    segments.mapNotNull { segment ->
+                        val trimmed = segment.trim()
+                        if (trimmed.isEmpty()) return@mapNotNull null
+                        propertyRegex.find(trimmed)?.groupValues?.get(1)
+                            ?: throw GradleException(
+                                "Could not parse a constructor property of $name in " +
+                                    "${src.path}: '$trimmed'",
+                            )
+                    }
+
+                discovered.add(DiscoveredModel(pkg, name, properties))
+            }
+        }
+
+        // Empty discovery is a failure, not a pass -- a gate that silently verifies nothing is
+        // the exact bug this task exists to catch, same as checkWidgetCallbackKeepRules above.
+        if (discovered.isEmpty()) {
+            throw GradleException(
+                "Found no Firestore* data classes under ${sourceDir.asFile}. They moved, or this " +
+                    "scan needs updating; either way the gate is verifying nothing.",
             )
+        }
 
         val sections = mutableMapOf<String, Pair<String, MutableList<String>>>()
         var current: Pair<String, MutableList<String>>? = null
@@ -256,9 +340,23 @@ tasks.register("checkFirestoreKeepRules") {
         }
 
         val errors = mutableListOf<String>()
-        val p = "com.jpishimwe.syncplayer.data.sync."
-        for ((shortName, fields) in models) {
-            val className = p + shortName
+
+        // A model outside the covered package is unprotected by construction: the keep rule is
+        // package-scoped, so R8 is free to rename it. This is reported on its own, naming the
+        // class and its actual package -- not folded into the mapping checks below, which would
+        // just report it as "renamed" and lose the reason why.
+        val (inPackage, offPackage) = discovered.partition { it.pkg == requiredPackage }
+        for (m in offPackage) {
+            errors.add(
+                "${m.pkg}.${m.name} is declared outside $requiredPackage, so the keep rule " +
+                    "(…data.sync.Firestore**) does not cover it and R8 is free to rename it. " +
+                    "Either move the class into $requiredPackage or widen the keep rule -- this " +
+                    "gate does not guess which.",
+            )
+        }
+
+        for (m in inPackage) {
+            val className = "${m.pkg}.${m.name}"
             val section = sections[className]
             if (section == null) {
                 errors.add("Missing from mapping: $className")
@@ -269,16 +367,25 @@ tasks.register("checkFirestoreKeepRules") {
                 continue
             }
             val members = section.second
-            for (f in fields) {
-                val fLine =
-                    members.find {
-                        !it.contains("(") && it.substringBefore(" -> ").split(" ").last() == f
+
+            // D2: Firestore's CustomClassMapper needs the no-arg constructor Kotlin synthesises
+            // because every property has a default. Constructors are never renamed, so presence
+            // is the whole question -- same check as checkWidgetCallbackKeepRules performs for
+            // ActionCallback.
+            if (members.none { it.contains("<init>()") }) {
+                errors.add(
+                    "Stripped no-arg constructor: $className.<init>() is absent, so Firestore's " +
+                        "CustomClassMapper cannot instantiate this class",
+                )
+            }
+
+            for (f in m.properties) {
+                val getter =
+                    if (f.length > 2 && f.startsWith("is") && f[2].isUpperCase()) {
+                        f
+                    } else {
+                        "get" + f.replaceFirstChar { it.uppercase() }
                     }
-                if (fLine != null) {
-                    val right = fLine.substringAfter(" -> ").trim()
-                    if (right != f) errors.add("Renamed field in $className: $f -> $right")
-                }
-                val getter = "get" + f.replaceFirstChar { it.uppercase() }
                 val gLine =
                     members.find {
                         it.contains("(") && it.substringBefore("(").split(" ").last() == getter
@@ -289,12 +396,29 @@ tasks.register("checkFirestoreKeepRules") {
                     val right = gLine.substringAfter(" -> ").trim()
                     errors.add("Renamed getter in $className: $getter() -> $right")
                 }
+
+                // D3: R8 omits unrenamed members from the mapping entirely, so a correctly-kept
+                // class lists no field line at all and this check only ever fires on the failure
+                // path -- it cannot be made a positive presence assertion the way the getter
+                // check above is, without false-failing every passing run.
+                val fLine =
+                    members.find {
+                        !it.contains("(") && it.substringBefore(" -> ").split(" ").last() == f
+                    }
+                if (fLine != null) {
+                    val right = fLine.substringAfter(" -> ").trim()
+                    if (right != f) errors.add("Renamed field in $className: $f -> $right")
+                }
             }
         }
+
         if (errors.isNotEmpty()) {
             val message = errors.joinToString("\n") { "  - $it" }
-            throw GradleException("Firestore keep rules verification failed:\n$message")
+            throw GradleException(
+                "Firestore keep rules verification failed (checked ${discovered.size}):\n$message",
+            )
         }
+        logger.lifecycle("Firestore keep rules verified (checked ${discovered.size}).")
     }
 }
 
