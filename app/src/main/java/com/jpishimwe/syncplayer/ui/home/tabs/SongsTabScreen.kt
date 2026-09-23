@@ -14,14 +14,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.components.LETTER_HEADER_CONTENT_TYPE
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.SongItem
-import com.jpishimwe.syncplayer.ui.components.SongItemVariant
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -146,19 +144,23 @@ private fun LazyListScope.songRows(
     onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
 ) {
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onPlayNow = onPlayNow,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onNavigateToArtist,
+            onGoToAlbum = onNavigateToAlbum,
+        )
     // Both branches address songs by position, so the row itself is written once.
     val row: @Composable (Int) -> Unit = { index ->
         val song = songs[index]
-        SongRow(
+        SongItem(
             song = song,
-            isPlaying = song.id == currentSongId,
             onClick = { onSongClick(songs, index) },
-            onNavigateToArtist = onNavigateToArtist,
-            onNavigateToAlbum = onNavigateToAlbum,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onPlayNow = onPlayNow,
-            onAddToPlaylist = onAddToPlaylist,
+            isPlaying = song.id == currentSongId,
+            menu = menu,
         )
     }
 
@@ -179,45 +181,6 @@ private fun LazyListScope.songRows(
             key = { songs[run.startIndex + it].id },
         ) { offset -> row(run.startIndex + offset) }
     }
-}
-
-@Composable
-private fun SongRow(
-    song: Song,
-    isPlaying: Boolean,
-    onClick: () -> Unit,
-    onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (AlbumKey) -> Unit,
-    onPlayNext: (Song) -> Unit,
-    onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
-    onAddToPlaylist: (songIds: List<Long>) -> Unit,
-) {
-    SongItem(
-        song = song,
-        onClick = onClick,
-        isPlaying = isPlaying,
-        variant = SongItemVariant.Default,
-        menuActions =
-            listOf(
-                SongMenuAction.PlayNext,
-                SongMenuAction.PlayNow,
-                SongMenuAction.AddToQueue,
-                SongMenuAction.AddToPlaylist,
-                SongMenuAction.GoToArtist,
-                SongMenuAction.GoToAlbum,
-            ),
-        onMenuAction = { action ->
-            when (action) {
-                SongMenuAction.PlayNext -> onPlayNext(song)
-                SongMenuAction.PlayNow -> onPlayNow(song)
-                SongMenuAction.AddToQueue -> onAddToQueue(song)
-                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumKey)
-            }
-        },
-    )
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)

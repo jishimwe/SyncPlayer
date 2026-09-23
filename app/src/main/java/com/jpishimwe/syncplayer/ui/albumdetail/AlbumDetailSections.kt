@@ -24,7 +24,7 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.artSharedElementKey
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.DetailGround
@@ -124,6 +124,14 @@ private fun LazyListScope.trackRows(
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onNavigateToArtist: (String) -> Unit,
 ) {
+    // No go-to-album: this is the album.
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onNavigateToArtist,
+        )
     // Both branches address songs by position, so the row itself is written once.
     val row: @Composable (Int) -> Unit = { index ->
         val song = songs[index]
@@ -133,25 +141,7 @@ private fun LazyListScope.trackRows(
             onClick = { onSongClick(songs, index) },
             showTrackNumber = showTrackNumbers,
             trailing = {
-                SongMenuOverflow(
-                    actions =
-                        listOf(
-                            SongMenuAction.PlayNext,
-                            SongMenuAction.AddToQueue,
-                            SongMenuAction.AddToPlaylist,
-                            SongMenuAction.GoToArtist,
-                        ),
-                    onAction = { action ->
-                        when (action) {
-                            SongMenuAction.PlayNext -> onPlayNext(song)
-                            SongMenuAction.AddToQueue -> onAddToQueue(song)
-                            SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                            SongMenuAction.AddToPlaylist ->
-                                onAddToPlaylist(listOf(song.id))
-                            else -> {}
-                        }
-                    },
-                )
+                SongMenuOverflow(song = song, menu = menu)
             },
         )
     }

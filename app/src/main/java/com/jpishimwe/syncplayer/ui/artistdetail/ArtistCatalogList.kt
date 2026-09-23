@@ -30,7 +30,7 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.model.stableId
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -59,6 +59,14 @@ internal fun ArtistCatalogList(
     isPlayerVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // No go-to-artist: this is the artist.
+    val songMenu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToAlbum = onAlbumClick,
+        )
     LazyColumn(
         state = lazyListState,
         modifier = modifier,
@@ -120,26 +128,7 @@ internal fun ArtistCatalogList(
                         isPlaying = song.id == currentSongId,
                         onClick = { onSongClick(songs, index) },
                         trailing = {
-                            SongMenuOverflow(
-                                actions =
-                                    listOf(
-                                        SongMenuAction.PlayNext,
-                                        SongMenuAction.AddToQueue,
-                                        SongMenuAction.AddToPlaylist,
-                                        SongMenuAction.GoToAlbum,
-                                    ),
-                                onAction = { action ->
-                                    when (action) {
-                                        SongMenuAction.PlayNext -> onPlayNext(song)
-                                        SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                        SongMenuAction.GoToAlbum ->
-                                            onAlbumClick(song.albumKey)
-                                        SongMenuAction.AddToPlaylist ->
-                                            onAddToPlaylist(listOf(song.id))
-                                        else -> {}
-                                    }
-                                },
-                            )
+                            SongMenuOverflow(song = song, menu = songMenu)
                         },
                     )
                 }

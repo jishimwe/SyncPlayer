@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
@@ -80,6 +81,16 @@ fun SongMenuOverflow(
             }
         }
     }
+}
+
+/** The overflow for one [song]'s [menu]; draws nothing when the menu offers no actions. */
+@Composable
+fun SongMenuOverflow(
+    song: Song,
+    menu: SongMenu,
+) {
+    if (menu.actions.isEmpty()) return
+    SongMenuOverflow(actions = menu.actions, onAction = { menu.dispatch(song, it) })
 }
 
 /**

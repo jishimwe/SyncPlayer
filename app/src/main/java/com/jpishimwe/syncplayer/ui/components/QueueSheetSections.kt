@@ -154,23 +154,22 @@ private fun QueueHistoryRow(
     skin: NowPlayingSkin,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(46.dp)
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
+    // A compact row: 46dp, 28dp art, no vertical padding -- under the 48dp target the other rows
+    // keep, which is left for the queue's own refinement pass.
+    ListRow(
+        onClick = onClick,
+        height = 46.dp,
+        verticalPadding = 0.dp,
+        leading = {
+            AsyncImage(
+                model = song.albumArtUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                error = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+                modifier = Modifier.size(28.dp),
+            )
+        },
     ) {
-        AsyncImage(
-            model = song.albumArtUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            error = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
-            modifier = Modifier.size(28.dp),
-        )
-        Spacer(Modifier.width(Spacing.md))
         Text(
             text = song.title,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Light),
@@ -179,7 +178,7 @@ private fun QueueHistoryRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(ListRowDefaults.TrailingGap))
         Text(
             text = formatDuration(song.duration),
             style = MonoTabularNumerals,

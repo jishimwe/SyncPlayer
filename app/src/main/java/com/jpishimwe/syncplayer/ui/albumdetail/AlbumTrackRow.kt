@@ -1,17 +1,13 @@
 package com.jpishimwe.syncplayer.ui.albumdetail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -19,33 +15,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.ListRow
+import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
+import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
+import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.util.formatDuration
-
-/**
- * A row on the album's own tracklist.
- *
- * No artwork: every song here shares the album whose cover is the screen's ground, so a 40dp copy
- * of it on each of eleven rows carries no information. The track NUMBER is what varies, so it
- * takes the leading slot -- and in Direction I it is promoted from a label to the row's graphic
- * element, set large and recessive with its baseline on the title's.
- *
- * That promotion is also what exposed a real data bug: with the numeral leading, a duplicated
- * album's tracklist reads 2, 3, 11 instead of 1, 2, 3. Eleven identical covers hid it completely.
- * The duplicate-album defect is tracked separately -- it is not this screen's to fix.
- *
- * Deliberately local to `albumdetail` rather than a variant of `SongItem`: the shared row has
- * seven callers and this spike must not destabilise them. If I+H is accepted, folding it in is a
- * separate decision.
- */
-private val TrackRowHeight: Dp = 60.dp
-private val TrackNumberWidth: Dp = 44.dp
-private val NumeralToTitleGap: Dp = 14.dp
 
 /**
  * The recessive numeral's colour.
@@ -74,6 +52,20 @@ private val TrackDuration: TextStyle =
     )
 
 /**
+ * A row on the album's own tracklist.
+ *
+ * No artwork: every song here shares the album whose cover is the screen's ground, so a 40dp copy
+ * of it on each of eleven rows carries no information. The track NUMBER is what varies, so it
+ * takes the leading slot -- and in Direction I it is promoted from a label to the row's graphic
+ * element, set large and recessive with its baseline on the title's.
+ *
+ * That promotion is also what exposed a real data bug: with the numeral leading, a duplicated
+ * album's tracklist reads 2, 3, 11 instead of 1, 2, 3. Eleven identical covers hid it completely.
+ * The duplicate-album defect is tracked separately -- it is not this screen's to fix.
+ *
+ * Its own composable rather than a variant of `SongItem`, but built on the shared [ListRow] frame
+ * and [ListRowDefaults]' detail geometry, so the two row families differ only where they mean to.
+ *
  * [showTrackNumber] is decided for the whole album, not per row. Untagged files (voice memos,
  * loose downloads) carry no track number at all, and leaving the 44dp slot empty on those rows
  * indents every title against nothing -- the row keeps the hole where its graphic element should
@@ -91,20 +83,19 @@ fun AlbumTrackRow(
     val accent = LocalExtendedColorScheme.current.accentColor.color
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(TrackRowHeight)
-                .background(
-                    if (isPlaying) {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                    } else {
-                        Color.Transparent
-                    },
-                ).clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
+    // The numeral is laid out inside the content, not as ListRow's leading slot: it has to share
+    // the title's baseline.
+    ListRow(
+        onClick = onClick,
+        modifier = modifier,
+        height = ListRowDefaults.DetailHeight,
+        verticalPadding = 0.dp,
+        background =
+            if (isPlaying) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            } else {
+                Color.Transparent
+            },
     ) {
         // Numeral and title share a baseline -- that is what makes the pair read as typography
         // rather than as a table. The inner Row carries the baseline; the outer one centres it.
@@ -116,22 +107,22 @@ fun AlbumTrackRow(
                     color = if (isPlaying) accent else muted.copy(alpha = NUMERAL_ALPHA),
                     textAlign = TextAlign.End,
                     maxLines = 1,
-                    modifier = Modifier.width(TrackNumberWidth).alignByBaseline(),
+                    modifier = Modifier.width(ListRowDefaults.DetailLeadingSize).alignByBaseline(),
                 )
-                Spacer(Modifier.width(NumeralToTitleGap))
+                Spacer(Modifier.width(ListRowDefaults.DetailLeadingGap))
             }
             Text(
                 text = song.title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
-                color = if (isPlaying) accent else MaterialTheme.colorScheme.onSurface,
+                fontWeight = listRowTitleWeight(isPlaying),
+                color = listRowTitleColor(isPlaying),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).alignByBaseline(),
             )
         }
 
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
         Text(
             text = formatDuration(song.duration),

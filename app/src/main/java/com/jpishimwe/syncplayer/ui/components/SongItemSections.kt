@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 import com.jpishimwe.syncplayer.util.formatDuration
@@ -43,7 +42,7 @@ internal fun SongArtwork(
 ) {
     val nowPlayingDesc = stringResource(R.string.cd_now_playing)
 
-    Box(modifier = Modifier.size(IconSize.xl)) {
+    Box(modifier = Modifier.size(ListRowDefaults.LeadingSize)) {
         AsyncImage(
             model = song.albumArtUri,
             contentDescription = if (isPlaying) nowPlayingDesc else null,

@@ -203,7 +203,6 @@ fun HistoryTabScreenContent(
                         historySongsItems(
                             recentSongs = recentSongs,
                             currentSongId = currentSongId,
-                            isPlaying = isPlaying,
                             onSongClick = onSongClick,
                             onPlayNext = onPlayNext,
                             onAddToQueue = onAddToQueue,

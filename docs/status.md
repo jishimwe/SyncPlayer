@@ -212,6 +212,38 @@ That is better discipline than expected: the violations are concentrated, not sp
 5. **Doc gap, not code**: the History tab's accent seam follows the sanctioned principle, but
    [[screen-refinement-prompt]]'s amendment list names only album / artist / playlist detail.
 
+### List rows — step 1, shared frame (2026-09-23, `refactor/list-row`)
+
+The component pass's first target: the six list/queue rows. Inventory — `SongItem` (Songs,
+Favorites, History, Playlist detail, the queue), `AlbumTrackRow`, `ArtistCatalogRow`,
+`PlaylistItem`, the queue's private `QueueHistoryRow`, and the two stock picker rows — showed two
+geometries (64/40/12 against the detail spikes' 60/44/14), four different playing-row codings,
+three mono styles for one duration figure, and the queue rows painting from `MaterialTheme` on a
+skin-coloured sheet. The proposal runs in four steps: (1) a shared frame with no visual change,
+(2) a canvas deciding geometry and one playing coding, (3) the queue rows on the skin, (4) the
+picker sheets (audit finding 1).
+
+**Step 1 landed on the branch**, four gates green, 510 → **514** unit (`SongMenuTest`):
+
+- **`SongMenu`** — an action is offered exactly when its callback is non-null. Replaces six
+  hand-written `listOf(...)` + `when { else -> {} }` pairs; `SongsTabScreen`'s `SongRow` wrapper,
+  which only held that wiring, is gone. Menu order unchanged.
+- **`ListRow` + `ListRowDefaults`** — the frame (height, spine, vertical padding, background,
+  ripple, leading slot) and both geometry families, named apart until step 2 picks one;
+  `listRowTitleColor`/`listRowTitleWeight` for the playing title. All five custom rows sit on it.
+  Deliberately **no trailing slot**: the rows genuinely differ there.
+- **Two visible fixes** riding along: the History songs facet gated its playing mark on
+  `isPlaying` as well as the current id, so it vanished on pause — now matches `SongItem`'s
+  contract; `PlaylistItem`'s name and subtitle clipped hard (`maxLines = 1`, no ellipsis).
+- **Held for step 2**, because each is a visible change: merging the duration styles
+  (`MonoTabularNumerals` carries labelMedium's 0.5sp tracking; the two detail-row styles do not),
+  and the queue's `RowColors`.
+- **Unverified suspicion for step 2**: the 64dp rows measure their 48dp trailing targets into 40dp
+  of height (the vertical padding caps it), so the ⋮ glyph may draw ~16dp rather than 24dp.
+  Read from source — **measure before believing it**.
+
+Installed on the device 2026-09-23 (debug); no COMPARE pass recorded.
+
 ### Now Playing — 2A "cover as ground"
 
 The cover becomes the ground of the screen. The heart was removed here (see the `Rating.FAVORITE`

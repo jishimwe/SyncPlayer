@@ -16,12 +16,11 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -60,6 +59,14 @@ fun FavoriteTabScreenContent(
 
     // The strip stays mounted whatever the list does — filtering to zero results must not take
     // away the only control able to clear the filter. Same rule as the Songs tab (task 16e).
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onNavigateToArtist,
+            onGoToAlbum = onNavigateToAlbum,
+        )
     Column(modifier = modifier.fillMaxSize()) {
         LibraryStrip(
             query = query,
@@ -103,25 +110,7 @@ fun FavoriteTabScreenContent(
                         // The row marks the current track; the mini player carries transport state.
                         isPlaying = song.id == currentSongId,
                         variant = SongItemVariant.Default,
-                        menuActions =
-                            listOf(
-                                SongMenuAction.PlayNext,
-                                SongMenuAction.AddToQueue,
-                                SongMenuAction.AddToPlaylist,
-                                SongMenuAction.GoToArtist,
-                                SongMenuAction.GoToAlbum,
-                            ),
-                        onMenuAction = { action ->
-                            when (action) {
-                                SongMenuAction.PlayNext -> onPlayNext(song)
-                                SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                                SongMenuAction.GoToAlbum ->
-                                    onNavigateToAlbum(song.albumKey)
-                                else -> {}
-                            }
-                        },
+                        menu = menu,
                     )
                 }
             }
