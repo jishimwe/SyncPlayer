@@ -42,8 +42,3 @@ enum class LibraryTab(
     ARTISTS(R.string.library_tab_artists),
     PLAYLISTS(R.string.library_tab_playlists),
 }
-
-data class TabBounds(
-    val x: Int,
-    val width: Int,
-)
