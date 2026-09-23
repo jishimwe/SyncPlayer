@@ -15,7 +15,7 @@ SyncPlayer plays audio from on-device storage and syncs listening data — not t
 | Layer        | Technology                                                   |
 |--------------|--------------------------------------------------------------|
 | Language     | Kotlin 2.4.10 (bundled by AGP 9)                             |
-| UI           | Jetpack Compose + Material 3 (BOM 2026.08.00)                |
+| UI           | Jetpack Compose + Material 3 (BOM 2026.09.00)                |
 | Architecture | MVVM, single Activity                                        |
 | Local DB     | Room 2.8.5                                                   |
 | Playback     | Media3 1.11.0 (ExoPlayer + MediaLibraryService)              |

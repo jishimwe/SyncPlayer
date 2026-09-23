@@ -18,7 +18,9 @@ and **#158's `album_summaries`/`artist_summaries` views — schema v11** — wit
 the bounded cover swatch decode (`32bb7be`, issue closed); and **#122**, disabling system animations
 for `MiniPlayerBarTest` (`06f3108` — **#122 stays open** until a CI emulator run shows the flake
 gone). Then `origin/main`'s Dependabot androidx bump (#139: Room 2.8.5, Navigation 2.10.1,
-benchmark 1.5.0) was merged in and the four gates re-run green on top of it. Unit tests
+benchmark 1.5.0) was merged in and the four gates re-run green on top of it. Dependabot's
+**#140** (Compose BOM 2026.08.00 → 2026.09.00) landed on `origin/main` as `10bf2db` straight
+after; the tab-row spike was rebased onto it before push. Unit tests
 **507 → 510** (`SyncPlayerDatabaseMigrationSqlTest`). Six merged worktrees and ten merged local
 branches deleted; remote `master` and two merged remote branches deleted. **Two branches held
 deliberately**: `spike/tab-row-continuous-motion` (since merged, same day — see Open gates) and

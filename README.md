@@ -116,7 +116,7 @@ Details in [`docs/architecture.md`](docs/architecture.md); the view tree is mapp
 | Layer        | Choice                                      | Version         |
 |--------------|---------------------------------------------|-----------------|
 | Language     | Kotlin (bundled by AGP 9)                   | 2.4.10          |
-| UI           | Jetpack Compose + Material 3                | BOM 2026.08.00  |
+| UI           | Jetpack Compose + Material 3                | BOM 2026.09.00  |
 | Playback     | Media3 — ExoPlayer, Session, MediaLibrary   | 1.11.0          |
 | DI           | Hilt                                        | 2.60.1          |
 | Database     | Room (KSP 2.3.11)                           | 2.8.5           |

@@ -29,7 +29,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library                        | Version      | Group ID                     | Notes                                                          |
 |--------------------------------|--------------|------------------------------|----------------------------------------------------------------|
-| Compose BOM                    | 2026.08.00   | androidx.compose             | Manages all Compose versions; Compose 1.12 needs compileSdk 37 |
+| Compose BOM                    | 2026.09.00   | androidx.compose             | Manages all Compose versions; Compose 1.12 needs compileSdk 37 |
 | Compose UI                     | BOM          | androidx.compose.ui          |                                                                |
 | Compose Material 3             | BOM          | androidx.compose.material3   | Use `PrimaryTabRow`, not `TabRow`                              |
 | Material Icons Extended        | BOM          | androidx.compose.material    | Full icon set                                                  |
