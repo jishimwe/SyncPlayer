@@ -48,6 +48,13 @@ private const val DIM_ALPHA = 0.62f
 private const val PAUSED_LIFT = 0.26f
 private const val PAUSED_WARMTH = 0.20f
 
+// Palette.Builder internally resizes its input bitmap to a ~112px long edge before quantizing
+// (Palette.from(...).generate()), so decoding the source art any larger than that only spends
+// memory and time on a bitmap Palette immediately shrinks again -- #128 / A9's defect in a hotter
+// place (#137). Bounding the Coil request lets its own downsampler do that work instead of a
+// full-resolution software decode.
+private const val PALETTE_TARGET_PX = 112
+
 /**
  * Every colour the Now Playing screen paints, in one of two modes.
  *
@@ -171,16 +178,19 @@ private object CoverSwatchCache {
                 inFlight.getOrPut(key) {
                     scope.async {
                         try {
-                            compute()
+                            // Cached here, inside the async, rather than on the caller's path
+                            // after await() -- this scope outlives any one caller, so a result
+                            // computed after every awaiter has been cancelled (navigated away
+                            // mid-decode) still needs to land in the cache to be worth anything
+                            // (#137).
+                            compute()?.also { cache.put(key, it) }
                         } finally {
                             synchronized(lock) { inFlight.remove(key) }
                         }
                     }
                 }
             }
-        val result = deferred.await()
-        if (result != null) cache.put(key, result)
-        return result
+        return deferred.await()
     }
 }
 
@@ -212,6 +222,7 @@ fun rememberCoverSwatch(albumArtUri: String?): Color? {
                         ImageRequest
                             .Builder(appContext)
                             .data(albumArtUri)
+                            .size(PALETTE_TARGET_PX) // downsample for Palette, not full-res (#137)
                             .allowHardware(false) // Palette needs a software bitmap
                             .build()
                     val loaded = SingletonImageLoader.get(appContext).execute(request)
