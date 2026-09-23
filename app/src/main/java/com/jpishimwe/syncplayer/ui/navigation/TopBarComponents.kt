@@ -60,7 +60,8 @@ fun CustomTabRow(
 ) {
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
-    val spinePx = with(density) { Spacing.lg.roundToPx() }
+    // The inter-tab gap in px, matching Arrangement.spacedBy(Spacing.lg) below.
+    val gapPx = with(density) { Spacing.lg.roundToPx() }
 
     // Each label's full-size (unscaled) measured width, in px. Written from the label's `layout`
     // below only when it actually changes -- once on entry, then on a font or locale change -- so
@@ -74,26 +75,6 @@ fun CustomTabRow(
     var viewPortWidth by remember { mutableIntStateOf(0) }
     val lastIndex = LibraryTab.entries.lastIndex
 
-    // Trailing compensation that keeps the row's total content width constant through a swipe.
-    // Without it, scrollState.maxValue is (content - viewport), and content grows by however much
-    // wider the *active* label is than its inactive size -- so on every tab where the scroll sits
-    // at its end stop (songs onward, on a 411dp screen) that stop moved by the difference between
-    // two labels' widths, and everything left of the active tab slid with it. Modelled as faves'
-    // left edge: 16.0 / 12.2 / 7.4 / 11.8 / 4.4dp across faves..playlists -- left, left, back
-    // right, left. Reserving the largest growth any single tab can add pins the stop: faves now
-    // travels once, to its resting place, and stays there.
-    val compensationPx =
-        if (fullWidths.size < LibraryTab.entries.size) {
-            0
-        } else {
-            val maxGrowth = LibraryTab.entries.maxOf { growthPx(fullWidths.getValue(it), 1f) }
-            val growth =
-                LibraryTab.entries.sumOf {
-                    growthPx(fullWidths.getValue(it), tabProgress(tabPosition, it.ordinal))
-                }
-            (maxGrowth - growth).coerceAtLeast(0)
-        }
-
     Row(
         modifier =
             modifier
@@ -101,18 +82,17 @@ fun CustomTabRow(
                 .selectableGroup()
                 .onGloballyPositioned { viewPortWidth = it.size.width }
                 .horizontalScroll(scrollState)
-                // The 16dp spine on the leading side, and on the trailing side the 16dp stop the
-                // scroll clamps to, plus compensationPx above so that stop cannot move. A layout
-                // rather than padding(): the compensation is in px and changes every frame of a
-                // swipe, and a px -> dp -> px round trip through padding() can land a pixel off,
-                // which is exactly the jitter this is here to remove.
+                // Half a viewport on each side, so every tab -- the first and last included --
+                // can scroll to the centre without hitting either end of the scroll range. With
+                // no clamp there is no end stop, so the row's content width is free to change
+                // through a swipe: the active tab's centre is the only thing held still. Read in
+                // the layout phase, so a viewport change relayouts rather than recomposes.
                 .layout { measurable, constraints ->
-                    val start = spinePx
-                    val end = spinePx + compensationPx
+                    val pad = viewPortWidth / 2
                     val placeable =
-                        measurable.measure(constraints.offset(horizontal = -(start + end)))
-                    layout(placeable.width + start + end, placeable.height) {
-                        placeable.placeRelative(start, 0)
+                        measurable.measure(constraints.offset(horizontal = -2 * pad))
+                    layout(placeable.width + 2 * pad, placeable.height) {
+                        placeable.placeRelative(pad, 0)
                     }
                 },
         verticalAlignment = Alignment.CenterVertically,
@@ -211,14 +191,10 @@ fun CustomTabRow(
 
     // The row's scroll is a derived position, not an animation with its own curve: it reads
     // straight off tabPosition, the same float driving colour/alpha/scale above, so it cannot
-    // fall out of step with them or with the pager. Pins the active tab's LEFT EDGE to the spine
-    // (one-directional bleed) instead of centering it, interpolating between the two tabs
-    // tabPosition sits between, then clamps to the content. Both edges are computed for *this*
-    // tabPosition from fullWidths, not read back from the last layout. The clamp is what stops
-    // the last tab at the end margin rather than dragging it to the spine: for the last tab or
-    // two the active label no longer sits at 16dp, which is deliberate -- the spine stays the
-    // rule, departed from only where the content genuinely ends. Because compensationPx holds the
-    // content width constant, that end stop is one fixed number rather than one per active tab.
+    // fall out of step with them or with the pager. Centres the active tab, interpolating between
+    // the centres of the two tabs tabPosition sits between. The leading pad is half the viewport,
+    // so a tab's centre at content-box x lands on screen centre at scroll = x exactly. Both centres
+    // are computed for *this* tabPosition from fullWidths, not read back from the last layout.
     // scrollState.maxValue stays in the key set for cold start, where it only resolves after the
     // first layout pass.
     LaunchedEffect(tabPosition, viewPortWidth, scrollState.maxValue, fullWidths.size) {
@@ -229,10 +205,10 @@ fun CustomTabRow(
         val upperIndex = (lowerIndex + 1).coerceAtMost(lastIndex)
         val fraction = clamped - lowerIndex
 
-        val lowerEdge = tabLeftEdgePx(lowerIndex, clamped, fullWidths, spinePx)
-        val upperEdge = tabLeftEdgePx(upperIndex, clamped, fullWidths, spinePx)
+        val lowerCentre = tabCentrePx(lowerIndex, clamped, fullWidths, gapPx)
+        val upperCentre = tabCentrePx(upperIndex, clamped, fullWidths, gapPx)
 
-        val targetScroll = lowerEdge + (upperEdge - lowerEdge) * fraction
+        val targetScroll = lowerCentre + (upperCentre - lowerCentre) * fraction
         scrollState.scrollTo(targetScroll.roundToInt().coerceIn(0, scrollState.maxValue))
     }
 }
@@ -253,12 +229,6 @@ private fun scaledWidthPx(
     progress: Float,
 ): Int = (fullWidth * labelScale(progress)).roundToInt()
 
-// How much wider than its fully-inactive size a label currently is.
-private fun growthPx(
-    fullWidth: Int,
-    progress: Float,
-): Int = scaledWidthPx(fullWidth, progress) - scaledWidthPx(fullWidth, 0f)
-
 // A tab's left edge inside the Row's content box at the given position: the scaled widths and
 // gaps of everything before it.
 private fun tabLeftEdgePx(
@@ -270,6 +240,18 @@ private fun tabLeftEdgePx(
     LibraryTab.entries.take(index).sumOf {
         scaledWidthPx(fullWidths.getValue(it), tabProgress(tabPosition, it.ordinal)) + gapPx
     }
+
+// A tab's horizontal centre inside the Row's content box at the given position.
+private fun tabCentrePx(
+    index: Int,
+    tabPosition: Float,
+    fullWidths: Map<LibraryTab, Int>,
+    gapPx: Int,
+): Float {
+    val tab = LibraryTab.entries[index]
+    val width = scaledWidthPx(fullWidths.getValue(tab), tabProgress(tabPosition, index))
+    return tabLeftEdgePx(index, tabPosition, fullWidths, gapPx) + width / 2f
+}
 
 @Preview
 @Composable
