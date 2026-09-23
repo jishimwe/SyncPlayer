@@ -9,7 +9,21 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-17 — the widget's **round 2**, the doc pass recording it, and the merge.
+**Last updated**: 2026-09-23 — a **branch and worktree merge pass**, pushed as `2f8ae7e`. Three
+branches landed `--no-ff`: `integration/audit-refactors` (`fec8d94` — itself four worktree branches
+plus a search fix: the consolidated widget transport row, the permission prompt moved to
+`ui/permission/` (#161's structural half), the detail-seam scaffold and one display-locale rule,
+and **#158's `album_summaries`/`artist_summaries` views — schema v11** — with the fix for
+`MIGRATION_10_11` crashing every existing install and a guest-artist album search restore); **#137**,
+the bounded cover swatch decode (`32bb7be`, issue closed); and **#122**, disabling system animations
+for `MiniPlayerBarTest` (`06f3108` — **#122 stays open** until a CI emulator run shows the flake
+gone). Then `origin/main`'s Dependabot androidx bump (#139: Room 2.8.5, Navigation 2.10.1,
+benchmark 1.5.0) was merged in and the four gates re-run green on top of it. Unit tests
+**507 → 510** (`SyncPlayerDatabaseMigrationSqlTest`). Six merged worktrees and ten merged local
+branches deleted; remote `master` and two merged remote branches deleted. **Two branches held
+deliberately**: `spike/tab-row-continuous-motion` (awaits the release-build swipe; still merges
+cleanly) and `feat/93-library-hygiene`, which **now collides with #158 on schema v11** — see Open
+gates. Previous: 2026-09-17 — the widget's **round 2**, the doc pass recording it, and the merge.
 `fix/widget-transports-and-resume` went to `origin`, CI passed, and it landed on `main` as `de14885`
 (`--no-ff`, eight commits kept). **No release was cut** — deliberately: the bump to **v1.1.0-1**
 waits on the device COMPARE. Three device passes since the audit landed code this file did not carry until
@@ -77,9 +91,10 @@ harness
   not a refinement: no canvas, no direction, no plan doc, no COMPARE.
 - **Focus since 2026-09-20**: **component-by-component**, chosen over continuing screen-by-screen
   now that nine of ten screens have shipped a direction. See the component audit below.
-- **Last landed on `main`**: `355c848`, dropping the unused `AppShapes.pill` token (four gates
-  green, 507 tests). Before it, `ba74f28` — a README rewrite and version-table resync, landed by a
-  parallel session.
+- **Last landed on `main`**: `2f8ae7e`, 2026-09-23 — the merge pass above: the audit-refactors
+  integration branch (#158's views, schema v11), #137 and #122, then Dependabot's #139 (four gates
+  green, 510 tests, pushed). Before it, `12afba1` hardening the Firestore keep-rule gate (#127), and
+  `355c848` dropping the unused `AppShapes.pill` token.
 - **The release is still not cut, and the reason has changed.** The device COMPARE that used to
   gate it is **closed** (pass 6, accepted 2026-09-21). What blocks it now is entirely
   infrastructural: **`APP_ID` and `APP_PRIVATE_KEY` do not exist** — verified 2026-09-21, the repo
@@ -481,7 +496,9 @@ Being worked down deliberately.
 | GRID-5 (#41) | **Closed 2026-09-20.** "1989" (a landscape polaroid cover) renders uncropped in the Albums grid, letterboxed top and bottom by the flat tile background, square tile bounds intact, caption below the art on the list background. Matches GRID-3. |
 | B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
-| PRM (scope) | `PermissionHandler` wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
+| #93 vs #158 — schema v11 | **Opened 2026-09-23.** `main` is now at schema **v11** (#158's summary views, `MIGRATION_10_11`). `feat/93-library-hygiene` (worktree `SyncPlayer-93-hygiene`, 39 commits behind, one commit unpushed) defines its **own** `MIGRATION_10_11` and `11_12` and conflicts in `SongDao`, `SyncPlayerDatabase` and `DatabaseModule`. Landing it means renumbering its migrations to v12/v13 and retargeting its queries onto #158's views — schema work, not a merge. #129's `sqlite3` diagnosis still comes first. |
+| Tab-row spike | `spike/tab-row-continuous-motion` (worktree `agent-a7ebaece08418a0b9`, four commits) — gates green and still merges cleanly onto `main` as of 2026-09-23; **held for the release-build swipe** in [[handoff-2026-09-21]]. It touches `TopBarComponents.kt`, which the audit-refactors merge also touched — no textual conflict. |
+| PRM (scope) | `PermissionScreen` (was `util/PermissionHandler`, moved to `ui/permission/` 2026-09-23, #161) wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
 | Widget F2 (round 2) | **CLOSED 2026-09-21.** COMPARE pass 6 (2026-09-20, release build) put the empty state on a screen — the last surface in the effort never seen — via the remove-and-re-add route, and the human accepted it. W13's fix re-verified on release. One caveat recorded rather than smoothed over: the empty state was only ever captured at **218dp**, under its own 250dp minimum, because Nova kept reinterpreting resize drags; its subtitle read truncated there, which may be an artefact of the undersized box. STANDARD and TALL empty remain unseen but are **not gating**. See [[widget-plan]] pass 6. |
 | #126 / #130 | **Half verified 2026-09-20.** Confirmed on device: back from album, artist and playlist detail each returns to the originating tab with scroll position (3/3), and kill-and-relaunch reopens on the last tab. **Not verified, and not to be read as green**: the #130 repro did not reproduce in two valid attempts, and the instant-relabel check was inconclusive — `adb input tap` sequencing and a ~300–600ms screencap round trip are both coarser than the interaction being tested, so neither is evidence of a fix. These two want a human thumb, not another automated pass. |
@@ -609,7 +626,12 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**502 unit tests passing** on `main`, measured 2026-09-17 from the `testDebugUnitTest` result XML
+**510 unit tests passing** on `main`, measured 2026-09-23 from the `testDebugUnitTest` result XML
+(510 tests, 0 failures) after the merge pass. **507 → 510** is `SyncPlayerDatabaseMigrationSqlTest`,
+which drives the real `MIGRATION_10_11` and pins its view SQL against Room's generated
+`onValidateSchema` text — so it also re-proved itself against Room 2.8.5 when #139 came in.
+
+Previously: **502 unit tests passing** on `main`, measured 2026-09-17 from the `testDebugUnitTest` result XML
 (502 tests, 0 failures) and confirmed by the branch's CI before the merge. `main` stood at **460**
 until `de14885`; the +42 is all widget work, in three steps: the audit **460 → 493** (`d831006` —
 `SavedPlaybackSessionReaderTest`, `SavedPlaybackSessionWriterTest`, `PlaybackResumptionTest`,

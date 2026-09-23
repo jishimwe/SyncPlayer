@@ -38,10 +38,10 @@ a backlog item — reopening it needs its own phase plan.
 | Category   | Library                      | Version                 |
 |------------|------------------------------|-------------------------|
 | DI         | Hilt                         | 2.60.1                  |
-| DB         | Room                         | 2.8.4                   |
+| DB         | Room                         | 2.8.5                   |
 | KSP        | KSP                          | 2.3.11                  |
 | Images     | Coil                         | 3.6.0                   |
-| Navigation | Navigation Compose           | 2.10.0                  |
+| Navigation | Navigation Compose           | 2.10.1                  |
 | Playback   | Media3 (ExoPlayer + Session) | 1.11.0                  |
 | Sync       | Firebase Auth + Firestore    | BOM 34.18.0             |
 | Widgets    | Glance                       | 1.1.1                   |
@@ -265,19 +265,24 @@ Before marking any work complete:
 **Snapshot only. The full record — commits, open gates, per-spike test deltas, dropped directions
 — is in [[status]]. Update that file, not this one.**
 
-**Picking up mid-flight?** [[handoff-2026-09-18]] is a temporary handoff, now **mostly discharged**
-— the widget empty state it listed as the one unseen surface was seen on 2026-09-20 and the COMPARE
-closed, and its keep-rule CI gate landed as `88d074d`. What survives it is the **GitHub App the next
-release still needs**, which is the single thing standing between `main` and a build that fixes the
-dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
+**Picking up mid-flight?** [[handoff-2026-09-21]] is the current temporary handoff. It carries the
+tab-row motion spike (measured on device, on a branch, unmerged), the day's closed COMPARE passes,
+and the device traps that cost time. It **replaces `handoff-2026-09-18.md`**, whose one surviving
+item — the **GitHub App the next release still needs** — is carried forward as its item 1, and is
+still the single thing standing between `main` and a build that fixes the dead widget transports in
+shipped `v1.1.0-1`.
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **component-by-component** since 2026-09-20 — nine of ten screens have shipped a
   direction, so the remaining leverage is in the shared components. Screen refinement's loop
   (canvas → decide → spike in a worktree → COMPARE on device) still governs any **visible
   surface**, components included. See the component audit in [[status]].
-- **Last landed**: `355c848`, dropping the unused `AppShapes.pill` token — four gates green, 507
-  tests.
+- **Last landed**: `2f8ae7e` (pushed), 2026-09-23 — a **merge pass**: the audit-refactors
+  integration branch (#158's summary views → **schema v11**, the `MIGRATION_10_11` crash fix, the
+  detail-seam scaffold, the permission screen move), #137 (closed), #122, and Dependabot's #139
+  (Room 2.8.5). Four gates green, 510 tests. **Held**: the tab-row spike (awaits its swipe) and
+  **#93, which now collides with #158 on schema v11** — it needs its migrations renumbered to
+  v12/v13 before it can land. See Open gates in [[status]].
 - **The widget COMPARE is CLOSED** (pass 6, 2026-09-20, accepted 2026-09-21). The empty state was
   finally seen, via remove-and-re-add; W13's fix re-verified on a release build. One caveat stands
   in [[widget-plan]]: it was only captured at 218dp, under its own 250dp minimum, so STANDARD and
@@ -306,10 +311,15 @@ dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
 - **Daily-driver roadmap (#99)** — **second full review pass 2026-09-10**, which widened to the
   areas the first never opened (sync, the service, the widget, R8 output, the manifest, the DI
   graph) and added ~25 findings. **Read [[daily-driver-roadmap]] before picking anything up.**
-  - **S1 (#127) — closed 2026-09-13.** Keep rules landed 2026-09-11 (`531a651`); the minified-build
-    CI gate (`checkFirestoreKeepRules`, parses the release R8 `mapping.txt` for renamed Firestore
-    models/fields/getters) merged 2026-09-13 from a worktree that had been sitting unmerged since
-    2026-09-11, wired into `ci-shared.yml` after `assembleRelease`.
+  - **S1 (#127) — code-complete 2026-09-22; the issue stays open for a two-device test.** Keep
+    rules landed 2026-09-11 (`531a651`); the minified-build CI gate (`checkFirestoreKeepRules`,
+    parses the release R8 `mapping.txt`) merged 2026-09-13, wired into `ci-shared.yml` after
+    `assembleRelease`. **Hardened `12afba1`** ([[s1-gate-hardening-plan]]): it carried a hardcoded
+    list of four classes, so #93's fifth model and five new fields would have been gated by
+    nothing — it now discovers `Firestore*` data classes and their properties from source, asserts
+    the no-arg constructor, and fails on a model outside the package the keep rule covers.
+    Verified against #93's own models. **What is left is the two-device round-trip**, which is
+    manual acceptance, not code.
   - **A9 (#128) — fixed 2026-09-13.** The widget's full-res album art decode (previously on the
     composition thread on every track change) is now downsampled, cached, and pre-warmed off
     `Dispatchers.Main`. Confirmed by device measurement: jank returned to the widget-removed
@@ -321,7 +331,7 @@ dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
     #91/#92/#96 landed, **B6 (#94) shipped**, #93 now has a plan
     ([[library-hygiene-plan]] — read S6 first), #97 open, B7–B12 added (#129). **Phase C (#95)
     has not started. Phase D decided** (local-only, #98). **Phase E is now empty** — all eight
-    issues closed. **Phase S**: S1's keep rules in, **S9 closed**, S3 half-closed; S2/S4–S8 open, and
+    issues closed. **Phase S**: **S1 code-complete**, **S9 closed**, S3 half-closed; S2/S4–S8 open, and
     **S4 now has a measured number — ~106s to push 1,330 songs.** **Phase G** (release engineering:
     lint has never gated anything, there is no crash reporting, backup is unspecified); **G4
     (#134) fixed 2026-09-13** — was blocking #131, see the defects list below.
@@ -336,7 +346,8 @@ dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
   one device has ever been used, and the cross-device pull is exactly what S1 silently broke.
   **#133 is bisected and fixed on `main`** (`de14885`) — pre-existing, not a #94 regression; the
   cause was widget-update ordering. See [[status]].
-- **Tests**: **507 unit** on `main`, all passing — the +5 since `de14885` is `UpNextCountTest`
+- **Tests**: **510 unit** on `main`, all passing (2026-09-23) — the +3 is
+  `SyncPlayerDatabaseMigrationSqlTest`, pinning `MIGRATION_10_11`'s view SQL. Before it, 507: the +5 since `de14885` is `UpNextCountTest`
   (+8) less the three `MiniPlayerTest` cases the same fix retired; the +42 before that was the
   widget audit (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
   #94 and never moved as work landed on it. Instrumented grew +27 with the reconciliation work,
@@ -356,7 +367,8 @@ dead widget transports in shipped `v1.1.0-1`. Delete the file once that is done.
      — it was a real, repeatable contributor but did not reproduce the ~460ms drought itself; #125
      stays open pending a re-run of the original manual on-screen-skip gesture now that A9 is gone.
   - *Fixed*: **sync in a release build** (S1's keep rules, `531a651`, plus the minified-build CI
-    gate merged 2026-09-13 — #127 fully closed); **sync only running while the app is open** (#94
+    gate merged 2026-09-13 and hardened `12afba1` — but **#127 is not closed**: the two-device
+    round-trip has never run); **sync only running while the app is open** (#94
     — but its box 1 is unverified, see below); **A11**'s scan on every Home entry (#94); the
     **re-ID cause** of duplicate albums (#91, PR #121) — but see below, duplicates are back on the
     device and the cause may be a different one; disc-encoded track numbers (#96 + the 2026-09-07

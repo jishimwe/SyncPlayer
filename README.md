@@ -119,13 +119,13 @@ Details in [`docs/architecture.md`](docs/architecture.md); the view tree is mapp
 | UI           | Jetpack Compose + Material 3                | BOM 2026.08.00  |
 | Playback     | Media3 — ExoPlayer, Session, MediaLibrary   | 1.11.0          |
 | DI           | Hilt                                        | 2.60.1          |
-| Database     | Room (KSP 2.3.11)                           | 2.8.4           |
-| Navigation   | Navigation Compose                          | 2.10.0          |
+| Database     | Room (KSP 2.3.11)                           | 2.8.5           |
+| Navigation   | Navigation Compose                          | 2.10.1          |
 | Images       | Coil                                        | 3.6.0           |
 | Sync         | Firebase Auth + Firestore                   | BOM 34.18.0     |
 | Background   | WorkManager                                 | 2.11.2          |
 | Widget       | Glance                                      | 1.1.1           |
-| Startup      | Baseline Profile + Macrobenchmark           | 1.5.0-rc02      |
+| Startup      | Baseline Profile + Macrobenchmark           | 1.5.0           |
 | Lint         | ktlint Gradle plugin                        | 14.2.0          |
 | Tests        | JUnit 5 · Turbine · MockK                   | 5.11.4 · 1.2.1 · 1.14.9 |
 | Build        | AGP · Gradle · Kotlin DSL + version catalog | 9.3.2 · 9.5.0   |

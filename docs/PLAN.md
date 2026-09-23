@@ -17,12 +17,12 @@ SyncPlayer plays audio from on-device storage and syncs listening data — not t
 | Language     | Kotlin 2.4.10 (bundled by AGP 9)                             |
 | UI           | Jetpack Compose + Material 3 (BOM 2026.08.00)                |
 | Architecture | MVVM, single Activity                                        |
-| Local DB     | Room 2.8.4                                                   |
+| Local DB     | Room 2.8.5                                                   |
 | Playback     | Media3 1.11.0 (ExoPlayer + MediaLibraryService)              |
 | DI           | Hilt 2.60.1                                                  |
 | KSP          | 2.3.11                                                       |
 | Images       | Coil 3.6.0                                                   |
-| Navigation   | Navigation Compose 2.10.0                                    |
+| Navigation   | Navigation Compose 2.10.1                                    |
 | Auth         | Firebase Auth (Google sign-in)                               |
 | Sync         | Cloud Firestore (BOM 34.18.0), WorkManager 2.11.2            |
 | Build        | AGP 9.3.2, Gradle 9.5.0, Kotlin DSL, version catalog         |

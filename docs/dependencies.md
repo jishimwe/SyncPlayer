@@ -53,11 +53,11 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library             | Version | Group ID      | Notes                               |
 |---------------------|---------|---------------|-------------------------------------|
-| Room Runtime        | 2.8.4   | androidx.room |                                     |
-| Room KTX            | 2.8.4   | androidx.room | Coroutines support                  |
-| Room Compiler       | 2.8.4   | androidx.room | KSP only                            |
-| Room Testing        | 2.8.4   | androidx.room | In-memory DB for DAO tests          |
-| Room External ANTLR | 2.8.4   | androidx.room | Query parsing for the Room compiler |
+| Room Runtime        | 2.8.5   | androidx.room |                                     |
+| Room KTX            | 2.8.5   | androidx.room | Coroutines support                  |
+| Room Compiler       | 2.8.5   | androidx.room | KSP only                            |
+| Room Testing        | 2.8.5   | androidx.room | In-memory DB for DAO tests          |
+| Room External ANTLR | 2.8.5   | androidx.room | Query parsing for the Room compiler |
 
 ### Annotation Processing
 
@@ -117,8 +117,8 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library                 | Version    | Group ID                  | Notes                                                         |
 |-------------------------|------------|---------------------------|---------------------------------------------------------------|
-| Benchmark Macro JUnit4  | 1.5.0-rc02 | androidx.benchmark        | `:baselineprofile` module — generator and `StartupBenchmark`  |
-| Baseline Profile Plugin | 1.5.0-rc02 | androidx.baselineprofile  | `automaticGenerationDuringBuild = false` — generate on demand |
+| Benchmark Macro JUnit4  | 1.5.0      | androidx.benchmark        | `:baselineprofile` module — generator and `StartupBenchmark`  |
+| Baseline Profile Plugin | 1.5.0      | androidx.baselineprofile  | `automaticGenerationDuringBuild = false` — generate on demand |
 | Profile Installer       | 1.4.1      | androidx.profileinstaller | Installs the shipped profile at runtime                       |
 | UI Automator            | 2.4.0      | androidx.test.uiautomator | Drives the app during profile generation                      |
 
@@ -143,7 +143,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library              | Version   | Group ID              | Notes   |
 |----------------------|-----------|-----------------------|---------|
-| Navigation Compose   | 2.10.0    | androidx.navigation   |         |
+| Navigation Compose   | 2.10.1    | androidx.navigation   |         |
 
 ### Code Quality
 
@@ -422,7 +422,7 @@ No tests found
 ```toml
 [versions]
 agp = "9.3.2"
-room = "2.8.4"
+room = "2.8.5"
 coil = "3.6.0"
 media3 = "1.11.0"
 firebase-bom = "34.18.0"
