@@ -266,7 +266,7 @@ Before marking any work complete:
 — is in [[status]]. Update that file, not this one.**
 
 **Picking up mid-flight?** [[handoff-2026-09-21]] is the current temporary handoff. It carries the
-tab-row motion spike (measured on device, on a branch, unmerged), the day's closed COMPARE passes,
+tab-row motion spike (merged 2026-09-23 as `e6ecab9`), the day's closed COMPARE passes,
 and the device traps that cost time. It **replaces `handoff-2026-09-18.md`**, whose one surviving
 item — the **GitHub App the next release still needs** — is carried forward as its item 1, and is
 still the single thing standing between `main` and a build that fixes the dead widget transports in
@@ -280,8 +280,9 @@ shipped `v1.1.0-1`.
 - **Last landed**: `2f8ae7e` (pushed), 2026-09-23 — a **merge pass**: the audit-refactors
   integration branch (#158's summary views → **schema v11**, the `MIGRATION_10_11` crash fix, the
   detail-seam scaffold, the permission screen move), #137 (closed), #122, and Dependabot's #139
-  (Room 2.8.5). Four gates green, 510 tests. **Held**: the tab-row spike (awaits its swipe) and
-  **#93, which now collides with #158 on schema v11** — it needs its migrations renumbered to
+  (Room 2.8.5). Four gates green, 510 tests. Then, same day, **the tab-row spike merged**
+  (`e6ecab9`): the active library tab centres, with an 80dp end give, off the pager's continuous
+  position. **Held**: **#93, which now collides with #158 on schema v11** — it needs its migrations renumbered to
   v12/v13 before it can land. See Open gates in [[status]].
 - **The widget COMPARE is CLOSED** (pass 6, 2026-09-20, accepted 2026-09-21). The empty state was
   finally seen, via remove-and-re-add; W13's fix re-verified on a release build. One caveat stands
