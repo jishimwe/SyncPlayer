@@ -56,61 +56,33 @@ interface SongDao {
     )
     suspend fun hasPendingSongChanges(lastSync: Long): Boolean
 
-    /** Mirrors [getAllAlbums]'s `GROUP BY albumId` so the denominator matches the album list. */
+    /**
+     * Mirrors [Album]'s `album_summaries` view and its `GROUP BY albumId`, so the denominator
+     * matches the album list.
+     */
     @Query("SELECT COUNT(DISTINCT albumId) FROM songs WHERE deletedAt = 0")
     fun getAlbumCount(): Flow<Int>
 
-    /** Mirrors [getAllArtists]'s `GROUP BY albumArtist AS name`, not the unrelated `artist` column. */
+    /**
+     * Mirrors [Artist]'s `artist_summaries` view and its `GROUP BY albumArtist`, not the
+     * unrelated `artist` column.
+     */
     @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs WHERE deletedAt = 0")
     fun getArtistCount(): Flow<Int>
 
-    @Query(
-        """
-        SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
-        GROUP BY albumId
-        ORDER BY album ASC
-        """,
-    )
+    /**
+     * The album projection -- population, `artist` meaning and `GROUP BY` determinism -- lives
+     * once, in the `album_summaries` view on [Album]. This is a plain order-over-the-view
+     * read; see the class doc for what changed (#158).
+     */
+    @Query("SELECT * FROM album_summaries ORDER BY name ASC")
     fun getAllAlbums(): Flow<List<Album>>
 
-    @Query(
-        """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
-               COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
-                    AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
-                    ORDER BY s2.dateAdded DESC LIMIT 1)
-               ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE deletedAt = 0
-        GROUP BY name
-        ORDER BY name ASC
-        """,
-    )
+    /** The artist projection lives once, in the `artist_summaries` view on [Artist] (#158). */
+    @Query("SELECT * FROM artist_summaries ORDER BY name ASC")
     fun getAllArtists(): Flow<List<Artist>>
 
-    @Query(
-        """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
-               COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
-                    AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
-                    ORDER BY s2.dateAdded DESC LIMIT 1)
-               ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist = :name AND deletedAt = 0
-        GROUP BY name
-        LIMIT 1
-        """,
-    )
+    @Query("SELECT * FROM artist_summaries WHERE name = :name LIMIT 1")
     fun getArtistByName(name: String): Flow<Artist?>
 
     @Query(
@@ -283,53 +255,61 @@ interface SongDao {
     )
     fun searchSongs(query: String): Flow<List<Song>>
 
+    /**
+     * The projection comes from `album_summaries`, but the *match* deliberately reaches past it
+     * into `songs` (#158). Collapsing the three copied album queries onto the view narrowed this
+     * to `albumArtist` alone, which silently dropped a real affordance: typing a guest performer
+     * or a compilation contributor used to surface the albums they play on, and post-`GROUP BY`
+     * the view no longer carries a per-track `artist` to match against. The subquery restores it
+     * -- the same shape [getAlbumsByArtist] uses, and for the same reason -- and matches both
+     * `artist` and `albumArtist`, so it is a superset of what either version found alone.
+     */
     @Query(
         """
-        SELECT albumId AS id, album AS name, artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
-        AND (album LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%')
-        GROUP BY albumId
-        ORDER BY album ASC
-    """,
+        SELECT * FROM album_summaries
+        WHERE name LIKE '%' || :query || '%'
+        OR id IN (
+            SELECT albumId FROM songs
+            WHERE (artist LIKE '%' || :query || '%' OR albumArtist LIKE '%' || :query || '%')
+            AND deletedAt = 0
+        )
+        ORDER BY name ASC
+        """,
     )
     fun searchAlbums(query: String): Flow<List<Album>>
 
     /**
-     * Mirrors [getAllArtists]'s population exactly -- grouped by `albumArtist`, not `artist`
-     * (task 25b). The two used to disagree: `getAllArtists` groups album-artists while this
-     * grouped and filtered on the unrelated `artist` column, so filtering the Artists tab
-     * silently changed what an artist *was* -- `n` could exceed `N`, compilation/featured
-     * artists appeared only while a filter was active, and a result could resolve to a
-     * `getArtistByName` lookup (`WHERE albumArtist = :name`) that returned null.
+     * Mirrors [getAllArtists]'s population and ordering exactly, because both now read the
+     * same `artist_summaries` view -- they cannot drift the way the old hand-copied query
+     * pair did (task 25b, then #158: `getAllArtists` ordered by the displayed `name`, this
+     * ordered by the raw `artist` column, which wasn't even in its own projection).
      */
     @Query(
         """
-        SELECT albumArtist AS name, COUNT(*) AS songCount, COUNT(DISTINCT albumId) AS albumCount,
-               COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs s2
-                    WHERE s2.artist = songs.artist
-                    AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
-                    ORDER BY s2.dateAdded DESC LIMIT 1)
-               ) AS artUri
-        FROM songs
-        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
-        WHERE albumArtist LIKE '%' || :query || '%' AND deletedAt = 0
-        GROUP BY name
-        ORDER BY artist ASC
-    """,
+        SELECT * FROM artist_summaries
+        WHERE name LIKE '%' || :query || '%'
+        ORDER BY name ASC
+        """,
     )
     fun searchArtists(query: String): Flow<List<Artist>>
 
+    /**
+     * Albums this artist appears on, whether as the album artist or a featured/guest track
+     * artist -- broader than [getSongsByArtist]'s song-level match. The match itself still has
+     * to run over `songs` (a per-track `artist`/`albumArtist` test, not something a
+     * post-`GROUP BY` view column can express); the projection for the matched albums comes
+     * from `album_summaries` as usual, so `songCount` is always the album's real total rather
+     * than just the count of this artist's own tracks within it (#158).
+     */
     @Query(
         """
-        SELECT albumId AS id, album AS name, albumArtist as artist, COUNT(*) AS songCount, albumArtUri
-        FROM songs
-        WHERE (artist = :artist OR albumArtist = :artist) AND deletedAt = 0
-        GROUP BY albumId
-        ORDER BY album ASC
-    """,
+        SELECT * FROM album_summaries
+        WHERE id IN (
+            SELECT albumId FROM songs
+            WHERE (artist = :artist OR albumArtist = :artist) AND deletedAt = 0
+        )
+        ORDER BY name ASC
+        """,
     )
     fun getAlbumsByArtist(artist: String): Flow<List<Album>>
 }

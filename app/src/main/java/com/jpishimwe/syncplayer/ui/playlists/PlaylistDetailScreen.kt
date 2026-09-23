@@ -5,17 +5,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,33 +16,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
-import com.jpishimwe.syncplayer.ui.shared.ARRIVAL_SEAM_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
-import com.jpishimwe.syncplayer.ui.shared.PINNED_SEAM_FRACTION
-import com.jpishimwe.syncplayer.ui.shared.SeamThickness
+import com.jpishimwe.syncplayer.ui.shared.DetailSeamScaffold
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
-import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
-import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 // -- Proportions -----------------------------------------------------------------
 //
 // The seam geometry (fractions, block and corner dimensions, scrim alpha) is shared with Album
 // and Artist detail and lives in `DetailSeam.kt` beside the machinery it drives. The coverless
-// ground is `EmptyNameGround`, also in `ui/shared`.
+// ground is `EmptyNameGround`, also in `ui/shared`. The `BoxWithConstraints` -> seam -> panel ->
+// seam-line chain itself is `DetailSeamScaffold` (issue #159), also `ui/shared` -- this file only
+// supplies the four things that vary: the ground, the header, the list, and the corner blocks.
 //
 // The playlist total ("Xh Ym" / "Ym", the `%2$s` argument to the playlist_song_summary plural in
 // PlaylistSeamHeader) is `util/DurationFormatter.formatTotalDuration`.
@@ -192,8 +176,6 @@ fun PlaylistDetailScreenContent(
     var showSongPicker by rememberSaveable { mutableStateOf(false) }
     var overflowExpanded by rememberSaveable { mutableStateOf(false) }
 
-    val extended = LocalExtendedColorScheme.current
-    val accent = extended.accentColor.color
     val lazyListState = rememberLazyListState()
 
     val reorderableLazyListState =
@@ -208,103 +190,79 @@ fun PlaylistDetailScreenContent(
 
     val totalDuration = remember(playlistSongs) { playlistSongs.sumOf { it.duration } }
 
-    BoxWithConstraints(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-    ) {
-        val density = LocalDensity.current
-        val arrivalSeam = maxHeight * ARRIVAL_SEAM_FRACTION
-        val seam =
-            rememberDetailSeamState(
-                maxSeamPx = with(density) { arrivalSeam.toPx() },
-                minSeamPx = with(density) { (maxHeight * PINNED_SEAM_FRACTION).toPx() },
-                canCollapseFurther = { lazyListState.canScrollForward },
+    DetailSeamScaffold(
+        lazyListState = lazyListState,
+        modifier = modifier,
+        ground = { height, collapseFraction ->
+            PlaylistDetailGround(
+                playlistId = playlistId,
+                playlistName = playlistName,
+                playlistSongs = playlistSongs,
+                height = height,
+                collapseFraction = collapseFraction,
+                // The mosaic knows nothing about the list beyond this one predicate: flips run
+                // only while the user is not scrolling, dragging a row, or picking songs.
+                isAtRest = {
+                    !lazyListState.isScrollInProgress &&
+                        !reorderableLazyListState.isAnyItemDragging &&
+                        !showSongPicker
+                },
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
             )
-
-        // -- The ground ----------------------------------------------------------
-        PlaylistDetailGround(
-            playlistId = playlistId,
-            playlistName = playlistName,
-            playlistSongs = playlistSongs,
-            height = arrivalSeam,
-            collapseFraction = { seam.collapseFraction },
-            // The mosaic knows nothing about the list beyond this one predicate: flips run
-            // only while the user is not scrolling, dragging a row, or picking songs.
-            isAtRest = {
-                !lazyListState.isScrollInProgress &&
-                    !reorderableLazyListState.isAnyItemDragging &&
-                    !showSongPicker
-            },
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-        )
-
-        // -- The panel ---------------------------------------------------------
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .panelBelowSeam { seam.seamPx }
-                    .background(MaterialTheme.colorScheme.background)
-                    .nestedScroll(seam.nestedScrollConnection),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(SeamThickness)
-                    .background(accent, RectangleShape),
-            )
-
+        },
+        header = { collapseFraction ->
             PlaylistSeamHeader(
                 playlistName = playlistName,
                 songCount = playlistSongs.size,
                 totalDurationMs = totalDuration,
-                collapseFraction = { seam.collapseFraction },
+                collapseFraction = collapseFraction,
             )
-
-            if (playlistSongs.isEmpty()) {
-                PlaylistEmptyPanel(
-                    onAddSongs = { showSongPicker = true },
-                    isPlayerVisible = currentSongId != null,
-                )
-            } else {
-                PlaylistDetailSongList(
-                    playlistSongs = playlistSongs,
-                    currentSongId = currentSongId,
-                    lazyListState = lazyListState,
-                    reorderableLazyListState = reorderableLazyListState,
-                    onSongClick = onSongClick,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+        },
+        cornerBlocks = { blockModifier ->
+            PlaylistDetailCornerBlocks(
+                playlistName = playlistName,
+                onNavigateBack = onNavigateBack,
+                onAddSongsClick = { showSongPicker = true },
+                onExportPlaylist = onExportPlaylist,
+                overflowExpanded = overflowExpanded,
+                onOverflowExpandedChange = { overflowExpanded = it },
+                modifier = blockModifier,
+            )
+        },
+        actionBlocks = { seam, accent, onAccentColor, blockModifier ->
+            if (playlistSongs.isNotEmpty()) {
+                DetailActionBlocks(
+                    playContentDescription =
+                        stringResource(R.string.cd_play_playlist, playlistName),
+                    accent = accent,
+                    onAccentColor = onAccentColor,
+                    seam = seam,
+                    onShuffleClick = onShuffleClick,
+                    onPlayClick = onPlayAllClick,
+                    modifier = blockModifier,
                 )
             }
-        }
-
-        // -- Corner blocks -----------------------------------------------------
-        PlaylistDetailCornerBlocks(
-            playlistName = playlistName,
-            onNavigateBack = onNavigateBack,
-            onAddSongsClick = { showSongPicker = true },
-            onExportPlaylist = onExportPlaylist,
-            overflowExpanded = overflowExpanded,
-            onOverflowExpandedChange = { overflowExpanded = it },
-            modifier = Modifier.align(Alignment.TopStart),
-        )
-
-        // -- The straddling shuffle + play pair -------------------------------
-        if (playlistSongs.isNotEmpty()) {
-            DetailActionBlocks(
-                playContentDescription =
-                    stringResource(R.string.cd_play_playlist, playlistName),
-                accent = accent,
-                onAccentColor = extended.accentColor.onColor,
-                seam = seam,
-                onShuffleClick = onShuffleClick,
-                onPlayClick = onPlayAllClick,
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = Spacing.lg),
+        },
+    ) {
+        if (playlistSongs.isEmpty()) {
+            PlaylistEmptyPanel(
+                onAddSongs = { showSongPicker = true },
+                isPlayerVisible = currentSongId != null,
+            )
+        } else {
+            PlaylistDetailSongList(
+                playlistSongs = playlistSongs,
+                currentSongId = currentSongId,
+                lazyListState = lazyListState,
+                reorderableLazyListState = reorderableLazyListState,
+                onSongClick = onSongClick,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
     }
 
-    // Song picker outside the Box -- same position as before.
+    // Song picker outside the scaffold -- same position as before.
     if (showSongPicker) {
         SongPickerSheet(
             allSongs = allSongs,

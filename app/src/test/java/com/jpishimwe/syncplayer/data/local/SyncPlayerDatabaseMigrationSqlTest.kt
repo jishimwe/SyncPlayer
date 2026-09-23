@@ -1,0 +1,95 @@
+package com.jpishimwe.syncplayer.data.local
+
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+
+/**
+ * #158: Room's generated `onValidateSchema` compares a `@DatabaseView`'s live `sqlite_master`
+ * text against `"CREATE VIEW \`<name>\` AS " + <annotation value>.trim()` *verbatim*, not
+ * semantically -- confirmed by reading the KSP-generated `SyncPlayerDatabase_Impl.kt`. A
+ * migration that creates the view with hand-retyped SQL (different whitespace, a stray
+ * `IF NOT EXISTS`, a line break moved) throws on every existing install the moment that text
+ * differs, and nothing else in the offline suite can see it: `assembleDebugAndroidTest` only
+ * *compiles* `SongDaoTest`, and `SongDaoTest` itself runs against a fresh
+ * `inMemoryDatabaseBuilder` database, which takes Room's `createAllTables` path and never
+ * exercises a migration at all.
+ *
+ * `MIGRATION_10_11` can't derive this text from the annotation at runtime the way a first
+ * attempt at this test did: `@DatabaseView` is `AnnotationRetention.BINARY` (Room's own
+ * source), so `Class.getAnnotation()` returns `null` for it on every JVM, always -- that isn't
+ * an environment quirk, it threw the exact same `NullPointerException` inside the real
+ * `MIGRATION_10_11.migrate()` here as it did in this test. The actual single source of truth is
+ * `ALBUM_SUMMARIES_VIEW_SQL` / `ARTIST_SUMMARIES_VIEW_SQL` (`model/Album.kt` /
+ * `model/Artist.kt`): `const val`s the `@DatabaseView` annotations and the migration both
+ * reference, so they cannot drift apart. This test pins the exact text Room's codegen expects
+ * (copied from the generated `SyncPlayerDatabase_Impl.kt`) and drives the real migration against
+ * a captured [SupportSQLiteDatabase] to check it, so a future edit that reintroduces a
+ * hand-retyped literal -- or breaks [createViewSql]'s formula -- fails here instead of on an
+ * upgrading device.
+ */
+class SyncPlayerDatabaseMigrationSqlTest {
+    @Test
+    fun `MIGRATION_10_11 creates album_summaries with Room's exact expected text`() {
+        assertEquals(EXPECTED_ALBUM_SUMMARIES_CREATE_SQL, captureMigration10To11Sql()[1])
+    }
+
+    @Test
+    fun `MIGRATION_10_11 creates artist_summaries with Room's exact expected text`() {
+        assertEquals(EXPECTED_ARTIST_SUMMARIES_CREATE_SQL, captureMigration10To11Sql()[3])
+    }
+
+    @Test
+    fun `MIGRATION_10_11 drops each view first and never adds IF NOT EXISTS to the create`() {
+        val executed = captureMigration10To11Sql()
+
+        assertEquals(4, executed.size)
+        assertEquals("DROP VIEW IF EXISTS `album_summaries`", executed[0])
+        assertEquals("DROP VIEW IF EXISTS `artist_summaries`", executed[2])
+        executed
+            .filter { it.startsWith("CREATE VIEW") }
+            .forEach { assertFalse(it.contains("IF NOT EXISTS")) }
+    }
+
+    private fun captureMigration10To11Sql(): List<String> {
+        val executed = mutableListOf<String>()
+        val db = mockk<SupportSQLiteDatabase>(relaxed = true)
+        every { db.execSQL(any()) } answers { executed.add(firstArg()) }
+
+        SyncPlayerDatabase.MIGRATION_10_11.migrate(db)
+        return executed
+    }
+
+    private companion object {
+        // Copied verbatim from `app/build/generated/ksp/*/SyncPlayerDatabase_Impl.kt`'s
+        // `onValidateSchema` -- the text Room's own codegen expects `sqlite_master` to hold.
+        val EXPECTED_ALBUM_SUMMARIES_CREATE_SQL =
+            """
+            |CREATE VIEW `album_summaries` AS SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+            |               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+            |        FROM songs
+            |        WHERE deletedAt = 0
+            |        GROUP BY albumId
+            """.trimMargin()
+
+        val EXPECTED_ARTIST_SUMMARIES_CREATE_SQL =
+            """
+            |CREATE VIEW `artist_summaries` AS SELECT albumArtist AS name, COUNT(*) AS songCount,
+            |               COUNT(DISTINCT albumId) AS albumCount,
+            |               COALESCE(ai.imageUrl,
+            |                   (SELECT albumArtUri FROM songs s2
+            |                    WHERE s2.albumArtist = songs.albumArtist
+            |                    AND s2.albumArtUri IS NOT NULL
+            |                    AND s2.deletedAt = 0
+            |                    ORDER BY s2.dateAdded DESC LIMIT 1)
+            |               ) AS artUri
+            |        FROM songs
+            |        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+            |        WHERE deletedAt = 0
+            |        GROUP BY albumArtist
+            """.trimMargin()
+    }
+}

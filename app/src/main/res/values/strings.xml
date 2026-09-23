@@ -26,6 +26,13 @@
     <string name="library_tab_artists">Artists</string>
     <string name="library_tab_playlists">Playlists</string>
 
+    <!-- Artist detail facet switch (ui/artistdetail/ArtistSeamHeader.kt ArtistSubTab). The switch
+         renders these lowercased, case-converted with the display locale (I18N, #160) rather than
+         Locale.ROOT: unlike the tab strip and sort chip above, this text is read as prose next to
+         an artist's own name. -->
+    <string name="artist_subtab_albums">Albums</string>
+    <string name="artist_subtab_songs">Songs</string>
+
     <!-- Sort order labels (ui/shared/LibraryViewModel.kt SortOrder). The library strip renders the
          active label uppercased and the dropdown items as-is; case conversion uses Locale.ROOT
          (I18N, #70). -->
@@ -299,4 +306,11 @@
     <string name="settings_syncing">Syncing...</string>
     <string name="settings_sync_now">Sync now</string>
     <string name="settings_retry">Retry</string>
+
+    <!-- Permission screen (ui/permission/PermissionScreenContent.kt) -->
+    <string name="permission_access_required">Music Library Access Required</string>
+    <string name="permission_denied_body">SyncPlayer scans your device for music files to build your library. Without this permission, the app cannot function.</string>
+    <string name="permission_denied_button">Grant permission</string>
+    <string name="permission_permanently_denied_body">You\'ve denied permission to access your music library. To use SyncPlayer, please enable the permission in your device settings.</string>
+    <string name="permission_permanently_denied_button">Open settings</string>
 </resources>

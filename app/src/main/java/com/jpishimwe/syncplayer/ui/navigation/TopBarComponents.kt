@@ -103,6 +103,9 @@ fun CustomTabRow(
                 label = "tabAlpha",
             )
             Text(
+                // Deliberately Locale.ROOT, not rememberDisplayLocale(): a fixed set of app-defined
+                // control labels (the tab strip), not library content, so a stable casing is the
+                // stated choice rather than a coin flip (I18N, #70 / #160).
                 text = stringResource(tab.labelRes).lowercase(Locale.ROOT),
                 modifier =
                     Modifier

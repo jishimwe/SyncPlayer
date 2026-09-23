@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.syncplayer.ui.theme.Spacing
-import java.util.Locale
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 
 /** The coverless / artless ground's type: a tonal shift in the field, not a second title. */
 internal val EmptyGroundTypeSize = 96.sp
@@ -66,8 +66,9 @@ internal fun EmptyNameGround(
                     Modifier.fillMaxSize()
                 },
         ) {
+            val locale = rememberDisplayLocale()
             Text(
-                text = name.lowercase(Locale.getDefault()),
+                text = name.lowercase(locale),
                 style = MaterialTheme.typography.displayLarge,
                 fontSize = EmptyGroundTypeSize,
                 fontWeight = FontWeight.ExtraLight,

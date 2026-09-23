@@ -1,29 +1,21 @@
 package com.jpishimwe.syncplayer.ui.albumdetail
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
-import com.jpishimwe.syncplayer.ui.shared.HeaderBottomPadding
-import com.jpishimwe.syncplayer.ui.shared.HeaderTopPadding
-import com.jpishimwe.syncplayer.ui.shared.PINNED_TITLE_SCALE
+import com.jpishimwe.syncplayer.ui.shared.SeamHeaderLayout
 import com.jpishimwe.syncplayer.ui.shared.TitleToMetaGap
-import com.jpishimwe.syncplayer.ui.shared.scaledFromTopStart
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
-import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import java.util.Locale
+import com.jpishimwe.syncplayer.ui.theme.rememberDisplayLocale
 
 /**
  * The album name at the pivot's own scale, trading down to a compact line as the seam travels.
@@ -44,6 +36,7 @@ fun AlbumSeamHeader(
     collapseFraction: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val locale = rememberDisplayLocale()
     val summary =
         pluralStringResource(
             R.plurals.album_track_summary,
@@ -56,38 +49,24 @@ fun AlbumSeamHeader(
             if (artist.isNotBlank()) add(artist)
             if (year > 0) add(year.toString())
             add(summary)
-        }.joinToString(" · ").uppercase(Locale.getDefault())
+        }.joinToString(" · ").uppercase(locale)
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clipToBounds()
-                .padding(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
-                    top = HeaderTopPadding,
-                    bottom = HeaderBottomPadding,
-                ),
+    SeamHeaderLayout(
+        title = albumName.lowercase(locale),
+        collapseFraction = collapseFraction,
+        modifier = modifier,
     ) {
-        Text(
-            text = albumName.lowercase(Locale.getDefault()),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.scaledFromTopStart {
-                    1f + (PINNED_TITLE_SCALE - 1f) * collapseFraction()
-                },
-        )
-        Spacer(Modifier.height(TitleToMetaGap))
+        // Album's meta never collapses -- see the class kdoc -- so it carries no scaledFromTopStart
+        // wrapper; a fixed top padding on the Text itself is therefore exactly equivalent to a
+        // leading Spacer(TitleToMetaGap), and is what Artist and Playlist detail already write
+        // (I18N/#159's one recorded, resolved drift -- picked padding(top =), not Spacer).
         Text(
             text = meta,
             style = MetaLabelDefault,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = TitleToMetaGap),
         )
     }
 }
