@@ -212,6 +212,113 @@ class SongsResolvedViewTest {
             assertEquals(1, songDao.getArtistCount().first())
         }
 
+    /**
+     * B12 (#129). MediaStore assigns several `albumId`s to one album -- on a real library, one
+     * carried three ids with *overlapping* discs, which rules out a per-disc-folder split.
+     */
+    @Test
+    fun getAllAlbums_groupsOneAlbumSplitAcrossSeveralAlbumIds() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, title = "Bad", album = "Ultimate", albumId = 700),
+                    testSong(2, title = "Beat It", album = "Ultimate", albumId = 400),
+                    testSong(3, title = "Smooth Criminal", album = "Ultimate", albumId = 2800),
+                ),
+            )
+
+            val albums = songDao.getAllAlbums().first()
+            assertEquals(1, albums.size)
+            assertEquals(3, albums.first().songCount)
+            // the lowest member id represents the group, so navigation is stable across rescans
+            assertEquals(400L, albums.first().id)
+            assertEquals(1, songDao.getAlbumCount().first())
+            assertEquals(
+                1,
+                songDao
+                    .getAllArtists()
+                    .first()
+                    .single()
+                    .albumCount,
+            )
+        }
+
+    @Test
+    fun getSongsByAlbum_returnsEveryMemberOfASplitAlbum() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, title = "Bad", album = "Ultimate", albumId = 700),
+                    testSong(2, title = "Beat It", album = "Ultimate", albumId = 400),
+                    testSong(3, title = "Other", album = "Different", albumId = 900),
+                ),
+            )
+
+            val songs = songDao.getSongsByAlbum(400L).first()
+            assertEquals(setOf("Bad", "Beat It"), songs.map { it.title }.toSet())
+        }
+
+    /** A split album is found by a track under a non-representative id, not only by name. */
+    @Test
+    fun searchAlbumsAndGetAlbumsByArtist_matchAcrossTheWholeGroup() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, artist = "Guest", albumArtist = "Band", album = "U", albumId = 5),
+                    testSong(2, artist = "Band", albumArtist = "Band", album = "U", albumId = 1),
+                ),
+            )
+
+            assertEquals(listOf(1L), songDao.searchAlbums("Guest").first().map { it.id })
+            assertEquals(listOf(1L), songDao.getAlbumsByArtist("Guest").first().map { it.id })
+            assertEquals(
+                2,
+                songDao
+                    .getAlbumsByArtist("Guest")
+                    .first()
+                    .single()
+                    .songCount,
+            )
+        }
+
+    /** An album override moves a song between tiles -- grouping is on resolved tags. */
+    @Test
+    fun albumOverride_regroupsTheSong() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, album = "Right", albumId = 1),
+                    testSong(2, album = "Typo", albumId = 2),
+                ),
+            )
+            overrideDao.upsert(SongOverrideEntity(songId = 2L, album = "Right", lastModified = t0))
+
+            val album = songDao.getAllAlbums().first().single()
+            assertEquals("Right", album.name)
+            assertEquals(2, album.songCount)
+        }
+
+    @Test
+    fun albumArt_isTheLowestDiscAndTrackWithArt() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, albumId = 1).copy(disc = 2, trackNumber = 1, albumArtUri = "d2"),
+                    testSong(2, albumId = 2).copy(disc = 1, trackNumber = 3, albumArtUri = "d1t3"),
+                    testSong(3, albumId = 3).copy(disc = 1, trackNumber = 1, albumArtUri = null),
+                ),
+            )
+
+            assertEquals(
+                "d1t3",
+                songDao
+                    .getAllAlbums()
+                    .first()
+                    .single()
+                    .albumArtUri,
+            )
+        }
+
     private fun testSong(
         id: Long,
         title: String = "Title",

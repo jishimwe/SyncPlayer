@@ -125,9 +125,10 @@ class SongDaoTest {
         runTest {
             dao.insertAll(
                 listOf(
-                    testSong(1, "S1", artist = "Artist X", albumId = 1),
-                    testSong(2, "S2", artist = "Artist X", albumId = 2),
-                    testSong(3, "S3", artist = "Artist Y", albumId = 3),
+                    // Distinct album names: albums group on (album, albumArtist), not albumId (#129).
+                    testSong(1, "S1", artist = "Artist X", album = "X1", albumId = 1),
+                    testSong(2, "S2", artist = "Artist X", album = "X2", albumId = 2),
+                    testSong(3, "S3", artist = "Artist Y", album = "Y1", albumId = 3),
                 ),
             )
 
@@ -180,7 +181,8 @@ class SongDaoTest {
                 listOf(
                     testSong(1, "S1", albumId = 10, trackNumber = 2),
                     testSong(2, "S2", albumId = 10, trackNumber = 1),
-                    testSong(3, "S3", albumId = 20),
+                    // A different album, by name -- albums group on (album, albumArtist) (#129).
+                    testSong(3, "S3", album = "Other", albumId = 20),
                 ),
             )
 

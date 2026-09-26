@@ -14,7 +14,7 @@ const val ARTIST_SUMMARIES_VIEW_NAME = "artist_summaries"
 const val ARTIST_SUMMARIES_VIEW_SQL =
     """
         SELECT albumArtist AS name, COUNT(*) AS songCount,
-               COUNT(DISTINCT albumId) AS albumCount,
+               COUNT(DISTINCT album) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT albumArtUri FROM songs_resolved s2
                     WHERE s2.albumArtist = songs_resolved.albumArtist
@@ -35,6 +35,9 @@ const val ARTIST_SUMMARIES_VIEW_SQL =
  * most recently added album art among songs sharing this same `albumArtist` (correlated on
  * `albumArtist`, not the unrelated per-track `artist`, so the fallback cannot pick art from a
  * same-named track artist that isn't part of this group).
+ *
+ * [albumCount] counts distinct album names, which within one `albumArtist` group is exactly
+ * the number of `album_summaries` tiles filed under it (B12, #129) -- not `albumId`s.
  *
  * Reads `songs_resolved` (#93), so a merged artist's variants group under the canonical name and
  * the art fallback and `artist_images` lookup both key on it; `hiddenAt = 0` is its own filter.

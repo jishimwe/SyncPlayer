@@ -186,17 +186,23 @@ class SyncPlayerDatabaseMigrationSqlTest {
 
         val EXPECTED_ALBUM_SUMMARIES_V12_CREATE_SQL =
             """
-            |CREATE VIEW `album_summaries` AS SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
-            |               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+            |CREATE VIEW `album_summaries` AS SELECT MIN(albumId) AS id, album AS name, albumArtist AS artist,
+            |               COUNT(*) AS songCount,
+            |               (SELECT s2.albumArtUri FROM songs_resolved s2
+            |                WHERE s2.album = songs_resolved.album
+            |                AND s2.albumArtist = songs_resolved.albumArtist
+            |                AND s2.albumArtUri IS NOT NULL
+            |                AND s2.hiddenAt = 0
+            |                ORDER BY s2.disc ASC, s2.trackNumber ASC, s2.id ASC LIMIT 1) AS albumArtUri
             |        FROM songs_resolved
             |        WHERE hiddenAt = 0
-            |        GROUP BY albumId
+            |        GROUP BY album, albumArtist
             """.trimMargin()
 
         val EXPECTED_ARTIST_SUMMARIES_V12_CREATE_SQL =
             """
             |CREATE VIEW `artist_summaries` AS SELECT albumArtist AS name, COUNT(*) AS songCount,
-            |               COUNT(DISTINCT albumId) AS albumCount,
+            |               COUNT(DISTINCT album) AS albumCount,
             |               COALESCE(ai.imageUrl,
             |                   (SELECT albumArtUri FROM songs_resolved s2
             |                    WHERE s2.albumArtist = songs_resolved.albumArtist
