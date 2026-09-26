@@ -68,4 +68,50 @@ class SyncOrchestratorHygieneTest {
 
             assertTrue(device.orchestrator.hasPendingChanges())
         }
+
+    /** #151: a local A→B meeting a pulled B→C flattens to A→C, B→C. */
+    @Test
+    fun `a pulled alias that forms a chain is flattened`() =
+        runTest {
+            device.aliases.upsert(ArtistAliasEntity("A", "B", lastModified = 10L))
+            device.syncRepository.remoteAliases = mapOf("h" to FirestoreArtistAlias("B", "C", 20L))
+
+            device.orchestrator.sync()
+
+            val live =
+                device.aliases.aliases.filter { it.deletedAt == 0L }.associate {
+                    it.variant to
+                        it.canonical
+                }
+            assertEquals(mapOf("A" to "C", "B" to "C"), live)
+        }
+
+    /** #151: A→B on one device and B→A on another must not diverge -- both end identical. */
+    @Test
+    fun `two devices merging a cycle from each end converge`() =
+        runTest {
+            val server = FakeSyncRepository().apply { mergePushesIntoRemote = true }
+            val one = HygieneSyncHarness(server)
+            val two = HygieneSyncHarness(server)
+            one.aliases.upsert(ArtistAliasEntity("A", "B", lastModified = 10L))
+            two.aliases.upsert(ArtistAliasEntity("B", "A", lastModified = 20L))
+
+            repeat(2) {
+                one.orchestrator.sync()
+                two.orchestrator.sync()
+            }
+
+            val content = { h: HygieneSyncHarness ->
+                h.aliases.aliases
+                    .map {
+                        Triple(
+                            it.variant,
+                            it.canonical,
+                            it.deletedAt != 0L,
+                        )
+                    }.toSet()
+            }
+            assertEquals(content(one), content(two))
+            assertEquals(setOf(Triple("A", "B", true), Triple("B", "A", false)), content(one))
+        }
 }

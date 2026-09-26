@@ -16,6 +16,12 @@ class FakeArtistAliasDao : ArtistAliasDao {
         aliases.add(alias)
     }
 
+    override suspend fun upsertAll(aliases: List<ArtistAliasEntity>) =
+        aliases.forEach { upsert(it) }
+
+    // normalize() and merge() are the interface's own default bodies -- the real logic, not a stub.
+    override suspend fun getAllRows(): List<ArtistAliasEntity> = aliases.toList()
+
     override suspend fun tombstone(
         variant: String,
         at: Long,

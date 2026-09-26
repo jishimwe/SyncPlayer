@@ -1,9 +1,10 @@
 package com.jpishimwe.syncplayer.data
 
-import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
+import com.jpishimwe.syncplayer.data.sync.FakeArtistAliasDao
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test
 /** The hygiene write paths' own rules (#93), independent of Room. */
 class SongRepositoryHygieneTest {
     private val songDao = mockk<SongDao>(relaxed = true)
-    private val aliasDao = mockk<ArtistAliasDao>(relaxed = true)
+    private val aliasDao = FakeArtistAliasDao() // runs the real normalize() default body
     private val overrideDao = mockk<SongOverrideDao>(relaxed = true)
     private val repository =
         SongRepositoryImpl(
@@ -55,5 +56,42 @@ class SongRepositoryHygieneTest {
             repository.unhideSong(3L)
 
             coVerify { songDao.setHidden(3L, at = 0L, modifiedAt = more(0L)) }
+        }
+
+    private fun liveAliases() =
+        aliasDao.aliases.filter { it.deletedAt == 0L }.associate {
+            it.variant to
+                it.canonical
+        }
+
+    /** #151: merging B into C while A is merged into B flattens instead of rejecting. */
+    @Test
+    fun `merging the target of an existing merge flattens the chain`() =
+        runTest {
+            aliasDao.upsert(ArtistAliasEntity("A", "B", lastModified = 1L))
+
+            repository.mergeArtist("B", "C")
+
+            assertEquals(mapOf("A" to "C", "B" to "C"), liveAliases())
+        }
+
+    @Test
+    fun `merging into a merged variant follows it to its root`() =
+        runTest {
+            aliasDao.upsert(ArtistAliasEntity("B", "C", lastModified = 1L))
+
+            repository.mergeArtist("A", "B")
+
+            assertEquals(mapOf("A" to "C", "B" to "C"), liveAliases())
+        }
+
+    @Test
+    fun `merging back the other way replaces the older merge`() =
+        runTest {
+            aliasDao.upsert(ArtistAliasEntity("A", "B", lastModified = 1L))
+
+            repository.mergeArtist("B", "A")
+
+            assertEquals(mapOf("B" to "A"), liveAliases())
         }
 }

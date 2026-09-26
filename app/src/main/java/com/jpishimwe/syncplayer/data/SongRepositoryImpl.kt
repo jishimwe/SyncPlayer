@@ -174,20 +174,18 @@ class SongRepositoryImpl
         override suspend fun unhideArtist(name: String) =
             songDao.hideAllForArtist(name, at = 0L, modifiedAt = System.currentTimeMillis())
 
+        /**
+         * Flattens rather than rejects (#151): merging B into C while A is merged into B leaves
+         * A and B both pointing at C, and merging into a name that is itself a variant follows it
+         * to its root. The same normalisation runs after every pull, so a chain or cycle formed
+         * across two devices resolves identically on both.
+         */
         override suspend fun mergeArtist(
             variant: String,
             canonical: String,
         ) {
-            // Reject a chain or a cycle: the target must not itself be a merged variant, and
-            // the variant must not already be another merge's target.
-            val canonicalAsVariant = artistAliasDao.getByVariant(canonical)
-            require(canonicalAsVariant == null || canonicalAsVariant.deletedAt != 0L) {
-                "Cannot merge into '$canonical': it is already a merged variant alias"
-            }
-            require(artistAliasDao.getByCanonical(variant).isEmpty()) {
-                "Cannot merge '$variant': other artists are already merged into it"
-            }
-            artistAliasDao.upsert(
+            if (variant == canonical) return
+            artistAliasDao.merge(
                 ArtistAliasEntity(
                     variant = variant,
                     canonical = canonical,

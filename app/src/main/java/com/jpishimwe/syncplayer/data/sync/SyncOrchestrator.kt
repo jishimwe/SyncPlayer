@@ -277,6 +277,11 @@ class SyncOrchestrator
                     )
                 }
             }
+            // Two merges valid alone can form a chain or cycle once both devices' rows meet.
+            // Normalising the whole set the same way everywhere converges instead of diverging;
+            // rewritten rows carry a newer clock and go out with the next push (#151).
+            val normalized = artistAliasDao.normalize()
+            logD("pull(): alias graph normalised, ${normalized.size} rows rewritten")
 
             // Pull playlists
             val remotePlaylists = syncRepository.pullAllPlaylists(userId)

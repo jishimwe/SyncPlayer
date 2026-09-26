@@ -85,4 +85,19 @@ class ArtistAliasDaoTest {
             val matches = aliasDao.getByCanonical("C")
             assertEquals(2, matches.size)
         }
+
+    /** #151: the @Transaction default body runs on real Room and flattens a chain. */
+    @Test
+    fun merge_flattensAChainInTheTable() =
+        runTest {
+            aliasDao.upsert(ArtistAliasEntity(variant = "A", canonical = "B", lastModified = t0))
+
+            aliasDao.merge(ArtistAliasEntity(variant = "B", canonical = "C", lastModified = t0 + 1))
+
+            assertEquals(
+                mapOf("A" to "C", "B" to "C"),
+                aliasDao.getAll().first().associate { it.variant to it.canonical },
+            )
+            assertEquals(emptyList<ArtistAliasEntity>(), aliasDao.normalize())
+        }
 }
