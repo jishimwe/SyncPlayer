@@ -54,6 +54,62 @@ class SyncPlayerDatabaseMigrationSqlTest {
             .forEach { assertFalse(it.contains("IF NOT EXISTS")) }
     }
 
+    @Test
+    fun `MIGRATION_11_12 creates songs_resolved with Room's exact expected text`() {
+        val creates = captureMigration11To12Sql().filter { it.startsWith("CREATE VIEW") }
+        assertEquals(EXPECTED_SONGS_RESOLVED_CREATE_SQL, creates[0])
+    }
+
+    @Test
+    fun `MIGRATION_11_12 recreates both summary views with Room's exact expected text`() {
+        val creates = captureMigration11To12Sql().filter { it.startsWith("CREATE VIEW") }
+        assertEquals(EXPECTED_ALBUM_SUMMARIES_V12_CREATE_SQL, creates[1])
+        assertEquals(EXPECTED_ARTIST_SUMMARIES_V12_CREATE_SQL, creates[2])
+    }
+
+    @Test
+    fun `MIGRATION_11_12 drops every view before creating any, then creates in dependency order`() {
+        val viewStatements = captureMigration11To12Sql().filter { "VIEW" in it }
+
+        assertEquals(
+            listOf(
+                "DROP VIEW IF EXISTS `album_summaries`",
+                "DROP VIEW IF EXISTS `artist_summaries`",
+                "DROP VIEW IF EXISTS `songs_resolved`",
+                "CREATE VIEW `songs_resolved`",
+                "CREATE VIEW `album_summaries`",
+                "CREATE VIEW `artist_summaries`",
+            ),
+            viewStatements.map { it.substringBefore(" AS ") },
+        )
+        viewStatements
+            .filter { it.startsWith("CREATE VIEW") }
+            .forEach { assertFalse(it.contains("IF NOT EXISTS")) }
+    }
+
+    @Test
+    fun `MIGRATION_11_12 adds both hidden columns before any view reads them`() {
+        val executed = captureMigration11To12Sql()
+
+        assertEquals(
+            "ALTER TABLE songs ADD COLUMN hiddenAt INTEGER NOT NULL DEFAULT 0",
+            executed[0],
+        )
+        assertEquals(
+            "ALTER TABLE songs ADD COLUMN hiddenModifiedAt INTEGER NOT NULL DEFAULT 0",
+            executed[1],
+        )
+    }
+
+    private fun captureMigration11To12Sql(): List<String> {
+        val executed = mutableListOf<String>()
+        val db = mockk<SupportSQLiteDatabase>(relaxed = true)
+        every { db.execSQL(any()) } answers { executed.add(firstArg()) }
+
+        SyncPlayerDatabase.MIGRATION_11_12.migrate(db)
+        return executed
+    }
+
     private fun captureMigration10To11Sql(): List<String> {
         val executed = mutableListOf<String>()
         val db = mockk<SupportSQLiteDatabase>(relaxed = true)
@@ -91,5 +147,45 @@ class SyncPlayerDatabaseMigrationSqlTest {
             |        WHERE deletedAt = 0
             |        GROUP BY albumArtist
             """.trimMargin()
+
+        // v12 (#93): copied verbatim from the generated `SyncPlayerDatabase_Impl.kt` as above.
+        val EXPECTED_SONGS_RESOLVED_CREATE_SQL =
+            """
+            |CREATE VIEW `songs_resolved` AS SELECT
+            |            s.id AS id,
+            |            COALESCE(o.title, s.title) AS title,
+            |            COALESCE(a2.canonical, o.artist, s.artist) AS artist,
+            |            COALESCE(a1.canonical, o.albumArtist, s.albumArtist) AS albumArtist,
+            |            COALESCE(o.album, s.album) AS album,
+            |            s.albumId AS albumId,
+            |            s.duration AS duration,
+            |            s.trackNumber AS trackNumber,
+            |            s.disc AS disc,
+            |            s.year AS year,
+            |            s.dateAdded AS dateAdded,
+            |            s.contentUri AS contentUri,
+            |            s.albumArtUri AS albumArtUri,
+            |            s.displayName AS displayName,
+            |            s.playCount AS playCount,
+            |            s.rating AS rating,
+            |            s.lastPlayed AS lastPlayed,
+            |            s.lastModified AS lastModified,
+            |            s.deletedAt AS deletedAt,
+            |            s.firstMissedAt AS firstMissedAt,
+            |            s.hiddenAt AS hiddenAt,
+            |            s.hiddenModifiedAt AS hiddenModifiedAt
+            |        FROM songs s
+            |        LEFT JOIN song_override o
+            |            ON o.songId = s.id AND o.deletedAt = 0
+            |        LEFT JOIN artist_alias a1
+            |            ON a1.variant = COALESCE(o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
+            |        LEFT JOIN artist_alias a2
+            |            ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
+            |        WHERE s.deletedAt = 0
+            """.trimMargin()
+
+        val EXPECTED_ALBUM_SUMMARIES_V12_CREATE_SQL = EXPECTED_ALBUM_SUMMARIES_CREATE_SQL
+
+        val EXPECTED_ARTIST_SUMMARIES_V12_CREATE_SQL = EXPECTED_ARTIST_SUMMARIES_CREATE_SQL
     }
 }

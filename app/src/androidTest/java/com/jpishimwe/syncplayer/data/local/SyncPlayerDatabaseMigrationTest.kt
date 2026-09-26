@@ -13,8 +13,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column) and
- * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns).
+ * Migration coverage for [SyncPlayerDatabase.MIGRATION_8_9] (#89 indices, #96 `disc` column),
+ * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns) and
+ * [SyncPlayerDatabase.MIGRATION_11_12] (#93 hygiene tables, hidden columns, `songs_resolved`).
  *
  * The project sets `exportSchema = false`, so there are no schema JSON assets for Room's
  * `MigrationTestHelper` to replay. Instead this builds the one table the migration touches at
@@ -118,6 +119,77 @@ class SyncPlayerDatabaseMigrationTest {
         }
     }
 
+    /**
+     * #93: from a real v11 shape -- v10's `songs` plus `artist_images` and `main`'s two summary
+     * views, built by running the shipped [SyncPlayerDatabase.MIGRATION_10_11] -- to v12. User
+     * metadata survives, both hidden columns backfill to 0, the two tables exist, and the rebuilt
+     * views read: `songs_resolved` keeps a hidden row and drops a tombstone.
+     */
+    @Test
+    fun migration11To12_addsHiddenColumnsAndTables_andRebuildsTheViews() {
+        openV10Database().use { db ->
+            db.execSQL(ARTIST_IMAGES_DDL)
+            db.execSQL(
+                """
+                INSERT INTO songs
+                    (id, title, artist, albumArtist, album, albumId, duration, trackNumber,
+                     year, dateAdded, contentUri, albumArtUri, playCount, rating, lastPlayed,
+                     lastModified, disc, deletedAt, firstMissedAt, displayName)
+                VALUES
+                    (1, 'Visible', 'Artist', 'Artist', 'Album', 7, 1000, 3, 2020, 0,
+                     NULL, NULL, 12, 5, 999, 4242, 2, 0, 0, 'visible.mp3'),
+                    (2, 'Hidden', 'Artist', 'Artist', 'Album', 7, 1000, 4, 2020, 0,
+                     NULL, NULL, 0, 0, 0, 0, 1, 0, 0, 'hidden.mp3'),
+                    (3, 'Tombstoned', 'Artist', 'Artist', 'Album', 7, 1000, 5, 2020, 0,
+                     NULL, NULL, 0, 0, 0, 0, 1, 777, 0, 'gone.mp3')
+                """.trimIndent(),
+            )
+            SyncPlayerDatabase.MIGRATION_10_11.migrate(db)
+
+            SyncPlayerDatabase.MIGRATION_11_12.migrate(db)
+
+            db
+                .query(
+                    "SELECT hiddenAt, hiddenModifiedAt, playCount, rating, lastPlayed, " +
+                        "lastModified, disc FROM songs WHERE id = 1",
+                ).use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(0L, c.getLong(0))
+                    assertEquals(0L, c.getLong(1))
+                    assertEquals(12, c.getInt(2))
+                    assertEquals(5, c.getInt(3))
+                    assertEquals(999L, c.getLong(4))
+                    assertEquals(4242L, c.getLong(5))
+                    assertEquals(2, c.getInt(6))
+                }
+            db.query("SELECT count(*) FROM artist_alias").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT count(*) FROM song_override").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+
+            db.execSQL("UPDATE songs SET hiddenAt = 50, hiddenModifiedAt = 50 WHERE id = 2")
+            val resolvedIds =
+                buildSet {
+                    db.query("SELECT id FROM songs_resolved").use { c ->
+                        while (c.moveToNext()) add(c.getLong(0))
+                    }
+                }
+            assertEquals(setOf(1L, 2L), resolvedIds)
+            db.query("SELECT count(*) FROM album_summaries").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT name FROM artist_summaries").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Artist", c.getString(0))
+            }
+        }
+    }
+
     /** Opens a database whose `songs` table is at its v8 (pre-#89/#96) shape. */
     private fun openV8Database(): SupportSQLiteDatabase =
         openDatabase(version = 8, ddl = V8_SONGS_DDL)
@@ -125,6 +197,10 @@ class SyncPlayerDatabaseMigrationTest {
     /** Opens a database whose `songs` table is at its v9 (post-#96, pre-#91) shape. */
     private fun openV9Database(): SupportSQLiteDatabase =
         openDatabase(version = 9, ddl = V9_SONGS_DDL)
+
+    /** Opens a database whose `songs` table is at its v10 (post-#91, pre-#158) shape. */
+    private fun openV10Database(): SupportSQLiteDatabase =
+        openDatabase(version = 10, ddl = V10_SONGS_DDL)
 
     private fun openDatabase(
         version: Int,
@@ -180,5 +256,18 @@ class SyncPlayerDatabaseMigrationTest {
                 "lastModified INTEGER NOT NULL DEFAULT 0",
                 "lastModified INTEGER NOT NULL DEFAULT 0, disc INTEGER NOT NULL DEFAULT 1",
             )
+
+        /** v10 is v9 plus the three reconciliation columns MIGRATION_9_10 added (#91/#92). */
+        val V10_SONGS_DDL =
+            V9_SONGS_DDL.replace(
+                "disc INTEGER NOT NULL DEFAULT 1",
+                "disc INTEGER NOT NULL DEFAULT 1, deletedAt INTEGER NOT NULL DEFAULT 0, " +
+                    "firstMissedAt INTEGER NOT NULL DEFAULT 0, displayName TEXT NOT NULL DEFAULT ''",
+            )
+
+        /** `artist_summaries` joins this table; it has existed since MIGRATION_7_8. */
+        const val ARTIST_IMAGES_DDL =
+            "CREATE TABLE IF NOT EXISTS artist_images " +
+                "(artistName TEXT NOT NULL PRIMARY KEY, imageUrl TEXT, fetchedAt INTEGER NOT NULL)"
     }
 }

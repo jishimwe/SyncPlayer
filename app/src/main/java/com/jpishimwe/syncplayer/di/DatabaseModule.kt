@@ -2,13 +2,16 @@ package com.jpishimwe.syncplayer.di
 
 import android.content.Context
 import androidx.room.Room
+import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_10_11
+import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_11_12
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_4_5
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_5_6
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_6_7
@@ -42,6 +45,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_8_9)
             .addMigrations(MIGRATION_9_10)
             .addMigrations(MIGRATION_10_11)
+            .addMigrations(MIGRATION_11_12)
             .build()
 
     @Provides
@@ -60,4 +64,12 @@ object DatabaseModule {
     @Provides
     fun provideArtistImageDao(database: SyncPlayerDatabase): ArtistImageDao =
         database.artistImageDao()
+
+    @Provides
+    fun provideArtistAliasDao(database: SyncPlayerDatabase): ArtistAliasDao =
+        database.artistAliasDao()
+
+    @Provides
+    fun provideSongOverrideDao(database: SyncPlayerDatabase): SongOverrideDao =
+        database.songOverrideDao()
 }
