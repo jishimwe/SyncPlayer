@@ -2,11 +2,11 @@ package com.jpishimwe.syncplayer.model
 
 import androidx.room.DatabaseView
 
-/** The `album_summaries` view name -- shared with `SyncPlayerDatabase.MIGRATION_10_11`. */
+/** The `album_summaries` view name -- shared with `SyncPlayerDatabase`'s migrations. */
 const val ALBUM_SUMMARIES_VIEW_NAME = "album_summaries"
 
 /**
- * The `album_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_10_11` so a
+ * The `album_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_11_12` so a
  * migration cannot hand-retype this and drift from what Room actually expects on the class
  * below. `@DatabaseView.value` requires a compile-time constant, and this is a `const val`
  * precisely so it can be that single shared source rather than two copies of the same string.
@@ -15,8 +15,8 @@ const val ALBUM_SUMMARIES_VIEW_SQL =
     """
         SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
                COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
-        FROM songs
-        WHERE deletedAt = 0
+        FROM songs_resolved
+        WHERE hiddenAt = 0
         GROUP BY albumId
     """
 
@@ -31,6 +31,9 @@ const val ALBUM_SUMMARIES_VIEW_SQL =
  * artist detail already reads it, so this makes an album agree with the artist page it is
  * filed under -- for a "various artists" compilation or a guest-featured track, [artist] is
  * the album's own credited artist, not whichever track's performer SQLite happened to pick.
+ *
+ * Reads `songs_resolved` (#93), so an album shows its overridden and alias-mapped tags, and
+ * carries its own `hiddenAt = 0` because the view keeps hidden rows for live lookups.
  *
  * Every non-grouped column is wrapped in `MAX()` so no result depends on which row within the
  * group SQLite chooses -- a bare column under `GROUP BY` is otherwise unspecified.

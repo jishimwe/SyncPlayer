@@ -41,6 +41,40 @@ private fun createViewSql(
     selectSql: String,
 ): String = "CREATE VIEW `$viewName` AS ${selectSql.trim()}"
 
+/**
+ * The two summary views exactly as schema v11 shipped them (#158), over the raw `songs` table.
+ * [SyncPlayerDatabase.MIGRATION_10_11] must keep creating *this* shape: the live constants now
+ * read `songs_resolved`, which does not exist until [SyncPlayerDatabase.MIGRATION_11_12]. Room
+ * never validates a v11 schema in this build -- every upgrade runs straight on to v12, which drops
+ * and recreates both views from the live constants -- so these only need to be valid SQL at v11.
+ * Frozen history; never edit them.
+ */
+private const val ALBUM_SUMMARIES_V11_VIEW_SQL =
+    """
+        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+        FROM songs
+        WHERE deletedAt = 0
+        GROUP BY albumId
+    """
+
+private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
+    """
+        SELECT albumArtist AS name, COUNT(*) AS songCount,
+               COUNT(DISTINCT albumId) AS albumCount,
+               COALESCE(ai.imageUrl,
+                   (SELECT albumArtUri FROM songs s2
+                    WHERE s2.albumArtist = songs.albumArtist
+                    AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
+                    ORDER BY s2.dateAdded DESC LIMIT 1)
+               ) AS artUri
+        FROM songs
+        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+        WHERE deletedAt = 0
+        GROUP BY albumArtist
+    """
+
 @Database(
     entities = [
         Song::class, QueueEntity::class,
@@ -188,9 +222,13 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                 Migration(10, 11) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
-                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
+                    db.execSQL(
+                        createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_V11_VIEW_SQL),
+                    )
                     db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
-                    db.execSQL(createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_VIEW_SQL))
+                    db.execSQL(
+                        createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V11_VIEW_SQL),
+                    )
                 }
             }
 
@@ -202,8 +240,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
          * - `artist_alias` and `song_override`, with Room's own generated table DDL. Room compares
          *   tables semantically (`TableInfo`), and `song_override`'s FK column is its primary key,
          *   so Room declares no separate index -- creating one here would fail validation.
-         * - The views, in dependency order: both summary views are dropped first (they may come to
-         *   read `songs_resolved`), then `songs_resolved`, then the summaries again. Every view is
+         * - The views, in dependency order: both summary views are dropped first (they now read
+         *   `songs_resolved`), then `songs_resolved`, then the summaries again. Every view is
          *   created from its shared `const val` through [createViewSql], never a retyped literal.
          */
         val MIGRATION_11_12 =

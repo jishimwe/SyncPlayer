@@ -120,7 +120,7 @@ class SyncPlayerDatabaseMigrationSqlTest {
     }
 
     private companion object {
-        // Copied verbatim from `app/build/generated/ksp/*/SyncPlayerDatabase_Impl.kt`'s
+        // v11, as MIGRATION_10_11 still creates it. Copied verbatim from `app/build/generated/ksp/*/SyncPlayerDatabase_Impl.kt`'s
         // `onValidateSchema` -- the text Room's own codegen expects `sqlite_master` to hold.
         val EXPECTED_ALBUM_SUMMARIES_CREATE_SQL =
             """
@@ -184,8 +184,30 @@ class SyncPlayerDatabaseMigrationSqlTest {
             |        WHERE s.deletedAt = 0
             """.trimMargin()
 
-        val EXPECTED_ALBUM_SUMMARIES_V12_CREATE_SQL = EXPECTED_ALBUM_SUMMARIES_CREATE_SQL
+        val EXPECTED_ALBUM_SUMMARIES_V12_CREATE_SQL =
+            """
+            |CREATE VIEW `album_summaries` AS SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+            |               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+            |        FROM songs_resolved
+            |        WHERE hiddenAt = 0
+            |        GROUP BY albumId
+            """.trimMargin()
 
-        val EXPECTED_ARTIST_SUMMARIES_V12_CREATE_SQL = EXPECTED_ARTIST_SUMMARIES_CREATE_SQL
+        val EXPECTED_ARTIST_SUMMARIES_V12_CREATE_SQL =
+            """
+            |CREATE VIEW `artist_summaries` AS SELECT albumArtist AS name, COUNT(*) AS songCount,
+            |               COUNT(DISTINCT albumId) AS albumCount,
+            |               COALESCE(ai.imageUrl,
+            |                   (SELECT albumArtUri FROM songs_resolved s2
+            |                    WHERE s2.albumArtist = songs_resolved.albumArtist
+            |                    AND s2.albumArtUri IS NOT NULL
+            |                    AND s2.hiddenAt = 0
+            |                    ORDER BY s2.dateAdded DESC LIMIT 1)
+            |               ) AS artUri
+            |        FROM songs_resolved
+            |        LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
+            |        WHERE hiddenAt = 0
+            |        GROUP BY albumArtist
+            """.trimMargin()
     }
 }

@@ -11,13 +11,18 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SongDao {
-    @Query("SELECT * FROM songs WHERE id = :id AND deletedAt = 0")
+    /**
+     * Deliberately sees hidden rows too (#147): this is the live lookup behind Now Playing, and
+     * hiding the playing song must not blank its title and artwork mid-track.
+     */
+    @Query("SELECT * FROM songs_resolved WHERE id = :id")
     fun getSongById(id: Long): Flow<Song?>
 
-    @Query("SELECT * FROM songs WHERE id IN (:idList) AND deletedAt = 0")
+    /** Restores a saved queue, so it sees hidden rows too -- same reasoning as [getSongById]. */
+    @Query("SELECT * FROM songs_resolved WHERE id IN (:idList)")
     fun getSongsByIds(idList: List<Long>): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs WHERE deletedAt = 0 ORDER BY title ASC")
+    @Query("SELECT * FROM songs_resolved WHERE hiddenAt = 0 ORDER BY title ASC")
     fun getAllSongs(): Flow<List<Song>>
 
     /**
@@ -25,6 +30,11 @@ interface SongDao {
      * uploading documents for songs that no longer exist, and `pull` builds its fingerprint map
      * from live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
      * Resurrection stays the scanner's job -- it is the single source of truth for existence.
+     *
+     * Deliberately the raw `songs` table, hidden rows included, not `songs_resolved` (#93): sync
+     * fingerprints these rows, and a fingerprint must come from the tags every device's scanner
+     * sees identically, never from a local override or alias (#148). A hidden song still syncs
+     * (#146) -- hiding is a browse filter, not an existence one.
      */
     @Query("SELECT * FROM songs WHERE deletedAt = 0")
     suspend fun getAllSongsList(): List<Song>
@@ -36,8 +46,8 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAllSongRowsIncludingDeleted(): List<Song>
 
-    /** Unfiltered totals for the library strip's `n of N` count (task 14c). */
-    @Query("SELECT COUNT(*) FROM songs WHERE deletedAt = 0")
+    /** Unfiltered totals for the library strip's `n of N` count (task 14c) -- visible songs. */
+    @Query("SELECT COUNT(*) FROM songs_resolved WHERE hiddenAt = 0")
     fun getSongCount(): Flow<Int>
 
     /**
@@ -60,14 +70,14 @@ interface SongDao {
      * Mirrors [Album]'s `album_summaries` view and its `GROUP BY albumId`, so the denominator
      * matches the album list.
      */
-    @Query("SELECT COUNT(DISTINCT albumId) FROM songs WHERE deletedAt = 0")
+    @Query("SELECT COUNT(DISTINCT albumId) FROM songs_resolved WHERE hiddenAt = 0")
     fun getAlbumCount(): Flow<Int>
 
     /**
      * Mirrors [Artist]'s `artist_summaries` view and its `GROUP BY albumArtist`, not the
      * unrelated `artist` column.
      */
-    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs WHERE deletedAt = 0")
+    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved WHERE hiddenAt = 0")
     fun getArtistCount(): Flow<Int>
 
     /**
@@ -86,14 +96,14 @@ interface SongDao {
     fun getArtistByName(name: String): Flow<Artist?>
 
     @Query(
-        "SELECT * FROM songs WHERE albumId = :albumId AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE albumId = :albumId AND hiddenAt = 0 " +
             "ORDER BY disc ASC, trackNumber ASC",
     )
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE (artist = :artist OR albumArtist = :artist) " +
-            "AND deletedAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
+        "SELECT * FROM songs_resolved WHERE (artist = :artist OR albumArtist = :artist) " +
+            "AND hiddenAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
@@ -211,18 +221,19 @@ interface SongDao {
     fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()
 
     @Query(
-        "SELECT * FROM songs WHERE rating >= :minRating AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE rating >= :minRating AND hiddenAt = 0 " +
             "ORDER BY rating DESC, title ASC",
     )
     fun getSongsByMinRating(minRating: Int = 4): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs WHERE playCount > 0 AND deletedAt = 0 " +
+        "SELECT * FROM songs_resolved WHERE playCount > 0 AND hiddenAt = 0 " +
             "ORDER BY playCount DESC LIMIT :limit",
     )
     fun getMostPlayedSongs(limit: Int = 50): Flow<List<Song>>
 
-    @Query("SELECT rating FROM songs WHERE id = :songId AND deletedAt = 0")
+    /** Deliberately sees hidden rows too (#147) -- the same live lookup as [getSongById]. */
+    @Query("SELECT rating FROM songs_resolved WHERE id = :songId")
     fun getRating(songId: Long): Flow<Int?>
 
     @Query(
@@ -245,8 +256,8 @@ interface SongDao {
 
     @Query(
         """
-            SELECT * FROM songs
-            WHERE deletedAt = 0
+            SELECT * FROM songs_resolved
+            WHERE hiddenAt = 0
             AND (title LIKE '%' || :query || '%' OR
                  artist LIKE '%' || :query || '%' OR
                  album LIKE '%' || :query || '%')
@@ -257,7 +268,7 @@ interface SongDao {
 
     /**
      * The projection comes from `album_summaries`, but the *match* deliberately reaches past it
-     * into `songs` (#158). Collapsing the three copied album queries onto the view narrowed this
+     * into `songs_resolved` (#158). Collapsing the three copied album queries onto the view narrowed this
      * to `albumArtist` alone, which silently dropped a real affordance: typing a guest performer
      * or a compilation contributor used to surface the albums they play on, and post-`GROUP BY`
      * the view no longer carries a per-track `artist` to match against. The subquery restores it
@@ -269,9 +280,9 @@ interface SongDao {
         SELECT * FROM album_summaries
         WHERE name LIKE '%' || :query || '%'
         OR id IN (
-            SELECT albumId FROM songs
+            SELECT albumId FROM songs_resolved
             WHERE (artist LIKE '%' || :query || '%' OR albumArtist LIKE '%' || :query || '%')
-            AND deletedAt = 0
+            AND hiddenAt = 0
         )
         ORDER BY name ASC
         """,
@@ -296,7 +307,7 @@ interface SongDao {
     /**
      * Albums this artist appears on, whether as the album artist or a featured/guest track
      * artist -- broader than [getSongsByArtist]'s song-level match. The match itself still has
-     * to run over `songs` (a per-track `artist`/`albumArtist` test, not something a
+     * to run over `songs_resolved` (a per-track `artist`/`albumArtist` test, not something a
      * post-`GROUP BY` view column can express); the projection for the matched albums comes
      * from `album_summaries` as usual, so `songCount` is always the album's real total rather
      * than just the count of this artist's own tracks within it (#158).
@@ -305,8 +316,8 @@ interface SongDao {
         """
         SELECT * FROM album_summaries
         WHERE id IN (
-            SELECT albumId FROM songs
-            WHERE (artist = :artist OR albumArtist = :artist) AND deletedAt = 0
+            SELECT albumId FROM songs_resolved
+            WHERE (artist = :artist OR albumArtist = :artist) AND hiddenAt = 0
         )
         ORDER BY name ASC
         """,

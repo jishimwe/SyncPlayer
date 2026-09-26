@@ -64,10 +64,10 @@ interface PlaylistDao {
 
     @Query(
         """
-        SELECT songs.* FROM songs
-        INNER JOIN playlist_songs ON songs.id = playlist_songs.songId
-        WHERE playlist_songs.playlistId = :playlistId AND songs.deletedAt = 0
-        ORDER BY playlist_songs.position ASC
+        SELECT s.* FROM songs_resolved s
+        INNER JOIN playlist_songs ps ON s.id = ps.songId
+        WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
+        ORDER BY ps.position ASC
     """,
     )
     fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>>
@@ -75,8 +75,8 @@ interface PlaylistDao {
     @Query(
         """
         SELECT COUNT(*) FROM playlist_songs ps
-        INNER JOIN songs s ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId AND s.deletedAt = 0
+        INNER JOIN songs_resolved s ON s.id = ps.songId
+        WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
         """,
     )
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
@@ -116,21 +116,28 @@ interface PlaylistDao {
     )
     suspend fun hasPendingPlaylistChanges(lastSync: Long): Boolean
 
+    /**
+     * The playlist's full membership, **hidden songs included** (#93) -- unlike the display read
+     * [getSongsForPlaylist]. Its callers write the membership back:
+     * `addSongToPlaylistAtPosition` clears and rewrites every row from this list, so a
+     * hidden-filtered read would silently delete each hidden member, and the hygiene plan
+     * promises an un-hide restores a song to its playlists in position.
+     */
     @Query(
         """
-        SELECT songs.* FROM songs
-        INNER JOIN playlist_songs ON songs.id = playlist_songs.songId
-        WHERE playlist_songs.playlistId = :playlistId AND songs.deletedAt = 0
-        ORDER BY playlist_songs.position ASC
+        SELECT s.* FROM songs_resolved s
+        INNER JOIN playlist_songs ps ON s.id = ps.songId
+        WHERE ps.playlistId = :playlistId
+        ORDER BY ps.position ASC
     """,
     )
     suspend fun getSongsForPlaylistList(playlistId: Long): List<Song>
 
     @Query(
         """
-        SELECT DISTINCT s.albumArtUri FROM songs s
+        SELECT DISTINCT s.albumArtUri FROM songs_resolved s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
-        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL AND s.deletedAt = 0
+        WHERE ps.playlistId = :playlistId AND s.albumArtUri IS NOT NULL AND s.hiddenAt = 0
         ORDER BY ps.position ASC
         LIMIT 4
     """,
@@ -152,7 +159,7 @@ interface PlaylistDao {
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs s ON ps.songId = s.id AND s.deletedAt = 0
+        LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
         WHERE p.deletedAt = 0
         GROUP BY p.id
         ORDER BY p.name ASC
@@ -167,7 +174,7 @@ interface PlaylistDao {
                COALESCE(SUM(s.duration), 0) AS totalDuration
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
-        LEFT JOIN songs s ON ps.songId = s.id AND s.deletedAt = 0
+        LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
         WHERE p.id = :playlistId AND p.deletedAt = 0
         GROUP BY p.id
     """,
