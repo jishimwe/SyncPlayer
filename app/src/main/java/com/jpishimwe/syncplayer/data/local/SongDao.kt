@@ -270,6 +270,17 @@ interface SongDao {
         modifiedAt: Long,
     )
 
+    /**
+     * Writes the hidden group verbatim -- the flag and its own clock -- without touching
+     * `lastModified`. For carrying state across a re-link (#93), where no user edit happened.
+     */
+    @Query("UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt WHERE id = :id")
+    suspend fun setHiddenAt(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    )
+
     @Query(
         """
             SELECT * FROM songs_resolved

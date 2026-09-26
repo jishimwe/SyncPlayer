@@ -669,6 +669,23 @@ class FakeSongDao : SongDao {
         applySyncDeltaCallCount++
     }
 
+    override suspend fun setHiddenAt(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    ) {
+        songs =
+            songs.map {
+                if (it.id ==
+                    id
+                ) {
+                    it.copy(hiddenAt = at, hiddenModifiedAt = modifiedAt)
+                } else {
+                    it
+                }
+            }
+    }
+
     override fun searchSongs(query: String): Flow<List<Song>> = MutableStateFlow(emptyList())
 
     override fun searchAlbums(query: String): Flow<List<Album>> = MutableStateFlow(emptyList())
