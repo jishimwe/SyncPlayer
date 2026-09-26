@@ -62,6 +62,15 @@ None.
 
 - Trigger `bump.yml` and confirm `release.yml` starts automatically after the tag is pushed.
 
+## State, 2026-09-26
+
+**Tasks 1–9 appear done; the verification is not.** `gh secret list` shows `APP_ID` and
+`APP_PRIVATE_KEY`, created 2026-09-21 ~12:52. `bump.yml` was dispatched 27s later (run
+35602276126), but the job **never started**. GitHub refused it on billing: *"recent account
+payments have failed or your spending limit needs to be increased"*. Every Actions job since has
+failed the same way. So whether the App is installed on this repo with Contents read/write is
+still unproven. The Verification step above runs as soon as billing is fixed.
+
 ## State, 2026-09-17
 
 **Task 10 (the code) is done; tasks 1-9 (the app itself) are not.** `bump.yml` mints an app token

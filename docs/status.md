@@ -99,12 +99,18 @@ harness
   `355c848` dropping the unused `AppShapes.pill` token.
 - **The release is still not cut, and the reason has changed.** The device COMPARE that used to
   gate it is **closed** (pass 6, accepted 2026-09-21). What blocks it now is entirely
-  infrastructural: **`APP_ID` and `APP_PRIVATE_KEY` do not exist** — verified 2026-09-21, the repo
-  carries only the five April secrets — so `bump.yml` fails at its first step by design. Meanwhile
+  infrastructural — and **this entry had the wrong cause until 2026-09-26.** It said `APP_ID` and
+  `APP_PRIVATE_KEY` did not exist. They do: `gh secret list` shows both created 2026-09-21
+  ~12:52, and `bump.yml` was dispatched 27s later (run 35602276126). That run, and **every Actions
+  job since** (CI, CI Main, Dependabot branches), failed in 2–5s without starting: *"recent account
+  payments have failed or your spending limit needs to be increased"*. So **no CI has run since
+  2026-09-21**, the App's installation is unproven, and every "four gates green" since the last
+  green CI Main (2026-09-18) is a local run. CI Main on 2026-09-20 also failed its `release-apk` and
+  `instrumented-tests` jobs, for a reason not yet checked. Fix billing (an account action), then
+  re-run `bump.yml`. Meanwhile
   **`v1.1.0-1` is still the Latest release** and is the build where every widget transport is dead
   under R8; W13's fix (`356af5b`) has been on `main` since 2026-09-17, unshipped. Anyone installing
-  from the releases page gets the broken widget. Creating the GitHub App is the one remaining step
-  and it is an account action. (Version note: `v1.0.0-2` and `v1.0.0-3` are real tags with no
+  from the releases page gets the broken widget. (Version note: `v1.0.0-2` and `v1.0.0-3` are real tags with no
   releases behind them.)
 - Before that: the **Now Playing widget** (Direction E, phases 1–2, 2026-09-14) —
   the stacked layout, the de-branding, the TALL breakpoint and the narrowed resize range, plus the
@@ -666,6 +672,10 @@ verified with
 `connectedAndroidTest` in the same session had 24 Compose-**screen** tests fail on
 `"Activity did not launch"` — the device keyguard was locked, unrelated to the change (other
 screen suites passed); pending a re-run with the device unlocked.
+
+*2026-09-26: the last green CI Main was 2026-09-18. On 2026-09-20 `instrumented-tests` failed
+(cause not checked), and since 2026-09-21 no CI job has started at all (billing — see Now). Treat
+the line below as that date's number, not the suite's current health.*
 
 **The instrumented suite is 262 tests, and it is green on CI as of 2026-09-17** (run
 35213827100, on the `CI Main` AVD: api 34 / google_apis / x86_64). That number replaces the

@@ -268,9 +268,9 @@ Before marking any work complete:
 **Picking up mid-flight?** [[handoff-2026-09-21]] is the current temporary handoff. It carries the
 tab-row motion spike (landed 2026-09-23, `b10af88`..`d3c106e`), the day's closed COMPARE passes,
 and the device traps that cost time. It **replaces `handoff-2026-09-18.md`**, whose one surviving
-item — the **GitHub App the next release still needs** — is carried forward as its item 1, and is
-still the single thing standing between `main` and a build that fixes the dead widget transports in
-shipped `v1.1.0-1`.
+item — the GitHub App — is carried forward as its item 1. **Corrected 2026-09-26: the App's
+secrets exist; what blocks a release (and all CI) is GitHub billing** — see the release bullet
+below.
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Focus**: **component-by-component** since 2026-09-20 — nine of ten screens have shipped a
@@ -280,7 +280,7 @@ shipped `v1.1.0-1`.
 - **Last landed**: `2f8ae7e` (pushed), 2026-09-23 — a **merge pass**: the audit-refactors
   integration branch (#158's summary views → **schema v11**, the `MIGRATION_10_11` crash fix, the
   detail-seam scaffold, the permission screen move), #137 (closed), #122, and Dependabot's #139
-  (Room 2.8.5). Four gates green, 510 tests. Then, same day, **the tab-row spike merged**
+  (Room 2.8.5). Four gates green locally, 510 tests (514 on `refactor/list-row`, 2026-09-26). Then, same day, **the tab-row spike merged**
   (`b10af88`..`d3c106e`): the active library tab centres, with an 80dp end give, off the pager's continuous
   position. **Held**: **#93, which now collides with #158 on schema v11** — it needs its migrations renumbered to
   v12/v13 before it can land. See Open gates in [[status]].
@@ -288,11 +288,17 @@ shipped `v1.1.0-1`.
   finally seen, via remove-and-re-add; W13's fix re-verified on a release build. One caveat stands
   in [[widget-plan]]: it was only captured at 218dp, under its own 250dp minimum, so STANDARD and
   TALL empty remain unseen — **not gating**.
-- **The release is still not cut, for a different reason now.** **`APP_ID` and `APP_PRIVATE_KEY` do
-  not exist** (verified 2026-09-21 — only the five April secrets), so `bump.yml` fails at its first
-  step. Meanwhile **`v1.1.0-1` is still the Latest release** and is the build with dead widget
-  transports under R8; the fix has been on `main` since 2026-09-17. Creating the GitHub App is the
-  one remaining step, and it is an account action.
+- **The release is still not cut, and no CI has run since 2026-09-21 — GitHub billing.** Verified
+  2026-09-26: every Actions job since 2026-09-21 (CI, CI Main, `bump.yml`, Dependabot branches)
+  failed in 2–5s without starting — *"recent account payments have failed or your spending limit
+  needs to be increased"*. **`APP_ID` and `APP_PRIVATE_KEY` do exist** (created 2026-09-21
+  ~12:52; this file said they did not). `bump.yml` was dispatched 27s later (run 35602276126) and
+  hit the billing wall, so the App's installation is still **unproven**. Last green CI Main:
+  2026-09-18; on 2026-09-20 its `release-apk` and `instrumented-tests` jobs failed, cause not yet
+  checked. So every "four gates green" since then is **local only**. Meanwhile **`v1.1.0-1` is
+  still the Latest release** — the build with dead widget transports under R8; the fix has been on
+  `main` since 2026-09-17. Next step: fix billing (an account action), then re-run `bump.yml` and
+  look at the 2026-09-20 failures.
 - Before that: the **Now Playing widget** refinement (Direction E, 2026-09-14) — the last surface
   still wearing the pre-restyle look, and **a branch cleanup on 2026-09-13**
   surfaced and merged three fixes that had been sitting complete and tested in unmerged
@@ -354,7 +360,8 @@ shipped `v1.1.0-1`.
   #94 and never moved as work landed on it. Instrumented grew +27 with the reconciliation work,
   +3 from #123; the data-layer suite is device-run green (2026-09-08) but a locked keyguard
   blocked the Compose-**screen** re-run. **Instrumented is 262 and green on CI's AVD as of
-  2026-09-17** — it had been **red for eight consecutive runs** with the same 13 failures,
+  2026-09-17** (last green 2026-09-18; failed 2026-09-20, cause unchecked; no CI since 2026-09-21,
+  billing) — it had been **red for eight consecutive runs** with the same 13 failures,
   unnoticed because this file quoted a *device* run (187/187, 2026-09-03) as the suite's
   health. Eleven were a #108 fixture regression (`nextQueueIndex` defaults to -1 and nothing
   set it, so the bar rendered its degraded no-NEXT-band form), two were #123 tests that had
