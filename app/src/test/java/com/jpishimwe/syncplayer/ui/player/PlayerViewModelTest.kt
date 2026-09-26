@@ -303,11 +303,11 @@ class PlayerViewModelTest {
 
             viewModel.uiState.test {
                 awaitItem()
-                viewModel.onEvent(PlayerEvent.SetRating(Rating.FAVORITE))
+                viewModel.onEvent(PlayerEvent.SetRating(Rating.EXCELLENT))
                 advanceUntilIdle()
 
                 assertEquals(42L, songRepository.lastSetRatingSongId)
-                assertEquals(Rating.FAVORITE, songRepository.lastSetRating)
+                assertEquals(Rating.EXCELLENT, songRepository.lastSetRating)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -317,7 +317,7 @@ class PlayerViewModelTest {
         runTest {
             viewModel.uiState.test {
                 awaitItem()
-                viewModel.onEvent(PlayerEvent.SetRating(Rating.FAVORITE))
+                viewModel.onEvent(PlayerEvent.SetRating(Rating.EXCELLENT))
                 advanceUntilIdle()
 
                 assertEquals(0, songRepository.setRatingCallCount)
@@ -340,11 +340,11 @@ class PlayerViewModelTest {
     fun `currentSongRating reflects rating of current song`() =
         runTest {
             val song = testSong(42L)
-            songRepository.setRatingForSong(42L, Rating.FAVORITE)
+            songRepository.setRatingForSong(42L, Rating.EXCELLENT)
             repository.emitState(PlayerUiState(currentSong = song))
 
             viewModel.currentSongRating.test {
-                assertEquals(Rating.FAVORITE, awaitItem())
+                assertEquals(Rating.EXCELLENT, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -355,14 +355,14 @@ class PlayerViewModelTest {
             val song1 = testSong(1L)
             val song2 = testSong(2L)
             songRepository.setRatingForSong(1L, Rating.GOOD)
-            songRepository.setRatingForSong(2L, Rating.FAVORITE)
+            songRepository.setRatingForSong(2L, Rating.EXCELLENT)
 
             viewModel.currentSongRating.test {
                 awaitItem() // initial NONE (no song)
                 repository.emitState(PlayerUiState(currentSong = song1))
                 assertEquals(Rating.GOOD, awaitItem())
                 repository.emitState(PlayerUiState(currentSong = song2))
-                assertEquals(Rating.FAVORITE, awaitItem())
+                assertEquals(Rating.EXCELLENT, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }

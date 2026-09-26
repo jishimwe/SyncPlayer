@@ -34,12 +34,6 @@ private val RatingCellHeight: Dp = 48.dp
 private val RatingCellGap: Dp = 2.dp
 private val RatingStarSize: Dp = 20.dp
 
-/** The star at which a song enters Favourites. `Rating.GREAT` is 4. */
-private val FavesThreshold = Rating.GREAT
-
-/** Cells 1..3 plus their gaps -- the tick sits in the gap before the fourth. */
-private val FavesTickOffset: Dp =
-    (RatingCellWidth + RatingCellGap) * (FavesThreshold.value - 1) - RatingCellGap
 private val FavesTickWidth: Dp = 2.dp
 private val FavesTickHeight: Dp = 8.dp
 private val FavesLabelGap: Dp = 6.dp
@@ -52,19 +46,23 @@ private val FavesRowHeight: Dp = 14.dp
  * first dismantling the display of it is a worse control than five cells that are always five
  * cells. What survives from the drawing is the second line -- the enum's own word, and the
  * threshold stated as a fact rather than hidden behind a heart. The tick sits in the gap before
- * the fourth cell because that is where Favourites begins.
+ * [favesThreshold]'s cell -- the gap before the fourth cell at the default threshold, GREAT --
+ * because that is where Faves begins.
  *
- * The heart is gone from this screen. `Rating.FAVORITE` is still reachable: it is the fifth star.
- * The data model underneath is knowingly wrong -- FAVORITE and five stars are the same value, so a
- * favourite cannot be rated anything else -- and fixing that is a separate change, not a restyle.
+ * The heart is gone from this screen. `Rating.EXCELLENT` is still reachable: it is the fifth star,
+ * and Faves is every rating at or above [favesThreshold] (#97) -- a range, not a separate flag.
  */
 @Composable
 fun NowPlayingRatingRow(
     rating: Rating,
     skin: NowPlayingSkin,
     onSetRating: (Rating) -> Unit,
+    favesThreshold: Rating = Rating.FAVES_THRESHOLD,
     modifier: Modifier = Modifier,
 ) {
+    // Cells 1..3 plus their gaps -- the tick sits in the gap before the threshold's cell.
+    val favesTickOffset =
+        (RatingCellWidth + RatingCellGap) * (favesThreshold.value - 1) - RatingCellGap
     Column(modifier = modifier.fillMaxWidth().padding(start = Spacing.lg)) {
         Row(horizontalArrangement = Arrangement.spacedBy(RatingCellGap)) {
             Rating.entries.filter { it != Rating.NONE }.forEach { star ->
@@ -92,7 +90,7 @@ fun NowPlayingRatingRow(
         Spacer(Modifier.height(RatingCellGap))
         Box(modifier = Modifier.fillMaxWidth().height(FavesRowHeight)) {
             Text(
-                text = stringResource(ratingWordRes(rating)),
+                text = ratingText(rating, favesThreshold),
                 style = MetaLabelSmall,
                 color = if (rating == Rating.NONE) skin.dim else skin.muted,
                 maxLines = 1,
@@ -100,7 +98,7 @@ fun NowPlayingRatingRow(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = FavesTickOffset),
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = favesTickOffset),
             ) {
                 Box(
                     Modifier
@@ -122,6 +120,20 @@ fun NowPlayingRatingRow(
     }
 }
 
+/** The rating word, with the "· IN FAVES" suffix appended once [rating] clears [favesThreshold]. */
+@Composable
+private fun ratingText(
+    rating: Rating,
+    favesThreshold: Rating,
+): String {
+    val word = stringResource(ratingWordRes(rating))
+    return if (rating.isInFaves(favesThreshold)) {
+        stringResource(R.string.np_rating_in_faves, word)
+    } else {
+        word
+    }
+}
+
 private fun ratingWordRes(rating: Rating): Int =
     when (rating) {
         Rating.NONE -> R.string.np_rating_none
@@ -129,5 +141,5 @@ private fun ratingWordRes(rating: Rating): Int =
         Rating.FAIR -> R.string.np_rating_fair
         Rating.GOOD -> R.string.np_rating_good
         Rating.GREAT -> R.string.np_rating_great
-        Rating.FAVORITE -> R.string.np_rating_favorite
+        Rating.EXCELLENT -> R.string.np_rating_excellent
     }

@@ -67,7 +67,10 @@ class SongRepositoryImpl
             songDao.setRating(songId, rating.value, modifiedAt = now)
         }
 
-        override fun getFavoriteSongs(): Flow<List<Song>> = songDao.getFavoriteSongs()
+        // Faves is a rating threshold, not a stored flag (#97) -- the constant is the one place
+        // that decides which ratings count.
+        override fun getFavoriteSongs(): Flow<List<Song>> =
+            songDao.getSongsByMinRating(Rating.FAVES_THRESHOLD.value)
 
         override fun getMostPlayedSongs(): Flow<List<Song>> = songDao.getMostPlayedSongs()
 

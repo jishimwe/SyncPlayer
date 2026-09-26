@@ -107,11 +107,21 @@ enum class Rating(
     FAIR(2),
     GOOD(3),
     GREAT(4),
-    FAVORITE(5),
+    EXCELLENT(5),
     ;
+
+    /**
+     * True once a song is rated at or above [threshold]. Faves is a rating range, not a state of
+     * its own -- there is no separate favourite flag (#97).
+     */
+    fun isInFaves(threshold: Rating = FAVES_THRESHOLD): Boolean =
+        this != NONE && value >= threshold.value
 
     companion object {
         fun fromInt(value: Int): Rating = entries.find { it.value == value } ?: NONE
+
+        /** The rating at which a song enters Faves. A constant until the settings row exists. */
+        val FAVES_THRESHOLD: Rating = GREAT
     }
 }
 

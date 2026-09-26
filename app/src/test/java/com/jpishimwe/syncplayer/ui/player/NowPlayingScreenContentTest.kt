@@ -25,7 +25,7 @@ class NowPlayingScreenContentTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `the fifth star sets Rating FAVORITE`() {
+    fun `the fifth star sets Rating EXCELLENT`() {
         val events = mutableListOf<PlayerEvent>()
 
         composeTestRule.setContent {
@@ -39,7 +39,7 @@ class NowPlayingScreenContentTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Rate 5 out of 5").performClick()
-        assertTrue(events.contains(PlayerEvent.SetRating(Rating.FAVORITE)))
+        assertTrue(events.contains(PlayerEvent.SetRating(Rating.EXCELLENT)))
     }
 
     @Test
@@ -68,7 +68,7 @@ class NowPlayingScreenContentTest {
                 onEvent = {},
                 onNavigateBack = {},
                 formatTime = { "0:00" },
-                rating = Rating.FAVORITE,
+                rating = Rating.EXCELLENT,
             )
         }
 
@@ -85,7 +85,7 @@ class NowPlayingScreenContentTest {
                 onEvent = {},
                 onNavigateBack = {},
                 formatTime = { "0:00" },
-                rating = Rating.FAVORITE,
+                rating = Rating.EXCELLENT,
             )
         }
 
