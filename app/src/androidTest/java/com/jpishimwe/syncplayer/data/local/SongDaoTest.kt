@@ -300,10 +300,10 @@ class SongDaoTest {
             assertEquals(5, song.rating)
         }
 
-    // ── getFavoriteSongs ──────────────────────────────────────────────────────
+    // ── getSongsByMinRating ───────────────────────────────────────────────────
 
     @Test
-    fun getFavoriteSongs_returnsOnlySongsWithRatingAtLeast4() =
+    fun getSongsByMinRating_returnsOnlySongsWithRatingAtLeast4() =
         runTest {
             dao.insertAll(listOf(testSong(1, "A"), testSong(2, "B"), testSong(3, "C")))
             val now = System.currentTimeMillis()
@@ -311,7 +311,7 @@ class SongDaoTest {
             dao.setRating(2L, 4, now)
             dao.setRating(3L, 3, now)
 
-            val favorites = dao.getFavoriteSongs().first()
+            val favorites = dao.getSongsByMinRating(4).first()
             assertEquals(2, favorites.size)
             assertTrue(favorites.none { it.id == 3L })
         }

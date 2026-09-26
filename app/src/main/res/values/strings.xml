@@ -9,7 +9,13 @@
     <string name="empty_albums_filtered">No albums match that filter</string>
     <string name="empty_artists">No artists found</string>
     <string name="empty_artists_filtered">No artists match that filter</string>
-    <string name="empty_favorites">No favourites yet — rate a song 4 stars or higher</string>
+    <!-- %d is Rating.FAVES_THRESHOLD.value (FavoriteTabScreen.kt), the one place that decides
+         which ratings count as Faves (#97). -->
+
+    <plurals name="empty_favorites">
+        <item quantity="one">No favourites yet — rate a song %d star or higher</item>
+        <item quantity="other">No favourites yet — rate a song %d stars or higher</item>
+    </plurals>
     <string name="empty_favorites_filtered">No favourites match that filter</string>
     <string name="empty_history">No listening history yet</string>
 
@@ -262,8 +268,10 @@
     <string name="np_rating_poor">POOR</string>
     <string name="np_rating_fair">FAIR</string>
     <string name="np_rating_good">GOOD</string>
-    <string name="np_rating_great">GREAT · IN FAVES</string>
-    <string name="np_rating_favorite">FAVOURITE · IN FAVES</string>
+    <string name="np_rating_great">GREAT</string>
+    <string name="np_rating_excellent">EXCELLENT</string>
+    <!-- Applied to the rating word once the rating clears NowPlayingRatingRow's favesThreshold. -->
+    <string name="np_rating_in_faves">%1$s · IN FAVES</string>
     <string name="np_faves_threshold">FAVES FROM HERE</string>
     <string name="np_state_playing">PLAYING</string>
     <string name="np_state_paused">PAUSED</string>

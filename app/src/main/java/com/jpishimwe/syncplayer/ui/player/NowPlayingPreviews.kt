@@ -136,7 +136,7 @@ private fun NowPlayingRatingRowPreview() {
         ) {
             NowPlayingRatingRow(rating = Rating.NONE, skin = skin, onSetRating = {})
             NowPlayingRatingRow(rating = Rating.GOOD, skin = skin, onSetRating = {})
-            NowPlayingRatingRow(rating = Rating.FAVORITE, skin = skin, onSetRating = {})
+            NowPlayingRatingRow(rating = Rating.EXCELLENT, skin = skin, onSetRating = {})
         }
     }
 }

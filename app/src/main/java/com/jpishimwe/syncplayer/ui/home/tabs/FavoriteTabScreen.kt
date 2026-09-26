@@ -9,9 +9,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
@@ -75,13 +77,12 @@ fun FavoriteTabScreenContent(
             // the first is instructional — it tells you how to make a favourite. Showing that to
             // someone who simply mistyped a filter would be misleading.
             LibraryEmptyState(
-                stringResource(
-                    if (favorites.isNotEmpty()) {
-                        R.string.empty_favorites_filtered
-                    } else {
-                        R.string.empty_favorites
-                    },
-                ),
+                if (favorites.isNotEmpty()) {
+                    stringResource(R.string.empty_favorites_filtered)
+                } else {
+                    val threshold = Rating.FAVES_THRESHOLD.value
+                    pluralStringResource(R.plurals.empty_favorites, threshold, threshold)
+                },
             )
         } else {
             LazyColumn(

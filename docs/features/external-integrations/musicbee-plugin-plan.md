@@ -476,7 +476,7 @@ Clamp to 0. Rationale: play counts are semantically monotonic; the one legitimat
 | FAIR                | 4 (2 stars)                               | 2                        |
 | GOOD                | 6 (3 stars)                               | 3                        |
 | GREAT               | 8 (4 stars)                               | 4                        |
-| FAVORITE            | 10 (5 stars)                              | 5                        |
+| EXCELLENT           | 10 (5 stars)                              | 5                        |
 
 **MusicBee quirk:** ratings are stored as *half-stars* in the range 0–10 via `Library_SetFileTag(url, MetaDataType.Rating, value)`. Values 1/3/5/7/9 (half-stars) are valid in MusicBee; SyncPlayer's `Rating` enum is full-stars only. On pull into MusicBee we always write even values. On push from MusicBee, half-star ratings round **down** to the nearest full star (user chose half-star precision on the desktop; we keep the cross-device view conservative rather than optimistic). Documented in the preferences UI.
 
