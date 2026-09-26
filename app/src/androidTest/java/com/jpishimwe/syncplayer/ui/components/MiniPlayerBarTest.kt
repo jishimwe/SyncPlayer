@@ -69,8 +69,11 @@ class MiniPlayerBarTest {
          * three scales before the class's tests run and restore whatever was there afterward. This
          * runs once for the whole class (a `@ClassRule`, not a per-test rule) since the risk this
          * addresses is systemic to the class's Activity churn, not to any single test.
+         *
+         * `@JvmField`, not `@JvmStatic`: with `@JvmStatic` the annotation lands on a private static
+         * field and JUnit rejects the whole class ("The @ClassRule ... must be public").
          */
-        @JvmStatic
+        @JvmField
         @ClassRule
         val disableSystemAnimationsRule: TestRule = DisableSystemAnimationsRule()
     }
