@@ -78,8 +78,7 @@ class SyncOrchestratorTest {
             songDao,
             playlistDao,
             historyDao,
-            artistAliasDao,
-            songOverrideDao,
+            HygieneSync(syncRepository, songDao, artistAliasDao, songOverrideDao),
         )
 
     // ── syncIfDue ────────────────────────────────────────────────────────────

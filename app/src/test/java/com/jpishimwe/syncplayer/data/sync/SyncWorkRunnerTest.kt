@@ -66,8 +66,7 @@ class SyncWorkRunnerTest {
                 songDao,
                 playlistDao,
                 historyDao,
-                FakeArtistAliasDao(),
-                FakeSongOverrideDao(),
+                HygieneSync(syncRepository, songDao, FakeArtistAliasDao(), FakeSongOverrideDao()),
             )
         songRepository = FakeSongRepository()
         scanGate = LibraryScanGate(FakeDataStore())

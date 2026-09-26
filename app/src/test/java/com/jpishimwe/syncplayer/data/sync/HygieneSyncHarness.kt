@@ -42,8 +42,7 @@ class HygieneSyncHarness(
                 songs,
                 playlists,
                 FakeListeningHistoryDao(),
-                aliases,
-                overrides,
+                HygieneSync(syncRepository, songs, aliases, overrides),
             )
     }
 }

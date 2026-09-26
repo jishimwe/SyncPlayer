@@ -4,18 +4,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
-import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
-import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.di.ApplicationScope
-import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CoroutineScope
@@ -31,28 +27,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-sealed interface SyncStatus {
-    data object Idle : SyncStatus
-
-    data object Syncing : SyncStatus
-
-    data class Success(
-        val syncedAt: Long,
-    ) : SyncStatus
-
-    data class Error(
-        val message: String,
-    ) : SyncStatus
-}
-
-/** Outcome of a sync attempt, reported instead of swallowed (#94). */
-enum class SyncOutcome {
-    SUCCESS,
-    NOT_SIGNED_IN,
-    SKIPPED_TOO_SOON,
-    FAILED,
-}
-
 @Singleton
 class SyncOrchestrator
     @Inject
@@ -64,8 +38,7 @@ class SyncOrchestrator
         private val songSyncDao: SongSyncDao,
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
-        private val artistAliasDao: ArtistAliasDao,
-        private val songOverrideDao: SongOverrideDao,
+        private val hygieneSync: HygieneSync,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
@@ -142,8 +115,7 @@ class SyncOrchestrator
             return songSyncDao.hasPendingSongChanges(lastSync) ||
                 playlistDao.hasPendingPlaylistChanges(lastSync) ||
                 listeningHistoryDao.hasPendingHistoryChanges(lastSync) ||
-                artistAliasDao.hasModifiedSince(lastSync) ||
-                songOverrideDao.hasModifiedSince(lastSync)
+                hygieneSync.hasPendingChanges(lastSync)
         }
 
         /** Full bi-directional sync: push local changes, then pull remote changes. */
@@ -188,27 +160,9 @@ class SyncOrchestrator
             logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
             val fingerprintMap: Map<Long, String> = allSongs.associate { it.id to it.fingerprint() }
 
-            // Each song writes only its groups dirty since lastSync (#150, N2) -- see songSyncPayload.
-            val dirtyOverrides =
-                songOverrideDao
-                    .getModifiedSince(
-                        lastSync,
-                    ).associateBy { it.songId }
-            var pushedSongs = 0
-            for (song in allSongs) {
-                val fields = songSyncPayload(song, dirtyOverrides[song.id], lastSync)
-                if (fields.isEmpty()) continue
-                syncRepository.pushSongMetadata(userId, fingerprintMap.getValue(song.id), fields)
-                pushedSongs++
-            }
-            logD("push(): $pushedSongs songs pushed")
+            hygieneSync.pushSongDocuments(userId, allSongs, fingerprintMap, lastSync)
 
-            // Push artist aliases modified since last sync
-            val aliasesToSync = artistAliasDao.getModifiedSince(lastSync)
-            logD("push(): ${aliasesToSync.size} artist aliases to push")
-            for (alias in aliasesToSync) {
-                syncRepository.pushAlias(userId, alias)
-            }
+            hygieneSync.pushAliases(userId, lastSync)
 
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
@@ -240,9 +194,8 @@ class SyncOrchestrator
             val fingerprintToSong: Map<String, Song> =
                 songSyncDao.getLiveRows().associateBy { it.fingerprint() }
 
-            // Pull song metadata and apply conflict resolution. Overrides are read once, into a
-            // map, not once per song on this ~1,300-song hot path (#153, S4).
-            val localOverrides = songOverrideDao.getAllRows().associateBy { it.songId }
+            // Pull song metadata and apply conflict resolution
+            val localOverrides = hygieneSync.localOverrides()
             val remoteSongs = syncRepository.pullAllSongMetadata(userId)
             for ((fingerprint, remote) in remoteSongs) {
                 val local = fingerprintToSong[fingerprint] ?: continue // not on this device
@@ -255,35 +208,9 @@ class SyncOrchestrator
                         delta.lastModified,
                     )
                 }
-                // The two hygiene groups resolve independently, each on its own clock (#150).
-                ConflictResolver.resolveHidden(local, remote)?.let {
-                    songSyncDao.applyHidden(local.id, it.hiddenAt, it.modifiedAt)
-                }
-                val localOverride = localOverrides[local.id]
-                ConflictResolver.resolveOverride(localOverride, remote)?.let {
-                    applyOverrideDelta(local.id, localOverride, it)
-                }
+                hygieneSync.applyPulled(local, remote, localOverrides[local.id])
             }
-
-            // Pull artist aliases
-            for ((_, remote) in syncRepository.pullAllAliases(userId)) {
-                val local = artistAliasDao.getByVariant(remote.variant)
-                if (ConflictResolver.remoteWins(local?.lastModified ?: 0L, remote.lastModified)) {
-                    artistAliasDao.upsert(
-                        ArtistAliasEntity(
-                            variant = remote.variant,
-                            canonical = remote.canonical,
-                            lastModified = remote.lastModified,
-                            deletedAt = remote.deletedAt,
-                        ),
-                    )
-                }
-            }
-            // Two merges valid alone can form a chain or cycle once both devices' rows meet.
-            // Normalising the whole set the same way everywhere converges instead of diverging;
-            // rewritten rows carry a newer clock and go out with the next push (#151).
-            val normalized = artistAliasDao.normalize()
-            logD("pull(): alias graph normalised, ${normalized.size} rows rewritten")
+            hygieneSync.pullAliases(userId)
 
             // Pull playlists
             val remotePlaylists = syncRepository.pullAllPlaylists(userId)
@@ -354,28 +281,6 @@ class SyncOrchestrator
                 listeningHistoryDao.insertListeningHistory(
                     ListeningHistoryEntity(songId = song.id, playedAt = event.playedAt),
                 )
-            }
-        }
-
-        private suspend fun applyOverrideDelta(
-            songId: Long,
-            localOverride: SongOverrideEntity?,
-            delta: OverrideDelta,
-        ) {
-            // Written at the remote clock, so this device neither re-pushes it nor loses to it again.
-            if (!delta.isClear) {
-                songOverrideDao.upsert(
-                    SongOverrideEntity(
-                        songId = songId,
-                        title = delta.title,
-                        artist = delta.artist,
-                        albumArtist = delta.albumArtist,
-                        album = delta.album,
-                        lastModified = delta.modifiedAt,
-                    ),
-                )
-            } else if (localOverride != null) {
-                songOverrideDao.tombstone(songId, delta.modifiedAt)
             }
         }
 
