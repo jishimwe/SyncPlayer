@@ -196,7 +196,8 @@ That is better discipline than expected: the violations are concentrated, not sp
 ### Now Playing — 2A "cover as ground"
 
 The cover becomes the ground of the screen. The heart was removed here (see the `Rating.FAVORITE`
-defect below, which the spike deliberately left untouched).
+defect below, which the spike deliberately left untouched — fixed since, see
+[[faves-threshold-design]]).
 
 **The song change is a deck, shipped 2026-09-10 (#108, Direction D).** Forward deals the next cover
 in over the held one; back peels the held one off to uncover the previous. Only the cover and the
@@ -408,7 +409,8 @@ kept with their reasoning.
   second decode size the finding predicted, so both sizes are pre-warmed.
 - **Phase 4 is built** — the empty state finally offers a Play. It was gated on C14, C14 is W2, and
   W2 was fixed 2026-09-15, so a cold play resumes where you left off instead of restarting at item 0.
-  Phase 3 (the rating slot) is still blocked on #97.
+  Phase 3 (the rating slot) was blocked on #97, **fixed 2026-09-26** — see [[faves-threshold-design]].
+  Phase 3 itself is not built; #97 only removed the blocker.
 - `WidgetSkin.kt` is its own file: the sampled ground pushed `Sections` against the 300-line cap, and
   pure colour derivation is a real seam — reachable from a JVM test, which `WidgetSkinTest` uses.
 - Verified on device in the same session: the sampled ground is warm brown `#251611` under a red
@@ -463,7 +465,7 @@ in either state have never been seen on device**, only built — plus the landsc
 that there are two decode sizes. The filled play block reads **loud** at 48dp against the sampled
 ground, which is the same weight objection pass 1 raised against the accent version, in a quieter
 colour; it is a colour swap away from bare glyphs if the next pass agrees. Phase 3 (the rating slot)
-is still blocked on #97.
+was blocked on #97, fixed 2026-09-26 (see [[faves-threshold-design]]); Phase 3 itself is unbuilt.
 
 ---
 
@@ -628,10 +630,15 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**510 unit tests passing** on `main`, measured 2026-09-23 from the `testDebugUnitTest` result XML
-(510 tests, 0 failures) after the merge pass. **507 → 510** is `SyncPlayerDatabaseMigrationSqlTest`,
-which drives the real `MIGRATION_10_11` and pins its view SQL against Room's generated
-`onValidateSchema` text — so it also re-proved itself against Room 2.8.5 when #139 came in.
+**515 unit tests passing** on `fix/97-faves-threshold`, measured 2026-09-26 from the
+`testDebugUnitTest` result XML (515 tests, 0 failures). **510 → 515** is B4/#97: `RatingTest`
+(4 cases, over `Rating.isInFaves` at the default threshold and a non-default one) and
+`SongRepositoryImplTest` (1 case, that `getFavoriteSongs()` asks the DAO for
+`Rating.FAVES_THRESHOLD.value`). Before that, **510** on `main`, measured 2026-09-23 from the
+`testDebugUnitTest` result XML (510 tests, 0 failures) after the merge pass. **507 → 510** is
+`SyncPlayerDatabaseMigrationSqlTest`, which drives the real `MIGRATION_10_11` and pins its view SQL
+against Room's generated `onValidateSchema` text — so it also re-proved itself against Room 2.8.5
+when #139 came in.
 
 Previously: **502 unit tests passing** on `main`, measured 2026-09-17 from the `testDebugUnitTest` result XML
 (502 tests, 0 failures) and confirmed by the branch's CI before the merge. `main` stood at **460**
@@ -787,9 +794,9 @@ nothing" complaint that prompted the audit:
   declaring what each layout needs (72dp / 130dp) rather than what the cell nominally measures.
   Both are on `main` since `de14885` (2026-09-17).
 
-Two left (G4/#134 fixed 2026-09-13, freeing up a slot). Two more were newly surfaced on device
-2026-09-10 while verifying #123 and are recorded under §Newly surfaced below rather than here,
-since neither has an issue yet.
+One left (G4/#134 fixed 2026-09-13, and B4/#97 fixed 2026-09-26, freeing up two slots). Two more
+were newly surfaced on device 2026-09-10 while verifying #123 and are recorded under §Newly
+surfaced below rather than here, since neither has an issue yet.
 
 1. ~~**Sync does not work in a release build**~~ ([#127]) — **the keep rules landed 2026-09-11**
    (`531a651`), deliberately ahead of #94 so background sync could never run the destructive
@@ -835,11 +842,18 @@ since neither has an issue yet.
    [[library-hygiene-plan]]**: the keep rule is a wildcard, so it already covers that plan's five
    extra fields and its new `FirestoreArtistAlias`, and since `12afba1` the gate discovers them
    from source rather than from a hardcoded list — B5 needs no keep-rule or gate edit of its own.
-2. **Favourite collides with five stars** — `Rating.FAVORITE` and five stars are the same enum
-   value, so a favourite cannot be rated anything else. Left untouched by the Now Playing 2A
-   spike, which removed the heart (see [[now-playing-plan]]). Wider than the issue records:
-   `getFavoriteSongs()` is `getSongsByMinRating(4)`, so the Favourites tab is really a
-   "rated 4 or 5" filter.
+2. ~~**Favourite collides with five stars**~~ (#97) — **fixed 2026-09-26.** `Rating.FAVORITE` and
+   five stars were the same enum value, so a favourite could not be rated anything else. Left
+   untouched by the Now Playing 2A spike, which removed the heart (see [[now-playing-plan]]).
+   Wider than the issue recorded: `getFavoriteSongs()` was `getSongsByMinRating(4)`, so the
+   Favourites tab was really a "rated 4 or 5" filter — **decided on review to be correct, not a
+   bug**: Faves is "rated at or above a threshold" by design ([[faves-threshold-plan]]). The fix
+   was a naming and single-source-of-truth change rather than a new column: the fifth star renamed
+   to `Rating.EXCELLENT`, and the threshold now lives in one place, `Rating.FAVES_THRESHOLD` (=
+   `GREAT`), read by `Rating.isInFaves()`. `SongDao.getFavoriteSongs()` is gone;
+   `SongRepositoryImpl.getFavoriteSongs()` calls
+   `SongDao.getSongsByMinRating(Rating.FAVES_THRESHOLD.value)` directly. No schema, migration, or
+   `ConflictResolver` change — nothing stored changes shape. See [[faves-threshold-design]].
 3. **A track change costs ~460ms of frames** ([#125]) — in 2–3 stalls, on every change, playing or
    paused, with the main thread **asleep** rather than busy. Surfaced by the deck work (#108),
    which could only work around it. Ruled out with measurements: main-thread blocking, VRR

@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: faves-threshold
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/faves-threshold
 ---
 
@@ -146,6 +146,7 @@ plus `· IN FAVES`, and the Faves tab lists the same songs as before the change.
 
 **Q1 — The fifth star's name.** `EXCELLENT`, `FIVE`, `LOVE`, or other. `LOVE` would reintroduce
 the "favourite" meaning this plan removes. **Recommend `EXCELLENT`**, word `EXCELLENT`.
+**Resolved 2026-09-26: `EXCELLENT`, word `EXCELLENT`.**
 
 **Q2 — (deferred to the settings row) Does the threshold sync?** Per-device means each phone can
 show a different Faves list over the same synced ratings; synced means a new field on the user's

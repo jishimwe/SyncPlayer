@@ -208,13 +208,11 @@ interface SongDao {
         modifiedAt: Long,
     )
 
-    fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()
-
     @Query(
         "SELECT * FROM songs WHERE rating >= :minRating AND deletedAt = 0 " +
             "ORDER BY rating DESC, title ASC",
     )
-    fun getSongsByMinRating(minRating: Int = 4): Flow<List<Song>>
+    fun getSongsByMinRating(minRating: Int): Flow<List<Song>>
 
     @Query(
         "SELECT * FROM songs WHERE playCount > 0 AND deletedAt = 0 " +

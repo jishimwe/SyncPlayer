@@ -523,11 +523,17 @@ merge, all on 2026-09-10. B3 is complete end to end. Notably it is also the firs
 project that a test *can* see: the disc header is a `Text`, so it reaches the semantics tree, which
 is the standing exception to the "no test can see a restyle" limitation.
 
-### B4 · `Rating.FAVORITE` collides with 5★ *(known defect)* — #97
+### B4 · `Rating.FAVORITE` collides with 5★ *(known defect, fixed)* — #97
 
 > **Decided 2026-09-26 — the column below is dropped.** Faves is "rated at or above a threshold"
 > by design (the threshold to become a setting), so #97 is a naming defect: rename the fifth star
 > and put the threshold in one place. No schema or sync change. See [[faves-threshold-plan]].
+>
+> **Implemented 2026-09-26.** `Rating.FAVORITE` renamed to `Rating.EXCELLENT`; the threshold lives
+> in one place, `Rating.FAVES_THRESHOLD` (= `GREAT`), read by `Rating.isInFaves()`. `SongDao`'s
+> `getFavoriteSongs()` is gone — `SongRepositoryImpl.getFavoriteSongs()` now asks
+> `SongDao.getSongsByMinRating(Rating.FAVES_THRESHOLD.value)` directly. See
+> [[faves-threshold-design]] for what was built.
 
 `Song.kt:105-110` — `GREAT(4)`, `FAVORITE(5)`. Same enum value as five stars, so a favourite
 cannot also be rated.
@@ -540,11 +546,9 @@ fun getFavoriteSongs(): Flow<List<Song>> = getSongsByMinRating()   // minRating 
 
 So the **Favourites tab is really a "rated 4 or 5" filter**. A song you rated four stars and never
 favourited shows up there, and a song you favourited is indistinguishable from a five-star one.
-Both halves come out with the same fix: separate favourite into its own boolean column. It is a
-sync-visible schema change, so it wants its own migration, a `ConflictResolver` rule of its own,
-and — now — a decision about whether `favourite` propagates to the YTM/MusicBee ports through
-`users/{uid}/songs/{fingerprint}`. Add the column to the Firestore document at the same time; a
-second schema change to the sync payload is much more expensive than the first.
+On review this was decided to be correct, not a bug: Faves *is* "rated at or above a threshold" by
+design, so the fix was a naming and single-source-of-truth change, not a new boolean column, a
+migration, or a `ConflictResolver` rule. See the implementation note above.
 
 ### B5 · Library metadata hygiene — #93
 
@@ -984,7 +988,7 @@ device B loses to a play on A that touched nothing about the rating.
 
 Play count and last-played are max-wins and immune. Rating is the only LWW field, and it is
 arbitrated by a clock that three different operations move. Give rating its own `ratingModifiedAt`
-(and, with B4, favourite its own too) rather than sharing `lastModified`.
+rather than sharing `lastModified`. (B4/#97 turned out not to need a field of its own — see below.)
 
 Same function, smaller: the `unchanged` early-return ignores `lastModified`, so when only the
 timestamp differs it returns `null` and local `lastModified` stays behind remote — the same
@@ -1388,9 +1392,10 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
     already landed, then folder browsing on top of both.
 13. **B8** — one indices-and-retention migration. Can ride along with B5's schema v11 rather than
     taking a bump of its own.
-14. **B4 (#97)** — the last known defect, carried with the favourite-in-Firestore schema change so
-    the sync payload only changes once. If B5 lands first, join its `MIGRATION_10_11` and its
-    `FirestoreSongMetadata` widening rather than adding a third.
+14. **B4 (#97) — implemented 2026-09-26, no longer coupled to B5.** The favourite-column direction
+    below was dropped on review: Faves is "rated at or above a threshold" by design, which is a
+    naming fix (`Rating.EXCELLENT`, one `FAVES_THRESHOLD` constant), not a schema change. See
+    [[faves-threshold-plan]] and [[faves-threshold-design]].
 15. **G1, G2** — lint gate and crash reporting, at whatever point you want to start believing the
     absence of bug reports.
 

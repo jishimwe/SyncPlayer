@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -175,6 +176,29 @@ class NowPlayingScreenContentTest {
         composeTestRule.onNodeWithText("FAVES FROM HERE").assertIsDisplayed()
     }
 
+    /**
+     * Faves is a threshold, not a fixed pair of stars (#97) -- a rating below a non-default
+     * [NowPlayingRatingRow.favesThreshold] must not carry the suffix that names it "in Faves".
+     * Composed directly, since [NowPlayingScreenContent] does not expose the threshold parameter
+     * (there is no settings row yet to supply anything other than the default).
+     */
+    @Test
+    fun ratingRow_hidesInFavesSuffixBelowANonDefaultThreshold() {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                NowPlayingRatingRow(
+                    rating = Rating.GREAT,
+                    skin = rememberNowPlayingSkin(swatch = null),
+                    onSetRating = {},
+                    favesThreshold = Rating.EXCELLENT,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("GREAT").assertIsDisplayed()
+        composeTestRule.onNodeWithText("GREAT · IN FAVES").assertDoesNotExist()
+    }
+
     @Test
     fun clickingTheFifthStar_firesSetRatingFavorite() {
         val events = mutableListOf<PlayerEvent>()
@@ -185,7 +209,7 @@ class NowPlayingScreenContentTest {
         )
 
         composeTestRule.onNodeWithContentDescription("Rate 5 out of 5").performClick()
-        assertEquals(listOf(PlayerEvent.SetRating(Rating.FAVORITE)), events)
+        assertEquals(listOf(PlayerEvent.SetRating(Rating.EXCELLENT)), events)
     }
 
     @Test
@@ -201,10 +225,10 @@ class NowPlayingScreenContentTest {
         assertEquals(listOf(PlayerEvent.SetRating(Rating.NONE)), events)
     }
 
-    /** The heart is gone: FAVORITE is the fifth star, not a separate control. */
+    /** The heart is gone: EXCELLENT is the fifth star, not a separate control. */
     @Test
     fun noFavouriteHeartRemains() {
-        setScreen(uiState = PlayerUiState(currentSong = testSong()), rating = Rating.FAVORITE)
+        setScreen(uiState = PlayerUiState(currentSong = testSong()), rating = Rating.EXCELLENT)
 
         composeTestRule.onNodeWithContentDescription("Add to favorites").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Remove from favorites").assertDoesNotExist()

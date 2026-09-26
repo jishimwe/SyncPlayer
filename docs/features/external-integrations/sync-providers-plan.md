@@ -101,7 +101,7 @@ users/{userId}/
 | Field          | Type | Notes                                              |
 |----------------|------|----------------------------------------------------|
 | `playCount`    | Int  | running total plays                                |
-| `rating`       | Int  | 0–5 (NONE / POOR / FAIR / GOOD / GREAT / FAVORITE) |
+| `rating`       | Int  | 0–5 (NONE / POOR / FAIR / GOOD / GREAT / EXCELLENT) |
 | `lastPlayed`   | Long | ms since epoch                                     |
 | `lastModified` | Long | ms since epoch — drives LWW                        |
 
@@ -211,9 +211,9 @@ Rating, favorite status, playlist name: whichever source has the most recent `la
 | FAIR (2)            | 2              | —         |
 | GOOD (3)            | 3              | —         |
 | GREAT (4)           | 4              | —         |
-| FAVORITE (5)        | 5              | liked ♥   |
+| EXCELLENT (5)       | 5              | liked ♥   |
 
-YTM only has binary liked/not-liked. Map liked → FAVORITE (5); not-liked → do **not** write NONE unless the YTM change is newer than the stored `lastModified` — avoids overwriting a 1–4 star rating with 0 just because YTM doesn't know about it.
+YTM only has binary liked/not-liked. Map liked → EXCELLENT (5); not-liked → do **not** write NONE unless the YTM change is newer than the stored `lastModified` — avoids overwriting a 1–4 star rating with 0 just because YTM doesn't know about it.
 
 ### Playlists — songs list
 
@@ -315,7 +315,7 @@ sequenceDiagram
     SW->>FS: Pull existing ratings (to check lastModified)
     FS-->>SW: Existing metadata
     SW->>SW: Apply LWW — only write if YTM change is newer
-    SW->>FS: Push liked songs as Rating.FAVORITE
+    SW->>FS: Push liked songs as Rating.EXCELLENT
     SW->>FS: Push YTM playlists
     SW->>FS: Write providers/ytm.lastSyncTime
 ```
@@ -389,7 +389,7 @@ flowchart LR
 ### Layer 6 — Tests
 - Unit: `ConflictResolver.resolveSongMetadata` — remote-authoritative `playCount` (see [[android-prereqs-plan]] Tier 3)
 - Unit: MusicBee-side delta computation — `currentPlays − playsAtLastSync`, negative clamping (MusicBee plan)
-- Unit: rating mapping — MusicBee stars ↔ `Rating`, YTM liked ↔ FAVORITE + LWW guard
+- Unit: rating mapping — MusicBee stars ↔ `Rating`, YTM liked ↔ EXCELLENT + LWW guard
 - Unit: deterministic history ID — same `(fp, playedAt)` → same doc ID; cross-port conformance fixture
 
 ---
