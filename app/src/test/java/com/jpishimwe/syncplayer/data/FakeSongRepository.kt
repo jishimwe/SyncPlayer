@@ -2,8 +2,10 @@ package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,4 +149,40 @@ class FakeSongRepository : SongRepository {
     override fun getRecentlyPlayedAlbums(): Flow<List<Album>> = albumsFlow
 
     override fun getRecentlyPlayedArtists(): Flow<List<Artist>> = artistsFlow
+
+    // Library hygiene stubs (B5, #93)
+    override suspend fun setSongTagOverride(
+        songId: Long,
+        title: String?,
+        artist: String?,
+        albumArtist: String?,
+        album: String?,
+    ) {}
+
+    override suspend fun clearSongTagOverride(songId: Long) {}
+
+    override suspend fun hideSong(songId: Long) {}
+
+    override suspend fun unhideSong(songId: Long) {}
+
+    override suspend fun hideAlbum(albumId: Long) {}
+
+    override suspend fun unhideAlbum(albumId: Long) {}
+
+    override suspend fun hideArtist(name: String) {}
+
+    override suspend fun unhideArtist(name: String) {}
+
+    override suspend fun mergeArtist(
+        variant: String,
+        canonical: String,
+    ) {}
+
+    override suspend fun unmergeArtist(variant: String) {}
+
+    override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = MutableStateFlow(emptyList())
+
+    override fun getHiddenSongs(): Flow<List<Song>> = MutableStateFlow(emptyList())
+
+    override fun getSongOverride(songId: Long): Flow<SongOverrideEntity?> = MutableStateFlow(null)
 }

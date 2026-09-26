@@ -1,12 +1,16 @@
 package com.jpishimwe.syncplayer.data
 
+import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +25,8 @@ class SongRepositoryImpl
         private val mediaStoreScanner: MediaStoreScanner,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val reconciler: LibraryReconciler,
+        private val artistAliasDao: ArtistAliasDao,
+        private val songOverrideDao: SongOverrideDao,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
@@ -116,4 +122,87 @@ class SongRepositoryImpl
 
         override fun getRecentlyPlayedArtists(): Flow<List<Artist>> =
             listeningHistoryDao.getRecentlyPlayedArtists()
+
+        // Library hygiene (B5, #93). Every write stamps its own group's clock with `now`.
+
+        override suspend fun setSongTagOverride(
+            songId: Long,
+            title: String?,
+            artist: String?,
+            albumArtist: String?,
+            album: String?,
+        ) {
+            val fields =
+                listOf(title, artist, albumArtist, album).map { it?.takeIf(String::isNotBlank) }
+            if (fields.all { it == null }) return clearSongTagOverride(songId)
+            songOverrideDao.upsert(
+                SongOverrideEntity(
+                    songId = songId,
+                    title = fields[0],
+                    artist = fields[1],
+                    albumArtist = fields[2],
+                    album = fields[3],
+                    lastModified = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        override suspend fun clearSongTagOverride(songId: Long) =
+            songOverrideDao.tombstone(songId, System.currentTimeMillis())
+
+        override suspend fun hideSong(songId: Long) {
+            val now = System.currentTimeMillis()
+            songDao.setHidden(songId, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideSong(songId: Long) =
+            songDao.setHidden(songId, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        override suspend fun hideAlbum(albumId: Long) {
+            val now = System.currentTimeMillis()
+            songDao.hideAllInAlbum(albumId, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideAlbum(albumId: Long) =
+            songDao.hideAllInAlbum(albumId, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        override suspend fun hideArtist(name: String) {
+            val now = System.currentTimeMillis()
+            songDao.hideAllForArtist(name, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideArtist(name: String) =
+            songDao.hideAllForArtist(name, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        override suspend fun mergeArtist(
+            variant: String,
+            canonical: String,
+        ) {
+            // Reject a chain or a cycle: the target must not itself be a merged variant, and
+            // the variant must not already be another merge's target.
+            val canonicalAsVariant = artistAliasDao.getByVariant(canonical)
+            require(canonicalAsVariant == null || canonicalAsVariant.deletedAt != 0L) {
+                "Cannot merge into '$canonical': it is already a merged variant alias"
+            }
+            require(artistAliasDao.getByCanonical(variant).isEmpty()) {
+                "Cannot merge '$variant': other artists are already merged into it"
+            }
+            artistAliasDao.upsert(
+                ArtistAliasEntity(
+                    variant = variant,
+                    canonical = canonical,
+                    lastModified = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        override suspend fun unmergeArtist(variant: String) =
+            artistAliasDao.tombstone(variant, System.currentTimeMillis())
+
+        override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = artistAliasDao.getAll()
+
+        override fun getHiddenSongs(): Flow<List<Song>> = songDao.getHiddenSongs()
+
+        override fun getSongOverride(songId: Long): Flow<SongOverrideEntity?> =
+            songOverrideDao.get(songId)
     }

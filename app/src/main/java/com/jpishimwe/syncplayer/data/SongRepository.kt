@@ -2,8 +2,10 @@ package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import kotlinx.coroutines.flow.Flow
 
 interface SongRepository {
@@ -64,4 +66,47 @@ interface SongRepository {
     fun getRecentlyPlayedAlbums(): Flow<List<Album>>
 
     fun getRecentlyPlayedArtists(): Flow<List<Artist>>
+
+    // Library hygiene (B5, #93). No UI yet -- Phase 6.
+
+    /**
+     * Sets the song's tag override. A null or blank field means "no override for this column";
+     * with every field empty the override is cleared, like [clearSongTagOverride].
+     */
+    suspend fun setSongTagOverride(
+        songId: Long,
+        title: String? = null,
+        artist: String? = null,
+        albumArtist: String? = null,
+        album: String? = null,
+    )
+
+    suspend fun clearSongTagOverride(songId: Long)
+
+    suspend fun hideSong(songId: Long)
+
+    suspend fun unhideSong(songId: Long)
+
+    /** Hides every song of the album tile [albumId] represents. */
+    suspend fun hideAlbum(albumId: Long)
+
+    suspend fun unhideAlbum(albumId: Long)
+
+    /** Hides every song artist detail lists under [name]. */
+    suspend fun hideArtist(name: String)
+
+    suspend fun unhideArtist(name: String)
+
+    suspend fun mergeArtist(
+        variant: String,
+        canonical: String,
+    )
+
+    suspend fun unmergeArtist(variant: String)
+
+    fun getArtistAliases(): Flow<List<ArtistAliasEntity>>
+
+    fun getHiddenSongs(): Flow<List<Song>>
+
+    fun getSongOverride(songId: Long): Flow<SongOverrideEntity?>
 }

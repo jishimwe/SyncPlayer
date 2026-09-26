@@ -319,6 +319,72 @@ class SongsResolvedViewTest {
             )
         }
 
+    // ── #152 / N3: management and bulk hide act on resolved rows ────────────────────────────
+
+    /** #152: the hidden list is resolved -- it shows the title the user gave the song. */
+    @Test
+    fun getHiddenSongs_listsAnOverriddenSongUnderItsOverrideTitle() =
+        runTest {
+            songDao.insertAll(listOf(testSong(1, title = "trk01"), testSong(2, title = "Shown")))
+            overrideDao.upsert(
+                SongOverrideEntity(songId = 1L, title = "Real Name", lastModified = t0),
+            )
+            songDao.setHidden(1L, at = t0, modifiedAt = t0)
+
+            assertEquals(listOf("Real Name"), songDao.getHiddenSongs().first().map { it.title })
+        }
+
+    /** N3: "hide all" on a merged artist's canonical name reaches its variant-tagged songs. */
+    @Test
+    fun hideAllForArtist_onTheCanonicalName_hidesVariantTaggedSongs() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, artist = "Variant"),
+                    testSong(2, artist = "Canonical"),
+                    testSong(3, artist = "Bystander"),
+                ),
+            )
+            aliasDao.upsert(
+                ArtistAliasEntity(variant = "Variant", canonical = "Canonical", lastModified = t0),
+            )
+
+            songDao.hideAllForArtist("Canonical", at = t0, modifiedAt = t0)
+
+            assertEquals(listOf(3L), songDao.getAllSongs().first().map { it.id })
+            val hidden = songDao.getSongById(1L).first()
+            assertEquals(t0, hidden?.hiddenAt)
+            assertEquals(t0, hidden?.hiddenModifiedAt)
+        }
+
+    /** N3: "hide all" on an album tile covers a member regrouped into it by an override. */
+    @Test
+    fun hideAllInAlbum_coversAnOverriddenMember_andUnhidesItAgain() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, album = "Right", albumId = 1),
+                    testSong(2, album = "Typo", albumId = 2),
+                    testSong(3, album = "Elsewhere", albumId = 3),
+                ),
+            )
+            overrideDao.upsert(SongOverrideEntity(songId = 2L, album = "Right", lastModified = t0))
+
+            songDao.hideAllInAlbum(1L, at = t0, modifiedAt = t0)
+            assertEquals(listOf(3L), songDao.getAllSongs().first().map { it.id })
+
+            songDao.hideAllInAlbum(1L, at = 0L, modifiedAt = t0 + 1)
+            assertEquals(
+                setOf(1L, 2L, 3L),
+                songDao
+                    .getAllSongs()
+                    .first()
+                    .map { it.id }
+                    .toSet(),
+            )
+            assertEquals(t0 + 1, songDao.getSongById(2L).first()?.hiddenModifiedAt)
+        }
+
     private fun testSong(
         id: Long,
         title: String = "Title",

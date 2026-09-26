@@ -686,6 +686,41 @@ class FakeSongDao : SongDao {
             }
     }
 
+    override suspend fun setHidden(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    ) {
+        songs =
+            songs.map {
+                if (it.id == id) {
+                    it.copy(hiddenAt = at, hiddenModifiedAt = modifiedAt, lastModified = modifiedAt)
+                } else {
+                    it
+                }
+            }
+    }
+
+    override suspend fun hideAllInAlbum(
+        albumId: Long,
+        at: Long,
+        modifiedAt: Long,
+    ) {}
+
+    override suspend fun hideAllForArtist(
+        name: String,
+        at: Long,
+        modifiedAt: Long,
+    ) {}
+
+    override fun getHiddenSongs(): Flow<List<Song>> =
+        MutableStateFlow(
+            songs.filter {
+                it.hiddenAt !=
+                    0L
+            },
+        )
+
     override fun searchSongs(query: String): Flow<List<Song>> = MutableStateFlow(emptyList())
 
     override fun searchAlbums(query: String): Flow<List<Album>> = MutableStateFlow(emptyList())

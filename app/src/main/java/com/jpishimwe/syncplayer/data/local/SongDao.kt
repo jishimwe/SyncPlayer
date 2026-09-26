@@ -281,6 +281,73 @@ interface SongDao {
         modifiedAt: Long,
     )
 
+    /**
+     * A user hide or un-hide (`at = 0`) of one song. Stamps the hidden group's own clock and,
+     * for now, `lastModified` too so sync's song branch picks the change up.
+     */
+    @Query(
+        "UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, " +
+            "lastModified = :modifiedAt WHERE id = :id",
+    )
+    suspend fun setHidden(
+        id: Long,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    /**
+     * Hides (or, with `at = 0`, un-hides) exactly what the album tile shows (N3): the resolved
+     * `(album, albumArtist)` group the representative [albumId] belongs to (B12, #129), overrides
+     * and aliases applied. Matching raw tags instead would miss every member regrouped by an
+     * override. `songs_resolved` keeps hidden rows, so the same query un-hides.
+     */
+    @Query(
+        """
+        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, lastModified = :modifiedAt
+        WHERE id IN (
+            SELECT s.id FROM songs_resolved s
+            WHERE EXISTS (
+                SELECT 1 FROM songs_resolved r
+                WHERE r.albumId = :albumId
+                AND r.album = s.album
+                AND r.albumArtist = s.albumArtist
+            )
+        )
+        """,
+    )
+    suspend fun hideAllInAlbum(
+        albumId: Long,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    /**
+     * Hides (or un-hides) exactly what artist detail lists -- [getSongsByArtist]'s resolved
+     * `artist OR albumArtist` match (N3). On a merged artist's canonical name this covers every
+     * variant-tagged song, which a raw-tag match would miss.
+     */
+    @Query(
+        """
+        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, lastModified = :modifiedAt
+        WHERE id IN (
+            SELECT id FROM songs_resolved WHERE artist = :name OR albumArtist = :name
+        )
+        """,
+    )
+    suspend fun hideAllForArtist(
+        name: String,
+        at: Long,
+        modifiedAt: Long,
+    )
+
+    /**
+     * The hygiene screen's hidden list (#152): resolved, so an overridden song lists under the
+     * title the user gave it rather than the file's. The view keeps hidden rows, so this no
+     * longer has to fall back to the raw table.
+     */
+    @Query("SELECT * FROM songs_resolved WHERE hiddenAt != 0 ORDER BY title ASC")
+    fun getHiddenSongs(): Flow<List<Song>>
+
     @Query(
         """
             SELECT * FROM songs_resolved
