@@ -1,0 +1,80 @@
+package com.jpishimwe.syncplayer.data.sync
+
+import androidx.datastore.preferences.core.longPreferencesKey
+import com.jpishimwe.syncplayer.data.FakeDataStore
+import com.jpishimwe.syncplayer.model.Song
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+
+/**
+ * One device's worth of fakes wired into a real [SyncOrchestrator], signed in -- the shared
+ * setup for the #93 sync suites. [lastSync] seeds the stored last-sync time before the
+ * orchestrator reads it; a second harness sharing [syncRepository] is a second device.
+ */
+class HygieneSyncHarness(
+    val syncRepository: FakeSyncRepository = FakeSyncRepository(),
+    lastSync: Long = 0L,
+) {
+    val songs = FakeSongSyncDao()
+    val playlists = FakePlaylistDao()
+    val aliases = FakeArtistAliasDao()
+    val overrides = FakeSongOverrideDao()
+    private val dataStore = FakeDataStore()
+    val orchestrator: SyncOrchestrator
+
+    init {
+        if (lastSync != 0L) {
+            kotlinx.coroutines.runBlocking {
+                dataStore.updateData {
+                    it.toMutablePreferences().apply {
+                        this[longPreferencesKey("last_sync_time")] =
+                            lastSync
+                    }
+                }
+            }
+        }
+        orchestrator =
+            SyncOrchestrator(
+                dataStore,
+                CoroutineScope(UnconfinedTestDispatcher()),
+                FakeAuthRepository().apply { emitSignedIn() },
+                syncRepository,
+                songs,
+                playlists,
+                FakeListeningHistoryDao(),
+                aliases,
+                overrides,
+            )
+    }
+}
+
+/** A raw song row with the tags every device's scanner would report. */
+fun hygieneSong(
+    id: Long,
+    title: String = "Song $id",
+    artist: String = "Artist",
+    album: String = "Album",
+    lastModified: Long = 0L,
+    hiddenAt: Long = 0L,
+    hiddenModifiedAt: Long = hiddenAt,
+) = Song(
+    id = id,
+    title = title,
+    artist = artist,
+    albumArtist = artist,
+    album = album,
+    albumId = 1,
+    duration = 200_000,
+    trackNumber = 1,
+    year = 2024,
+    dateAdded = 1000L,
+    contentUri = null,
+    albumArtUri = null,
+    lastModified = lastModified,
+    hiddenAt = hiddenAt,
+    hiddenModifiedAt = hiddenModifiedAt,
+)
+
+/** The raw-tag fingerprint -- the document key sync must use for [song]. */
+fun rawFingerprint(song: Song): String =
+    SongFingerprint.compute(song.title, song.artist, song.album, song.duration)

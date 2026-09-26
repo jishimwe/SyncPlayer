@@ -13,6 +13,7 @@ class FakeSyncRepository : SyncRepository {
 
     var pushPlaylistCallCount = 0
     val pushedPlaylists = mutableListOf<PlaylistEntity>()
+    val pushedPlaylistSongs = mutableListOf<List<Song>>()
     var pushPlaylistRemoteId = "remote-id-1"
 
     var pushHistoryCallCount = 0
@@ -71,6 +72,7 @@ class FakeSyncRepository : SyncRepository {
         throwOnPush?.let { throw it }
         pushPlaylistCallCount++
         pushedPlaylists.add(playlist)
+        pushedPlaylistSongs.add(songs)
         return pushPlaylistRemoteId
     }
 

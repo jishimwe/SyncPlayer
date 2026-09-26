@@ -26,22 +26,9 @@ interface SongDao {
     fun getAllSongs(): Flow<List<Song>>
 
     /**
-     * Live rows only. This is `SyncOrchestrator`'s call site in both directions: `push` stops
-     * uploading documents for songs that no longer exist, and `pull` builds its fingerprint map
-     * from live rows so a tombstone cannot be resurrected by sync behind the reconciler's back.
-     * Resurrection stays the scanner's job -- it is the single source of truth for existence.
-     *
-     * Deliberately the raw `songs` table, hidden rows included, not `songs_resolved` (#93): sync
-     * fingerprints these rows, and a fingerprint must come from the tags every device's scanner
-     * sees identically, never from a local override or alias (#148). A hidden song still syncs
-     * (#146) -- hiding is a browse filter, not an existence one.
-     */
-    @Query("SELECT * FROM songs WHERE deletedAt = 0")
-    suspend fun getAllSongsList(): List<Song>
-
-    /**
      * Every row including tombstones -- the reconciler's view. Tombstones are re-link candidates
-     * and their miss streaks may need clearing, so it must see what [getAllSongsList] hides.
+     * and their miss streaks may need clearing, so it must see what sync's
+     * [SongSyncDao.getLiveRows] hides.
      */
     @Query("SELECT * FROM songs")
     suspend fun getAllSongRowsIncludingDeleted(): List<Song>
@@ -49,22 +36,6 @@ interface SongDao {
     /** Unfiltered totals for the library strip's `n of N` count (task 14c) -- visible songs. */
     @Query("SELECT COUNT(*) FROM songs_resolved WHERE hiddenAt = 0")
     fun getSongCount(): Flow<Int>
-
-    /**
-     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any song
-     * metadata for [lastSync] — mirrors that method's predicate exactly (including the
-     * first-sync special case) without loading every row to answer a boolean (#94).
-     */
-    @Query(
-        """
-        SELECT EXISTS(
-            SELECT 1 FROM songs
-            WHERE deletedAt = 0
-            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
-        )
-        """,
-    )
-    suspend fun hasPendingSongChanges(lastSync: Long): Boolean
 
     /**
      * Mirrors [Album]'s `album_summaries` view and its `GROUP BY album, albumArtist`, so the

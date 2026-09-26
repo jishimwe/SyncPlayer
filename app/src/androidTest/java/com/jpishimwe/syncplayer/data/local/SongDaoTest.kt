@@ -794,14 +794,14 @@ class SongDaoTest {
         }
 
     @Test
-    fun getAllSongsList_excludesSoftDeleted_whileReconcileVariantIncludesThem() =
+    fun syncLiveRowsExcludeSoftDeleted_whileReconcileVariantIncludesThem() =
         runTest {
             dao.insertAll(listOf(testSong(1, "Gone"), testSong(2, "Here")))
             dao.softDeleteSongs(listOf(1L), at = 1L)
 
             // SyncOrchestrator sees live rows only; the reconciler must still see the
             // tombstone, because it is a re-link candidate.
-            assertEquals(listOf(2L), dao.getAllSongsList().map { it.id })
+            assertEquals(listOf(2L), database.songSyncDao().getLiveRows().map { it.id })
             assertEquals(
                 setOf(1L, 2L),
                 dao.getAllSongRowsIncludingDeleted().map { it.id }.toSet(),

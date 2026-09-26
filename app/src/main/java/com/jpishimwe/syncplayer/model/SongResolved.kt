@@ -58,6 +58,9 @@ const val SONGS_RESOLVED_VIEW_SQL =
  * hidden list must still see a hidden row, so every browse / search / count query adds its own
  * `hiddenAt = 0`.
  *
+ * This is **never** a sync source (#148): a fingerprint over resolved tags moves the moment the
+ * user edits a tag or merges an artist. Sync reads raw rows through `SongSyncDao`.
+ *
  * Queries select `*` from this view into [Song]; this class exists only to declare the view.
  */
 @DatabaseView(

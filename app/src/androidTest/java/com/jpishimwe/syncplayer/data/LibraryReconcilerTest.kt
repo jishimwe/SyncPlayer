@@ -80,7 +80,7 @@ class LibraryReconcilerTest {
             assertEquals(0, summary.inserted)
             // No UPDATE touched any row: lastModified is the sentinel, since nothing on the
             // unchanged path is allowed to write it.
-            assertTrue(songDao.getAllSongsList().all { it.lastModified == 555L })
+            assertTrue(database.songSyncDao().getLiveRows().all { it.lastModified == 555L })
         }
 
     @Test
@@ -94,7 +94,7 @@ class LibraryReconcilerTest {
 
             assertEquals(1, summary.updated)
             assertEquals(1, summary.unchanged)
-            val rows = songDao.getAllSongsList().associateBy { it.id }
+            val rows = database.songSyncDao().getLiveRows().associateBy { it.id }
             assertEquals("A renamed", rows.getValue(1L).title)
             // updateAudioMetadata writes provider columns only, so even the changed row keeps
             // its lastModified -- a scan is not a user edit.
@@ -127,7 +127,7 @@ class LibraryReconcilerTest {
             // #92's acceptance criterion, on the changed and the unchanged path at once.
             reconciler.reconcile(listOf(song(1, "Changed!"), song(2, "Same")), t0)
 
-            val rows = songDao.getAllSongsList().associateBy { it.id }
+            val rows = database.songSyncDao().getLiveRows().associateBy { it.id }
             assertEquals(5, rows.getValue(1L).rating)
             assertEquals(1, rows.getValue(1L).playCount)
             assertEquals(200L, rows.getValue(1L).lastPlayed)
