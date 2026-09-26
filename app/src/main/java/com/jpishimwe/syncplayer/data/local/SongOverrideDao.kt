@@ -55,6 +55,16 @@ interface SongOverrideDao {
     @Query("SELECT * FROM song_override WHERE lastModified > :since")
     suspend fun getModifiedSince(since: Long): List<SongOverrideEntity>
 
+    /**
+     * Every row, tombstones included -- pull reads this once per sync into a map (#153) instead
+     * of one [getRow] per song, and needs the tombstones for the same reason [getRow] does.
+     */
+    @Query("SELECT * FROM song_override")
+    suspend fun getAllRows(): List<SongOverrideEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM song_override WHERE lastModified > :since)")
+    suspend fun hasModifiedSince(since: Long): Boolean
+
     @Query("SELECT * FROM song_override WHERE deletedAt = 0")
     fun getAllLive(): Flow<List<SongOverrideEntity>>
 }

@@ -142,8 +142,8 @@ class SyncOrchestrator
             return songSyncDao.hasPendingSongChanges(lastSync) ||
                 playlistDao.hasPendingPlaylistChanges(lastSync) ||
                 listeningHistoryDao.hasPendingHistoryChanges(lastSync) ||
-                artistAliasDao.getModifiedSince(lastSync).isNotEmpty() ||
-                songOverrideDao.getModifiedSince(lastSync).isNotEmpty()
+                artistAliasDao.hasModifiedSince(lastSync) ||
+                songOverrideDao.hasModifiedSince(lastSync)
         }
 
         /** Full bi-directional sync: push local changes, then pull remote changes. */
@@ -240,7 +240,9 @@ class SyncOrchestrator
             val fingerprintToSong: Map<String, Song> =
                 songSyncDao.getLiveRows().associateBy { it.fingerprint() }
 
-            // Pull song metadata and apply conflict resolution
+            // Pull song metadata and apply conflict resolution. Overrides are read once, into a
+            // map, not once per song on this ~1,300-song hot path (#153, S4).
+            val localOverrides = songOverrideDao.getAllRows().associateBy { it.songId }
             val remoteSongs = syncRepository.pullAllSongMetadata(userId)
             for ((fingerprint, remote) in remoteSongs) {
                 val local = fingerprintToSong[fingerprint] ?: continue // not on this device
@@ -257,7 +259,7 @@ class SyncOrchestrator
                 ConflictResolver.resolveHidden(local, remote)?.let {
                     songSyncDao.applyHidden(local.id, it.hiddenAt, it.modifiedAt)
                 }
-                val localOverride = songOverrideDao.getRow(local.id)
+                val localOverride = localOverrides[local.id]
                 ConflictResolver.resolveOverride(localOverride, remote)?.let {
                     applyOverrideDelta(local.id, localOverride, it)
                 }

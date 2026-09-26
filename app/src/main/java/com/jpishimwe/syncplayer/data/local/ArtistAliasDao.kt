@@ -50,6 +50,9 @@ interface ArtistAliasDao {
     @Query("SELECT * FROM artist_alias WHERE lastModified > :since")
     suspend fun getModifiedSince(since: Long): List<ArtistAliasEntity>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM artist_alias WHERE lastModified > :since)")
+    suspend fun hasModifiedSince(since: Long): Boolean
+
     @Query("SELECT * FROM artist_alias WHERE canonical = :canonical AND deletedAt = 0")
     suspend fun getByCanonical(canonical: String): List<ArtistAliasEntity>
 

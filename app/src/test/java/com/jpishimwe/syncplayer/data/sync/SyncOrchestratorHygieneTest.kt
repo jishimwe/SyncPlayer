@@ -114,4 +114,23 @@ class SyncOrchestratorHygieneTest {
             assertEquals(content(one), content(two))
             assertEquals(setOf(Triple("A", "B", true), Triple("B", "A", false)), content(one))
         }
+
+    /** #153: override reads are O(1) per sync, not one per song, on the S4-slow path. */
+    @Test
+    fun `a sync reads the override table once, whatever the library size`() =
+        runTest {
+            val library = (1L..50L).map { hygieneSong(it, lastModified = 500L) }
+            device.songs.songs = library
+            library.filter { it.id % 5 == 0L }.forEach {
+                device.overrides.upsert(
+                    SongOverrideEntity(songId = it.id, title = "T", lastModified = 500L),
+                )
+            }
+            device.syncRepository.remoteSongs =
+                library.associate { rawFingerprint(it) to FirestoreSongMetadata(lastModified = 1L) }
+
+            device.orchestrator.sync()
+
+            assertEquals(1, device.overrides.readCallCount)
+        }
 }

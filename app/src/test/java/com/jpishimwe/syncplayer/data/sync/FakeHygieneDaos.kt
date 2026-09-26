@@ -44,6 +44,9 @@ class FakeArtistAliasDao : ArtistAliasDao {
     override suspend fun getModifiedSince(since: Long): List<ArtistAliasEntity> =
         aliases.filter { it.lastModified > since }
 
+    override suspend fun hasModifiedSince(since: Long): Boolean =
+        aliases.any { it.lastModified > since }
+
     override suspend fun getByCanonical(canonical: String): List<ArtistAliasEntity> =
         aliases.filter { it.canonical == canonical && it.deletedAt == 0L }
 
@@ -93,11 +96,21 @@ class FakeSongOverrideDao : SongOverrideDao {
         overrides.add(moving.copy(songId = toId))
     }
 
-    override suspend fun getRow(songId: Long): SongOverrideEntity? =
-        overrides.find {
-            it.songId ==
-                songId
-        }
+    /** Counted, so a test can prove sync does not read overrides once per song (#153). */
+    var readCallCount = 0
+
+    override suspend fun getRow(songId: Long): SongOverrideEntity? {
+        readCallCount++
+        return overrides.find { it.songId == songId }
+    }
+
+    override suspend fun getAllRows(): List<SongOverrideEntity> {
+        readCallCount++
+        return overrides.toList()
+    }
+
+    override suspend fun hasModifiedSince(since: Long): Boolean =
+        overrides.any { it.lastModified > since }
 
     override suspend fun getModifiedSince(since: Long): List<SongOverrideEntity> =
         overrides.filter { it.lastModified > since }
