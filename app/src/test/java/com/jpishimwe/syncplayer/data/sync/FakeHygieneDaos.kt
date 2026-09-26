@@ -66,7 +66,14 @@ class FakeSongOverrideDao : SongOverrideDao {
     ) {
         overrides.find { it.songId == songId }?.let {
             upsert(
-                it.copy(deletedAt = at, lastModified = at),
+                it.copy(
+                    title = null,
+                    artist = null,
+                    albumArtist = null,
+                    album = null,
+                    deletedAt = at,
+                    lastModified = at,
+                ),
             )
         }
     }

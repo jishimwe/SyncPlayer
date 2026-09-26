@@ -14,7 +14,7 @@ import com.jpishimwe.syncplayer.model.SongOverrideEntity
  *   untouched pre-migration row), exactly as before #93.
  * - **hidden** -- `hiddenAt`, `hiddenModifiedAt`; clock `song.hiddenModifiedAt`.
  * - **override** -- the four `override*` fields, `overrideModifiedAt`; clock
- *   `song_override.lastModified`.
+ *   `song_override.lastModified`. A tombstoned row pushes four nulls: an explicit clear.
  *
  * A hygiene group is written only when its clock is past [lastSync], which also means non-zero:
  * a fresh device's first sync never writes a hide or override it does not have, so it cannot
@@ -41,10 +41,13 @@ fun songSyncPayload(
             put("hiddenModifiedAt", song.hiddenModifiedAt)
         }
         if (override != null && override.lastModified > lastSync) {
-            put("overrideTitle", override.title)
-            put("overrideArtist", override.artist)
-            put("overrideAlbumArtist", override.albumArtist)
-            put("overrideAlbum", override.album)
+            // A cleared override is pushed as an explicit clear -- four nulls at the clear's
+            // clock -- never as whatever values the tombstone row still holds (#149).
+            val live = override.takeIf { it.deletedAt == 0L }
+            put("overrideTitle", live?.title)
+            put("overrideArtist", live?.artist)
+            put("overrideAlbumArtist", live?.albumArtist)
+            put("overrideAlbum", live?.album)
             put("overrideModifiedAt", override.lastModified)
         }
     }

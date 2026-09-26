@@ -14,8 +14,17 @@ interface SongOverrideDao {
     @Query("SELECT * FROM song_override WHERE songId = :songId AND deletedAt = 0")
     fun get(songId: Long): Flow<SongOverrideEntity?>
 
+    /**
+     * Clears the override: tombstones the row *and* nulls its four fields (#149), so nothing --
+     * a push, a re-link, a later read -- can resurface the values the user just cleared.
+     */
     @Query(
-        "UPDATE song_override SET deletedAt = :at, lastModified = :at WHERE songId = :songId",
+        """
+        UPDATE song_override SET
+            title = NULL, artist = NULL, albumArtist = NULL, album = NULL,
+            deletedAt = :at, lastModified = :at
+        WHERE songId = :songId
+        """,
     )
     suspend fun tombstone(
         songId: Long,

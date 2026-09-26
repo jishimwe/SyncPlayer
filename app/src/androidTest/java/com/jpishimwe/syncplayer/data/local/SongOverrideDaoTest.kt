@@ -71,6 +71,30 @@ class SongOverrideDaoTest {
             assertNull(fetched)
         }
 
+    /** #149: a clear leaves no stale value behind for a push or a later read to resurface. */
+    @Test
+    fun tombstone_nullsEveryFieldAndStampsTheClearTime() =
+        runTest {
+            songDao.insertAll(listOf(testSong(1)))
+            overrideDao.upsert(
+                SongOverrideEntity(
+                    songId = 1L,
+                    title = "T",
+                    artist = "A",
+                    albumArtist = "AA",
+                    album = "Al",
+                    lastModified = t0,
+                ),
+            )
+
+            overrideDao.tombstone(1L, t0 + 100)
+
+            assertEquals(
+                SongOverrideEntity(songId = 1L, lastModified = t0 + 100, deletedAt = t0 + 100),
+                overrideDao.getRow(1L),
+            )
+        }
+
     @Test
     fun repointSongId_movesOverrideToNewSongId() =
         runTest {

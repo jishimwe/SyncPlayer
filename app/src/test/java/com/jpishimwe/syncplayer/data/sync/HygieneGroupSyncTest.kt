@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data.sync
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -103,5 +104,36 @@ class HygieneGroupSyncTest {
                     .single()
                     .second.keys,
             )
+        }
+
+    /** #149: set, sync, clear, sync -- the clear reaches the server and the other device. */
+    @Test
+    fun `clearing an override reaches the server and another device`() =
+        runTest {
+            val a = device(1)
+            val b = device(2)
+            a.overrides.upsert(
+                SongOverrideEntity(songId = 1L, title = "Fixed", lastModified = 100L),
+            )
+            a.orchestrator.sync()
+            b.orchestrator.sync()
+            assertEquals(
+                "Fixed",
+                b.overrides
+                    .get(2L)
+                    .first()
+                    ?.title,
+            )
+
+            // The clear lands after A's last sync, which stored the real clock as lastSync.
+            a.overrides.tombstone(1L, at = System.currentTimeMillis() + 1_000)
+            a.orchestrator.sync()
+            b.orchestrator.sync()
+
+            val doc = server.remoteSongs.values.single()
+            assertEquals(null, doc.overrideTitle)
+            assertEquals(a.overrides.getRow(1L)?.lastModified, doc.overrideModifiedAt)
+            assertEquals(null, b.overrides.get(2L).first())
+            assertEquals(doc.overrideModifiedAt, b.overrides.getRow(2L)?.deletedAt)
         }
 }

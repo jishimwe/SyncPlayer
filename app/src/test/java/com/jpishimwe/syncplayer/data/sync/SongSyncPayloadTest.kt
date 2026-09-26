@@ -64,6 +64,18 @@ class SongSyncPayloadTest {
         assertEquals(700L, fields["overrideModifiedAt"])
     }
 
+    /** #149: a tombstone still holding its old values must push an explicit clear. */
+    @Test
+    fun `a cleared override pushes four nulls at the clear's clock`() {
+        val stale =
+            SongOverrideEntity(songId = 1L, title = "Stale", lastModified = 700L, deletedAt = 700L)
+
+        val fields = songSyncPayload(hygieneSong(1), stale, lastSync = 100L)
+
+        assertEquals(overrideKeys, fields.keys)
+        assertEquals(listOf(null, null, null, null, 700L), overrideKeys.map { fields[it] })
+    }
+
     @Test
     fun `nothing pending writes nothing`() {
         val override = SongOverrideEntity(songId = 1L, title = "Old", lastModified = 50L)
