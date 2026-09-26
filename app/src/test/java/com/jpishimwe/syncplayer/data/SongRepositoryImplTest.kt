@@ -33,6 +33,8 @@ class SongRepositoryImplTest {
                     mediaStoreScanner = mockk(relaxed = true),
                     listeningHistoryDao = mockk<ListeningHistoryDao>(relaxed = true),
                     reconciler = mockk(relaxed = true),
+                    artistAliasDao = mockk(relaxed = true),
+                    songOverrideDao = mockk(relaxed = true),
                 )
 
             assertEquals(faves, repository.getFavoriteSongs().first())
