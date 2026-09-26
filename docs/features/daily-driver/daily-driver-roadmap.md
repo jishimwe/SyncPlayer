@@ -525,6 +525,10 @@ is the standing exception to the "no test can see a restyle" limitation.
 
 ### B4 · `Rating.FAVORITE` collides with 5★ *(known defect)* — #97
 
+> **Decided 2026-09-26 — the column below is dropped.** Faves is "rated at or above a threshold"
+> by design (the threshold to become a setting), so #97 is a naming defect: rename the fifth star
+> and put the threshold in one place. No schema or sync change. See [[faves-threshold-plan]].
+
 `Song.kt:105-110` — `GREAT(4)`, `FAVORITE(5)`. Same enum value as five stars, so a favourite
 cannot also be rated.
 
