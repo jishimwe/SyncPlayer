@@ -43,16 +43,17 @@ interface SongSyncDao {
     suspend fun getPlaylistSongRows(playlistId: Long): List<Song>
 
     /**
-     * Whether `SyncOrchestrator.push` would upload any song metadata for [lastSync] -- mirrors
-     * that method's predicate exactly (including the first-sync special case) without loading
-     * every row to answer a boolean (#94).
+     * Whether `SyncOrchestrator.push` would upload anything from `songs` for [lastSync] -- the
+     * metadata group (with its first-sync special case) or the hidden group, each on its own
+     * clock (#150), mirroring `songSyncPayload` without loading every row (#94).
      */
     @Query(
         """
         SELECT EXISTS(
             SELECT 1 FROM songs
             WHERE deletedAt = 0
-            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0))
+            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0)
+                 OR hiddenModifiedAt > :lastSync)
         )
         """,
     )

@@ -36,6 +36,13 @@ interface SongOverrideDao {
         toId: Long,
     )
 
+    /**
+     * The row, tombstone included. Pull must compare a remote override against a local *clear*
+     * too, or a newer local clear would lose to an older remote value.
+     */
+    @Query("SELECT * FROM song_override WHERE songId = :songId")
+    suspend fun getRow(songId: Long): SongOverrideEntity?
+
     @Query("SELECT * FROM song_override WHERE lastModified > :since")
     suspend fun getModifiedSince(since: Long): List<SongOverrideEntity>
 

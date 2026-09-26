@@ -4,15 +4,16 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
 interface SyncRepository {
-    /** Push one song's metadata, hidden flag and tag override. Upserts the Firestore document. */
+    /**
+     * Merge-writes [fields] -- the dirty groups `songSyncPayload` chose -- into the song's
+     * Firestore document. Fields absent from the map are left as they are on the server.
+     */
     suspend fun pushSongMetadata(
         userId: String,
         fingerprint: String,
-        song: Song,
-        override: SongOverrideEntity? = null,
+        fields: Map<String, Any?>,
     )
 
     /** Pull all song metadata documents for the user. Returns fingerprint → metadata map. */

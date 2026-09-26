@@ -12,15 +12,26 @@ data class SongMetadataDelta(
     val lastModified: Long,
 )
 
-/** Resolved hidden flag and tag overrides to apply locally after a pull (#93). */
-data class OverrideDelta(
+/** A pulled hidden group to apply locally (#93): the flag and the clock that won. */
+data class HiddenDelta(
     val hiddenAt: Long,
-    val overrideTitle: String?,
-    val overrideArtist: String?,
-    val overrideAlbumArtist: String?,
-    val overrideAlbum: String?,
-    val lastModified: Long,
+    val modifiedAt: Long,
 )
+
+/** A pulled override bundle to apply locally (#93); all four null means "cleared". */
+data class OverrideDelta(
+    val title: String?,
+    val artist: String?,
+    val albumArtist: String?,
+    val album: String?,
+    val modifiedAt: Long,
+) {
+    val isClear: Boolean get() =
+        title == null &&
+            artist == null &&
+            albumArtist == null &&
+            album == null
+}
 
 object ConflictResolver {
     /**
@@ -64,32 +75,40 @@ object ConflictResolver {
     }
 
     /**
-     * Resolves the hidden flag and tag overrides, last-write-wins on one `lastModified`.
-     * Returns null when the local state already matches or is newer.
+     * The hidden group, last-write-wins on its own clock (#150) -- never on `lastModified`, so a
+     * play or a rating on either device cannot decide it. Null unless the remote clock is
+     * strictly newer; an equal clock is the same write seen twice.
+     */
+    fun resolveHidden(
+        local: Song,
+        remote: FirestoreSongMetadata,
+    ): HiddenDelta? =
+        if (remote.hiddenModifiedAt > local.hiddenModifiedAt) {
+            HiddenDelta(remote.hiddenAt, remote.hiddenModifiedAt)
+        } else {
+            null
+        }
+
+    /**
+     * The override bundle, last-write-wins on its own clock (#150): `song_override.lastModified`
+     * locally, `overrideModifiedAt` remotely. [localOverride] must include a tombstone, whose clock
+     * is the time of the clear. Null unless the remote clock is strictly newer.
      */
     fun resolveOverride(
-        local: Song,
         localOverride: SongOverrideEntity?,
         remote: FirestoreSongMetadata,
-    ): OverrideDelta? {
-        val localModified = maxOf(local.lastModified, localOverride?.lastModified ?: 0L)
-        if (remote.lastModified < localModified) return null
-        val unchanged =
-            remote.hiddenAt == local.hiddenAt &&
-                remote.overrideTitle == localOverride?.title &&
-                remote.overrideArtist == localOverride?.artist &&
-                remote.overrideAlbumArtist == localOverride?.albumArtist &&
-                remote.overrideAlbum == localOverride?.album
-        if (unchanged) return null
-        return OverrideDelta(
-            hiddenAt = remote.hiddenAt,
-            overrideTitle = remote.overrideTitle,
-            overrideArtist = remote.overrideArtist,
-            overrideAlbumArtist = remote.overrideAlbumArtist,
-            overrideAlbum = remote.overrideAlbum,
-            lastModified = remote.lastModified,
-        )
-    }
+    ): OverrideDelta? =
+        if (remote.overrideModifiedAt > (localOverride?.lastModified ?: 0L)) {
+            OverrideDelta(
+                title = remote.overrideTitle,
+                artist = remote.overrideArtist,
+                albumArtist = remote.overrideAlbumArtist,
+                album = remote.overrideAlbum,
+                modifiedAt = remote.overrideModifiedAt,
+            )
+        } else {
+            null
+        }
 
     /**
      * Whether a remote row (playlist, alias) should overwrite the local one.

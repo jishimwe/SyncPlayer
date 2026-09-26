@@ -4,18 +4,28 @@ package com.jpishimwe.syncplayer.data.sync
  * Firestore document: users/{userId}/songs/{fingerprint}
  *
  * Firestore requires a no-arg constructor → all fields have default values.
+ *
+ * Three sync groups, each on its own clock (#93, #150): [lastModified] arbitrates only
+ * `playCount` / `rating` / `lastPlayed`; [hiddenModifiedAt] the hidden flag; [overrideModifiedAt]
+ * the four `override*` fields. A document written before #93, or by a device that never touched
+ * a group, reads that group's clock as 0 and so never wins. `songSyncPayload` writes each group
+ * only when it is dirty.
+ *
+ * No comments inside the constructor: `checkFirestoreKeepRules` parses it from source and
+ * splits on commas.
  */
 data class FirestoreSongMetadata(
     val playCount: Int = 0,
     val rating: Int = 0,
     val lastPlayed: Long = 0,
     val lastModified: Long = 0,
-    // B5 (#93) library hygiene:
     val hiddenAt: Long = 0,
+    val hiddenModifiedAt: Long = 0,
     val overrideTitle: String? = null,
     val overrideArtist: String? = null,
     val overrideAlbumArtist: String? = null,
     val overrideAlbum: String? = null,
+    val overrideModifiedAt: Long = 0,
 )
 
 /**

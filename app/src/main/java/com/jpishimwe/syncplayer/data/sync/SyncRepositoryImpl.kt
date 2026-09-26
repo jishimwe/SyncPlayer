@@ -6,7 +6,6 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.sha1Hex
 import kotlinx.coroutines.tasks.await
@@ -22,29 +21,16 @@ class SyncRepositoryImpl
         override suspend fun pushSongMetadata(
             userId: String,
             fingerprint: String,
-            song: Song,
-            override: SongOverrideEntity?,
+            fields: Map<String, Any?>,
         ) {
-            val data =
-                mapOf(
-                    "playCount" to song.playCount,
-                    "rating" to song.rating,
-                    "lastPlayed" to song.lastPlayed,
-                    "lastModified" to song.lastModified,
-                    "hiddenAt" to song.hiddenAt,
-                    "overrideTitle" to override?.title,
-                    "overrideArtist" to override?.artist,
-                    "overrideAlbumArtist" to override?.albumArtist,
-                    "overrideAlbum" to override?.album,
-                )
             val path = "users/$userId/songs/$fingerprint"
-            logD("pushSongMetadata: $path data=$data")
+            logD("pushSongMetadata: $path data=$fields")
             db
                 .collection("users")
                 .document(userId)
                 .collection("songs")
                 .document(fingerprint)
-                .set(data, SetOptions.merge())
+                .set(fields, SetOptions.merge())
                 .await()
             logD("pushSongMetadata: $path written successfully")
         }

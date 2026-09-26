@@ -253,13 +253,10 @@ interface SongDao {
     )
 
     /**
-     * A user hide or un-hide (`at = 0`) of one song. Stamps the hidden group's own clock and,
-     * for now, `lastModified` too so sync's song branch picks the change up.
+     * A user hide or un-hide (`at = 0`) of one song. Stamps the hidden group's own clock only --
+     * never `lastModified`, which arbitrates rating, so a hide cannot win a rating conflict (#150).
      */
-    @Query(
-        "UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, " +
-            "lastModified = :modifiedAt WHERE id = :id",
-    )
+    @Query("UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt WHERE id = :id")
     suspend fun setHidden(
         id: Long,
         at: Long,
@@ -274,7 +271,7 @@ interface SongDao {
      */
     @Query(
         """
-        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, lastModified = :modifiedAt
+        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt
         WHERE id IN (
             SELECT s.id FROM songs_resolved s
             WHERE EXISTS (
@@ -299,7 +296,7 @@ interface SongDao {
      */
     @Query(
         """
-        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt, lastModified = :modifiedAt
+        UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt
         WHERE id IN (
             SELECT id FROM songs_resolved WHERE artist = :name OR albumArtist = :name
         )

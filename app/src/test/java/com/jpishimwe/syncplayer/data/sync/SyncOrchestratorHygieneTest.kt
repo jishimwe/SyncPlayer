@@ -55,10 +55,9 @@ class SyncOrchestratorHygieneTest {
 
             assertEquals(
                 "Fixed",
-                device.syncRepository.pushedOverrides
+                device.syncRepository.pushedSongs
                     .single()
-                    .second
-                    ?.title,
+                    .second["overrideTitle"],
             )
         }
 

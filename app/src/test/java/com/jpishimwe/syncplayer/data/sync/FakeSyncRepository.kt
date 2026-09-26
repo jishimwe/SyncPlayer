@@ -4,12 +4,11 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
 class FakeSyncRepository : SyncRepository {
     // ── Captured calls ────────────────────────────────────────────────────────
     var pushSongCallCount = 0
-    val pushedSongs = mutableListOf<Pair<String, Song>>() // fingerprint → song
+    val pushedSongs = mutableListOf<Pair<String, Map<String, Any?>>>() // fingerprint → fields
 
     var pushPlaylistCallCount = 0
     val pushedPlaylists = mutableListOf<PlaylistEntity>()
@@ -27,8 +26,14 @@ class FakeSyncRepository : SyncRepository {
     var throwOnPush: Exception? = null
     var throwOnPull: Exception? = null
 
-    // fingerprint → override, one per pushSongMetadata call
-    val pushedOverrides = mutableListOf<Pair<String, SongOverrideEntity?>>()
+    /**
+     * Opt-in server behaviour: a push merge-writes into [remoteSongs] / [remoteAliases] as
+     * Firestore's `SetOptions.merge()` would (named fields overwrite, absent ones are kept), so
+     * two `HygieneSyncHarness` devices sharing this fake see each other's writes. Off by default,
+     * so the older suites keep treating [remoteSongs] as a fixed stub.
+     */
+    var mergePushesIntoRemote = false
+
     val pushedAliases = mutableListOf<ArtistAliasEntity>()
     var remoteAliases: Map<String, FirestoreArtistAlias> = emptyMap()
 
@@ -37,13 +42,15 @@ class FakeSyncRepository : SyncRepository {
     override suspend fun pushSongMetadata(
         userId: String,
         fingerprint: String,
-        song: Song,
-        override: SongOverrideEntity?,
+        fields: Map<String, Any?>,
     ) {
         throwOnPush?.let { throw it }
         pushSongCallCount++
-        pushedSongs.add(fingerprint to song)
-        pushedOverrides.add(fingerprint to override)
+        pushedSongs.add(fingerprint to fields)
+        if (mergePushesIntoRemote) {
+            val current = remoteSongs[fingerprint] ?: FirestoreSongMetadata()
+            remoteSongs = remoteSongs + (fingerprint to current.mergedWith(fields))
+        }
     }
 
     override suspend fun pushAlias(
@@ -52,6 +59,16 @@ class FakeSyncRepository : SyncRepository {
     ) {
         throwOnPush?.let { throw it }
         pushedAliases.add(alias)
+        if (mergePushesIntoRemote) {
+            val doc =
+                FirestoreArtistAlias(
+                    alias.variant,
+                    alias.canonical,
+                    alias.lastModified,
+                    alias.deletedAt,
+                )
+            remoteAliases = remoteAliases + (alias.variant to doc)
+        }
     }
 
     override suspend fun pullAllAliases(userId: String): Map<String, FirestoreArtistAlias> {
@@ -98,4 +115,26 @@ class FakeSyncRepository : SyncRepository {
         throwOnPull?.let { throw it }
         return remoteHistory
     }
+}
+
+/** A merge-write as Firestore applies it: only the keys present in [fields] change. */
+@Suppress("UNCHECKED_CAST")
+private fun FirestoreSongMetadata.mergedWith(fields: Map<String, Any?>): FirestoreSongMetadata {
+    fun <T> pick(
+        key: String,
+        current: T,
+    ): T = if (key in fields) fields[key] as T else current
+    return FirestoreSongMetadata(
+        playCount = pick("playCount", playCount),
+        rating = pick("rating", rating),
+        lastPlayed = pick("lastPlayed", lastPlayed),
+        lastModified = pick("lastModified", lastModified),
+        hiddenAt = pick("hiddenAt", hiddenAt),
+        hiddenModifiedAt = pick("hiddenModifiedAt", hiddenModifiedAt),
+        overrideTitle = pick("overrideTitle", overrideTitle),
+        overrideArtist = pick("overrideArtist", overrideArtist),
+        overrideAlbumArtist = pick("overrideAlbumArtist", overrideAlbumArtist),
+        overrideAlbum = pick("overrideAlbum", overrideAlbum),
+        overrideModifiedAt = pick("overrideModifiedAt", overrideModifiedAt),
+    )
 }

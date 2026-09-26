@@ -80,6 +80,12 @@ class FakeSongOverrideDao : SongOverrideDao {
         overrides.add(moving.copy(songId = toId))
     }
 
+    override suspend fun getRow(songId: Long): SongOverrideEntity? =
+        overrides.find {
+            it.songId ==
+                songId
+        }
+
     override suspend fun getModifiedSince(since: Long): List<SongOverrideEntity> =
         overrides.filter { it.lastModified > since }
 

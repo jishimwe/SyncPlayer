@@ -188,24 +188,20 @@ class SyncOrchestrator
             logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
             val fingerprintMap: Map<Long, String> = allSongs.associate { it.id to it.fingerprint() }
 
-            // Push song metadata (with its hidden flag and tag override) modified since last sync.
-            // On first sync (lastSync == 0), also push songs with lastModified == 0
-            // (pre-migration songs that were never touched)
-            val overridesToSync =
+            // Each song writes only its groups dirty since lastSync (#150, N2) -- see songSyncPayload.
+            val dirtyOverrides =
                 songOverrideDao
                     .getModifiedSince(
                         lastSync,
                     ).associateBy { it.songId }
-            val songsToSync =
-                allSongs.filter {
-                    isPending(it.lastModified, lastSync) || overridesToSync.containsKey(it.id)
-                }
-            logD("push(): ${songsToSync.size} songs to push")
-            for (song in songsToSync) {
-                val fingerprint = fingerprintMap[song.id] ?: continue
-                val override = overridesToSync[song.id] ?: songOverrideDao.get(song.id).first()
-                syncRepository.pushSongMetadata(userId, fingerprint, song, override)
+            var pushedSongs = 0
+            for (song in allSongs) {
+                val fields = songSyncPayload(song, dirtyOverrides[song.id], lastSync)
+                if (fields.isEmpty()) continue
+                syncRepository.pushSongMetadata(userId, fingerprintMap.getValue(song.id), fields)
+                pushedSongs++
             }
+            logD("push(): $pushedSongs songs pushed")
 
             // Push artist aliases modified since last sync
             val aliasesToSync = artistAliasDao.getModifiedSince(lastSync)
@@ -257,9 +253,13 @@ class SyncOrchestrator
                         delta.lastModified,
                     )
                 }
-                val localOverride = songOverrideDao.get(local.id).first()
-                ConflictResolver.resolveOverride(local, localOverride, remote)?.let { delta ->
-                    applyOverrideDelta(local.id, localOverride, delta)
+                // The two hygiene groups resolve independently, each on its own clock (#150).
+                ConflictResolver.resolveHidden(local, remote)?.let {
+                    songSyncDao.applyHidden(local.id, it.hiddenAt, it.modifiedAt)
+                }
+                val localOverride = songOverrideDao.getRow(local.id)
+                ConflictResolver.resolveOverride(localOverride, remote)?.let {
+                    applyOverrideDelta(local.id, localOverride, it)
                 }
             }
 
@@ -355,27 +355,20 @@ class SyncOrchestrator
             localOverride: SongOverrideEntity?,
             delta: OverrideDelta,
         ) {
-            songSyncDao.applyHidden(songId, delta.hiddenAt, delta.lastModified)
-            val fields =
-                listOf(
-                    delta.overrideTitle,
-                    delta.overrideArtist,
-                    delta.overrideAlbumArtist,
-                    delta.overrideAlbum,
-                )
-            if (fields.any { it != null }) {
+            // Written at the remote clock, so this device neither re-pushes it nor loses to it again.
+            if (!delta.isClear) {
                 songOverrideDao.upsert(
                     SongOverrideEntity(
                         songId = songId,
-                        title = delta.overrideTitle,
-                        artist = delta.overrideArtist,
-                        albumArtist = delta.overrideAlbumArtist,
-                        album = delta.overrideAlbum,
-                        lastModified = delta.lastModified,
+                        title = delta.title,
+                        artist = delta.artist,
+                        albumArtist = delta.albumArtist,
+                        album = delta.album,
+                        lastModified = delta.modifiedAt,
                     ),
                 )
             } else if (localOverride != null) {
-                songOverrideDao.tombstone(songId, delta.lastModified)
+                songOverrideDao.tombstone(songId, delta.modifiedAt)
             }
         }
 
