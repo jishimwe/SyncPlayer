@@ -48,6 +48,8 @@ class SyncOrchestratorTest {
     private lateinit var songDao: FakeSongDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
+    private lateinit var artistAliasDao: FakeArtistAliasDao
+    private lateinit var songOverrideDao: FakeSongOverrideDao
     private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
 
@@ -58,6 +60,8 @@ class SyncOrchestratorTest {
         songDao = FakeSongDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
+        artistAliasDao = FakeArtistAliasDao()
+        songOverrideDao = FakeSongOverrideDao()
         dataStore = FakeDataStore()
         orchestrator = buildOrchestrator(dataStore)
     }
@@ -75,6 +79,8 @@ class SyncOrchestratorTest {
             songDao,
             playlistDao,
             historyDao,
+            artistAliasDao,
+            songOverrideDao,
         )
 
     // ── syncIfDue ────────────────────────────────────────────────────────────

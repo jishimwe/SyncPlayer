@@ -2,12 +2,23 @@ package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
 /** Resolved values to apply to the local Song row after a pull. */
 data class SongMetadataDelta(
     val playCount: Int,
     val rating: Int,
     val lastPlayed: Long,
+    val lastModified: Long,
+)
+
+/** Resolved hidden flag and tag overrides to apply locally after a pull (#93). */
+data class OverrideDelta(
+    val hiddenAt: Long,
+    val overrideTitle: String?,
+    val overrideArtist: String?,
+    val overrideAlbumArtist: String?,
+    val overrideAlbum: String?,
     val lastModified: Long,
 )
 
@@ -53,13 +64,46 @@ object ConflictResolver {
     }
 
     /**
-     * Determines whether the remote playlist should overwrite the local one.
+     * Resolves the hidden flag and tag overrides, last-write-wins on one `lastModified`.
+     * Returns null when the local state already matches or is newer.
+     */
+    fun resolveOverride(
+        local: Song,
+        localOverride: SongOverrideEntity?,
+        remote: FirestoreSongMetadata,
+    ): OverrideDelta? {
+        val localModified = maxOf(local.lastModified, localOverride?.lastModified ?: 0L)
+        if (remote.lastModified < localModified) return null
+        val unchanged =
+            remote.hiddenAt == local.hiddenAt &&
+                remote.overrideTitle == localOverride?.title &&
+                remote.overrideArtist == localOverride?.artist &&
+                remote.overrideAlbumArtist == localOverride?.albumArtist &&
+                remote.overrideAlbum == localOverride?.album
+        if (unchanged) return null
+        return OverrideDelta(
+            hiddenAt = remote.hiddenAt,
+            overrideTitle = remote.overrideTitle,
+            overrideArtist = remote.overrideArtist,
+            overrideAlbumArtist = remote.overrideAlbumArtist,
+            overrideAlbum = remote.overrideAlbum,
+            lastModified = remote.lastModified,
+        )
+    }
+
+    /**
+     * Whether a remote row (playlist, alias) should overwrite the local one.
      * Last-write-wins by lastModified. Remote wins on tie (trusts server clock).
      */
-    fun remotePlaylistWins(
+    fun remoteWins(
         local: Long,
         remote: Long,
     ): Boolean = remote >= local
+
+    fun remotePlaylistWins(
+        local: Long,
+        remote: Long,
+    ): Boolean = remoteWins(local, remote)
 
     /**
      * Merges local listening history with remote history events.
