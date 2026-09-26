@@ -37,7 +37,7 @@ const val ALBUM_SUMMARIES_VIEW_SQL =
  * `SongDao` used to build this projection three times by copy-paste, and the copies had
  * drifted: two selected the raw per-track `artist`, one selected `albumArtist`, so the same
  * album read a different artist depending on which screen asked for it (#158). [artist] is
- * decided to mean `albumArtist`: [SongDao.getAllArtists] already groups artists by it and
+ * decided to mean `albumArtist`: [LibrarySummaryDao.getAllArtists] already groups artists by it and
  * artist detail already reads it, so this makes an album agree with the artist page it is
  * filed under -- for a "various artists" compilation or a guest-featured track, [artist] is
  * the album's own credited artist, not whichever track's performer SQLite happened to pick.

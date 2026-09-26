@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
+import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
@@ -76,4 +77,8 @@ object DatabaseModule {
 
     @Provides
     fun provideSongSyncDao(database: SyncPlayerDatabase): SongSyncDao = database.songSyncDao()
+
+    @Provides
+    fun provideLibrarySummaryDao(database: SyncPlayerDatabase): LibrarySummaryDao =
+        database.librarySummaryDao()
 }

@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
+import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
@@ -22,6 +23,7 @@ class SongRepositoryImpl
     @Inject
     constructor(
         private val songDao: SongDao,
+        private val librarySummaryDao: LibrarySummaryDao,
         private val mediaStoreScanner: MediaStoreScanner,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val reconciler: LibraryReconciler,
@@ -42,15 +44,16 @@ class SongRepositoryImpl
 
         override fun getSongCount(): Flow<Int> = songDao.getSongCount()
 
-        override fun getAlbumCount(): Flow<Int> = songDao.getAlbumCount()
+        override fun getAlbumCount(): Flow<Int> = librarySummaryDao.getAlbumCount()
 
-        override fun getArtistCount(): Flow<Int> = songDao.getArtistCount()
+        override fun getArtistCount(): Flow<Int> = librarySummaryDao.getArtistCount()
 
-        override fun getAllAlbums(): Flow<List<Album>> = songDao.getAllAlbums()
+        override fun getAllAlbums(): Flow<List<Album>> = librarySummaryDao.getAllAlbums()
 
-        override fun getAllArtists(): Flow<List<Artist>> = songDao.getAllArtists()
+        override fun getAllArtists(): Flow<List<Artist>> = librarySummaryDao.getAllArtists()
 
-        override fun getArtistByName(name: String): Flow<Artist?> = songDao.getArtistByName(name)
+        override fun getArtistByName(name: String): Flow<Artist?> =
+            librarySummaryDao.getArtistByName(name)
 
         override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
             songDao.getSongsByAlbum(albumId)
@@ -59,7 +62,7 @@ class SongRepositoryImpl
             songDao.getSongsByArtist(artist)
 
         override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
-            songDao.getAlbumsByArtist(artist)
+            librarySummaryDao.getAlbumsByArtist(artist)
 
         override suspend fun incrementPlayCount(songId: Long) {
             songDao.incrementPlayCount(songId, System.currentTimeMillis())
@@ -116,9 +119,11 @@ class SongRepositoryImpl
 
         override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)
 
-        override fun searchAlbums(query: String): Flow<List<Album>> = songDao.searchAlbums(query)
+        override fun searchAlbums(query: String): Flow<List<Album>> =
+            librarySummaryDao.searchAlbums(query)
 
-        override fun searchArtists(query: String): Flow<List<Artist>> = songDao.searchArtists(query)
+        override fun searchArtists(query: String): Flow<List<Artist>> =
+            librarySummaryDao.searchArtists(query)
 
         override fun getRecentlyPlayedAlbums(): Flow<List<Album>> =
             listeningHistoryDao.getRecentlyPlayedAlbums()

@@ -30,6 +30,7 @@ class SongRepositoryImplTest {
             val repository =
                 SongRepositoryImpl(
                     songDao = songDao,
+                    librarySummaryDao = mockk(relaxed = true),
                     mediaStoreScanner = mockk(relaxed = true),
                     listeningHistoryDao = mockk<ListeningHistoryDao>(relaxed = true),
                     reconciler = mockk(relaxed = true),

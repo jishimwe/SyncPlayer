@@ -107,6 +107,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
 
     abstract fun songSyncDao(): SongSyncDao
 
+    abstract fun librarySummaryDao(): LibrarySummaryDao
+
     companion object {
         val MIGRATION_4_5 =
             object :

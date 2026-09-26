@@ -4,8 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import com.jpishimwe.syncplayer.model.Album
-import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 
@@ -38,39 +36,7 @@ interface SongDao {
     fun getSongCount(): Flow<Int>
 
     /**
-     * Mirrors [Album]'s `album_summaries` view and its `GROUP BY album, albumArtist`, so the
-     * denominator matches the album list.
-     */
-    @Query(
-        "SELECT COUNT(*) FROM (SELECT 1 FROM songs_resolved WHERE hiddenAt = 0 " +
-            "GROUP BY album, albumArtist)",
-    )
-    fun getAlbumCount(): Flow<Int>
-
-    /**
-     * Mirrors [Artist]'s `artist_summaries` view and its `GROUP BY albumArtist`, not the
-     * unrelated `artist` column.
-     */
-    @Query("SELECT COUNT(DISTINCT albumArtist) FROM songs_resolved WHERE hiddenAt = 0")
-    fun getArtistCount(): Flow<Int>
-
-    /**
-     * The album projection -- population, `artist` meaning and `GROUP BY` determinism -- lives
-     * once, in the `album_summaries` view on [Album]. This is a plain order-over-the-view
-     * read; see the class doc for what changed (#158).
-     */
-    @Query("SELECT * FROM album_summaries ORDER BY name ASC")
-    fun getAllAlbums(): Flow<List<Album>>
-
-    /** The artist projection lives once, in the `artist_summaries` view on [Artist] (#158). */
-    @Query("SELECT * FROM artist_summaries ORDER BY name ASC")
-    fun getAllArtists(): Flow<List<Artist>>
-
-    @Query("SELECT * FROM artist_summaries WHERE name = :name LIMIT 1")
-    fun getArtistByName(name: String): Flow<Artist?>
-
-    /**
-     * Takes the representative `albumId` from [getAllAlbums] and returns the whole grouped
+     * Takes the representative `albumId` from [LibrarySummaryDao.getAllAlbums] and returns the whole grouped
      * album, not just that one id's share of it (B12, #129) -- without this an album MediaStore
      * split across three ids opens showing a third of its tracks.
      */
@@ -325,69 +291,4 @@ interface SongDao {
             """,
     )
     fun searchSongs(query: String): Flow<List<Song>>
-
-    /**
-     * The projection comes from `album_summaries`, but the *match* deliberately reaches past it
-     * into `songs_resolved` (#158). Collapsing the three copied album queries onto the view
-     * narrowed this to `albumArtist` alone, which silently dropped a real affordance: typing a
-     * guest performer or a compilation contributor used to surface the albums they play on, and
-     * post-`GROUP BY` the view no longer carries a per-track `artist` to match against. The
-     * subquery restores it -- the same shape [getAlbumsByArtist] uses, and for the same reason --
-     * and matches both `artist` and `albumArtist`, so it is a superset of what either version
-     * found alone.
-     *
-     * The subquery ties a song to its tile by the tile's grouping key `(name, artist)`, not by
-     * `id` (B12, #129): the tile's `id` is only its lowest member `albumId`, so `id IN (...)`
-     * would miss every album whose matching track sits under another of its ids.
-     */
-    @Query(
-        """
-        SELECT * FROM album_summaries a
-        WHERE a.name LIKE '%' || :query || '%'
-        OR EXISTS (
-            SELECT 1 FROM songs_resolved r
-            WHERE r.album = a.name AND r.albumArtist = a.artist AND r.hiddenAt = 0
-            AND (r.artist LIKE '%' || :query || '%' OR r.albumArtist LIKE '%' || :query || '%')
-        )
-        ORDER BY a.name ASC
-        """,
-    )
-    fun searchAlbums(query: String): Flow<List<Album>>
-
-    /**
-     * Mirrors [getAllArtists]'s population and ordering exactly, because both now read the
-     * same `artist_summaries` view -- they cannot drift the way the old hand-copied query
-     * pair did (task 25b, then #158: `getAllArtists` ordered by the displayed `name`, this
-     * ordered by the raw `artist` column, which wasn't even in its own projection).
-     */
-    @Query(
-        """
-        SELECT * FROM artist_summaries
-        WHERE name LIKE '%' || :query || '%'
-        ORDER BY name ASC
-        """,
-    )
-    fun searchArtists(query: String): Flow<List<Artist>>
-
-    /**
-     * Albums this artist appears on, whether as the album artist or a featured/guest track
-     * artist -- broader than [getSongsByArtist]'s song-level match. The match itself still has
-     * to run over `songs_resolved` (a per-track `artist`/`albumArtist` test, not something a
-     * post-`GROUP BY` view column can express); the projection for the matched albums comes
-     * from `album_summaries` as usual, so `songCount` is always the album's real total rather
-     * than just the count of this artist's own tracks within it (#158). Matched on the tile's
-     * `(name, artist)` grouping key rather than its representative `id`, as in [searchAlbums].
-     */
-    @Query(
-        """
-        SELECT * FROM album_summaries a
-        WHERE EXISTS (
-            SELECT 1 FROM songs_resolved r
-            WHERE r.album = a.name AND r.albumArtist = a.artist AND r.hiddenAt = 0
-            AND (r.artist = :artist OR r.albumArtist = :artist)
-        )
-        ORDER BY a.name ASC
-        """,
-    )
-    fun getAlbumsByArtist(artist: String): Flow<List<Album>>
 }

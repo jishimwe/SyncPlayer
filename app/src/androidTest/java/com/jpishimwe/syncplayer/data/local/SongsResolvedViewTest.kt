@@ -175,11 +175,11 @@ class SongsResolvedViewTest {
                 ArtistAliasEntity(variant = "Variant", canonical = "Canonical", lastModified = t0),
             )
 
-            val artists = songDao.getAllArtists().first()
+            val artists = database.librarySummaryDao().getAllArtists().first()
             assertEquals(listOf("Canonical"), artists.map { it.name })
             assertEquals(3, artists.first().songCount)
             assertEquals(3, artists.first().albumCount)
-            assertEquals(1, songDao.getArtistCount().first())
+            assertEquals(1, database.librarySummaryDao().getArtistCount().first())
         }
 
     @Test
@@ -190,10 +190,10 @@ class SongsResolvedViewTest {
                 ArtistAliasEntity(variant = "Variant", canonical = "Canonical", lastModified = t0),
             )
 
-            val tile = songDao.getArtistByName("Canonical").first()
+            val tile = database.librarySummaryDao().getArtistByName("Canonical").first()
             assertEquals("Canonical", tile?.name)
             assertEquals(1, tile?.songCount)
-            assertNull(songDao.getArtistByName("Variant").first())
+            assertNull(database.librarySummaryDao().getArtistByName("Variant").first())
         }
 
     @Test
@@ -206,10 +206,24 @@ class SongsResolvedViewTest {
                 ),
             )
 
-            assertEquals(listOf("Kept"), songDao.getAllAlbums().first().map { it.name })
-            assertEquals(listOf("Shown"), songDao.getAllArtists().first().map { it.name })
-            assertEquals(1, songDao.getAlbumCount().first())
-            assertEquals(1, songDao.getArtistCount().first())
+            assertEquals(
+                listOf("Kept"),
+                database
+                    .librarySummaryDao()
+                    .getAllAlbums()
+                    .first()
+                    .map { it.name },
+            )
+            assertEquals(
+                listOf("Shown"),
+                database
+                    .librarySummaryDao()
+                    .getAllArtists()
+                    .first()
+                    .map { it.name },
+            )
+            assertEquals(1, database.librarySummaryDao().getAlbumCount().first())
+            assertEquals(1, database.librarySummaryDao().getArtistCount().first())
         }
 
     /**
@@ -227,15 +241,16 @@ class SongsResolvedViewTest {
                 ),
             )
 
-            val albums = songDao.getAllAlbums().first()
+            val albums = database.librarySummaryDao().getAllAlbums().first()
             assertEquals(1, albums.size)
             assertEquals(3, albums.first().songCount)
             // the lowest member id represents the group, so navigation is stable across rescans
             assertEquals(400L, albums.first().id)
-            assertEquals(1, songDao.getAlbumCount().first())
+            assertEquals(1, database.librarySummaryDao().getAlbumCount().first())
             assertEquals(
                 1,
-                songDao
+                database
+                    .librarySummaryDao()
                     .getAllArtists()
                     .first()
                     .single()
@@ -269,11 +284,26 @@ class SongsResolvedViewTest {
                 ),
             )
 
-            assertEquals(listOf(1L), songDao.searchAlbums("Guest").first().map { it.id })
-            assertEquals(listOf(1L), songDao.getAlbumsByArtist("Guest").first().map { it.id })
+            assertEquals(
+                listOf(1L),
+                database
+                    .librarySummaryDao()
+                    .searchAlbums("Guest")
+                    .first()
+                    .map { it.id },
+            )
+            assertEquals(
+                listOf(
+                    1L,
+                ),
+                database.librarySummaryDao().getAlbumsByArtist("Guest").first().map {
+                    it.id
+                },
+            )
             assertEquals(
                 2,
-                songDao
+                database
+                    .librarySummaryDao()
                     .getAlbumsByArtist("Guest")
                     .first()
                     .single()
@@ -293,7 +323,12 @@ class SongsResolvedViewTest {
             )
             overrideDao.upsert(SongOverrideEntity(songId = 2L, album = "Right", lastModified = t0))
 
-            val album = songDao.getAllAlbums().first().single()
+            val album =
+                database
+                    .librarySummaryDao()
+                    .getAllAlbums()
+                    .first()
+                    .single()
             assertEquals("Right", album.name)
             assertEquals(2, album.songCount)
         }
@@ -311,7 +346,8 @@ class SongsResolvedViewTest {
 
             assertEquals(
                 "d1t3",
-                songDao
+                database
+                    .librarySummaryDao()
                     .getAllAlbums()
                     .first()
                     .single()

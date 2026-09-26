@@ -437,7 +437,14 @@ class LibraryReconcilerTest {
                     song(2, "T2", albumId = 100).copy(displayName = "t2.mp3"),
                 ),
             )
-            assertEquals(1, songDao.getAllAlbums().first().size)
+            assertEquals(
+                1,
+                database
+                    .librarySummaryDao()
+                    .getAllAlbums()
+                    .first()
+                    .size,
+            )
 
             val summary =
                 reconciler.reconcile(
@@ -449,10 +456,10 @@ class LibraryReconcilerTest {
                 )
 
             assertEquals(2, summary.relinked)
-            val albums = songDao.getAllAlbums().first()
+            val albums = database.librarySummaryDao().getAllAlbums().first()
             assertEquals(1, albums.size)
             assertEquals(2, albums.single().songCount)
-            assertEquals(1, songDao.getAlbumCount().first())
+            assertEquals(1, database.librarySummaryDao().getAlbumCount().first())
         }
 
     @Test

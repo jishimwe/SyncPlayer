@@ -22,6 +22,7 @@ class SongRepositoryHygieneTest {
     private val repository =
         SongRepositoryImpl(
             songDao,
+            mockk(relaxed = true),
             mockk<MediaStoreScanner>(relaxed = true),
             mockk<ListeningHistoryDao>(relaxed = true),
             mockk<LibraryReconciler>(relaxed = true),
