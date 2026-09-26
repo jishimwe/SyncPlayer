@@ -67,8 +67,6 @@ class PlayerRepositoryImpl
 
         private var mediaController: MediaController? = null
 
-        private var currentSongStartPosition: Long = 0L
-        private var hasCountedCurrentSong: Boolean = false
         private var currentSongJob: Job? = null
 
         private val playerListener =
@@ -94,8 +92,6 @@ class PlayerRepositoryImpl
                     mediaItem: MediaItem?,
                     reason: Int,
                 ) {
-                    hasCountedCurrentSong = false
-                    currentSongStartPosition = 0L
                     // Set a placeholder immediately so the UI isn't blank.
                     _playbackState.update {
                         it.copy(
@@ -280,22 +276,6 @@ class PlayerRepositoryImpl
                             ticksSinceLastPositionPersist = 0
                             persistPosition()
                         }
-                        val position = mediaController?.currentPosition ?: 0L
-                        val duration = mediaController?.duration ?: 0L
-                        val threshold = minOf(150_000L, duration * 70 / 100)
-
-                        if (!hasCountedCurrentSong && threshold > 0 && position >= threshold) {
-                            hasCountedCurrentSong = true
-                            currentSongStartPosition = position
-
-                            val songId = mediaController?.currentMediaItem?.mediaId?.toLongOrNull()
-                            if (songId != null) {
-                                repositoryScope.launch {
-                                    songRepository.incrementPlayCount(songId)
-                                    songRepository.recordListeningEvent(songId)
-                                }
-                            }
-                        }
                     }
                 }
         }
@@ -334,10 +314,11 @@ class PlayerRepositoryImpl
         }
 
         // #134 / G4: nothing used to release the MediaController or cancel repositoryScope, so
-        // the 500ms position tick (and the play-count increment inside it) outlived the Activity
-        // for the life of the process. Called from PlayerViewModel.onCleared(); idempotent and
-        // safe even if initialize() never ran, since every step is a null-safe no-op on a repository
-        // that was never (or already) initialized.
+        // the 500ms position tick outlived the Activity for the life of the process. (#131 later
+        // moved play counting off this tick entirely, onto the service's PlayCountTracker -- see
+        // its KDoc -- so that count no longer depends on this release() ever running.) Called from
+        // PlayerViewModel.onCleared(); idempotent and safe even if initialize() never ran, since
+        // every step is a null-safe no-op on a repository that was never (or already) initialized.
         override fun release() {
             stopPositionUpdates()
             currentSongJob?.cancel()

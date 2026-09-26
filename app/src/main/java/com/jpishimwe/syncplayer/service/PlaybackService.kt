@@ -50,6 +50,8 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var syncScheduler: SyncScheduler
 
+    @Inject lateinit var playCountTracker: PlayCountTracker
+
     private lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaLibrarySession
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -90,6 +92,9 @@ class PlaybackService : MediaLibraryService() {
 
         player.addListener(widgetListener)
         player.addListener(syncAfterPlaybackListener)
+        // #131: the one place a play is counted, on the Player that lives exactly as long as
+        // audio does -- see PlayCountTracker's KDoc.
+        playCountTracker.attach(player, serviceScope)
         registerCallListener()
 
         // The single consumer that makes widgetUpdates serial: one update is fully applied before
@@ -321,6 +326,7 @@ class PlaybackService : MediaLibraryService() {
     // ─── Lifecycle ────────────────────────────────────────────────────────────
 
     override fun onDestroy() {
+        playCountTracker.detach()
         unregisterCallListener()
         serviceScope.cancel()
         mediaSession.release()

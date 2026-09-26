@@ -137,7 +137,7 @@ class PlayerRepositoryImplReleaseTest {
     }
 
     @Test
-    fun `release stops the position tick so no further play-count increments happen`() =
+    fun `release stops the tick -- repository never counts, even past the threshold`() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val songRepository = mockk<SongRepository>(relaxed = true)
@@ -149,10 +149,11 @@ class PlayerRepositoryImplReleaseTest {
                     fakeDataStore(),
                 )
             val controller = mockController()
-            // Position never reaches the 70%-of-duration threshold, so the only thing under test
-            // here is whether the tick keeps running at all after release() -- not the counting
-            // logic itself (already covered by PlayerRepositoryImplPositionPersistTest).
-            every { controller.currentPosition } returns 1_000L
+            // #131 moved play counting to the service's PlayCountTracker, off this tick entirely
+            // -- PlayerRepositoryImpl is no longer a writer at all, so a position past the
+            // threshold (70% of duration) must never increment here, tick running or not. See
+            // PlayCountPolicyTest / PlayCountTrackerTest for the counting logic itself.
+            every { controller.currentPosition } returns 250_000L
             every { controller.duration } returns 300_000L
             installController(repository, controller)
 
