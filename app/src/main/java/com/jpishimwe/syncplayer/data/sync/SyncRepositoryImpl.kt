@@ -4,8 +4,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.sha1Hex
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,23 +21,16 @@ class SyncRepositoryImpl
         override suspend fun pushSongMetadata(
             userId: String,
             fingerprint: String,
-            song: Song,
+            fields: Map<String, Any?>,
         ) {
-            val data =
-                mapOf(
-                    "playCount" to song.playCount,
-                    "rating" to song.rating,
-                    "lastPlayed" to song.lastPlayed,
-                    "lastModified" to song.lastModified,
-                )
             val path = "users/$userId/songs/$fingerprint"
-            logD("pushSongMetadata: $path data=$data")
+            logD("pushSongMetadata: $path data=$fields")
             db
                 .collection("users")
                 .document(userId)
                 .collection("songs")
                 .document(fingerprint)
-                .set(data, SetOptions.merge())
+                .set(fields, SetOptions.merge())
                 .await()
             logD("pushSongMetadata: $path written successfully")
         }
@@ -53,6 +48,43 @@ class SyncRepositoryImpl
             logD("pullAllSongMetadata: fetched ${snapshot.documents.size} documents")
             return snapshot.documents.associate { doc ->
                 doc.id to doc.toObject(FirestoreSongMetadata::class.java)!!
+            }
+        }
+
+        override suspend fun pushAlias(
+            userId: String,
+            alias: ArtistAliasEntity,
+        ) {
+            val docId = sha1Hex(alias.variant)
+            val data =
+                FirestoreArtistAlias(
+                    variant = alias.variant,
+                    canonical = alias.canonical,
+                    lastModified = alias.lastModified,
+                    deletedAt = alias.deletedAt,
+                )
+            val path = "users/$userId/artistAliases/$docId"
+            logD("pushAlias: $path variant=${alias.variant} -> ${alias.canonical}")
+            db
+                .collection("users")
+                .document(userId)
+                .collection("artistAliases")
+                .document(docId)
+                .set(data, SetOptions.merge())
+                .await()
+        }
+
+        override suspend fun pullAllAliases(userId: String): Map<String, FirestoreArtistAlias> {
+            val snapshot =
+                db
+                    .collection("users")
+                    .document(userId)
+                    .collection("artistAliases")
+                    .get()
+                    .await()
+            logD("pullAllAliases: fetched ${snapshot.documents.size} documents")
+            return snapshot.documents.associate { doc ->
+                doc.id to doc.toObject(FirestoreArtistAlias::class.java)!!
             }
         }
 

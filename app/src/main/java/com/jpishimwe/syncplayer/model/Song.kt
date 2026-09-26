@@ -54,6 +54,14 @@ data class Song(
     // stored id is absent from and cleared the moment it comes back; a row only tombstones once
     // MISS_GRACE_MS has elapsed since the stamp, which is what protects removable storage.
     val firstMissedAt: Long = 0,
+    // User-owned hide flag, 0 = visible (#93). Cannot reuse deletedAt: the reconciler clears that
+    // for every row the scanner reports again, which would un-hide a hidden song on every scan.
+    // Hiding is a browse filter, not an existence one -- sync and live lookups still see the row.
+    val hiddenAt: Long = 0,
+    // The hidden group's own sync clock (#150). hiddenAt resets to 0 on un-hide, so it cannot
+    // carry an un-hide time itself; this is stamped on every hide *and* un-hide, and deliberately
+    // never by a play or a rating, which move lastModified instead.
+    val hiddenModifiedAt: Long = 0,
 )
 
 /**

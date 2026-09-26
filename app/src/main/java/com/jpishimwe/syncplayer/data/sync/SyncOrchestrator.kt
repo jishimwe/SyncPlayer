@@ -9,7 +9,7 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
-import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
@@ -27,28 +27,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-sealed interface SyncStatus {
-    data object Idle : SyncStatus
-
-    data object Syncing : SyncStatus
-
-    data class Success(
-        val syncedAt: Long,
-    ) : SyncStatus
-
-    data class Error(
-        val message: String,
-    ) : SyncStatus
-}
-
-/** Outcome of a sync attempt, reported instead of swallowed (#94). */
-enum class SyncOutcome {
-    SUCCESS,
-    NOT_SIGNED_IN,
-    SKIPPED_TOO_SOON,
-    FAILED,
-}
-
 @Singleton
 class SyncOrchestrator
     @Inject
@@ -57,9 +35,10 @@ class SyncOrchestrator
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val authRepository: AuthRepository,
         private val syncRepository: SyncRepository,
-        private val songDao: SongDao,
+        private val songSyncDao: SongSyncDao,
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
+        private val hygieneSync: HygieneSync,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
@@ -130,12 +109,13 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
         }
 
-        /** True if push() would upload anything for the current [lastSyncTime], across all three tables. */
+        /** True if push() would upload anything for the current [lastSyncTime], across all tables. */
         suspend fun hasPendingChanges(): Boolean {
             val lastSync = lastSyncTime.value
-            return songDao.hasPendingSongChanges(lastSync) ||
+            return songSyncDao.hasPendingSongChanges(lastSync) ||
                 playlistDao.hasPendingPlaylistChanges(lastSync) ||
-                listeningHistoryDao.hasPendingHistoryChanges(lastSync)
+                listeningHistoryDao.hasPendingHistoryChanges(lastSync) ||
+                hygieneSync.hasPendingChanges(lastSync)
         }
 
         /** Full bi-directional sync: push local changes, then pull remote changes. */
@@ -175,32 +155,21 @@ class SyncOrchestrator
             userId: String,
             lastSync: Long,
         ) {
-            val allSongs = songDao.getAllSongsList()
+            // Raw rows, never songs_resolved: the fingerprint is the document key (#148).
+            val allSongs = songSyncDao.getLiveRows()
             logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
+            val fingerprintMap: Map<Long, String> = allSongs.associate { it.id to it.fingerprint() }
 
-            // Build fingerprint lookup (songId → fingerprint) for history push
-            val fingerprintMap: Map<Long, String> =
-                allSongs.associate { song ->
-                    song.id to
-                        SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
-                }
+            hygieneSync.pushSongDocuments(userId, allSongs, fingerprintMap, lastSync)
 
-            // Push song metadata modified since last sync
-            // On first sync (lastSync == 0), also push songs with lastModified == 0
-            // (pre-migration songs that were never touched)
-            val songsToSync = allSongs.filter { isPending(it.lastModified, lastSync) }
-            logD("push(): ${songsToSync.size} songs to push")
-            for (song in songsToSync) {
-                val fingerprint = fingerprintMap[song.id] ?: continue
-                syncRepository.pushSongMetadata(userId, fingerprint, song)
-            }
+            hygieneSync.pushAliases(userId, lastSync)
 
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
             val playlistsToSync = allPlaylists.filter { isPending(it.lastModified, lastSync) }
             logD("push(): ${playlistsToSync.size} playlists to push")
             for (playlist in playlistsToSync) {
-                val songs = playlistDao.getSongsForPlaylistList(playlist.id)
+                val songs = songSyncDao.getPlaylistSongRows(playlist.id) // hidden members too (N1)
                 val remoteId = syncRepository.pushPlaylist(userId, playlist, songs)
                 if (playlist.remoteId == null) {
                     // Store the Firestore-assigned remoteId locally so future pushes update, not create
@@ -221,25 +190,27 @@ class SyncOrchestrator
             lastSync: Long,
         ) {
             logD("pull(): starting for userId=$userId")
-            val allSongs = songDao.getAllSongsList()
+            // Raw rows, the same identity push uses -- a remote doc is matched on raw tags.
             val fingerprintToSong: Map<String, Song> =
-                allSongs.associateBy { song ->
-                    SongFingerprint.compute(song.title, song.artist, song.album, song.duration)
-                }
+                songSyncDao.getLiveRows().associateBy { it.fingerprint() }
 
             // Pull song metadata and apply conflict resolution
+            val localOverrides = hygieneSync.localOverrides()
             val remoteSongs = syncRepository.pullAllSongMetadata(userId)
             for ((fingerprint, remote) in remoteSongs) {
                 val local = fingerprintToSong[fingerprint] ?: continue // not on this device
-                val delta = ConflictResolver.resolveSongMetadata(local, remote) ?: continue
-                songDao.applySyncDelta(
-                    local.id,
-                    delta.playCount,
-                    delta.rating,
-                    delta.lastPlayed,
-                    delta.lastModified,
-                )
+                ConflictResolver.resolveSongMetadata(local, remote)?.let { delta ->
+                    songSyncDao.applySyncDelta(
+                        local.id,
+                        delta.playCount,
+                        delta.rating,
+                        delta.lastPlayed,
+                        delta.lastModified,
+                    )
+                }
+                hygieneSync.applyPulled(local, remote, localOverrides[local.id])
             }
+            hygieneSync.pullAliases(userId)
 
             // Pull playlists
             val remotePlaylists = syncRepository.pullAllPlaylists(userId)
@@ -312,6 +283,10 @@ class SyncOrchestrator
                 )
             }
         }
+
+        /** Sync identity: over this row's own tags, which must be the raw ones (#148). */
+        private fun Song.fingerprint(): String =
+            SongFingerprint.compute(title, artist, album, duration)
 
         companion object {
             private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")

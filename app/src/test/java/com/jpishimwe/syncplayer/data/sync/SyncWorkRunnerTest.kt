@@ -32,7 +32,7 @@ class SyncWorkRunnerTest {
     private lateinit var context: Context
     private lateinit var authRepository: FakeAuthRepository
     private lateinit var syncRepository: FakeSyncRepository
-    private lateinit var songDao: FakeSongDao
+    private lateinit var songDao: FakeSongSyncDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
     private lateinit var syncOrchestrator: SyncOrchestrator
@@ -54,7 +54,7 @@ class SyncWorkRunnerTest {
 
         authRepository = FakeAuthRepository()
         syncRepository = FakeSyncRepository()
-        songDao = FakeSongDao()
+        songDao = FakeSongSyncDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
         syncOrchestrator =
@@ -66,6 +66,7 @@ class SyncWorkRunnerTest {
                 songDao,
                 playlistDao,
                 historyDao,
+                HygieneSync(syncRepository, songDao, FakeArtistAliasDao(), FakeSongOverrideDao()),
             )
         songRepository = FakeSongRepository()
         scanGate = LibraryScanGate(FakeDataStore())

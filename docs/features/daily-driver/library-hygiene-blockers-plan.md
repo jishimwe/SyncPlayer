@@ -325,3 +325,32 @@ Additionally, before merge:
    the next number after #97.
    **Resolved 2026-09-26: (a)** — S6 stays out of #93 and takes `MIGRATION_12_13` itself: #97 no
    longer takes a migration ([[faves-threshold-plan]]).
+
+## Notes from the rebuild (2026-09-26)
+
+The rebuild is `feat/93-library-hygiene-v2`: R1 to R6, then F1 to F5, then a merge of `main` at
+`03f2ba5` and the two file-cap splits. [[library-hygiene-design]] records what was built.
+
+- **Open question 4, confirmed.** In a cycle the newest merge stands and the oldest edge is
+  dropped.
+- **File caps (raised at R6), decided: split both before merge.**
+  - `SyncOrchestrator.kt` goes to 294 lines; the hygiene steps move into `HygieneSync` and the
+    status types into `SyncStatus.kt`.
+  - `SongDao.kt` goes to 294 lines; the tile reads move into `LibrarySummaryDao`.
+- **Accepted limitations, no action now.** Each is written up in [[library-hygiene-design]].
+  - **N5.** Reordering a playlist rewrites it from the visible list, which would drop its hidden
+    members. It is unreachable until Phase 6 adds a hide action.
+  - **Album tiles.** An album override can leave two tiles sharing one representative `albumId`,
+    and opening either shows both groups.
+  - **Push before pull.** A device's first push merge-writes its local play/rating metadata over
+    the server's before pulling. This is existing behaviour; #150's per-group clocks do not change
+    the metadata group.
+- **Deviations from this plan:**
+  - `song_override` gets no extra index. Room expects none, because the FK column is the primary
+    key.
+  - `getAllSongsList` and `hasPendingSongChanges` never moved to the view.
+  - `getSongsForPlaylistList` keeps hidden members.
+  - `MIGRATION_10_11` creates frozen v11 copies of the summary SQL.
+  - The `checkFirestoreKeepRules` gate parses the model constructor from source and splits it on
+    commas, including ones inside comments. So `FirestoreSongMetadata` carries no comments inside
+    its constructor; its explanation is in the class KDoc.

@@ -24,10 +24,9 @@ interface ListeningHistoryDao {
 
     @Query(
         """
-        SELECT songs.* FROM listening_history
-        INNER JOIN songs ON songs.id = listening_history.songId
-        WHERE songs.deletedAt = 0
-        GROUP BY songs.id
+        SELECT s.* FROM listening_history
+        INNER JOIN songs_resolved s ON s.id = listening_history.songId AND s.hiddenAt = 0
+        GROUP BY s.id
         ORDER BY MAX(listening_history.playedAt) DESC
         LIMIT :limit
     """,
@@ -67,14 +66,13 @@ interface ListeningHistoryDao {
         """
         SELECT s.albumId AS id, s.album AS name, s.artist,
                COUNT(DISTINCT s.id) AS songCount,
-               (SELECT s2.albumArtUri FROM songs s2
+               (SELECT s2.albumArtUri FROM songs_resolved s2
                 WHERE s2.albumId = s.albumId
                 AND s2.albumArtUri IS NOT NULL
-                AND s2.deletedAt = 0
+                AND s2.hiddenAt = 0
                 LIMIT 1) AS albumArtUri
         FROM listening_history h
-        INNER JOIN songs s ON s.id = h.songId
-        WHERE s.deletedAt = 0
+        INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
         GROUP BY s.albumId
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit
@@ -93,16 +91,15 @@ interface ListeningHistoryDao {
                COUNT(DISTINCT s.id) AS songCount,
                COUNT(DISTINCT s.albumId) AS albumCount,
                COALESCE(ai.imageUrl,
-                   (SELECT s2.albumArtUri FROM songs s2
+                   (SELECT s2.albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = s.artist
                     AND s2.albumArtUri IS NOT NULL
-                    AND s2.deletedAt = 0
+                    AND s2.hiddenAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
         FROM listening_history h
-        INNER JOIN songs s ON s.id = h.songId
+        INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
         LEFT JOIN artist_images ai ON ai.artistName = s.artist
-        WHERE s.deletedAt = 0
         GROUP BY s.artist
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit

@@ -11,9 +11,14 @@ import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_SQL
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.ArtistImage
 import com.jpishimwe.syncplayer.model.RatingConverter
+import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_NAME
+import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_SQL
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
+import com.jpishimwe.syncplayer.model.SongResolved
 
 /**
  * The exact `CREATE VIEW ...` text Room's generated `onValidateSchema` expects for a
@@ -26,8 +31,8 @@ import com.jpishimwe.syncplayer.model.Song
  * normally would: `@DatabaseView` is `AnnotationRetention.BINARY` (Room's own source), so it is
  * present in the `.class` file for KSP to read at compile time but invisible to
  * `Class.getAnnotation()` at runtime -- that returns `null` unconditionally, on every JVM,
- * always. The single source of truth is instead [ALBUM_SUMMARIES_VIEW_SQL] /
- * [ARTIST_SUMMARIES_VIEW_SQL] themselves: `const val`s the `@DatabaseView` annotations on
+ * always. The single source of truth is instead [SONGS_RESOLVED_VIEW_SQL],
+ * [ALBUM_SUMMARIES_VIEW_SQL] and [ARTIST_SUMMARIES_VIEW_SQL] themselves: `const val`s the `@DatabaseView` annotations on
  * [Album] / [Artist] and this function both reference, so the annotation and the migration
  * literally cannot drift apart the way the six `SongDao` queries drifted from each other (#158).
  */
@@ -36,6 +41,40 @@ private fun createViewSql(
     selectSql: String,
 ): String = "CREATE VIEW `$viewName` AS ${selectSql.trim()}"
 
+/**
+ * The two summary views exactly as schema v11 shipped them (#158), over the raw `songs` table.
+ * [SyncPlayerDatabase.MIGRATION_10_11] must keep creating *this* shape: the live constants now
+ * read `songs_resolved`, which does not exist until [SyncPlayerDatabase.MIGRATION_11_12]. Room
+ * never validates a v11 schema in this build -- every upgrade runs straight on to v12, which drops
+ * and recreates both views from the live constants -- so these only need to be valid SQL at v11.
+ * Frozen history; never edit them.
+ */
+private const val ALBUM_SUMMARIES_V11_VIEW_SQL =
+    """
+        SELECT albumId AS id, MAX(album) AS name, MAX(albumArtist) AS artist,
+               COUNT(*) AS songCount, MAX(albumArtUri) AS albumArtUri
+        FROM songs
+        WHERE deletedAt = 0
+        GROUP BY albumId
+    """
+
+private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
+    """
+        SELECT albumArtist AS name, COUNT(*) AS songCount,
+               COUNT(DISTINCT albumId) AS albumCount,
+               COALESCE(ai.imageUrl,
+                   (SELECT albumArtUri FROM songs s2
+                    WHERE s2.albumArtist = songs.albumArtist
+                    AND s2.albumArtUri IS NOT NULL
+                    AND s2.deletedAt = 0
+                    ORDER BY s2.dateAdded DESC LIMIT 1)
+               ) AS artUri
+        FROM songs
+        LEFT JOIN artist_images ai ON ai.artistName = songs.albumArtist
+        WHERE deletedAt = 0
+        GROUP BY albumArtist
+    """
+
 @Database(
     entities = [
         Song::class, QueueEntity::class,
@@ -43,9 +82,11 @@ private fun createViewSql(
         PlaylistSongCrossRef::class,
         ListeningHistoryEntity::class,
         ArtistImage::class,
+        ArtistAliasEntity::class,
+        SongOverrideEntity::class,
     ],
-    views = [Album::class, Artist::class],
-    version = 11,
+    views = [SongResolved::class, Album::class, Artist::class],
+    version = 12,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -59,6 +100,14 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun listeningHistoryDao(): ListeningHistoryDao
 
     abstract fun artistImageDao(): ArtistImageDao
+
+    abstract fun artistAliasDao(): ArtistAliasDao
+
+    abstract fun songOverrideDao(): SongOverrideDao
+
+    abstract fun songSyncDao(): SongSyncDao
+
+    abstract fun librarySummaryDao(): LibrarySummaryDao
 
     companion object {
         val MIGRATION_4_5 =
@@ -177,8 +226,54 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                 Migration(10, 11) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
-                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
+                    db.execSQL(
+                        createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_V11_VIEW_SQL),
+                    )
                     db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
+                    db.execSQL(
+                        createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V11_VIEW_SQL),
+                    )
+                }
+            }
+
+        /**
+         * B5 (#93) -- library metadata hygiene, straight to its final shape. Neither of the
+         * branch's two intermediate schemas ever shipped, so there is one migration, not two.
+         * - `songs.hiddenAt` (user hide flag, 0 = visible) and `songs.hiddenModifiedAt` (the hidden
+         *   group's own sync clock, #150). Constant-default `ADD COLUMN`s: metadata only.
+         * - `artist_alias` and `song_override`, with Room's own generated table DDL. Room compares
+         *   tables semantically (`TableInfo`), and `song_override`'s FK column is its primary key,
+         *   so Room declares no separate index -- creating one here would fail validation.
+         * - The views, in dependency order: both summary views are dropped first (they now read
+         *   `songs_resolved`), then `songs_resolved`, then the summaries again. Every view is
+         *   created from its shared `const val` through [createViewSql], never a retyped literal.
+         */
+        val MIGRATION_11_12 =
+            object :
+                Migration(11, 12) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE songs ADD COLUMN hiddenAt INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE songs ADD COLUMN hiddenModifiedAt INTEGER NOT NULL DEFAULT 0",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `artist_alias` (`variant` TEXT NOT NULL, " +
+                            "`canonical` TEXT NOT NULL, `lastModified` INTEGER NOT NULL, " +
+                            "`deletedAt` INTEGER NOT NULL, PRIMARY KEY(`variant`))",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `song_override` (`songId` INTEGER NOT NULL, " +
+                            "`title` TEXT, `artist` TEXT, `albumArtist` TEXT, `album` TEXT, " +
+                            "`lastModified` INTEGER NOT NULL, `deletedAt` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`songId`), " +
+                            "FOREIGN KEY(`songId`) REFERENCES `songs`(`id`) " +
+                            "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                    )
+                    db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
+                    db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
+                    db.execSQL("DROP VIEW IF EXISTS `$SONGS_RESOLVED_VIEW_NAME`")
+                    db.execSQL(createViewSql(SONGS_RESOLVED_VIEW_NAME, SONGS_RESOLVED_VIEW_SQL))
+                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
                     db.execSQL(createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_VIEW_SQL))
                 }
             }

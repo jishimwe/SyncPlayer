@@ -12,7 +12,6 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
-import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
@@ -45,9 +44,11 @@ class SyncOrchestratorTest {
 
     private lateinit var authRepository: FakeAuthRepository
     private lateinit var syncRepository: FakeSyncRepository
-    private lateinit var songDao: FakeSongDao
+    private lateinit var songDao: FakeSongSyncDao
     private lateinit var playlistDao: FakePlaylistDao
     private lateinit var historyDao: FakeListeningHistoryDao
+    private lateinit var artistAliasDao: FakeArtistAliasDao
+    private lateinit var songOverrideDao: FakeSongOverrideDao
     private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
 
@@ -55,9 +56,11 @@ class SyncOrchestratorTest {
     fun setup() {
         authRepository = FakeAuthRepository()
         syncRepository = FakeSyncRepository()
-        songDao = FakeSongDao()
+        songDao = FakeSongSyncDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
+        artistAliasDao = FakeArtistAliasDao()
+        songOverrideDao = FakeSongOverrideDao()
         dataStore = FakeDataStore()
         orchestrator = buildOrchestrator(dataStore)
     }
@@ -75,6 +78,7 @@ class SyncOrchestratorTest {
             songDao,
             playlistDao,
             historyDao,
+            HygieneSync(syncRepository, songDao, artistAliasDao, songOverrideDao),
         )
 
     // ── syncIfDue ────────────────────────────────────────────────────────────
@@ -556,125 +560,6 @@ private class GatedInitDataStore : DataStore<Preferences> {
 }
 
 // ── Fake DAOs ──────────────────────────────────────────────────────────────────
-
-class FakeSongDao : SongDao {
-    var songs: List<Song> = emptyList()
-    var applySyncDeltaCallCount = 0
-
-    override fun getSongById(id: Long): Flow<Song?> = MutableStateFlow(songs.find { it.id == id })
-
-    override fun getSongsByIds(idList: List<Long>): Flow<List<Song>> =
-        MutableStateFlow(
-            songs.filter {
-                it.id in
-                    idList
-            },
-        )
-
-    override fun getAllSongs(): Flow<List<Song>> = MutableStateFlow(songs)
-
-    override suspend fun getAllSongsList(): List<Song> = songs.filter { it.deletedAt == 0L }
-
-    override suspend fun getAllSongRowsIncludingDeleted(): List<Song> = songs
-
-    override fun getSongCount(): Flow<Int> = MutableStateFlow(songs.size)
-
-    override suspend fun hasPendingSongChanges(lastSync: Long): Boolean =
-        songs.any {
-            it.deletedAt == 0L &&
-                (it.lastModified > lastSync || (lastSync == 0L && it.lastModified == 0L))
-        }
-
-    override fun getAlbumCount(): Flow<Int> = MutableStateFlow(0)
-
-    override fun getArtistCount(): Flow<Int> = MutableStateFlow(0)
-
-    override fun getAllAlbums(): Flow<List<Album>> = MutableStateFlow(emptyList())
-
-    override fun getAllArtists(): Flow<List<Artist>> = MutableStateFlow(emptyList())
-
-    override fun getArtistByName(name: String): Flow<Artist?> = MutableStateFlow(null)
-
-    override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> = MutableStateFlow(emptyList())
-
-    override fun getSongsByArtist(artist: String): Flow<List<Song>> = MutableStateFlow(emptyList())
-
-    override suspend fun insertAll(songs: List<Song>) {}
-
-    override suspend fun insertAllIgnore(songs: List<Song>) {}
-
-    override suspend fun deleteAll() {}
-
-    override suspend fun deleteByIds(ids: List<Long>) {}
-
-    override suspend fun markMissing(
-        ids: List<Long>,
-        at: Long,
-    ) {}
-
-    override suspend fun softDeleteSongs(
-        ids: List<Long>,
-        at: Long,
-    ) {}
-
-    override suspend fun clearMissing(ids: List<Long>) {}
-
-    override suspend fun updateAudioMetadata(
-        id: Long,
-        title: String,
-        artist: String,
-        albumArtist: String,
-        album: String,
-        albumId: Long,
-        duration: Long,
-        trackNumber: Int,
-        disc: Int,
-        year: Int,
-        dateAdded: Long,
-        contentUri: String?,
-        albumArtUri: String?,
-        displayName: String,
-    ) {
-    }
-
-    override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
-        MutableStateFlow(emptyList())
-
-    override suspend fun incrementPlayCount(
-        songId: Long,
-        playedAt: Long,
-        modifiedAt: Long,
-    ) {}
-
-    override suspend fun setRating(
-        songId: Long,
-        rating: Int,
-        modifiedAt: Long,
-    ) {}
-
-    override fun getSongsByMinRating(minRating: Int): Flow<List<Song>> =
-        MutableStateFlow(emptyList())
-
-    override fun getMostPlayedSongs(limit: Int): Flow<List<Song>> = MutableStateFlow(emptyList())
-
-    override fun getRating(songId: Long): Flow<Int?> = MutableStateFlow(null)
-
-    override suspend fun applySyncDelta(
-        songId: Long,
-        playCount: Int,
-        rating: Int,
-        playedAt: Long,
-        modifiedAt: Long,
-    ) {
-        applySyncDeltaCallCount++
-    }
-
-    override fun searchSongs(query: String): Flow<List<Song>> = MutableStateFlow(emptyList())
-
-    override fun searchAlbums(query: String): Flow<List<Album>> = MutableStateFlow(emptyList())
-
-    override fun searchArtists(query: String): Flow<List<Artist>> = MutableStateFlow(emptyList())
-}
 
 class FakePlaylistDao : PlaylistDao {
     var playlists: List<PlaylistEntity> = emptyList()

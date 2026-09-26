@@ -2,18 +2,31 @@ package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
 
 interface SyncRepository {
-    /** Push one song's metadata. Upserts the Firestore document. */
+    /**
+     * Merge-writes [fields] -- the dirty groups `songSyncPayload` chose -- into the song's
+     * Firestore document. Fields absent from the map are left as they are on the server.
+     */
     suspend fun pushSongMetadata(
         userId: String,
         fingerprint: String,
-        song: Song,
+        fields: Map<String, Any?>,
     )
 
     /** Pull all song metadata documents for the user. Returns fingerprint → metadata map. */
     suspend fun pullAllSongMetadata(userId: String): Map<String, FirestoreSongMetadata>
+
+    /** Push one artist alias to `artistAliases/{sha1Hex(variant)}`. */
+    suspend fun pushAlias(
+        userId: String,
+        alias: ArtistAliasEntity,
+    )
+
+    /** Pull all artist alias documents. Returns docId → alias map. */
+    suspend fun pullAllAliases(userId: String): Map<String, FirestoreArtistAlias>
 
     /**
      * Push a playlist. Creates the Firestore document if [remoteId] is null (returns new remoteId).

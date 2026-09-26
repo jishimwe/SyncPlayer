@@ -1,12 +1,17 @@
 package com.jpishimwe.syncplayer.data
 
+import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
+import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,9 +23,12 @@ class SongRepositoryImpl
     @Inject
     constructor(
         private val songDao: SongDao,
+        private val librarySummaryDao: LibrarySummaryDao,
         private val mediaStoreScanner: MediaStoreScanner,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val reconciler: LibraryReconciler,
+        private val artistAliasDao: ArtistAliasDao,
+        private val songOverrideDao: SongOverrideDao,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
@@ -36,15 +44,16 @@ class SongRepositoryImpl
 
         override fun getSongCount(): Flow<Int> = songDao.getSongCount()
 
-        override fun getAlbumCount(): Flow<Int> = songDao.getAlbumCount()
+        override fun getAlbumCount(): Flow<Int> = librarySummaryDao.getAlbumCount()
 
-        override fun getArtistCount(): Flow<Int> = songDao.getArtistCount()
+        override fun getArtistCount(): Flow<Int> = librarySummaryDao.getArtistCount()
 
-        override fun getAllAlbums(): Flow<List<Album>> = songDao.getAllAlbums()
+        override fun getAllAlbums(): Flow<List<Album>> = librarySummaryDao.getAllAlbums()
 
-        override fun getAllArtists(): Flow<List<Artist>> = songDao.getAllArtists()
+        override fun getAllArtists(): Flow<List<Artist>> = librarySummaryDao.getAllArtists()
 
-        override fun getArtistByName(name: String): Flow<Artist?> = songDao.getArtistByName(name)
+        override fun getArtistByName(name: String): Flow<Artist?> =
+            librarySummaryDao.getArtistByName(name)
 
         override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
             songDao.getSongsByAlbum(albumId)
@@ -53,7 +62,7 @@ class SongRepositoryImpl
             songDao.getSongsByArtist(artist)
 
         override fun getAlbumsByArtist(artist: String): Flow<List<Album>> =
-            songDao.getAlbumsByArtist(artist)
+            librarySummaryDao.getAlbumsByArtist(artist)
 
         override suspend fun incrementPlayCount(songId: Long) {
             songDao.incrementPlayCount(songId, System.currentTimeMillis())
@@ -110,13 +119,96 @@ class SongRepositoryImpl
 
         override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)
 
-        override fun searchAlbums(query: String): Flow<List<Album>> = songDao.searchAlbums(query)
+        override fun searchAlbums(query: String): Flow<List<Album>> =
+            librarySummaryDao.searchAlbums(query)
 
-        override fun searchArtists(query: String): Flow<List<Artist>> = songDao.searchArtists(query)
+        override fun searchArtists(query: String): Flow<List<Artist>> =
+            librarySummaryDao.searchArtists(query)
 
         override fun getRecentlyPlayedAlbums(): Flow<List<Album>> =
             listeningHistoryDao.getRecentlyPlayedAlbums()
 
         override fun getRecentlyPlayedArtists(): Flow<List<Artist>> =
             listeningHistoryDao.getRecentlyPlayedArtists()
+
+        // Library hygiene (B5, #93). Every write stamps its own group's clock with `now`.
+
+        override suspend fun setSongTagOverride(
+            songId: Long,
+            title: String?,
+            artist: String?,
+            albumArtist: String?,
+            album: String?,
+        ) {
+            val fields =
+                listOf(title, artist, albumArtist, album).map { it?.takeIf(String::isNotBlank) }
+            if (fields.all { it == null }) return clearSongTagOverride(songId)
+            songOverrideDao.upsert(
+                SongOverrideEntity(
+                    songId = songId,
+                    title = fields[0],
+                    artist = fields[1],
+                    albumArtist = fields[2],
+                    album = fields[3],
+                    lastModified = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        override suspend fun clearSongTagOverride(songId: Long) =
+            songOverrideDao.tombstone(songId, System.currentTimeMillis())
+
+        override suspend fun hideSong(songId: Long) {
+            val now = System.currentTimeMillis()
+            songDao.setHidden(songId, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideSong(songId: Long) =
+            songDao.setHidden(songId, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        override suspend fun hideAlbum(albumId: Long) {
+            val now = System.currentTimeMillis()
+            songDao.hideAllInAlbum(albumId, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideAlbum(albumId: Long) =
+            songDao.hideAllInAlbum(albumId, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        override suspend fun hideArtist(name: String) {
+            val now = System.currentTimeMillis()
+            songDao.hideAllForArtist(name, at = now, modifiedAt = now)
+        }
+
+        override suspend fun unhideArtist(name: String) =
+            songDao.hideAllForArtist(name, at = 0L, modifiedAt = System.currentTimeMillis())
+
+        /**
+         * Flattens rather than rejects (#151): merging B into C while A is merged into B leaves
+         * A and B both pointing at C, and merging into a name that is itself a variant follows it
+         * to its root. The same normalisation runs after every pull, so a chain or cycle formed
+         * across two devices resolves identically on both.
+         */
+        override suspend fun mergeArtist(
+            variant: String,
+            canonical: String,
+        ) {
+            if (variant == canonical) return
+            artistAliasDao.merge(
+                ArtistAliasEntity(
+                    variant = variant,
+                    canonical = canonical,
+                    lastModified = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        override suspend fun unmergeArtist(variant: String) =
+            artistAliasDao.tombstone(variant, System.currentTimeMillis())
+
+        override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = artistAliasDao.getAll()
+
+        override fun getHiddenSongs(): Flow<List<Song>> = songDao.getHiddenSongs()
+
+        override fun getSongOverride(songId: Long): Flow<SongOverrideEntity?> =
+            songOverrideDao.get(songId)
     }
