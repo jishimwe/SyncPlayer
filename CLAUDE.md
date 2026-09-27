@@ -277,13 +277,29 @@ below.
   direction, so the remaining leverage is in the shared components. Screen refinement's loop
   (canvas → decide → spike in a worktree → COMPARE on device) still governs any **visible
   surface**, components included. See the component audit in [[status]].
-- **Last landed**: `2f8ae7e` (pushed), 2026-09-23 — a **merge pass**: the audit-refactors
-  integration branch (#158's summary views → **schema v11**, the `MIGRATION_10_11` crash fix, the
-  detail-seam scaffold, the permission screen move), #137 (closed), #122, and Dependabot's #139
-  (Room 2.8.5). Four gates green locally, 510 tests (514 on `refactor/list-row`, 2026-09-26). Then, same day, **the tab-row spike merged**
-  (`b10af88`..`d3c106e`): the active library tab centres, with an 80dp end give, off the pager's continuous
-  position. **Held**: **#93, which now collides with #158 on schema v11** — it needs its migrations renumbered to
-  v12/v13 before it can land. See Open gates in [[status]].
+- **Last landed**: pushed 2026-09-27 (`c68741b..6f935fb`) — a **merge pass** driven by three plans
+  (`ada1c6b`):
+  - **#131** (`0180ed1`) — play counting moved out of `PlayerRepositoryImpl`'s UI-bound tick into
+    `service/PlayCountTracker.kt`, one writer ([[play-count-in-service-plan]]). **Code only — the
+    issue stays open for device acceptance** (swipe-away, no-Activity start, restore, repeat-one).
+  - **#97** (`03f2ba5`, closed) — **decided a naming defect, not a data one**: Faves is "rated at or
+    above a threshold" *by design*, the threshold to become a setting. The fifth star is now
+    `Rating.EXCELLENT` (value 5), and `Rating.FAVES_THRESHOLD` is the one place the threshold
+    lives ([[faves-threshold-plan]]). No schema or sync change. The NP rating row at 4★/5★ is
+    still owed a look on a release build.
+  - **#93** (`8419c39`) — library hygiene **rebuilt on `main` as `feat/93-library-hygiene-v2`**,
+    one `MIGRATION_11_12` → **schema v12**, with its review blockers fixed: **#146–#153 closed**,
+    plus four unfiled findings (N1–N4). Sync reads raw rows only (`SongSyncDao`); the hygiene sync
+    steps live in `HygieneSync`, the tile reads in `LibrarySummaryDao`
+    ([[library-hygiene-blockers-plan]], [[library-hygiene-design]]).
+  - `88df8b0` — **#122's `MiniPlayerBarTest` fix had never run**: `@JvmStatic @ClassRule` makes a
+    private field, so JUnit rejected all 33 tests. Now `@JvmField`; 33/33 once on device. #122
+    stays open until a few clean runs.
+  - `6f935fb` — the billing correction below.
+
+  Four gates green **locally**, **586 unit**. Before that: `2f8ae7e`, 2026-09-23 (#158's summary
+  views → schema v11, the `MIGRATION_10_11` crash fix, #137, #122, Room 2.8.5), then the tab-row
+  spike (`b10af88`..`d3c106e`).
 - **The widget COMPARE is CLOSED** (pass 6, 2026-09-20, accepted 2026-09-21). The empty state was
   finally seen, via remove-and-re-add; W13's fix re-verified on a release build. One caveat stands
   in [[widget-plan]]: it was only captured at 218dp, under its own 250dp minimum, so STANDARD and
@@ -335,8 +351,9 @@ below.
     manual on-screen-skip gesture. See [[daily-driver-roadmap]].
   - **Phase A** #84–#90 landed but is **not closable**: p99 never re-measured, **A8** still unfixed
     and untracked, and A9–A13 added — **A11 fixed 2026-09-11** by #94. **Phase B is half** —
-    #91/#92/#96 landed, **B6 (#94) shipped**, #93 now has a plan
-    ([[library-hygiene-plan]] — read S6 first), #97 open, B7–B12 added (#129). **Phase C (#95)
+    #91/#92/#96 landed, **B6 (#94) shipped**, **#93 landed 2026-09-26** (schema v12; its UI is
+    Phase 6), **#97 closed** (B4 — the separate-column direction dropped), B7–B12 added (#129).
+    **S6** (rating's own clock) was kept out of #93 and takes the next migration, v13. **Phase C (#95)
     has not started. Phase D decided** (local-only, #98). **Phase E is now empty** — all eight
     issues closed. **Phase S**: **S1 code-complete**, **S9 closed**, S3 half-closed; S2/S4–S8 open, and
     **S4 now has a measured number — ~106s to push 1,330 songs.** **Phase G** (release engineering:
@@ -349,11 +366,20 @@ below.
   `HomeScreen`, both newly surfaced. GRID-4 (#40) is closed. The #45 / #50 / #53 manual acceptance
   pass is **done** (2026-09-03). Residual from #91: the manual delete/move walkthrough and the
   Compose-**screen** instrumented re-run. **#94's box 1 is unverified** — "play counts reach the
-  other device" needs **#134 fixed (done 2026-09-13)** → #131 done *and* a **two-device** test; only
-  one device has ever been used, and the cross-device pull is exactly what S1 silently broke.
+  other device" needs #134 (done 2026-09-13) → **#131 (code landed 2026-09-26, device checks
+  owed)** *and* a **two-device** test; only one device has ever been used, and the cross-device
+  pull is exactly what S1 silently broke. **One two-device session now covers #127, #94 box 1,
+  #131 and #93's sync** (hide / un-hide, a tag edit and clear, converging artist merges). #93 also
+  still owes a release-build timing of the Albums/Artists grid queries and a check of the dev
+  Firestore account for leftovers from the old `feat/93` / `quarantine/93` builds.
   **#133 is bisected and fixed on `main`** (`de14885`) — pre-existing, not a #94 regression; the
   cause was widget-update ordering. See [[status]].
-- **Tests**: **510 unit** on `main`, all passing (2026-09-23) — the +3 is
+- **Tests**: **586 unit** on `main`, all passing (2026-09-26, local) — +16 from #131, +5 from #97,
+  +55 from #93. **Instrumented is 305**, and the whole suite was **device-run 2026-09-26** on the
+  #93 branch: 271/272, the one failure `MiniPlayerBarTest`'s class rule (fixed `88df8b0`, then 33/33
+  on its own). The full suite has not been re-run on merged `main`. **`connectedAndroidTest`
+  uninstalls the app, and the test phone is the daily driver** — back its data up first (see
+  memory; backups in `C:\Users\ishim\SyncPlayer-backups\`). Before: 510 (2026-09-23) — the +3 was
   `SyncPlayerDatabaseMigrationSqlTest`, pinning `MIGRATION_10_11`'s view SQL. Before it, 507: the +5 since `de14885` is `UpNextCountTest`
   (+8) less the three `MiniPlayerTest` cases the same fix retired; the +42 before that was the
   widget audit (+33) and passes 3–4 (+9). This file carried **433** for a long time: a floor set by
@@ -366,14 +392,19 @@ below.
   health. Eleven were a #108 fixture regression (`nextQueueIndex` defaults to -1 and nothing
   set it, so the bar rendered its degraded no-NEXT-band form), two were #123 tests that had
   never been green on CI. See [[status]].
-- **Known defects** — two left, plus the three newly filed below:
-  1. **Favourite collides with five stars** — `Rating.FAVORITE` is the same enum value as 5★, and
-     `getFavoriteSongs()` is really `getSongsByMinRating(4)`.
-  2. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
+- **Known defects** — one left, plus the ones filed below:
+  1. **A track change costs ~460ms of frames** (#125), in 2–3 stalls, playing or paused, with the
      main thread *asleep* rather than busy. Found under #108; `DECK_MAX_FRAME_STEP_MS` works
      around it rather than fixing it. **A9's widget-decode hypothesis tested and fixed 2026-09-13**
      — it was a real, repeatable contributor but did not reproduce the ~460ms drought itself; #125
      stays open pending a re-run of the original manual on-screen-skip gesture now that A9 is gone.
+  - *Fixed 2026-09-26*: **Favourite colliding with five stars** (#97, closed) — resolved by
+    deciding Faves *is* a rating threshold and renaming the fifth star, not by a new column; and
+    **#93's seven review blockers** (#146–#153).
+  - *Accepted limitations from #93* (recorded in [[library-hygiene-design]], none reachable until
+    the Phase 6 hide UI): **N5** — reordering a playlist rewrites it from the visible list and would
+    drop hidden members; after an album override two tiles can share one `albumId`; and sync still
+    **pushes before it pulls**, so a device's first push overwrites the server's counts and ratings.
   - *Fixed*: **sync in a release build** (S1's keep rules, `531a651`, plus the minified-build CI
     gate merged 2026-09-13 and hardened `12afba1` — but **#127 is not closed**: the two-device
     round-trip has never run); **sync only running while the app is open** (#94
@@ -397,15 +428,16 @@ below.
     recompositions. The null-RemoteViews line the earlier diagnosis rested on is a red herring:
     the host receives a real view straight after it. On `main` since 2026-09-17. See
     [[status]]); **G4** (#134, above); and **two files over the 300-line cap** with no
-    recorded decision (#135 — `SyncOrchestrator.kt` 319, `LibraryViewModel.kt` 349, the latter
-    already over before #94).
+    recorded decision (#135 — `LibraryViewModel.kt` 349 is still over; `SyncOrchestrator.kt` is
+    back to 294, split under #93). **`PlaybackService.kt` is 339**, also over with no recorded
+    decision — #131 added 6 lines to an already-333-line file.
   - *Newly surfaced on device 2026-09-10, both now filed*:
     - **Three duplicate *The Ultimate Collection* albums** (#129), each "2 songs", one single-disc and the
       other two carrying discs `{3,4}` and `{2,3}`. The disc split points away from a #91 residual
       and towards a box set MediaStore assigned three `albumId`s to — in which case the real
-      question is whether `albumId` is the right grouping key. **Diagnose with a `sqlite3` dump
-      before #93**, since it changes what `songs_resolved` should group on. B12 in
-      [[daily-driver-roadmap]].
+      question is whether `albumId` is the right grouping key. **Still undiagnosed** — #93 landed
+      grouping albums on `(album, albumArtist)` (Albums grid 465 → 436 on the device), so re-check
+      whether the three survive that before diagnosing. B12 in [[daily-driver-roadmap]].
     - **The home pivot can desync from its pager** (#130) — repro: tap a tab label, then immediately tap
       the filter field. `CustomTabRow` relabels straight off the flow while the content waits on a
       suspending `animateScrollToPage`; interrupt that animation and nothing restarts it.
