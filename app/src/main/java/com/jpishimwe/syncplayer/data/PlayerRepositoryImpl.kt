@@ -5,9 +5,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jpishimwe.syncplayer.data.local.QueueDao
@@ -46,6 +48,7 @@ class PlayerRepositoryImpl
         private val queueDao: QueueDao,
         private val songRepository: SongRepository,
         private val dataStore: DataStore<Preferences>,
+        private val shuffleDealer: ShuffleDealer = ShuffleDealer(),
     ) : PlayerRepository {
         private companion object {
             // Defined in PlaybackStateKeys (SavedPlaybackSession.kt) rather than here: the widget
@@ -178,6 +181,16 @@ class PlayerRepositoryImpl
                     // Shuffle changes which slot a skip lands on without changing the queue.
                     syncNeighbourIndices()
                     persistCurrentState()
+                }
+
+                override fun onTimelineChanged(
+                    timeline: Timeline,
+                    reason: Int,
+                ) {
+                    // A new shuffle order reaches the controller as a timeline change and nothing
+                    // else, so without this the NEXT band and count kept the previous order's
+                    // answer until the next track change (#164).
+                    syncNeighbourIndices()
                 }
 
                 override fun onRepeatModeChanged(repeatMode: Int) {
@@ -371,17 +384,18 @@ class PlayerRepositoryImpl
             startIndex: Int,
         ) {
             val queueIds = songs.map { UUID.randomUUID().toString() }
-            mediaController?.clearMediaItems()
-            mediaController?.addMediaItems(
-                songs.mapIndexed {
-                    i,
-                    song,
-                    ->
-                    song.toMediaItem(queueIds[i])
-                },
+            if (mediaController?.shuffleModeEnabled == true) {
+                dealtOrder = PlayOrder(shuffleDealer.deal(songs.size, startIndex))
+            }
+            // One replace that lands on startIndex, not clear + add + seek: the service's
+            // ShuffleReshuffler deals its current-first order on the queue-replacing transition,
+            // and with clear + add that transition landed on item 0, before the seek (#164).
+            mediaController?.setMediaItems(
+                songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
+                startIndex,
+                C.TIME_UNSET,
             )
             mediaController?.prepare()
-            mediaController?.seekToDefaultPosition(startIndex)
             mediaController?.play()
             _playbackState.update {
                 it.copy(
@@ -572,11 +586,21 @@ class PlayerRepositoryImpl
         }
 
         override fun toggleShuffle() {
-            mediaController?.shuffleModeEnabled?.let { mediaController?.shuffleModeEnabled = !it }
+            mediaController?.let { setShuffle(!it.shuffleModeEnabled) }
         }
 
         override fun setShuffle(enabled: Boolean) {
-            mediaController?.shuffleModeEnabled = enabled
+            val controller = mediaController ?: return
+            if (enabled && !controller.shuffleModeEnabled && controller.mediaItemCount > 0) {
+                dealtOrder =
+                    PlayOrder(
+                        shuffleDealer.deal(
+                            controller.mediaItemCount,
+                            controller.currentMediaItemIndex,
+                        ),
+                    )
+            }
+            controller.shuffleModeEnabled = enabled
         }
 
         override fun toggleRepeat() {
@@ -641,10 +665,12 @@ class PlayerRepositoryImpl
                     RepeatMode.ONE -> Player.REPEAT_MODE_ONE
                     RepeatMode.ALL -> Player.REPEAT_MODE_ALL
                 }
-            controller.shuffleModeEnabled = shuffleEnabled
             if (queueIndex in 0 until controller.mediaItemCount) {
                 controller.seekTo(queueIndex, positionMs)
             }
+            // After the seek: turning shuffle on deals the service's current-first order (#164),
+            // and it must be dealt from the restored track, not from wherever the queue loaded.
+            setShuffle(shuffleEnabled)
         }
 
         override suspend fun clearQueue() {
@@ -660,6 +686,9 @@ class PlayerRepositoryImpl
             persistCurrentState()
             syncQueueState()
         }
+
+        /** See [pendingOrder]. Main thread only, like every controller call here. */
+        private var dealtOrder: PlayOrder? = null
 
         private fun syncQueueState() {
             val controller = mediaController ?: return
@@ -716,8 +745,46 @@ class PlayerRepositoryImpl
          * shuffle order, and maps `REPEAT_MODE_ONE` to `OFF` for navigation, so it is exactly the
          * item a next-press moves to. Both are `C.INDEX_UNSET` (-1) where there is no such item.
          */
-        private fun Player.neighbourIndices(): Pair<Int, Int> =
-            nextMediaItemIndex to previousMediaItemIndex
+        private fun Player.neighbourIndices(): Pair<Int, Int> {
+            val order = pendingOrder() ?: return nextMediaItemIndex to previousMediaItemIndex
+            val repeat = navigationRepeatMode()
+            return order.next(currentMediaItemIndex, repeat) to
+                order.previous(currentMediaItemIndex, repeat)
+        }
+
+        /**
+         * The order this repository dealt ([ShuffleDealer]) while the service's copy of it is still
+         * in flight, or null once the controller's own timeline can be trusted.
+         *
+         * The controller answers a queue replacement or a shuffle toggle at once from a masking
+         * timeline -- identity order, or the previous order -- and the service's dealt order
+         * arrives ~300ms later (#164). It has arrived when the timeline's shuffled order starts at
+         * the current track *and* agrees with ours on the track after it -- the start alone is not
+         * enough, since after a toggle the placeholder keeps the previous order, which also began
+         * at this track. Dropped too if shuffle went off, the queue changed size, or playback moved
+         * off the order's first track (the service then deals its own).
+         */
+        private fun Player.pendingOrder(): PlayOrder? {
+            val order = dealtOrder ?: return null
+            val timeline = currentTimeline
+            val current = currentMediaItemIndex
+            val arrived =
+                !timeline.isEmpty &&
+                    timeline.getFirstWindowIndex(true) == current &&
+                    timeline.getNextWindowIndex(current, Player.REPEAT_MODE_OFF, true) ==
+                    order.next(current, Player.REPEAT_MODE_OFF)
+            val stale =
+                !shuffleModeEnabled || order.size != mediaItemCount || order.first != current
+            if (arrived || stale) {
+                dealtOrder = null
+                return null
+            }
+            return order
+        }
+
+        /** `REPEAT_MODE_ONE` navigates as `OFF`, the way `getNextMediaItemIndex` treats it. */
+        private fun Player.navigationRepeatMode(): Int =
+            if (repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else repeatMode
 
         /**
          * How many tracks follow this one in **play** order.
@@ -730,13 +797,18 @@ class PlayerRepositoryImpl
         private fun Player.upNextCount(): Int {
             val timeline = currentTimeline
             if (timeline.isEmpty) return 0
-            val navigationRepeatMode =
-                if (repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else repeatMode
+            val navigationRepeatMode = navigationRepeatMode()
+            val order = pendingOrder()
             return upNextCountInPlayOrder(
                 itemCount = timeline.windowCount,
                 currentIndex = currentMediaItemIndex,
                 nextIndexOf = { index ->
-                    timeline.getNextWindowIndex(index, navigationRepeatMode, shuffleModeEnabled)
+                    order?.next(index, navigationRepeatMode)
+                        ?: timeline.getNextWindowIndex(
+                            index,
+                            navigationRepeatMode,
+                            shuffleModeEnabled,
+                        )
                 },
             )
         }
