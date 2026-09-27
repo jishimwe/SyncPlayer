@@ -9,7 +9,17 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
-**Last updated**: 2026-09-23 — a **branch and worktree merge pass**, pushed as `2f8ae7e`. Three
+**Last updated**: 2026-09-27 — a **plan-then-implement merge pass**, pushed `c68741b..6f935fb`.
+Three plans committed first (`ada1c6b`), each with every open question put to the human one at a
+time, then implemented by agents in worktrees and merged `--no-ff`: **#131** (`0180ed1`) moves play
+counting into `service/PlayCountTracker.kt`; **#97** (`03f2ba5`, closed) is re-decided as a naming
+defect — Faves *is* a rating threshold — and renames the fifth star `EXCELLENT`; **#93**
+(`8419c39`) is rebuilt on `main` as `feat/93-library-hygiene-v2`, one `MIGRATION_11_12` → **schema
+v12**, closing **#146–#153**. `88df8b0` fixes `MiniPlayerBarTest`'s class rule, which had kept #122's
+fix from ever running. The #93 branch's **instrumented suite was device-run** (271/272) and its
+**upgrade install verified on the daily-driver phone's real data** — neither had ever run. Unit
+tests **510 → 586**. `6f935fb` (another session) corrected the release blocker to GitHub billing.
+Details: Now, Open gates, Tests and Fixed below. Previous: 2026-09-23 — a **branch and worktree merge pass**, pushed as `2f8ae7e`. Three
 branches landed `--no-ff`: `integration/audit-refactors` (`fec8d94` — itself four worktree branches
 plus a search fix: the consolidated widget transport row, the permission prompt moved to
 `ui/permission/` (#161's structural half), the detail-seam scaffold and one display-locale rule,
@@ -93,7 +103,10 @@ harness
   not a refinement: no canvas, no direction, no plan doc, no COMPARE.
 - **Focus since 2026-09-20**: **component-by-component**, chosen over continuing screen-by-screen
   now that nine of ten screens have shipped a direction. See the component audit below.
-- **Last landed on `main`**: `2f8ae7e`, 2026-09-23 — the merge pass above: the audit-refactors
+- **Last landed on `main`**: pushed 2026-09-27 (`c68741b..6f935fb`) — #131, #97, the
+  `MiniPlayerBarTest` fix and #93, over the three plans in `ada1c6b` ([[play-count-in-service-plan]],
+  [[faves-threshold-plan]], [[library-hygiene-blockers-plan]]). Four gates green **locally**, 586
+  unit tests; schema **v12**. Before it, `2f8ae7e`, 2026-09-23 — the audit-refactors
   integration branch (#158's views, schema v11), #137 and #122, then Dependabot's #139 (four gates
   green, 510 tests, pushed). Before it, `12afba1` hardening the Firestore keep-rule gate (#127), and
   `355c848` dropping the unused `AppShapes.pill` token.
@@ -506,7 +519,10 @@ Being worked down deliberately.
 | GRID-5 (#41) | **Closed 2026-09-20.** "1989" (a landscape polaroid cover) renders uncropped in the Albums grid, letterboxed top and bottom by the flat tile background, square tile bounds intact, caption below the art on the list background. Matches GRID-3. |
 | B1/B2 (#91/#92) | **Done** — PR #121. Offline gates + data-layer instrumented suite device-run green, #92 measured, `MIGRATION_9_10` verified lossless. Residual: #91 manual acceptance walkthrough (delete/move a file, visual QA) and a Compose-**screen** instrumented re-run (a locked keyguard blocked it). See [[library-reconciliation-design]]. |
 | STA-01 (#50) | Rotation **verified**; split-screen with the player expanded still untested |
-| #93 vs #158 — schema v11 | **Opened 2026-09-23.** `main` is now at schema **v11** (#158's summary views, `MIGRATION_10_11`). `feat/93-library-hygiene` (seven commits, all pushed to `origin` 2026-09-23; worktree removed the same day, branch kept local and remote) defines its **own** `MIGRATION_10_11` and `11_12` and conflicts in `SongDao`, `SyncPlayerDatabase` and `DatabaseModule`. Landing it means renumbering its migrations to v12/v13 and retargeting its queries onto #158's views — schema work, not a merge. #129's `sqlite3` diagnosis still comes first. |
+| #93 — library hygiene | **Landed 2026-09-26** (`8419c39`, pushed 2026-09-27), superseding the "#93 vs #158" gate opened 2026-09-23. Rebuilt on `main` as `feat/93-library-hygiene-v2` rather than renumbered: one `MIGRATION_11_12` straight to the final shape, every view from a `const val` through `createViewSql()`, #158's summary views moved onto `songs_resolved`, albums grouped on `(album, albumArtist)`. **#146–#153 closed**, plus four unfiled findings (N1–N4). Decisions (all put to the human 2026-09-26): two clocks (`hiddenModifiedAt`, `overrideModifiedAt`), dirty-group merge writes, alias chains flattened with the **newest merge winning a cycle**, a separate `SongSyncDao` so sync reads raw rows only, S6 kept out. Both files over the cap were split before merge (`HygieneSync`, `LibrarySummaryDao`; `SyncOrchestrator.kt` and `SongDao.kt` 294 each). **Device-verified 2026-09-26**: the instrumented suite on the branch, 271/272 (the one failure `MiniPlayerBarTest`, below), and the **upgrade install on real data** — v11 → v12, 1,330 songs / 725 plays / 1,096 playlist entries / 2,577 history rows intact, Albums grid **465 → 436**. **Still owed**: the two-device pass (hide / un-hide, tag edit and clear, converging merges; joins #127 / #94 box 1), release-build timing of the Albums/Artists grid queries, and a check of the dev Firestore account for leftovers from the old `feat/93` / `quarantine/93` builds. The old `feat/93-library-hygiene` branch is kept as the record. See [[library-hygiene-design]]. |
+| #131 — play counting | **Code landed 2026-09-26** (`0180ed1`): counting moved from `PlayerRepositoryImpl`'s tick into `service/PlayCountTracker.kt` — a listener on the service's player, one writer, the stateless "armed" rule so a restore past the threshold does not re-count. Decisions: restart does not re-count, position-crossing (not listened time), no persisted "counted" marker. **Issue open for device acceptance**: app open; Activity swiped away (check pre-fix `main` counted +0 there first — G4's fix likely undid the swipe-away count seen 2026-09-11); a no-Activity start from Bluetooth / widget / Auto; resume past the threshold after process death (+1 total); repeat-one (+2); skip-back (+0); History. See [[play-count-in-service-design]]. |
+| #122 — `MiniPlayerBarTest` | **Its fix had never run.** `@JvmStatic @ClassRule` compiled to a private static field, so JUnit rejected the whole class ("must be public") and none of its 33 tests executed — on CI or anywhere. Fixed `88df8b0` (`@JvmField`); 33/33 on device 2026-09-26, animation scales restored after. **Stays open** until a few clean runs, ideally on CI once billing is fixed. |
+| `PlaybackService.kt` line cap | **339 lines** (was 333 before #131's +6), over the 300 cap with no recorded decision. `LibraryViewModel.kt` (349, #135) likewise. |
 | Tab-row spike | **Landed 2026-09-23** (`b10af88`..`d3c106e`, seven commits, linear — the `--no-ff` merge was flattened by a rebase onto #140 before push), after three release-build swipe rounds. Round 1 found the row's end stop moving with the active label's width, so faves slid back and forth across the last five tabs (16.0 / 12.2 / 7.4 / 11.8 / 4.4dp, modelled) — fixed by a trailing compensation that holds the content width constant, with the scroll computed from measured unscaled widths instead of last frame's bounds; labels now scale about their vertical centre, not the box bottom (the baseline see-sawed). Round 2 tried an **always-centred** active tab — preferred to the left-pinned spine. Round 3, **accepted**: centred with **give** — an 80dp end inset (`TAB_ROW_END_INSET`) clamps the centring, so songs/albums/artists sit centred, faves 16dp short, and history/playlists settle ~83/74dp toward their own ends. The centring-to-clamp hand-off is a hard stop, not eased; accepted as is. **Residual**: the swipe was judged by feel only, not measured; the baseline profile still lists the two deleted motion tokens until the next regeneration. |
 | PRM (scope) | `PermissionScreen` (was `util/PermissionHandler`, moved to `ui/permission/` 2026-09-23, #161) wraps only `HomeScreen`, so detail screens render Room-cached library data with the permission revoked — pre-existing, not PRM-01 |
 | WID-01 (#71) | Deep link landed (see below); tapping the widget body / media notification must be device-verified to actually expand Now Playing. **The accent design question is CLOSED** — settled 2026-09-14 by the widget COMPARE in favour of accent off the transport; see below. |
@@ -636,7 +652,23 @@ The instrumented suite is **not** fully device-run post-merge — component runs
 
 ## Tests
 
-**515 unit tests passing** on `fix/97-faves-threshold`, measured 2026-09-26 from the
+**586 unit tests passing** on `main`, measured 2026-09-26 from the `testDebugUnitTest` result XML
+of the merged tree (586 tests, 0 failures; local — no CI has run since 2026-09-21). **510 → 586** is
+three merges: **+16** #131 (`PlayCountPolicyTest` 9, `PlayCountTrackerTest` 7 — the counting logic's
+first tests; `PositionPersistTest` had been cited as covering it and never asserted on it), **+5**
+#97 (below), **+55** #93 (the hygiene repository, resolver, orchestrator and normaliser suites).
+
+**Instrumented: 305.** The whole suite was **device-run 2026-09-26** on the #93 branch (the
+daily-driver phone, SM-S908B): **271/272**, every #93 view, DAO, migration and reconciler test
+passing on their first ever run (`SongsResolvedViewTest` 19, `LibrarySummaryDaoTest` 15,
+`SongOverrideDaoTest` 5, `ArtistAliasDaoTest` 5, `SongSyncDaoTest` 4, `migration11To12`). The one
+failure was `MiniPlayerBarTest`'s `initializationError` — its 33 tests had never run since #122
+(see Open gates); fixed and 33/33 on its own. **The full suite has not been re-run on merged
+`main`.** Note: `connectedAndroidTest` **uninstalls the app**, and the test phone is the daily
+driver — its data was backed up and restored around the run (`C:\Users\ishim\SyncPlayer-backups\`);
+a single class can be run with `adb shell am instrument -w -e class …` without the uninstall.
+
+Before the merges: **515 unit tests passing** on `fix/97-faves-threshold`, measured 2026-09-26 from the
 `testDebugUnitTest` result XML (515 tests, 0 failures). **510 → 515** is B4/#97: `RatingTest`
 (4 cases, over `Rating.isInFaves` at the default threshold and a non-default one) and
 `SongRepositoryImplTest` (1 case, that `getFavoriteSongs()` asks the DAO for
@@ -985,8 +1017,9 @@ Both found while driving the device for #123's COMPARE; neither is that change's
   a #91 residual**: a re-ID duplicate carries the *same* tracks under two ids, while these carry
   different discs — which is what a box set ripped into per-disc folders looks like once MediaStore
   derives `ALBUM_ID` from album *and* directory. If so the reconciler cannot fix it and the real
-  question is whether `albumId` is the right grouping key. **Diagnose with a `sqlite3` dump before
-  #93**, since it changes what that plan's `songs_resolved` view should group on. Blocks signing
+  question is whether `albumId` is the right grouping key. **Still undiagnosed, and #93 has
+  now landed** grouping albums on `(album, albumArtist)` (Albums 465 → 436 on the device) — re-check
+  whether the three survive that grouping before the `sqlite3` diagnosis. Blocks signing
   off #91's walkthrough either way.
 - **The home pivot can desync from its pager** ([#130]) — the tab label read "albums" while the
   songs list was still rendering, and stayed that way across a filter edit; one horizontal swipe
@@ -1005,6 +1038,16 @@ Both found while driving the device for #123's COMPARE; neither is that change's
 [#130]: https://github.com/jishimwe/SyncPlayer/issues/130
 
 ### Fixed
+
+- **#93's seven review blockers** (#146–#153) — fixed 2026-09-26 by the #93 rebuild (`8419c39`):
+  hidden songs invisible to sync (#146) and blanking Now Playing (#147); an override changing the
+  Firestore fingerprint and orphaning play history (#148); override clears never reaching Firestore
+  (#149); hidden and override state sharing one `lastModified` (#150); the local-only alias cycle
+  guard (#151); pre-override titles in Hidden Tracks (#152); and the per-song override query (#153).
+  **Accepted limitations**, none reachable before the Phase 6 hide UI: **N5** — reordering a
+  playlist rewrites it from the visible list and would drop hidden members; after an album
+  override two tiles can share one `albumId`; and sync still **pushes before it pulls**, so a
+  device's first push overwrites the server's counts and ratings. See [[library-hygiene-design]].
 
 - **Sync now runs in the background** (#94, PR #132) — landed 2026-09-11, **device-verified**, but
   the issue stays open. A `SyncWorker` on a 12h periodic job carries the MediaStore rescan *and* the
@@ -1029,7 +1072,8 @@ Both found while driving the device for #123's COMPARE; neither is that change's
 
   **Still open on #94**: box 1, "play counts reach the other device". The transport half was never
   tested across devices (only one was available), and the capture half is #131. Order:
-  **#134 → #131 → re-test on two devices.**
+  **#134 → #131 → re-test on two devices.** #134 fixed 2026-09-13; **#131's code landed 2026-09-26**
+  (device checks owed) — so what is left is the device work.
 
 - **A full library scan no longer runs on every return to Home** (A11, via #94) —
   `lastScanTimestamp` was an in-memory flow seeded to `currentTimeMillis()`, so its 24h gate could
