@@ -5,6 +5,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import com.jpishimwe.syncplayer.data.ShuffleDealer
 import io.mockk.CapturingSlot
 import io.mockk.every
 import io.mockk.mockk
@@ -52,7 +53,7 @@ class ShuffleReshufflerTest {
     fun `turning shuffle on sets a fresh shuffle order sized to the playlist`() {
         val player = mockPlayer(mediaItemCount = 7)
         val listener = captureListener(player)
-        val reshuffler = ShuffleReshuffler()
+        val reshuffler = ShuffleReshuffler(ShuffleDealer(Random(1)))
 
         reshuffler.attach(player)
         listener.captured.onShuffleModeEnabledChanged(true)
@@ -66,7 +67,7 @@ class ShuffleReshufflerTest {
     fun `turning shuffle off does not touch the shuffle order`() {
         val player = mockPlayer()
         val listener = captureListener(player)
-        val reshuffler = ShuffleReshuffler()
+        val reshuffler = ShuffleReshuffler(ShuffleDealer(Random(1)))
 
         reshuffler.attach(player)
         listener.captured.onShuffleModeEnabledChanged(false)
@@ -78,7 +79,7 @@ class ShuffleReshufflerTest {
     fun `toggling off then on again reshuffles -- not the same order as last time`() {
         val player = mockPlayer(mediaItemCount = 3)
         val listener = captureListener(player)
-        val reshuffler = ShuffleReshuffler()
+        val reshuffler = ShuffleReshuffler(ShuffleDealer(Random(1)))
 
         reshuffler.attach(player)
         listener.captured.onShuffleModeEnabledChanged(true)
@@ -100,7 +101,7 @@ class ShuffleReshufflerTest {
         val playerB = mockPlayer()
         val listenerA = captureListener(playerA)
         captureListener(playerB)
-        val reshuffler = ShuffleReshuffler()
+        val reshuffler = ShuffleReshuffler(ShuffleDealer(Random(1)))
 
         reshuffler.attach(playerA)
         reshuffler.attach(playerB)
@@ -112,7 +113,7 @@ class ShuffleReshufflerTest {
     fun `detach stops further reshuffles, and is safe to call twice`() {
         val player = mockPlayer()
         val listener = captureListener(player)
-        val reshuffler = ShuffleReshuffler()
+        val reshuffler = ShuffleReshuffler(ShuffleDealer(Random(1)))
 
         reshuffler.attach(player)
         reshuffler.detach()
@@ -129,7 +130,7 @@ class ShuffleReshufflerTest {
     fun `the new order starts at the track that is playing`() {
         val player = mockPlayer(mediaItemCount = 50, currentIndex = 37)
         val listener = captureListener(player)
-        ShuffleReshuffler().attach(player)
+        ShuffleReshuffler(ShuffleDealer(Random(1))).attach(player)
 
         listener.captured.onShuffleModeEnabledChanged(true)
 
@@ -141,7 +142,7 @@ class ShuffleReshufflerTest {
     fun `replacing the queue while shuffle is on deals a new current-first order`() {
         val player = mockPlayer(mediaItemCount = 20, currentIndex = 12, shuffleEnabled = true)
         val listener = captureListener(player)
-        ShuffleReshuffler().attach(player)
+        ShuffleReshuffler(ShuffleDealer(Random(1))).attach(player)
 
         listener.captured.onMediaItemTransition(
             null,
@@ -155,7 +156,7 @@ class ShuffleReshufflerTest {
     fun `replacing the queue with shuffle off leaves the order alone`() {
         val player = mockPlayer(shuffleEnabled = false)
         val listener = captureListener(player)
-        ShuffleReshuffler().attach(player)
+        ShuffleReshuffler(ShuffleDealer(Random(1))).attach(player)
 
         listener.captured.onMediaItemTransition(
             null,
@@ -169,7 +170,7 @@ class ShuffleReshufflerTest {
     fun `an ordinary skip or auto-advance under shuffle keeps the order`() {
         val player = mockPlayer(shuffleEnabled = true)
         val listener = captureListener(player)
-        ShuffleReshuffler().attach(player)
+        ShuffleReshuffler(ShuffleDealer(Random(1))).attach(player)
 
         listener.captured.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
         listener.captured.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
@@ -181,7 +182,7 @@ class ShuffleReshufflerTest {
     fun `an empty playlist is left alone`() {
         val player = mockPlayer(mediaItemCount = 0)
         val listener = captureListener(player)
-        ShuffleReshuffler().attach(player)
+        ShuffleReshuffler(ShuffleDealer(Random(1))).attach(player)
 
         listener.captured.onShuffleModeEnabledChanged(true)
 
@@ -189,17 +190,20 @@ class ShuffleReshufflerTest {
     }
 
     @Test
-    fun `currentFirstOrder is a permutation that leads with the current index`() {
-        val order = currentFirstOrder(count = 100, currentIndex = 42, random = Random(7))
+    fun `an order the app dealt for this track is the one applied`() {
+        val dealer = ShuffleDealer(Random(3))
+        val player = mockPlayer(mediaItemCount = 30, currentIndex = 9)
+        val listener = captureListener(player)
+        ShuffleReshuffler(dealer).attach(player)
 
-        assertEquals(42, order.first())
-        assertEquals((0 until 100).toList(), order.sorted())
-    }
+        val dealt = dealer.deal(count = 30, currentIndex = 9)
+        listener.captured.onShuffleModeEnabledChanged(true)
 
-    @Test
-    fun `currentFirstOrder with nothing current is a plain permutation`() {
-        val order = currentFirstOrder(count = 10, currentIndex = -1, random = Random(7))
-
-        assertEquals((0 until 10).toList(), order.sorted())
+        val applied = capturedOrders(player).single()
+        val appliedOrder =
+            generateSequence(applied.firstIndex) { applied.getNextIndex(it) }
+                .takeWhile { it != -1 }
+                .toList()
+        assertEquals(dealt.toList(), appliedOrder)
     }
 }

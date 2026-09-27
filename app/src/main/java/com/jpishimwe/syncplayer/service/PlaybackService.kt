@@ -18,6 +18,7 @@ import androidx.media3.session.MediaSession
 import com.jpishimwe.syncplayer.MainActivity
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
+import com.jpishimwe.syncplayer.data.ShuffleDealer
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.ui.widget.NowPlayingWidgetUpdater
 import com.jpishimwe.syncplayer.util.logD
@@ -52,13 +53,15 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var playCountTracker: PlayCountTracker
 
+    @Inject lateinit var shuffleDealer: ShuffleDealer
+
     private lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaLibrarySession
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // #163: no dependencies to inject -- see its own KDoc for why it needs its own class rather
     // than an inline Player.Listener here.
-    private val shuffleReshuffler = ShuffleReshuffler()
+    private val shuffleReshuffler by lazy { ShuffleReshuffler(shuffleDealer) }
 
     // Call interruption: track whether we paused due to a call so we can resume.
     private var pausedForCall = false

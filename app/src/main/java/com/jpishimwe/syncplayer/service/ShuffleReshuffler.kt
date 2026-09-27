@@ -6,7 +6,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import kotlin.random.Random
+import com.jpishimwe.syncplayer.data.ShuffleDealer
 
 /**
  * Deals a fresh shuffle order, **starting at the track that is playing**, whenever shuffle play
@@ -32,11 +32,14 @@ import kotlin.random.Random
  * resumption). Removing the playing track from the queue also reports that reason and reshuffles
  * what is left; accepted, since the alternative is the same truncated run #164 describes.
  *
+ * The order itself comes from [ShuffleDealer]: the one the app already dealt and is showing when
+ * the app started this run, a fresh one otherwise.
+ *
  * `setShuffleOrder` only changes what next/previous resolve to -- never the current item or its
  * position -- so whatever is playing keeps playing, uninterrupted.
  */
 class ShuffleReshuffler(
-    private val random: Random = Random.Default,
+    private val dealer: ShuffleDealer,
 ) {
     private var player: ExoPlayer? = null
 
@@ -75,24 +78,9 @@ class ShuffleReshuffler(
         if (count == 0) return
         currentPlayer.setShuffleOrder(
             DefaultShuffleOrder(
-                currentFirstOrder(count, currentPlayer.currentMediaItemIndex, random),
-                random.nextLong(),
+                dealer.take(count, currentPlayer.currentMediaItemIndex),
+                System.currentTimeMillis(),
             ),
         )
     }
-}
-
-/**
- * A random permutation of `0 until count` that begins with [currentIndex], so a shuffled run plays
- * every other track before it ends. An out-of-range [currentIndex] (nothing current yet) yields a
- * plain random permutation.
- */
-internal fun currentFirstOrder(
-    count: Int,
-    currentIndex: Int,
-    random: Random,
-): IntArray {
-    if (currentIndex !in 0 until count) return (0 until count).shuffled(random).toIntArray()
-    val rest = (0 until count).filter { it != currentIndex }.shuffled(random)
-    return (listOf(currentIndex) + rest).toIntArray()
 }
