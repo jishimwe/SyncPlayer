@@ -5,9 +5,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jpishimwe.syncplayer.data.local.QueueDao
@@ -178,6 +180,16 @@ class PlayerRepositoryImpl
                     // Shuffle changes which slot a skip lands on without changing the queue.
                     syncNeighbourIndices()
                     persistCurrentState()
+                }
+
+                override fun onTimelineChanged(
+                    timeline: Timeline,
+                    reason: Int,
+                ) {
+                    // A new shuffle order reaches the controller as a timeline change and nothing
+                    // else, so without this the NEXT band and count kept the previous order's
+                    // answer until the next track change (#164).
+                    syncNeighbourIndices()
                 }
 
                 override fun onRepeatModeChanged(repeatMode: Int) {
@@ -371,17 +383,15 @@ class PlayerRepositoryImpl
             startIndex: Int,
         ) {
             val queueIds = songs.map { UUID.randomUUID().toString() }
-            mediaController?.clearMediaItems()
-            mediaController?.addMediaItems(
-                songs.mapIndexed {
-                    i,
-                    song,
-                    ->
-                    song.toMediaItem(queueIds[i])
-                },
+            // One replace that lands on startIndex, not clear + add + seek: the service's
+            // ShuffleReshuffler deals its current-first order on the queue-replacing transition,
+            // and with clear + add that transition landed on item 0, before the seek (#164).
+            mediaController?.setMediaItems(
+                songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
+                startIndex,
+                C.TIME_UNSET,
             )
             mediaController?.prepare()
-            mediaController?.seekToDefaultPosition(startIndex)
             mediaController?.play()
             _playbackState.update {
                 it.copy(
@@ -641,10 +651,12 @@ class PlayerRepositoryImpl
                     RepeatMode.ONE -> Player.REPEAT_MODE_ONE
                     RepeatMode.ALL -> Player.REPEAT_MODE_ALL
                 }
-            controller.shuffleModeEnabled = shuffleEnabled
             if (queueIndex in 0 until controller.mediaItemCount) {
                 controller.seekTo(queueIndex, positionMs)
             }
+            // After the seek: turning shuffle on deals the service's current-first order (#164),
+            // and it must be dealt from the restored track, not from wherever the queue loaded.
+            controller.shuffleModeEnabled = shuffleEnabled
         }
 
         override suspend fun clearQueue() {

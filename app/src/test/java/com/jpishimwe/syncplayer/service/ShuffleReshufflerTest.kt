@@ -12,7 +12,9 @@ import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.random.Random
 
 /**
  * [ShuffleReshuffler] attaches a `Player.Listener` to the service's real [ExoPlayer] and, on every
@@ -22,10 +24,22 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnstableApi::class)
 class ShuffleReshufflerTest {
-    private fun mockPlayer(mediaItemCount: Int = 5): ExoPlayer {
+    private fun mockPlayer(
+        mediaItemCount: Int = 5,
+        currentIndex: Int = 0,
+        shuffleEnabled: Boolean = false,
+    ): ExoPlayer {
         val player = mockk<ExoPlayer>(relaxed = true)
         every { player.mediaItemCount } returns mediaItemCount
+        every { player.currentMediaItemIndex } returns currentIndex
+        every { player.shuffleModeEnabled } returns shuffleEnabled
         return player
+    }
+
+    private fun capturedOrders(player: ExoPlayer): List<ShuffleOrder> {
+        val orders = mutableListOf<ShuffleOrder>()
+        verify(atLeast = 0) { player.setShuffleOrder(capture(orders)) }
+        return orders
     }
 
     private fun captureListener(player: ExoPlayer): CapturingSlot<Player.Listener> {
@@ -109,5 +123,83 @@ class ShuffleReshufflerTest {
         listener.captured.onShuffleModeEnabledChanged(true)
 
         verify(exactly = 0) { player.setShuffleOrder(any()) }
+    }
+
+    @Test
+    fun `the new order starts at the track that is playing`() {
+        val player = mockPlayer(mediaItemCount = 50, currentIndex = 37)
+        val listener = captureListener(player)
+        ShuffleReshuffler().attach(player)
+
+        listener.captured.onShuffleModeEnabledChanged(true)
+
+        // #164: anywhere but first, and the tracks dealt before it never play with repeat off.
+        assertEquals(37, capturedOrders(player).single().firstIndex)
+    }
+
+    @Test
+    fun `replacing the queue while shuffle is on deals a new current-first order`() {
+        val player = mockPlayer(mediaItemCount = 20, currentIndex = 12, shuffleEnabled = true)
+        val listener = captureListener(player)
+        ShuffleReshuffler().attach(player)
+
+        listener.captured.onMediaItemTransition(
+            null,
+            Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
+        )
+
+        assertEquals(12, capturedOrders(player).single().firstIndex)
+    }
+
+    @Test
+    fun `replacing the queue with shuffle off leaves the order alone`() {
+        val player = mockPlayer(shuffleEnabled = false)
+        val listener = captureListener(player)
+        ShuffleReshuffler().attach(player)
+
+        listener.captured.onMediaItemTransition(
+            null,
+            Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
+        )
+
+        assertTrue(capturedOrders(player).isEmpty())
+    }
+
+    @Test
+    fun `an ordinary skip or auto-advance under shuffle keeps the order`() {
+        val player = mockPlayer(shuffleEnabled = true)
+        val listener = captureListener(player)
+        ShuffleReshuffler().attach(player)
+
+        listener.captured.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+        listener.captured.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+
+        assertTrue(capturedOrders(player).isEmpty())
+    }
+
+    @Test
+    fun `an empty playlist is left alone`() {
+        val player = mockPlayer(mediaItemCount = 0)
+        val listener = captureListener(player)
+        ShuffleReshuffler().attach(player)
+
+        listener.captured.onShuffleModeEnabledChanged(true)
+
+        assertTrue(capturedOrders(player).isEmpty())
+    }
+
+    @Test
+    fun `currentFirstOrder is a permutation that leads with the current index`() {
+        val order = currentFirstOrder(count = 100, currentIndex = 42, random = Random(7))
+
+        assertEquals(42, order.first())
+        assertEquals((0 until 100).toList(), order.sorted())
+    }
+
+    @Test
+    fun `currentFirstOrder with nothing current is a plain permutation`() {
+        val order = currentFirstOrder(count = 10, currentIndex = -1, random = Random(7))
+
+        assertEquals((0 until 10).toList(), order.sorted())
     }
 }
