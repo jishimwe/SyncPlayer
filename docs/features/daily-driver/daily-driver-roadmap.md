@@ -742,6 +742,13 @@ is one migration and unblocks two Phase C items and half of B5.
 
 ### B12 · Three duplicate *The Ultimate Collection* albums, after #91 — #129
 
+> **Status 2026-09-28: code-complete on `fix/129-album-key`, not merged.** The grid half was
+> fixed by #93's regrouping (`04e8f04`). What remained was `albumId` used as the album's identity
+> above the DAO, so a tile showing 6 songs played 2. It is now keyed on `(album, albumArtist)`
+> everywhere; see [[duplicate-albums-plan]]. **Still owed**: the plan's § (c) device dump (never
+> run, no device attached), the new instrumented tests on a device, and the walkthrough. The
+> diagnosis below is kept as the record of how the cause was found.
+
 Observed on the S22 Ultra, 2026-09-10 while driving the device for #123's COMPARE. This is the
 exact defect B1 existed to end, so it does not get to sit in a backlog: **until it has a root
 cause, "no album appears twice" is not an acceptance criterion this phase has met.**

@@ -73,7 +73,9 @@ MediaStore gives one album several `albumId`s. The real library had 465 distinct
 distinct `(album, albumArtist)` pairs (B12, #129). `album_summaries` therefore groups on the
 resolved pair:
 
-- `id` is `MIN(albumId)`, and `getSongsByAlbum` resolves it back to the whole group.
+- `id` is `MIN(albumId)`, a non-identity field. Since #129 an album is identified by its
+  `AlbumKey`, the resolved `(album, albumArtist)` pair, and `getSongsByAlbumKey` reads a tile's
+  songs by that key. See [[duplicate-albums-plan]].
 - Art comes from the lowest `(disc, trackNumber)` member that has art.
 - #158's decisions are kept: `artist` means `albumArtist`, and nothing depends on which row
   SQLite picks within a group.
@@ -125,10 +127,12 @@ Two splits keep the grown files under the 300-line cap:
   only, and `reorderSongs` rewrites the playlist from the list it is handed. Any hidden member is
   therefore deleted on reorder. This cannot happen until Phase 6 ships a hide action. The fix is
   to merge hidden members back in at their old positions, or to reorder only the visible subset.
-- **Two album tiles can share one representative id.** An album override can move a song into
-  another group while its `albumId` stays the lowest in both groups. Opening either tile then
-  shows both groups' songs, because `getSongsByAlbum` resolves by id. The fix is to navigate by
-  `(album, albumArtist)` rather than by id.
+- ~~**Two album tiles can share one representative id.**~~ **Fixed under #129**
+  (`fix/129-album-key`, 2026-09-28). Two tiles can still share an `id`, and an untagged
+  compilation reaches that as well as an override does. But nothing uses `id` as identity any
+  more: navigation, the tile actions, the now-playing indicator, the grid keys and Android Auto all
+  use the `AlbumKey`, so neither tile opens or plays the other's songs, and the grid cannot throw on
+  a repeated key. See [[duplicate-albums-plan]].
 - **A push runs before its pull, so metadata writes are blind (existing behaviour).** A device's
   first push merge-writes its local play count, rating and `lastModified` over the server's
   before it pulls, so a lower local value can overwrite a higher remote one. #150's clocks do not

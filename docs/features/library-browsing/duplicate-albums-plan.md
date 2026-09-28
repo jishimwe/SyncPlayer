@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: library-browsing
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/library-browsing
 ---
 
@@ -349,6 +349,37 @@ Close #129 only when **all** of these hold:
 
 If step 1 shows Q4 or Q7 non-empty and Open question 2 is answered "defer", #129 can still close.
 File the compilation grouping as its own issue first, and link it.
+
+---
+
+## Implementation log (2026-09-28, `fix/129-album-key`)
+
+Layers 2–6 landed as four commits, each through the four offline gates (unit count 608 → 621):
+`55293fe` model and DAO, `e1ead4a` navigation, `8f46722` tile actions, indicator and grid keys,
+`1cb3e5a` Android Auto. **Layer 1, the device dump, was not run**: no device was attached. It
+feeds open questions 2–4 only, and none of the code depends on it.
+
+Where the build departs from the Approach above:
+
+- **Grid and list item keys are `AlbumKey.stableId`, a `String`, not the `AlbumKey`.** Android
+  requires lazy-list keys to be storable in a `Bundle`, and a plain data class is not, so step 5's
+  `itemKey = { it.key }` would have thrown at runtime. The shared-element key is built from the
+  same string.
+- **`ArtistCatalogList`'s rows keyed on `"album_" + a.id`**, which is the same duplicate-key crash
+  as the grids. The plan's table did not list it. They now use the string key too.
+- **History's recent *artists* counted `COUNT(DISTINCT s.albumId)`**, so an artist with a split
+  album showed three albums where the artist page says one. That was not in the plan. It now counts
+  `DISTINCT s.album`, matching `artist_summaries`.
+- **The legacy lookup is `SongRepository.getSongsByLegacyAlbumId`**, not a kept
+  `getSongsByAlbum(albumId)`, so the name says what it is. The DAO keeps `getSongsByAlbum(albumId)`
+  for it. Android Auto is its only caller.
+- **Auto's album node encoding lives in `service/AlbumNode.kt`**, so `MediaBrowseTree.kt` stays at
+  284 lines. It keeps the existing `[album]` prefix, not the plan's `album:`, and uses
+  `java.net.URLEncoder`, because unit tests stub `android.net.Uri` to null.
+- **Found, not fixed, pre-existing**: `albumSongs()` reads `LibraryUiState.Loaded.songs`, which
+  is the **Songs tab's search-filtered** list. So a query typed in the Songs tab narrows an album
+  tile's play. The comment on `songsByArtist` records this narrowing as deliberate for artists
+  (GRID-6, #42). Whether it is right for albums is a separate question.
 
 ---
 
