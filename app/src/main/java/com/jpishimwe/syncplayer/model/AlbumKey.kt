@@ -25,10 +25,15 @@ val Album.key: AlbumKey get() = AlbumKey(album = name, albumArtist = artist)
 val Song.albumKey: AlbumKey get() = AlbumKey(album = album, albumArtist = albumArtist)
 
 /**
- * A shared-element key both ends of the album-art transition can build from the key alone.
- * `\u001F` (unit separator) cannot appear in a tag, so two different keys never collide.
+ * The key as one `String`, for lazy-list and grid item keys -- which on Android must be storable in
+ * a `Bundle`, so the data class itself cannot be one. `\u001F` (unit separator) does not occur in
+ * a tag, so two different keys never map to the same string. Unlike `Album.id`, no two tiles share
+ * it, which is what keeps a grid from throwing on a duplicate key (#129).
  */
-val AlbumKey.artSharedElementKey: String get() = "album_art_$album\u001F$albumArtist"
+val AlbumKey.stableId: String get() = "$album\u001F$albumArtist"
+
+/** A shared-element key both ends of the album-art transition can build from the key alone. */
+val AlbumKey.artSharedElementKey: String get() = "album_art_$stableId"
 
 /** An album's songs in play order: disc, then track. The DAO already orders this way. */
 fun List<Song>.inAlbumOrder(): List<Song> = sortedWith(compareBy({ it.disc }, { it.trackNumber }))

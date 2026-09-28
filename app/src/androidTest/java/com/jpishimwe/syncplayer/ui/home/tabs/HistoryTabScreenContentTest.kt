@@ -133,7 +133,7 @@ class HistoryTabScreenContentTest {
                     recentAlbums = recentAlbums,
                     recentArtists = recentArtists,
                     currentSongId = null,
-                    currentAlbumId = null,
+                    currentAlbumKey = null,
                     currentArtistName = null,
                     isPlaying = false,
                     onSongClick = onSongClick,

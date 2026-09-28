@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.artistdetail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.ui.shared.previewAlbums
 import com.jpishimwe.syncplayer.ui.shared.previewArtist
 import com.jpishimwe.syncplayer.ui.shared.previewSongBlindingLights
@@ -30,7 +31,7 @@ private fun ArtistDetailAlbumsPreview() {
             songs = previewSongs,
             albums = previewAlbums,
             currentSongId = null,
-            currentAlbumId = previewAlbums.first().id,
+            currentAlbumKey = previewAlbums.first().key,
             onSongClick = { _, _ -> },
             onAlbumClick = {},
             onPlayNext = {},
@@ -51,7 +52,7 @@ private fun ArtistDetailSongsPreview() {
             songs = previewSongs,
             albums = previewAlbums,
             currentSongId = 1L,
-            currentAlbumId = null,
+            currentAlbumKey = null,
             onSongClick = { _, _ -> },
             onAlbumClick = {},
             onPlayNext = {},
@@ -73,7 +74,7 @@ private fun ArtistDetailEmptyPreview() {
             songs = emptyList(),
             albums = emptyList(),
             currentSongId = null,
-            currentAlbumId = null,
+            currentAlbumKey = null,
             onSongClick = { _, _ -> },
             onAlbumClick = {},
             onPlayNext = {},

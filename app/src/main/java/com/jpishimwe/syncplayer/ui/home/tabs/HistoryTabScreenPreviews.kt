@@ -47,7 +47,7 @@ private fun HistoryTabScreenPreview() {
             recentAlbums = emptyList(),
             recentArtists = emptyList(),
             currentSongId = 2L,
-            currentAlbumId = null,
+            currentAlbumKey = null,
             currentArtistName = null,
             isPlaying = true,
             onSongClick = { _, _ -> },

@@ -16,6 +16,7 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
+import com.jpishimwe.syncplayer.model.stableId
 import com.jpishimwe.syncplayer.ui.components.LibraryGrid
 import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
@@ -72,18 +73,18 @@ internal fun LazyListScope.historySongsItems(
 internal fun HistoryAlbumsGrid(
     recentAlbums: List<Album>,
     state: LazyGridState,
-    currentAlbumId: Long?,
+    currentAlbumKey: AlbumKey?,
     isPlaying: Boolean,
     isPlayerVisible: Boolean,
     onAlbumClick: (AlbumKey) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    onAlbumPlayPause: (AlbumKey) -> Unit,
+    onAlbumAddToQueue: (AlbumKey) -> Unit,
+    onAlbumAddToPlaylist: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LibraryGrid(
         items = recentAlbums,
-        itemKey = { it.id },
+        itemKey = { it.key.stableId },
         letterRuns = emptyList(),
         modifier = modifier,
         state = state,
@@ -91,7 +92,7 @@ internal fun HistoryAlbumsGrid(
     ) { album, tileModifier ->
         val playbackState =
             when {
-                album.id != currentAlbumId -> LibraryPlaybackState.None
+                album.key != currentAlbumKey -> LibraryPlaybackState.None
                 isPlaying -> LibraryPlaybackState.Playing
                 else -> LibraryPlaybackState.Paused
             }
@@ -101,7 +102,7 @@ internal fun HistoryAlbumsGrid(
             subtitle = albumTileSubtitle(album.artist, album.songCount),
             coverUri = album.albumArtUri,
             playbackState = playbackState,
-            onPlayPause = { onAlbumPlayPause(album.id) },
+            onPlayPause = { onAlbumPlayPause(album.key) },
             onClick = { onAlbumClick(album.key) },
             modifier = tileModifier,
             menuContent = { onDismiss ->
@@ -109,14 +110,14 @@ internal fun HistoryAlbumsGrid(
                     text = { Text(stringResource(R.string.album_menu_add_to_queue)) },
                     onClick = {
                         onDismiss()
-                        onAlbumAddToQueue(album.id)
+                        onAlbumAddToQueue(album.key)
                     },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.album_menu_add_to_playlist)) },
                     onClick = {
                         onDismiss()
-                        onAlbumAddToPlaylist(album.id)
+                        onAlbumAddToPlaylist(album.key)
                     },
                 )
             },

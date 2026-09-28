@@ -64,7 +64,7 @@ fun <T> LibraryGrid(
 ) {
     // TODO(#46): `AlbumsTabScreen.kt` and `ArtistsTabScreen.kt` still pass the `isPlayerVisible =
     // true` default -- worst-case inset (bar present) rather than the correct conditional one.
-    // They know only `currentAlbumId`/`isCurrentlyPlaying`, neither of which tells us whether
+    // They know only `currentAlbumKey`/`isCurrentlyPlaying`, neither of which tells us whether
     // `playerUiState.currentSong` is non-null -- that lives in `HomeScreen.kt`. Threading it down
     // from there closes the gap; until then those two over-pad by up to `MiniPlayerHeight` when
     // nothing is playing rather than under-pad, the safer of the two wrong answers. History

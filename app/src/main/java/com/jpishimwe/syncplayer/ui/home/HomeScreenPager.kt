@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreenContent
@@ -46,7 +47,7 @@ internal fun HomeScreenPager(
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
     val currentSongId = playerUiState.currentSong?.id
-    val currentAlbumId = playerUiState.currentSong?.albumId
+    val currentAlbumKey = playerUiState.currentSong?.albumKey
     val currentArtistName = playerUiState.currentSong?.artist
     val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
 
@@ -58,9 +59,9 @@ internal fun HomeScreenPager(
     val onPlayNext: (Song) -> Unit = { onEvent(HomeEvent.PlayNext(it)) }
     val onAddToQueue: (Song) -> Unit = { onEvent(HomeEvent.AddToQueue(it)) }
     val onAddToPlaylist: (List<Long>) -> Unit = { onEvent(HomeEvent.AddToPlaylist(it)) }
-    val onAlbumPlayPause: (Long) -> Unit = { onEvent(HomeEvent.AlbumPlayPause(it)) }
-    val onAlbumAddToQueue: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToQueue(it)) }
-    val onAlbumAddToPlaylist: (Long) -> Unit = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) }
+    val onAlbumPlayPause: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumPlayPause(it)) }
+    val onAlbumAddToQueue: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumAddToQueue(it)) }
+    val onAlbumAddToPlaylist: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) }
     val onArtistPlayPause: (String) -> Unit = { onEvent(HomeEvent.ArtistPlayPause(it)) }
 
     fun sortChanged(forTab: LibraryTab): (SortOrder) -> Unit =
@@ -100,7 +101,7 @@ internal fun HomeScreenPager(
                 AlbumsTabScreenContent(
                     albums = libraryUiState.albums,
                     allSongs = libraryUiState.songs,
-                    currentAlbumId = currentAlbumId,
+                    currentAlbumKey = currentAlbumKey,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     sortOrder = sortOrders.albums,
                     onSortOrderChanged = sortChanged(LibraryTab.ALBUMS),
@@ -175,7 +176,7 @@ internal fun HomeScreenPager(
                     recentAlbums = metadataUiState.recentlyPlayedAlbums,
                     recentArtists = metadataUiState.recentlyPlayedArtists,
                     currentSongId = currentSongId,
-                    currentAlbumId = currentAlbumId,
+                    currentAlbumKey = currentAlbumKey,
                     currentArtistName = currentArtistName,
                     isPlaying = isCurrentlyPlaying,
                     onSongClick = onSongs,

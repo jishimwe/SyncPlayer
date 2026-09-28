@@ -29,6 +29,7 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
+import com.jpishimwe.syncplayer.model.stableId
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
@@ -47,7 +48,7 @@ internal fun ArtistCatalogList(
     selectedFacet: ArtistSubTab,
     albums: List<Album>,
     songs: List<Song>,
-    currentAlbumId: Long?,
+    currentAlbumKey: AlbumKey?,
     currentSongId: Long?,
     onAlbumClick: (AlbumKey) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
@@ -68,8 +69,8 @@ internal fun ArtistCatalogList(
     ) {
         when (selectedFacet) {
             ArtistSubTab.Albums -> {
-                itemsIndexed(albums, key = { _, a -> "album_" + a.id }) { _, album ->
-                    val albumSongs = songs.filter { it.albumId == album.id }
+                itemsIndexed(albums, key = { _, a -> "album_" + a.key.stableId }) { _, album ->
+                    val albumSongs = songs.filter { it.albumKey == album.key }
                     ArtistCatalogRow(
                         imageUri = album.albumArtUri,
                         imageContentDescription =
@@ -88,7 +89,7 @@ internal fun ArtistCatalogList(
                         // so this spike builds it as drawn and the report says whether
                         // the standing decision should grow a fourth place or this should
                         // come back out.
-                        isPlaying = album.id == currentAlbumId,
+                        isPlaying = album.key == currentAlbumKey,
                         onClick = { onAlbumClick(album.key) },
                         trailing = {
                             ArtistAlbumRowMenu(

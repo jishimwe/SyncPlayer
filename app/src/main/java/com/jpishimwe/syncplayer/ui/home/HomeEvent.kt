@@ -79,14 +79,14 @@ sealed interface HomeEvent {
     ) : HomeEvent
 
     data class AlbumPlayPause(
-        val albumId: Long,
+        val key: AlbumKey,
     ) : HomeEvent
 
     data class AlbumAddToQueue(
-        val albumId: Long,
+        val key: AlbumKey,
     ) : HomeEvent
 
     data class AlbumAddToPlaylist(
-        val albumId: Long,
+        val key: AlbumKey,
     ) : HomeEvent
 }

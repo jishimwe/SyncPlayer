@@ -18,6 +18,7 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.artSharedElementKey
 import com.jpishimwe.syncplayer.model.key
+import com.jpishimwe.syncplayer.model.stableId
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryGrid
 import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
@@ -34,7 +35,7 @@ import com.jpishimwe.syncplayer.util.toLetterKey
 fun AlbumsTabScreenContent(
     albums: List<Album>,
     allSongs: List<Song>,
-    currentAlbumId: Long?,
+    currentAlbumKey: AlbumKey?,
     isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
@@ -44,9 +45,9 @@ fun AlbumsTabScreenContent(
     totalCount: Int,
     onAlbumClick: (AlbumKey) -> Unit,
     onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    onAlbumPlayPause: (AlbumKey) -> Unit,
+    onAlbumAddToQueue: (AlbumKey) -> Unit,
+    onAlbumAddToPlaylist: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -74,13 +75,13 @@ fun AlbumsTabScreenContent(
         } else {
             LibraryGrid(
                 items = albums,
-                itemKey = { it.id },
+                itemKey = { it.key.stableId },
                 letterRuns = runs,
                 modifier = Modifier.weight(1f),
             ) { album, tileModifier ->
                 val playbackState =
                     when {
-                        album.id != currentAlbumId -> LibraryPlaybackState.None
+                        album.key != currentAlbumKey -> LibraryPlaybackState.None
                         isCurrentlyPlaying -> LibraryPlaybackState.Playing
                         else -> LibraryPlaybackState.Paused
                     }
@@ -90,7 +91,7 @@ fun AlbumsTabScreenContent(
                     subtitle = albumTileSubtitle(album.artist, album.songCount),
                     coverUri = album.albumArtUri,
                     playbackState = playbackState,
-                    onPlayPause = { onAlbumPlayPause(album.id) },
+                    onPlayPause = { onAlbumPlayPause(album.key) },
                     onClick = { onAlbumClick(album.key) },
                     modifier = tileModifier,
                     sharedElementKey = album.key.artSharedElementKey,
@@ -101,14 +102,14 @@ fun AlbumsTabScreenContent(
                             text = { Text(stringResource(R.string.album_menu_add_to_queue)) },
                             onClick = {
                                 onDismiss()
-                                onAlbumAddToQueue(album.id)
+                                onAlbumAddToQueue(album.key)
                             },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.album_menu_add_to_playlist)) },
                             onClick = {
                                 onDismiss()
-                                onAlbumAddToPlaylist(album.id)
+                                onAlbumAddToPlaylist(album.key)
                             },
                         )
                     },
@@ -155,7 +156,7 @@ private fun AlbumsTabScreenPreview() {
                     ),
                 ),
             allSongs = emptyList(),
-            currentAlbumId = null,
+            currentAlbumKey = null,
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ALBUM,
             onSortOrderChanged = {},
