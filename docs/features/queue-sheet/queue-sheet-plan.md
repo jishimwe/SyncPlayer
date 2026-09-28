@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: queue-sheet
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/queue-sheet
 ---
 
 # QueueSheet — Analysis & Improvement Plan
+
+> **SUPERSEDED.** Never acted on directly — `QueueSheet` was instead redesigned under
+> screen-refinement (Direction B). See [[queue-redesign-plan]] (`status: implemented`) for what
+> actually shipped, including the `QueueSheet` / `QueueSheetSections` / `QueueSheetHelpers` split.
 
 ## Context
 

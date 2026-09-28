@@ -1,14 +1,20 @@
 ---
 type: plan
 feature: release-automation
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/release-automation
 ---
 
 # Release Automation - Plan
+
+> **Implemented.** `.github/workflows/bump.yml` matches this plan's bump rules and dropdown, and
+> `versionName` is on the `MAJOR.MINOR.PATCH-HOTFIX` format. The workflow now depends on the
+> GitHub App's installation token to push a tag that actually triggers `release.yml` — see
+> [[github-app-plan]] — which is why triggering it is still blocked on GitHub billing, not on
+> anything in this plan.
 
 ## Context
 

@@ -1,14 +1,17 @@
 ---
 type: plan
 feature: daily-driver
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/daily-driver
 ---
 
 # Library reconciliation — plan (B1 + B2, issues #91 and #92)
+
+> **Implemented.** Merged via PR #121 (`5998ddd`), landing `LibraryReconciler`, the reconciliation
+> DAO primitives, and refresh-time reconciliation in place of per-row upserting.
 
 **Written**: 2026-09-07, against `2ad39ac`. Covers Phase B items **B1 (#91)** and **B2 (#92)** of
 [[daily-driver-roadmap]] in one diff.

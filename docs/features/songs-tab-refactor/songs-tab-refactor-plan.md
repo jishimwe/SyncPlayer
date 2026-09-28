@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: songs-tab-refactor
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/songs-tab-refactor
 ---
 
 # SongsTabScreen Refactor — Plan
+
+> **SUPERSEDED.** Never acted on directly — the sort bar it describes was retired and sorting
+> became locale-aware under [[library-restyle-plan]] (`status: implemented`). `SongsTabScreen.kt`
+> is now 205 lines under `ui/home/tabs/`, already following the testable composable pattern.
 
 ## Context
 

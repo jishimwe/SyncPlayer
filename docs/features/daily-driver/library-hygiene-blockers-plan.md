@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: library-hygiene
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/library-hygiene
 ---
 
 # #93 library hygiene — making `feat/93-library-hygiene` mergeable
+
+> **Implemented.** These blockers (#146–#153) were fixed and the branch rebuilt as
+> `feat/93-library-hygiene-v2`, merged in `8419c39` (2026-09-26) — see [[library-hygiene-plan]]
+> and [[library-hygiene-design]].
 
 **Written**: 2026-09-26, against `main` at `103b3bb` (schema **v11**) and `feat/93-library-hygiene`
 at `d421279` (merge-base `f841fe8`, 7 commits). The branch was read with `git show` / `git diff`

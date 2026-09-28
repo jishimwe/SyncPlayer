@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: daily-driver
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/daily-driver
 ---
 
 # Library metadata hygiene — plan (B5, issue #93)
+
+> **Implemented.** #93 was rebuilt on `main` as `feat/93-library-hygiene-v2` and merged in
+> `8419c39` (2026-09-26), with its pre-merge blockers fixed first — see
+> [[library-hygiene-blockers-plan]] and [[library-hygiene-design]] for what actually shipped.
 
 **Written**: 2026-09-10, against `c1a83c1`, on top of the reconciliation work
 ([[library-reconciliation-plan]], schema v10, `LibraryReconciler`). Sibling plan to that one;
