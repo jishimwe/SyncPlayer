@@ -21,7 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.artSharedElementKey
 import com.jpishimwe.syncplayer.ui.components.SongMenuAction
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
@@ -35,7 +37,7 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
 /**
  * Full width, square, fixed. Nothing is written on it -- every glyph gets its own hard block.
  * Delegates to [DetailGround], shared with `ArtistGround` (issue #72): the shared-element key is
- * `null` (opting the transition out) when `albumId == 0L`, the one thing that differs from Artist
+ * `null` (opting the transition out) when there is no [AlbumKey], the one thing that differs from Artist
  * beyond the content description and fallback name.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -43,7 +45,7 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
 internal fun AlbumGround(
     albumArtUri: String?,
     albumName: String,
-    albumId: Long,
+    albumKey: AlbumKey?,
     height: Dp,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
@@ -53,7 +55,7 @@ internal fun AlbumGround(
         contentDescription = stringResource(R.string.cd_album_art, albumName),
         name = albumName,
         height = height,
-        sharedElementKey = if (albumId != 0L) "album_art_$albumId" else null,
+        sharedElementKey = albumKey?.artSharedElementKey,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
     )

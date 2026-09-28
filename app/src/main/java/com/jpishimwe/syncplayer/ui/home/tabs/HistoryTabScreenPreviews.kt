@@ -51,7 +51,7 @@ private fun HistoryTabScreenPreview() {
             currentArtistName = null,
             isPlaying = true,
             onSongClick = { _, _ -> },
-            onAlbumClick = { _, _ -> },
+            onAlbumClick = {},
             onAlbumPlayPause = {},
             onAlbumAddToQueue = {},
             onAlbumAddToPlaylist = {},

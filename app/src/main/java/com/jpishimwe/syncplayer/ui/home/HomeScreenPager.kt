@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreenContent
@@ -53,7 +54,7 @@ internal fun HomeScreenPager(
     val onSongs: (List<Song>, Int) -> Unit = { s, i -> onEvent(HomeEvent.PlaySongs(s, i)) }
     val onShuffle: (List<Song>) -> Unit = { onEvent(HomeEvent.ShufflePlay(it)) }
     val onArtist: (String) -> Unit = { onEvent(HomeEvent.OpenArtist(it)) }
-    val onAlbum: (Long, String) -> Unit = { id, name -> onEvent(HomeEvent.OpenAlbum(id, name)) }
+    val onAlbum: (AlbumKey) -> Unit = { onEvent(HomeEvent.OpenAlbum(it)) }
     val onPlayNext: (Song) -> Unit = { onEvent(HomeEvent.PlayNext(it)) }
     val onAddToQueue: (Song) -> Unit = { onEvent(HomeEvent.AddToQueue(it)) }
     val onAddToPlaylist: (List<Long>) -> Unit = { onEvent(HomeEvent.AddToPlaylist(it)) }

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
@@ -82,7 +83,7 @@ fun HistoryTabScreenContent(
     currentArtistName: String?,
     isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
     onAlbumAddToPlaylist: (albumId: Long) -> Unit,

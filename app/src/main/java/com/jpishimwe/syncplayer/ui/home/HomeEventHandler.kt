@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.home
 
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
@@ -31,7 +32,7 @@ internal fun handleHomeEvent(
     metadataViewModel: MetadataViewModel,
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
@@ -67,7 +68,7 @@ internal fun handleHomeEvent(
 
         is HomeEvent.AddToPlaylist -> onAddToPlaylist(event.songIds)
 
-        is HomeEvent.OpenAlbum -> onNavigateToAlbumDetail(event.albumId, event.albumName)
+        is HomeEvent.OpenAlbum -> onNavigateToAlbumDetail(event.key)
 
         is HomeEvent.OpenArtist -> onNavigateToArtistDetail(event.artistName)
 

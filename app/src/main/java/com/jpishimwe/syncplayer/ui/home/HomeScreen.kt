@@ -23,6 +23,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.permission.PermissionScreen
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
@@ -37,7 +38,7 @@ import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 fun HomeScreen(
     tabPagerState: PagerState,
     onNavigateToNowPlaying: () -> Unit,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,

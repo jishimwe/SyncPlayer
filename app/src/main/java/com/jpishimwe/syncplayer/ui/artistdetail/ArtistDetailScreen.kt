@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
@@ -39,7 +40,7 @@ fun ArtistDetailScreen(
     artistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -118,7 +119,7 @@ fun ArtistDetailScreenContent(
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     // The big play control plays from the top and expands Now Playing, unlike a row tap (#67).
     onPlayAll: (songs: List<Song>) -> Unit = { onSongClick(it, 0) },
-    onAlbumClick: (Long, String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},

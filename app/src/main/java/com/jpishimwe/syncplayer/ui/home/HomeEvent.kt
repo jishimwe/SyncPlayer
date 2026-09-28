@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.home
 
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
@@ -55,8 +56,7 @@ sealed interface HomeEvent {
     // --- Navigation ---
 
     data class OpenAlbum(
-        val albumId: Long,
-        val albumName: String,
+        val key: AlbumKey,
     ) : HomeEvent
 
     data class OpenArtist(

@@ -14,7 +14,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.artSharedElementKey
+import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryGrid
 import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
@@ -39,7 +42,7 @@ fun AlbumsTabScreenContent(
     onQueryChange: (String) -> Unit,
     onShufflePlay: (songs: List<Song>) -> Unit,
     totalCount: Int,
-    onAlbumClick: (Long, String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
     onPlaySongs: (songs: List<Song>, startIndex: Int) -> Unit,
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
@@ -88,9 +91,9 @@ fun AlbumsTabScreenContent(
                     coverUri = album.albumArtUri,
                     playbackState = playbackState,
                     onPlayPause = { onAlbumPlayPause(album.id) },
-                    onClick = { onAlbumClick(album.id, album.name) },
+                    onClick = { onAlbumClick(album.key) },
                     modifier = tileModifier,
-                    sharedElementKey = "album_art_${album.id}",
+                    sharedElementKey = album.key.artSharedElementKey,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     menuContent = { onDismiss ->
@@ -160,7 +163,7 @@ private fun AlbumsTabScreenPreview() {
             onQueryChange = {},
             onShufflePlay = {},
             totalCount = 2,
-            onAlbumClick = { _, _ -> },
+            onAlbumClick = {},
             onPlaySongs = { _, _ -> },
             onAlbumPlayPause = {},
             onAlbumAddToQueue = {},

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
@@ -35,8 +36,7 @@ import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AlbumDetailScreen(
-    albumId: Long,
-    albumName: String,
+    albumKey: AlbumKey,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
@@ -47,13 +47,13 @@ fun AlbumDetailScreen(
     viewModel: LibraryViewModel = activityViewModel(),
     playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
-    val songs by viewModel.getSongsByAlbum(albumId).collectAsStateWithLifecycle(emptyList())
+    val songs by viewModel.getSongsByAlbum(albumKey).collectAsStateWithLifecycle(emptyList())
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentSongId = playerUiState.currentSong?.id
 
     AlbumDetailScreenContent(
-        albumId = albumId,
-        albumName = albumName,
+        albumKey = albumKey,
+        albumName = albumKey.album,
         songs = songs,
         currentSongId = currentSongId,
         onSongClick = { songsToPlay, index ->
@@ -113,7 +113,8 @@ fun AlbumDetailScreenContent(
     modifier: Modifier = Modifier,
     // Plays the album in order and turns shuffle on, so the player owns the ordering (issue #67).
     onShuffle: (songs: List<Song>) -> Unit = {},
-    albumId: Long = 0L,
+    // Null opts the cover out of the shared-element transition (previews, tests).
+    albumKey: AlbumKey? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -137,7 +138,7 @@ fun AlbumDetailScreenContent(
             AlbumGround(
                 albumArtUri = albumArtUri,
                 albumName = albumName,
-                albumId = albumId,
+                albumKey = albumKey,
                 height = height,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,

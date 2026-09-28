@@ -11,8 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
+import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.ui.components.LibraryGrid
 import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
@@ -34,7 +37,7 @@ internal fun LazyListScope.historySongsItems(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
-    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
 ) {
     itemsIndexed(recentSongs, key = { _, song -> "song_" + song.id }) { index, song ->
         SongItem(
@@ -57,7 +60,7 @@ internal fun LazyListScope.historySongsItems(
                         onAddToPlaylist(listOf(song.id))
                     SongMenuAction.GoToArtist -> onArtistClick(song.artist)
                     SongMenuAction.GoToAlbum ->
-                        onAlbumClick(song.albumId, song.album)
+                        onAlbumClick(song.albumKey)
                     else -> {}
                 }
             },
@@ -72,7 +75,7 @@ internal fun HistoryAlbumsGrid(
     currentAlbumId: Long?,
     isPlaying: Boolean,
     isPlayerVisible: Boolean,
-    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
     onAlbumPlayPause: (albumId: Long) -> Unit,
     onAlbumAddToQueue: (albumId: Long) -> Unit,
     onAlbumAddToPlaylist: (albumId: Long) -> Unit,
@@ -99,7 +102,7 @@ internal fun HistoryAlbumsGrid(
             coverUri = album.albumArtUri,
             playbackState = playbackState,
             onPlayPause = { onAlbumPlayPause(album.id) },
-            onClick = { onAlbumClick(album.id, album.name) },
+            onClick = { onAlbumClick(album.key) },
             modifier = tileModifier,
             menuContent = { onDismiss ->
                 DropdownMenuItem(

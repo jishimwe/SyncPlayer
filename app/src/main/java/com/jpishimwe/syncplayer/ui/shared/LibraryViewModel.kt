@@ -13,6 +13,7 @@ import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.di.DefaultDispatcher
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
@@ -292,8 +293,7 @@ class LibraryViewModel
             }
         }
 
-        fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
-            songRepository.getSongsByLegacyAlbumId(albumId)
+        fun getSongsByAlbum(key: AlbumKey): Flow<List<Song>> = songRepository.getSongsByAlbum(key)
 
         fun getSongsByArtist(artist: String): Flow<List<Song>> =
             songRepository.getSongsByArtist(artist)

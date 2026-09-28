@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.home.HomeScreen
@@ -38,8 +39,8 @@ internal fun NavGraphBuilder.appDestinations(
         HomeScreen(
             tabPagerState = tabPagerState,
             onNavigateToNowPlaying = onNavigateToNowPlaying,
-            onNavigateToAlbumDetail = { id, name ->
-                navController.navigate(Screen.AlbumDetail.createRoute(id, name))
+            onNavigateToAlbumDetail = { key ->
+                navController.navigate(Screen.AlbumDetail.createRoute(key))
             },
             onNavigateToArtistDetail = { name ->
                 navController.navigate(Screen.ArtistDetail.createRoute(name))
@@ -59,14 +60,23 @@ internal fun NavGraphBuilder.appDestinations(
         Screen.AlbumDetail.route,
         arguments =
             listOf(
-                navArgument("albumId") { type = NavType.LongType },
-                navArgument("albumName") { type = NavType.StringType },
+                navArgument(Screen.AlbumDetail.ARG_ALBUM) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument(Screen.AlbumDetail.ARG_ARTIST) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
             ),
     ) { backStackEntry ->
         val args = backStackEntry.arguments!!
         AlbumDetailScreen(
-            albumId = args.getLong("albumId"),
-            albumName = args.getString("albumName")!!,
+            albumKey =
+                AlbumKey(
+                    album = args.getString(Screen.AlbumDetail.ARG_ALBUM).orEmpty(),
+                    albumArtist = args.getString(Screen.AlbumDetail.ARG_ARTIST).orEmpty(),
+                ),
             onNavigateBack = { navController.navigateUp() },
             onNavigateToNowPlaying = onNavigateToNowPlaying,
             onNavigateToArtistDetail = { name ->
@@ -89,8 +99,8 @@ internal fun NavGraphBuilder.appDestinations(
             artistName = backStackEntry.arguments!!.getString("artistName")!!,
             onNavigateBack = { navController.navigateUp() },
             onNavigateToNowPlaying = onNavigateToNowPlaying,
-            onNavigateToAlbumDetail = { id, name ->
-                navController.navigate(Screen.AlbumDetail.createRoute(id, name))
+            onNavigateToAlbumDetail = { key ->
+                navController.navigate(Screen.AlbumDetail.createRoute(key))
             },
             onAddToPlaylist = onAddToPlaylist,
             sharedTransitionScope = sharedTransitionScope,

@@ -137,7 +137,7 @@ class HistoryTabScreenContentTest {
                     currentArtistName = null,
                     isPlaying = false,
                     onSongClick = onSongClick,
-                    onAlbumClick = { _, _ -> },
+                    onAlbumClick = {},
                     onAlbumPlayPause = {},
                     onAlbumAddToQueue = {},
                     onAlbumAddToPlaylist = {},
