@@ -384,6 +384,8 @@ Layers 2–6 landed as four commits, each through the four offline gates (unit c
 `55293fe` model and DAO, `e1ead4a` navigation, `8f46722` tile actions, indicator and grid keys,
 `1cb3e5a` Android Auto. **Layer 1, the dump, ran afterwards** (§ (c) Results), against a backup
 rather than the device. It feeds open questions 2–4 only, and none of the code depends on it.
+**Close-out 3 is met**: the full instrumented suite ran on the device 2026-09-28, 309/309,
+including all five new tests and the two renamed ones.
 
 Where the build departs from the Approach above:
 
