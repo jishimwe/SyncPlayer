@@ -22,6 +22,36 @@ only `8191d09` (A9's widget decode fix), `34ebcb8` (the roadmap's second pass) a
 
 ---
 
+## Re-checked against `main` at `d5968fc` (2026-09-28)
+
+This plan was written against `427a498`. The #163/#164 merge (`78f3c44`) landed after it. The line
+references below are updated to `d5968fc`. **The ranking stands.** A skip, the gesture this issue is
+about, gains no new blocking work. `ShuffleReshuffler` reshuffles only on shuffle-on and
+`PLAYLIST_CHANGED`, never on a `SEEK` or `AUTO` transition. Suspect 3's fix is still needed: the
+play/pause/shuffle/repeat callbacks still call `persistCurrentState()` with
+`includeQueueIds = true`. Four details change:
+
+- **`onTimelineChanged` now runs `syncNeighbourIndices()`** (`:186-194`), which means a full
+  1,329-step `upNextCount()` walk plus `pendingOrder()`. It is busy time, not sleep, so it cannot
+  explain `S`. **But how often it fires per skip is unmeasured.** ExoPlayer reports
+  `TIMELINE_CHANGE_REASON_SOURCE_UPDATE` when a newly prepared item's window updates, so one skip
+  may cost more than one walk. **Add an `SP#repo:timeline` marker** next to `SP#repo:transition`
+  in Phase 1, and count the slices per skip.
+- **Every timeline change also crosses the session boundary.** The controller receives the
+  1,330-window timeline from the session. The `ShuffleDealer` KDoc measures about 300ms for that
+  hand-off on a queue replacement. That cost has always been paid on a timeline change; the merge
+  did not add it. If `SP#repo:timeline` fires on a plain skip, look in the trace for the session's
+  `PlayerInfo` binder traffic next to it. That traffic is a candidate for the Media3 fan-out
+  suspect.
+- **"Shuffle all" is different now.** `playSongs()` is a single `setMediaItems(items, start,
+  TIME_UNSET)`, and the order starts at the playing track, so a shuffled run now really holds all
+  1,329 songs. The 1b queue condition is unchanged in wording, but it is **not comparable with
+  #108's numbers** in one respect: #108's run went through clear + add + seek and a
+  random-position order. It matters only if the up-next count walk shows up in the trace.
+- **`PlaybackService.kt` is now 350 lines** (it was 339), because `ShuffleReshuffler` is attached
+  in `onCreate`. Any instrumentation added there should stay minimal, and the sleep-timer plan's
+  widget-mirror extraction reduces it.
+
 ## Context
 
 ### The defect
@@ -120,7 +150,7 @@ are `origin/main` at `427a498`.
 
 ### 1. The widget's Glance session composing and publishing on the main thread (HIGH)
 
-`PlaybackService.widgetListener` (`PlaybackService.kt:205`) calls `updateWidget()` on
+`PlaybackService.widgetListener` (`PlaybackService.kt:215`) calls `updateWidget()` on
 `onMediaItemTransition`, on `onIsPlayingChanged`, and on `onTimelineChanged`, shuffle, repeat and
 `IDLE`/`ENDED`. One consumer on `serviceScope` (Main) drains these snapshots and runs
 `NowPlayingWidgetUpdater.update` (`NowPlayingWidgetUpdater.kt:15`). Per transition that is:
@@ -181,15 +211,15 @@ means lock contention inside `system_server`, not in the app.
 ### 3. What PlayerRepositoryImpl still does on the main thread per transition (LOW for the sleep, cheap to fix)
 
 - **`onIsPlayingChanged` still calls `persistCurrentState()` with the default
-  `includeQueueIds = true`** (`PlayerRepositoryImpl.kt:83`), and so do shuffle and repeat
-  (`:180`, `:197`). A skip during playback usually passes through a brief `BUFFERING`, which fires
+  `includeQueueIds = true`** (`PlayerRepositoryImpl.kt:86`), and so do shuffle and repeat
+  (`:183`, `:210`). A skip during playback usually passes through a brief `BUFFERING`, which fires
   `onIsPlayingChanged(false)` and then `(true)`. That is **two full 1,329-item `joinToString`s of
   the queue ids**, plus two DataStore writes of a roughly 10KB string. A10 fixed the transition
   path and missed this one. The queue mutators already persist their own ids (see the comment at
-  `:104-111`), so this path does not need to.
+  `:107-114`), so this path does not need to.
 - `syncNeighbourIndices()` calls `upNextCount()`, which walks the whole timeline in play order,
-  1,329 `getNextWindowIndex` calls (`:730`). That is CPU work, probably under 1ms.
-- There are **two new Room observers** per transition: `getSongById(...).collect` (`:122`) and
+  1,329 `getNextWindowIndex` calls (`:797-814`). That is CPU work, probably under 1ms.
+- There are **two new Room observers** per transition: `getSongById(...).collect` (`:125`) and
   `PlayerViewModel.currentSongRating`'s `flatMapLatest`. Their queries run off Main.
 
 This is all **busy** time, not sleep, so it cannot explain `S`. It is on the list because it is on
@@ -575,7 +605,7 @@ re-run the same cells, and compare against the baseline table.
 **Suspect 3, the repository residue.** This is small and should land whatever the trace shows,
 because it is A10's unfinished half. In `onIsPlayingChanged`, `onShuffleModeEnabledChanged` and
 `onRepeatModeChanged`, call `persistCurrentState(includeQueueIds = false)`. Every queue mutator
-already persists the ids itself (`PlayerRepositoryImpl.kt:104-111`). Add a unit test that fails
+already persists the ids itself (`PlayerRepositoryImpl.kt:107-114`). Add a unit test that fails
 if a play/pause writes `PREF_QUEUE_IDS`.
 
 **Suspects 4 and 5.** No fix is planned. If the trace blames either, write it up as a new finding

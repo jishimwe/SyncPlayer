@@ -23,13 +23,44 @@ Related: [[widget-plan]] (W1/W2, the widget's transport and restore paths), [[st
 
 ---
 
+## Re-checked against `main` at `d5968fc` (2026-09-28)
+
+This plan was written against `427a498`. The #163/#164 merge (`78f3c44`) then landed, and it
+touches `PlayerRepositoryImpl`'s restore path. The line references below are updated to
+`d5968fc`. **The findings stand.** C1 is unchanged: `restoreQueue()` still skips a live queue, and
+`restorePlayerState()` still seeks the live player with no guard. The merge adds four things for
+F1 to account for:
+
+- **`restoreSavedState()` now ends in `setShuffle(shuffleEnabled)`, after the seek, not a raw
+  `shuffleModeEnabled =`** (`:655-674`). On a live session this is a no-op when shuffle is
+  already on. If the saved flag is on and the live one is off, it deals a fresh current-first
+  order. F1's adopt branch skips restore entirely, so it never calls this. That is correct,
+  because the live session already holds both its shuffle flag and its order.
+- **A `dealtOrder` field now lives on the `@Singleton`** (`:690-691`), consumed by
+  `pendingOrder()` for about 300ms after a shuffle-on or `playSongs()`. On a reused singleton, the
+  adopt branch should **set `dealtOrder = null` before seeding**. The Activity may have died
+  inside that window, and the order is meaningless to a new Activity. `pendingOrder()` does drop a
+  stale order on its own (size, current index or shuffle-off mismatch), but an explicit reset
+  keeps the seed deterministic.
+- **Seed the neighbour slots and count through `syncNeighbourIndices()`** (`:726`), not by reading
+  `nextMediaItemIndex` directly. That function now carries the pending-order logic and the
+  `upNextCount` walk. Adopt test 3 ("shuffle + repeat-all: neighbour slots seeded") should assert
+  through it.
+- **A new `onTimelineChanged` listener** (`:186-194`) calls `syncNeighbourIndices()`. After
+  `addListener`, the controller's first timeline callback re-syncs the slots, so a missed seed
+  there heals itself, but the rest of the seed does not.
+
+The service side (`ShuffleReshuffler`, which reshuffles on `PLAYLIST_CHANGED` with shuffle on)
+does not touch the widget-open path. W2's service-side restore gets a fresh current-first deal,
+which is the intended behaviour.
+
 ## Context
 
 ### The wiring
 
 - `NowPlayingWidget.kt:32-38` — the widget body launches `MainActivity` with
   `FLAG_ACTIVITY_SINGLE_TOP | FLAG_ACTIVITY_CLEAR_TOP` and `EXTRA_OPEN_NOW_PLAYING = true`.
-- `PlaybackService.kt:127-136` — **the media notification's session activity is the identical
+- `PlaybackService.kt:137-146` — **the media notification's session activity is the identical
   intent.** Everything below applies to a notification tap too; #165 is not widget-only.
 - `MainActivity.kt:25` — `openNowPlayingSignal` is a plain `mutableIntStateOf` **field of the
   Activity**, not saved state. `onCreate` (`:30`) bumps it from `getIntent()`; `onNewIntent`
@@ -44,16 +75,16 @@ Related: [[widget-plan]] (W1/W2, the widget's transport and restore paths), [[st
   (`:222`) calls `release()`. The repository is a `@Singleton` (`AppModule.kt:48-50`, #134/G4), so
   a second Activity in the same process re-`initialize()`s **the same instance and the same
   `_playbackState`**.
-- `PlayerRepositoryImpl.initialize()` (`:288-314`) — `buildAsync().await()`, `addListener`, then
+- `PlayerRepositoryImpl.initialize()` (`:300-325`) — `buildAsync().await()`, `addListener`, then
   `restoreQueue()` then `restorePlayerState()`.
-  - `restoreQueue()` (`:610-611`) returns early when `mediaItemCount > 0` ("service alive — don't
+  - `restoreQueue()` (`:634-635`) returns early when `mediaItemCount > 0` ("service alive — don't
     clobber").
-  - `restorePlayerState()` (`:594-608`) has **no such guard**: it reads DataStore and calls
-    `restoreSavedState()` → `controller.seekTo(savedIndex, savedPositionMs)` (`:645-647`) against
+  - `restorePlayerState()` (`:618-632`) has **no such guard**: it reads DataStore and calls
+    `restoreSavedState()` → `controller.seekTo(savedIndex, savedPositionMs)` (`:668-670`) against
     whatever the service is doing.
   - **Nothing seeds `_playbackState` from an already-populated controller.** A `Player.Listener`
     added after connection gets no initial callbacks; state only moves when a callback fires.
-- `PlaybackService.kt:205-259` — with no UI alive, the service persists index/position **only on
+- `PlaybackService.kt:215-269` — with no UI alive, the service persists index/position **only on
   `onIsPlayingChanged` and `onMediaItemTransition`**. Mid-track, the saved position is the moment
   the track started (≈0) or the last pause.
 
