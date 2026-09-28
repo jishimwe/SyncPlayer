@@ -214,6 +214,32 @@ Reading the results:
 
 Record the output in the issue before writing code.
 
+### Results (2026-09-28)
+
+**Run against the 2026-09-27 backup, not the live phone.** The phone had release build 1.1.0-1,
+which is not debuggable, so `run-as` was refused. Installing a debug build would mean an
+uninstall, which wipes the library. The backup (`SyncPlayer-backups/2026-09-27-pre-verify`) is the
+same library at schema v12, and `integrity_check` returned ok. The queries ran on a scratch copy
+through Python's `sqlite3` (3.50), since there is no `sqlite3` CLI on this machine.
+
+| Query | Result | Reading |
+|---|---|---|
+| Q1 / Q2 | One *The Ultimate Collection* tile: Michael Jackson, **6 songs** across 3 `albumId`s, discs 2 to 4. Bon Jovi's *Greatest Hits: The Ultimate Collection* is a genuinely separate album. | The grid half is fixed on real data. |
+| Q3 | 465 ids, 436 tiles | Unchanged since the #93 upgrade. |
+| **Q4** | **Not empty**: *Modern Vampires Of The City* and *Modern Vampires of the City*, both under `albumId` 1099987138466262071 | Expected empty. On `main` two Albums tiles carry the same `id`, and the grid keys on it: a latent duplicate-key crash, predicted rather than observed. This branch's string keys remove it. |
+| Q5 | 9 rows: *Animal + Cannibal* (two discs both tagged disc 1), *Late Registration*, *Man on the Moon*, *Queendom <Fandora's Box>* | Every row is inside **one** `albumId`: tag noise within one MediaStore album, not caused by the new grouping. No `<unknown>` group. |
+| **Q6** | **3 case splits**: *Modern Vampires Of/of The City*; Orelsan's *Le Chant Des/des Sirènes* and *Perdu d'avance*, whose album-artist tag is also "Orelsan" / "OrelSan" | 3 albums show as 2 tiles each. |
+| Q7 | Only the Vampire Weekend row: a case split, one album artist | No untagged compilations. |
+
+Open questions resolved by these results:
+
+- **Q2 (compilations): A, accept.** Q7 found none, so nothing needs filing.
+- **Q3 (over-merge): A, accept.** Q5 lists no `<unknown>` group, so C's `albumId` fallback is
+  not needed.
+- **Q4 (case folding): Q6 was non-empty, so it was put back to the human, who decided a separate
+  issue (#168).** Folding the album alone would leave the Orelsan albums split on the artist tag,
+  and the Artists tab too, so the fix has to cover both views, with v13. #129 stays as built.
+
 ---
 
 ## (d) The fix
@@ -356,8 +382,8 @@ File the compilation grouping as its own issue first, and link it.
 
 Layers 2–6 landed as four commits, each through the four offline gates (unit count 608 → 621):
 `55293fe` model and DAO, `e1ead4a` navigation, `8f46722` tile actions, indicator and grid keys,
-`1cb3e5a` Android Auto. **Layer 1, the device dump, was not run**: no device was attached. It
-feeds open questions 2–4 only, and none of the code depends on it.
+`1cb3e5a` Android Auto. **Layer 1, the dump, ran afterwards** (§ (c) Results), against a backup
+rather than the device. It feeds open questions 2–4 only, and none of the code depends on it.
 
 Where the build departs from the Approach above:
 
