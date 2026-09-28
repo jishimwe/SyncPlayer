@@ -273,6 +273,66 @@ class SongsResolvedViewTest {
             assertEquals(setOf("Bad", "Beat It"), songs.map { it.title }.toSet())
         }
 
+    /** #129's shape: one album under three ids with overlapping discs, returned whole, in order. */
+    @Test
+    fun getSongsByAlbumKey_returnsAThreeIdAlbumWhole_inDiscThenTrackOrder() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, "d3t2", album = "U", albumId = 700, disc = 3, trackNumber = 2),
+                    testSong(2, "d2t1", album = "U", albumId = 400, disc = 2, trackNumber = 1),
+                    testSong(3, "d4t1", album = "U", albumId = 900, disc = 4, trackNumber = 1),
+                    testSong(4, "d3t1", album = "U", albumId = 400, disc = 3, trackNumber = 1),
+                    testSong(5, title = "other", album = "Different", albumId = 400),
+                ),
+            )
+
+            val songs = songDao.getSongsByAlbumKey("U", "Artist").first()
+            assertEquals(listOf("d2t1", "d3t1", "d3t2", "d4t1"), songs.map { it.title })
+        }
+
+    /**
+     * One `albumId` across two groups -- an untagged compilation, whose album artist falls back to
+     * each track's artist. Two tiles, and each tile's songs are only its own: no union.
+     */
+    @Test
+    fun getSongsByAlbumKey_oneAlbumIdAcrossTwoGroups_neverReturnsTheUnion() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, title = "A1", artist = "A", album = "Hits", albumId = 50),
+                    testSong(2, title = "B1", artist = "B", album = "Hits", albumId = 50),
+                ),
+            )
+
+            assertEquals(
+                2,
+                database
+                    .librarySummaryDao()
+                    .getAllAlbums()
+                    .first()
+                    .size,
+            )
+            val aSongs = songDao.getSongsByAlbumKey("Hits", "A").first()
+            assertEquals(listOf("A1"), aSongs.map { it.title })
+            val bSongs = songDao.getSongsByAlbumKey("Hits", "B").first()
+            assertEquals(listOf("B1"), bSongs.map { it.title })
+        }
+
+    @Test
+    fun hideAllInAlbum_byKey_leavesASharedAlbumIdsOtherGroupVisible() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, artist = "A", album = "Hits", albumId = 50),
+                    testSong(2, artist = "B", album = "Hits", albumId = 50),
+                ),
+            )
+
+            songDao.hideAllInAlbum("Hits", "A", at = t0, modifiedAt = t0)
+            assertEquals(listOf(2L), songDao.getAllSongs().first().map { it.id })
+        }
+
     /** A split album is found by a track under a non-representative id, not only by name. */
     @Test
     fun searchAlbumsAndGetAlbumsByArtist_matchAcrossTheWholeGroup() =
@@ -406,10 +466,10 @@ class SongsResolvedViewTest {
             )
             overrideDao.upsert(SongOverrideEntity(songId = 2L, album = "Right", lastModified = t0))
 
-            songDao.hideAllInAlbum(1L, at = t0, modifiedAt = t0)
+            songDao.hideAllInAlbum("Right", "Artist", at = t0, modifiedAt = t0)
             assertEquals(listOf(3L), songDao.getAllSongs().first().map { it.id })
 
-            songDao.hideAllInAlbum(1L, at = 0L, modifiedAt = t0 + 1)
+            songDao.hideAllInAlbum("Right", "Artist", at = 0L, modifiedAt = t0 + 1)
             assertEquals(
                 setOf(1L, 2L, 3L),
                 songDao
@@ -429,6 +489,8 @@ class SongsResolvedViewTest {
         album: String = "Album",
         albumId: Long = 10,
         hiddenAt: Long = 0,
+        disc: Int = 1,
+        trackNumber: Int = 1,
     ) = Song(
         id = id,
         title = title,
@@ -437,8 +499,8 @@ class SongsResolvedViewTest {
         album = album,
         albumId = albumId,
         duration = 180_000,
-        trackNumber = 1,
-        disc = 1,
+        trackNumber = trackNumber,
+        disc = disc,
         year = 2024,
         dateAdded = t0,
         contentUri = null,

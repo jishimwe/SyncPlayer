@@ -293,7 +293,7 @@ class LibraryViewModel
         }
 
         fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
-            songRepository.getSongsByAlbum(albumId)
+            songRepository.getSongsByLegacyAlbumId(albumId)
 
         fun getSongsByArtist(artist: String): Flow<List<Song>> =
             songRepository.getSongsByArtist(artist)

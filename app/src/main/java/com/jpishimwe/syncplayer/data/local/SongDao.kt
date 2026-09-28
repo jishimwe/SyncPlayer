@@ -36,9 +36,28 @@ interface SongDao {
     fun getSongCount(): Flow<Int>
 
     /**
-     * Takes the representative `albumId` from [LibrarySummaryDao.getAllAlbums] and returns the whole grouped
-     * album, not just that one id's share of it (B12, #129) -- without this an album MediaStore
-     * split across three ids opens showing a third of its tracks.
+     * One album tile's songs, by its [com.jpishimwe.syncplayer.model.AlbumKey] (B12, #129): the
+     * resolved `(album, albumArtist)` pair `album_summaries` groups on, so this returns exactly
+     * what the tile counts -- never one `albumId`'s share of it, and never the union of two tiles
+     * that happen to share an `albumId`.
+     */
+    @Query(
+        """
+        SELECT * FROM songs_resolved
+        WHERE hiddenAt = 0 AND album = :album AND albumArtist = :albumArtist
+        ORDER BY disc ASC, trackNumber ASC
+        """,
+    )
+    fun getSongsByAlbumKey(
+        album: String,
+        albumArtist: String,
+    ): Flow<List<Song>>
+
+    /**
+     * Every album group any row carrying [albumId] belongs to. **Legacy only**: Android Auto
+     * clients can still hold `album:<long>` media ids from before albums were keyed (#129), and
+     * this resolves them. Where one `albumId` spans two groups it returns their union, which is
+     * why nothing else may use it -- use [getSongsByAlbumKey].
      */
     @Query(
         """
@@ -229,26 +248,21 @@ interface SongDao {
 
     /**
      * Hides (or, with `at = 0`, un-hides) exactly what the album tile shows (N3): the resolved
-     * `(album, albumArtist)` group the representative [albumId] belongs to (B12, #129), overrides
-     * and aliases applied. Matching raw tags instead would miss every member regrouped by an
-     * override. `songs_resolved` keeps hidden rows, so the same query un-hides.
+     * `(album, albumArtist)` group, by key (B12, #129), overrides and aliases applied. Matching raw
+     * tags instead would miss every member regrouped by an override. `songs_resolved` keeps hidden
+     * rows, so the same query un-hides.
      */
     @Query(
         """
         UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt
         WHERE id IN (
-            SELECT s.id FROM songs_resolved s
-            WHERE EXISTS (
-                SELECT 1 FROM songs_resolved r
-                WHERE r.albumId = :albumId
-                AND r.album = s.album
-                AND r.albumArtist = s.albumArtist
-            )
+            SELECT id FROM songs_resolved WHERE album = :album AND albumArtist = :albumArtist
         )
         """,
     )
     suspend fun hideAllInAlbum(
-        albumId: Long,
+        album: String,
+        albumArtist: String,
         at: Long,
         modifiedAt: Long,
     )

@@ -101,7 +101,7 @@ class MediaBrowseTree
             val song = songRepository.getSongById(songId).first() ?: return null
             val items =
                 songRepository
-                    .getSongsByAlbum(song.albumId)
+                    .getSongsByLegacyAlbumId(song.albumId)
                     .first()
                     .sortedBy { it.trackNumber }
                     .map { it.toAutoMediaItem() }
@@ -179,7 +179,7 @@ class MediaBrowseTree
         }
 
         private suspend fun getAlbumSongItems(albumId: Long): List<MediaItem> {
-            val songs = songRepository.getSongsByAlbum(albumId).first().take(MAX_ITEMS)
+            val songs = songRepository.getSongsByLegacyAlbumId(albumId).first().take(MAX_ITEMS)
             return songs.map { it.toAutoMediaItem() }
         }
 

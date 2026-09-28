@@ -68,7 +68,8 @@ class MediaBrowseTreeTest {
                 every { getAllAlbums() } returns flowOf(testAlbums)
                 every { getAllArtists() } returns flowOf(testArtists)
                 every { getFavoriteSongs() } returns flowOf(testSongs.filter { it.rating == 5 })
-                every { getSongsByAlbum(1) } returns flowOf(testSongs.filter { it.albumId == 1L })
+                every { getSongsByLegacyAlbumId(1) } returns
+                    flowOf(testSongs.filter { it.albumId == 1L })
                 every { getSongsByArtist("Artist 1") } returns
                     flowOf(testSongs.filter { it.artist == "Artist 1" })
                 every { searchSongs("Song 1") } returns
