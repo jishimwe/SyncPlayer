@@ -387,6 +387,23 @@ rather than the device. It feeds open questions 2–4 only, and none of the code
 **Close-out 3 is met**: the full instrumented suite ran on the device 2026-09-28, 309/309,
 including all five new tests and the two renamed ones.
 
+**Close-out 4 is met**: the device walkthrough on a debug build of this branch, 2026-09-28, S22 Ultra.
+The library came back after the instrumented run's uninstall, most likely through Android's
+auto-backup restore on install, since the app was not signed in.
+
+| Check | Result |
+|---|---|
+| One *The Ultimate Collection*, "6 songs" | One tile, Michael Jackson, 6 songs (filter "ultimate": 5 of 436) |
+| Detail lists discs 2, 3, 4 in order, with separators | DISC 2 (Beat It), DISC 3 (Bad, Dirty Diana, Smooth Criminal, Black or White), DISC 4 (You Are Not Alone), 27 min |
+| The tile's play plays 6 songs in disc order | "Beat It" plus 5 queued. The queue list is in disc order. NEXT read "Black or White" because shuffle was on from the restored session, which is #164's current-first order and not a #129 issue. |
+| While "Beat It" (not the lowest id) plays, the tile shows playing and its button **pauses** | Accent title, equaliser mark and pause icon while playing. The button paused at -2:47, with no restart. |
+| Artist-detail row duration is the sum of all six | 27:40 (the six sum to 27:39; display rounding), 6 songs, marked as playing |
+| After plays under two ids, History shows the album once | Plays counted under 4165… (Beat It) and 2800… (Black or White). One *The Ultimate Collection* tile, credited to Michael Jackson, with no second one further down. |
+
+**Close-out 5 is partly met.** #91's "no album appears twice" holds for #129's album. It does
+**not** hold for the three case-split albums Q6 found, which are now #168. Re-tick it against #168,
+not here.
+
 Where the build departs from the Approach above:
 
 - **Grid and list item keys are `AlbumKey.stableId`, a `String`, not the `AlbumKey`.** Android
