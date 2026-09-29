@@ -21,7 +21,7 @@ import com.jpishimwe.syncplayer.ui.theme.MotionTokens
  * art. `AlbumGround` and `ArtistGround` were two near-identical private copies of this same shape,
  * differing only in the content description, the fallback [name], and whether/how the
  * shared-element key is built (issue #72). [sharedElementKey] carries that: pass `null` to opt the
- * caller out of the shared-element transition entirely (Album does this when `albumId == 0L`).
+ * caller out of the shared-element transition entirely (Album does this when it has no key).
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

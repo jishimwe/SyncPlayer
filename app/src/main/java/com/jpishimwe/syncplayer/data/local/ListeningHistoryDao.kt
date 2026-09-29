@@ -58,22 +58,26 @@ interface ListeningHistoryDao {
 
     /**
      * Returns the most recently played distinct albums, ordered by last play time.
-     * albumArtUri is resolved via a correlated subquery so we always pick a non-null
-     * URI from the group rather than relying on SQLite's undefined GROUP BY column
-     * selection for non-aggregated fields.
+     *
+     * Grouped exactly as `album_summaries` groups (B12, #129): on the resolved `(album,
+     * albumArtist)`, with `artist` meaning `albumArtist` (#158) and `id` the lowest member
+     * `albumId`. Grouping on `albumId` showed an album MediaStore split across three ids up to
+     * three times. The art is picked the way the Albums grid picks it -- lowest `(disc,
+     * trackNumber)` member with art -- so a tile shows the same cover in both places.
      */
     @Query(
         """
-        SELECT s.albumId AS id, s.album AS name, s.artist,
+        SELECT MIN(s.albumId) AS id, s.album AS name, s.albumArtist AS artist,
                COUNT(DISTINCT s.id) AS songCount,
                (SELECT s2.albumArtUri FROM songs_resolved s2
-                WHERE s2.albumId = s.albumId
+                WHERE s2.album = s.album
+                AND s2.albumArtist = s.albumArtist
                 AND s2.albumArtUri IS NOT NULL
                 AND s2.hiddenAt = 0
-                LIMIT 1) AS albumArtUri
+                ORDER BY s2.disc ASC, s2.trackNumber ASC, s2.id ASC LIMIT 1) AS albumArtUri
         FROM listening_history h
         INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
-        GROUP BY s.albumId
+        GROUP BY s.album, s.albumArtist
         ORDER BY MAX(h.playedAt) DESC
         LIMIT :limit
     """,
@@ -89,7 +93,7 @@ interface ListeningHistoryDao {
         """
         SELECT s.artist AS name,
                COUNT(DISTINCT s.id) AS songCount,
-               COUNT(DISTINCT s.albumId) AS albumCount,
+               COUNT(DISTINCT s.album) AS albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT s2.albumArtUri FROM songs_resolved s2
                     WHERE s2.artist = s.artist

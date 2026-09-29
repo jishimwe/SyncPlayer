@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
@@ -78,14 +79,14 @@ fun HistoryTabScreenContent(
     recentAlbums: List<Album>,
     recentArtists: List<Artist>,
     currentSongId: Long?,
-    currentAlbumId: Long?,
+    currentAlbumKey: AlbumKey?,
     currentArtistName: String?,
     isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
-    onAlbumClick: (albumId: Long, albumName: String) -> Unit,
-    onAlbumPlayPause: (albumId: Long) -> Unit,
-    onAlbumAddToQueue: (albumId: Long) -> Unit,
-    onAlbumAddToPlaylist: (albumId: Long) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
+    onAlbumPlayPause: (AlbumKey) -> Unit,
+    onAlbumAddToQueue: (AlbumKey) -> Unit,
+    onAlbumAddToPlaylist: (AlbumKey) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
     onArtistPlayPause: (artistName: String) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -216,7 +217,7 @@ fun HistoryTabScreenContent(
                     HistoryAlbumsGrid(
                         recentAlbums = recentAlbums,
                         state = albumsGridState,
-                        currentAlbumId = currentAlbumId,
+                        currentAlbumKey = currentAlbumKey,
                         isPlaying = isPlaying,
                         isPlayerVisible = isPlayerVisible,
                         onAlbumClick = onAlbumClick,

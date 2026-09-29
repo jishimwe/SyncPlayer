@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
@@ -18,7 +19,7 @@ interface SongRepository {
     /** Unfiltered total song count — the `N` denominator for the library strip's `n of N`. */
     fun getSongCount(): Flow<Int>
 
-    /** Unfiltered total album count, `GROUP BY albumId` to match [getAllAlbums]. */
+    /** Unfiltered total album count, `(album, albumArtist)` groups to match [getAllAlbums]. */
     fun getAlbumCount(): Flow<Int>
 
     /** Unfiltered total artist count, `GROUP BY albumArtist` to match [getAllArtists]. */
@@ -30,7 +31,14 @@ interface SongRepository {
 
     fun getArtistByName(name: String): Flow<Artist?>
 
-    fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
+    /** One album tile's songs in disc-then-track order -- see [AlbumKey]. */
+    fun getSongsByAlbum(key: AlbumKey): Flow<List<Song>>
+
+    /**
+     * Legacy: the union of every album group [albumId] belongs to. Only for Android Auto media ids
+     * minted before albums were keyed (#129); everything else uses the [AlbumKey] overload.
+     */
+    fun getSongsByLegacyAlbumId(albumId: Long): Flow<List<Song>>
 
     fun getSongsByArtist(artist: String): Flow<List<Song>>
 
@@ -87,10 +95,10 @@ interface SongRepository {
 
     suspend fun unhideSong(songId: Long)
 
-    /** Hides every song of the album tile [albumId] represents. */
-    suspend fun hideAlbum(albumId: Long)
+    /** Hides every song of the album tile [key] identifies. */
+    suspend fun hideAlbum(key: AlbumKey)
 
-    suspend fun unhideAlbum(albumId: Long)
+    suspend fun unhideAlbum(key: AlbumKey)
 
     /** Hides every song artist detail lists under [name]. */
     suspend fun hideArtist(name: String)

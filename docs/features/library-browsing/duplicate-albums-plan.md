@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: library-browsing
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/library-browsing
 ---
 
@@ -214,6 +214,32 @@ Reading the results:
 
 Record the output in the issue before writing code.
 
+### Results (2026-09-28)
+
+**Run against the 2026-09-27 backup, not the live phone.** The phone had release build 1.1.0-1,
+which is not debuggable, so `run-as` was refused. Installing a debug build would mean an
+uninstall, which wipes the library. The backup (`SyncPlayer-backups/2026-09-27-pre-verify`) is the
+same library at schema v12, and `integrity_check` returned ok. The queries ran on a scratch copy
+through Python's `sqlite3` (3.50), since there is no `sqlite3` CLI on this machine.
+
+| Query | Result | Reading |
+|---|---|---|
+| Q1 / Q2 | One *The Ultimate Collection* tile: Michael Jackson, **6 songs** across 3 `albumId`s, discs 2 to 4. Bon Jovi's *Greatest Hits: The Ultimate Collection* is a genuinely separate album. | The grid half is fixed on real data. |
+| Q3 | 465 ids, 436 tiles | Unchanged since the #93 upgrade. |
+| **Q4** | **Not empty**: *Modern Vampires Of The City* and *Modern Vampires of the City*, both under `albumId` 1099987138466262071 | Expected empty. On `main` two Albums tiles carry the same `id`, and the grid keys on it: a latent duplicate-key crash, predicted rather than observed. This branch's string keys remove it. |
+| Q5 | 9 rows: *Animal + Cannibal* (two discs both tagged disc 1), *Late Registration*, *Man on the Moon*, *Queendom <Fandora's Box>* | Every row is inside **one** `albumId`: tag noise within one MediaStore album, not caused by the new grouping. No `<unknown>` group. |
+| **Q6** | **3 case splits**: *Modern Vampires Of/of The City*; Orelsan's *Le Chant Des/des Sirènes* and *Perdu d'avance*, whose album-artist tag is also "Orelsan" / "OrelSan" | 3 albums show as 2 tiles each. |
+| Q7 | Only the Vampire Weekend row: a case split, one album artist | No untagged compilations. |
+
+Open questions resolved by these results:
+
+- **Q2 (compilations): A, accept.** Q7 found none, so nothing needs filing.
+- **Q3 (over-merge): A, accept.** Q5 lists no `<unknown>` group, so C's `albumId` fallback is
+  not needed.
+- **Q4 (case folding): Q6 was non-empty, so it was put back to the human, who decided a separate
+  issue (#168).** Folding the album alone would leave the Orelsan albums split on the artist tag,
+  and the Artists tab too, so the fix has to cover both views, with v13. #129 stays as built.
+
 ---
 
 ## (d) The fix
@@ -349,6 +375,56 @@ Close #129 only when **all** of these hold:
 
 If step 1 shows Q4 or Q7 non-empty and Open question 2 is answered "defer", #129 can still close.
 File the compilation grouping as its own issue first, and link it.
+
+---
+
+## Implementation log (2026-09-28, `fix/129-album-key`)
+
+Layers 2–6 landed as four commits, each through the four offline gates (unit count 608 → 621):
+`55293fe` model and DAO, `e1ead4a` navigation, `8f46722` tile actions, indicator and grid keys,
+`1cb3e5a` Android Auto. **Layer 1, the dump, ran afterwards** (§ (c) Results), against a backup
+rather than the device. It feeds open questions 2–4 only, and none of the code depends on it.
+**Close-out 3 is met**: the full instrumented suite ran on the device 2026-09-28, 309/309,
+including all five new tests and the two renamed ones.
+
+**Close-out 4 is met**: the device walkthrough on a debug build of this branch, 2026-09-28, S22 Ultra.
+The library came back after the instrumented run's uninstall, most likely through Android's
+auto-backup restore on install, since the app was not signed in.
+
+| Check | Result |
+|---|---|
+| One *The Ultimate Collection*, "6 songs" | One tile, Michael Jackson, 6 songs (filter "ultimate": 5 of 436) |
+| Detail lists discs 2, 3, 4 in order, with separators | DISC 2 (Beat It), DISC 3 (Bad, Dirty Diana, Smooth Criminal, Black or White), DISC 4 (You Are Not Alone), 27 min |
+| The tile's play plays 6 songs in disc order | "Beat It" plus 5 queued. The queue list is in disc order. NEXT read "Black or White" because shuffle was on from the restored session, which is #164's current-first order and not a #129 issue. |
+| While "Beat It" (not the lowest id) plays, the tile shows playing and its button **pauses** | Accent title, equaliser mark and pause icon while playing. The button paused at -2:47, with no restart. |
+| Artist-detail row duration is the sum of all six | 27:40 (the six sum to 27:39; display rounding), 6 songs, marked as playing |
+| After plays under two ids, History shows the album once | Plays counted under 4165… (Beat It) and 2800… (Black or White). One *The Ultimate Collection* tile, credited to Michael Jackson, with no second one further down. |
+
+**Close-out 5 is partly met.** #91's "no album appears twice" holds for #129's album. It does
+**not** hold for the three case-split albums Q6 found, which are now #168. Re-tick it against #168,
+not here.
+
+Where the build departs from the Approach above:
+
+- **Grid and list item keys are `AlbumKey.stableId`, a `String`, not the `AlbumKey`.** Android
+  requires lazy-list keys to be storable in a `Bundle`, and a plain data class is not, so step 5's
+  `itemKey = { it.key }` would have thrown at runtime. The shared-element key is built from the
+  same string.
+- **`ArtistCatalogList`'s rows keyed on `"album_" + a.id`**, which is the same duplicate-key crash
+  as the grids. The plan's table did not list it. They now use the string key too.
+- **History's recent *artists* counted `COUNT(DISTINCT s.albumId)`**, so an artist with a split
+  album showed three albums where the artist page says one. That was not in the plan. It now counts
+  `DISTINCT s.album`, matching `artist_summaries`.
+- **The legacy lookup is `SongRepository.getSongsByLegacyAlbumId`**, not a kept
+  `getSongsByAlbum(albumId)`, so the name says what it is. The DAO keeps `getSongsByAlbum(albumId)`
+  for it. Android Auto is its only caller.
+- **Auto's album node encoding lives in `service/AlbumNode.kt`**, so `MediaBrowseTree.kt` stays at
+  284 lines. It keeps the existing `[album]` prefix, not the plan's `album:`, and uses
+  `java.net.URLEncoder`, because unit tests stub `android.net.Uri` to null.
+- **Found, not fixed, pre-existing**: `albumSongs()` reads `LibraryUiState.Loaded.songs`, which
+  is the **Songs tab's search-filtered** list. So a query typed in the Songs tab narrows an album
+  tile's play. The comment on `songsByArtist` records this narrowing as deliberate for artists
+  (GRID-6, #42). Whether it is right for albums is a separate question.
 
 ---
 

@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.ui.navigation
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 
 sealed class Screen(
     val route: String,
@@ -11,11 +12,17 @@ sealed class Screen(
 
     // NowPlaying removed — no longer a navigation route, now an AnimatedContent overlay
 
-    data object AlbumDetail : Screen("album_detail/{albumId}/{albumName}") {
-        fun createRoute(
-            albumId: Long,
-            albumName: String,
-        ) = "album_detail/$albumId/${Uri.encode(albumName)}"
+    /**
+     * An album is its [AlbumKey], not an `albumId` (#129). Query arguments rather than path
+     * segments, because an `albumArtist` can legitimately be empty and a path segment cannot.
+     */
+    data object AlbumDetail : Screen("album_detail?album={album}&artist={artist}") {
+        const val ARG_ALBUM = "album"
+        const val ARG_ARTIST = "artist"
+
+        fun createRoute(key: AlbumKey) =
+            "album_detail?$ARG_ALBUM=${Uri.encode(key.album)}" +
+                "&$ARG_ARTIST=${Uri.encode(key.albumArtist)}"
     }
 
     data object ArtistDetail : Screen("artist_detail/{artistName}") {

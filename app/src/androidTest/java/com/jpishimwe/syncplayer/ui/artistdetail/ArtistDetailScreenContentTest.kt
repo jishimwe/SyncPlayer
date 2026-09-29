@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,9 +30,9 @@ class ArtistDetailScreenContentTest {
                 songs = emptyList(),
                 albums = emptyList(),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
+                onAlbumClick = {},
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
@@ -57,9 +58,9 @@ class ArtistDetailScreenContentTest {
                     ),
                 albums = emptyList(),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
+                onAlbumClick = {},
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
@@ -85,9 +86,9 @@ class ArtistDetailScreenContentTest {
                     ),
                 albums = emptyList(),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, index -> clickedIndex = index },
-                onAlbumClick = { _, _ -> },
+                onAlbumClick = {},
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
@@ -101,9 +102,8 @@ class ArtistDetailScreenContentTest {
 
     // Albums facet, the new default: clicking an album row must still report the right album.
     @Test
-    fun clickingAlbum_passesAlbumIdAndName() {
-        var clickedId: Long? = null
-        var clickedName: String? = null
+    fun clickingAlbum_passesItsAlbumKey() {
+        var clicked: AlbumKey? = null
         composeTestRule.setContent {
             ArtistDetailScreenContent(
                 artist = null,
@@ -115,12 +115,9 @@ class ArtistDetailScreenContentTest {
                         testAlbum(11, "News of the World"),
                     ),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, _ -> },
-                onAlbumClick = { id, name ->
-                    clickedId = id
-                    clickedName = name
-                },
+                onAlbumClick = { clicked = it },
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
@@ -128,8 +125,7 @@ class ArtistDetailScreenContentTest {
         }
 
         composeTestRule.onNodeWithText("News of the World").performClick()
-        assertEquals(11L, clickedId)
-        assertEquals("News of the World", clickedName)
+        assertEquals(AlbumKey("News of the World", "Queen"), clicked)
     }
 
     // The songs facet's "Go to album" overflow action shares the same onAlbumClick callback as an
@@ -137,9 +133,8 @@ class ArtistDetailScreenContentTest {
     // dead because NavGraph never passed the lambda; this asserts the Content-level wiring so a
     // future no-op default can't hide again.
     @Test
-    fun goToAlbumMenuAction_passesSongAlbumIdAndName() {
-        var clickedId: Long? = null
-        var clickedName: String? = null
+    fun goToAlbumMenuAction_passesTheSongsAlbumKey() {
+        var clicked: AlbumKey? = null
         composeTestRule.setContent {
             ArtistDetailScreenContent(
                 artist = null,
@@ -147,12 +142,9 @@ class ArtistDetailScreenContentTest {
                 songs = listOf(testSong(1, "Bohemian Rhapsody")),
                 albums = emptyList(),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, _ -> },
-                onAlbumClick = { id, name ->
-                    clickedId = id
-                    clickedName = name
-                },
+                onAlbumClick = { clicked = it },
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = {},
@@ -162,8 +154,7 @@ class ArtistDetailScreenContentTest {
 
         composeTestRule.onNodeWithContentDescription("More options").performClick()
         composeTestRule.onNodeWithText("Go to album").performClick()
-        assertEquals(1L, clickedId)
-        assertEquals("Greatest Hits", clickedName)
+        assertEquals(AlbumKey("Greatest Hits", "Queen"), clicked)
     }
 
     @Test
@@ -176,9 +167,9 @@ class ArtistDetailScreenContentTest {
                 songs = emptyList(),
                 albums = emptyList(),
                 currentSongId = null,
-                currentAlbumId = null,
+                currentAlbumKey = null,
                 onSongClick = { _, _ -> },
-                onAlbumClick = { _, _ -> },
+                onAlbumClick = {},
                 onPlayNext = {},
                 onAddToQueue = {},
                 onNavigateBack = { navigatedBack = true },

@@ -15,8 +15,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
@@ -39,7 +41,7 @@ fun ArtistDetailScreen(
     artistName: String,
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -52,7 +54,7 @@ fun ArtistDetailScreen(
     val artist by viewModel.getArtistByName(artistName).collectAsStateWithLifecycle(null)
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentSongId = playerUiState.currentSong?.id
-    val currentAlbumId = playerUiState.currentSong?.albumId
+    val currentAlbumKey = playerUiState.currentSong?.albumKey
 
     ArtistDetailScreenContent(
         artist = artist,
@@ -60,7 +62,7 @@ fun ArtistDetailScreen(
         songs = songs,
         albums = albums,
         currentSongId = currentSongId,
-        currentAlbumId = currentAlbumId,
+        currentAlbumKey = currentAlbumKey,
         onSongClick = { songsToPlay, index ->
             // A row tap plays in place and lets the mini player report it — it should not throw
             // Now Playing over the artist the user is browsing (issue #67 part 1). The explicit
@@ -114,11 +116,11 @@ fun ArtistDetailScreenContent(
     songs: List<Song>,
     albums: List<Album>,
     currentSongId: Long?,
-    currentAlbumId: Long?,
+    currentAlbumKey: AlbumKey?,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     // The big play control plays from the top and expands Now Playing, unlike a row tap (#67).
     onPlayAll: (songs: List<Song>) -> Unit = { onSongClick(it, 0) },
-    onAlbumClick: (Long, String) -> Unit,
+    onAlbumClick: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
@@ -189,7 +191,7 @@ fun ArtistDetailScreenContent(
             selectedFacet = selectedFacet,
             albums = albums,
             songs = songs,
-            currentAlbumId = currentAlbumId,
+            currentAlbumKey = currentAlbumKey,
             currentSongId = currentSongId,
             onAlbumClick = onAlbumClick,
             onSongClick = onSongClick,

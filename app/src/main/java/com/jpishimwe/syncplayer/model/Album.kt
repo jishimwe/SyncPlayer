@@ -30,9 +30,10 @@ const val ALBUM_SUMMARIES_VIEW_SQL =
  * One album, grouped on the resolved `(album, albumArtist)`, not `albumId` (B12, #129).
  * MediaStore assigns several `albumId`s to one album -- measured on a real 1,330-song library,
  * 465 distinct `albumId` against 436 distinct `(album, albumArtist)`, including one album
- * carrying three ids with *overlapping* discs. [id] is therefore the lowest member `albumId`: a
- * stable representative that keeps navigation's `Long` key, which `SongDao.getSongsByAlbum`
- * resolves back to the whole group.
+ * carrying three ids with *overlapping* discs. [id] is therefore only the lowest member
+ * `albumId`, and **not an identity**: one `albumId` can sit under two tiles, so two tiles can share
+ * an [id]. An album is identified by its [AlbumKey] -- `(name, artist)`, this view's grouping key
+ * -- everywhere above the DAO (#129).
  *
  * `SongDao` used to build this projection three times by copy-paste, and the copies had
  * drifted: two selected the raw per-track `artist`, one selected `albumArtist`, so the same

@@ -1,5 +1,8 @@
 package com.jpishimwe.syncplayer.ui.home
 
+import com.jpishimwe.syncplayer.model.AlbumKey
+import com.jpishimwe.syncplayer.model.albumKey
+import com.jpishimwe.syncplayer.model.inAlbumOrder
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
@@ -31,7 +34,7 @@ internal fun handleHomeEvent(
     metadataViewModel: MetadataViewModel,
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
@@ -67,7 +70,7 @@ internal fun handleHomeEvent(
 
         is HomeEvent.AddToPlaylist -> onAddToPlaylist(event.songIds)
 
-        is HomeEvent.OpenAlbum -> onNavigateToAlbumDetail(event.albumId, event.albumName)
+        is HomeEvent.OpenAlbum -> onNavigateToAlbumDetail(event.key)
 
         is HomeEvent.OpenArtist -> onNavigateToArtistDetail(event.artistName)
 
@@ -99,35 +102,39 @@ internal fun handleHomeEvent(
             }
 
         is HomeEvent.AlbumPlayPause ->
-            if (playerUiState.currentSong?.albumId == event.albumId) {
+            if (playerUiState.currentSong?.albumKey == event.key) {
                 playerViewModel.onEvent(PlayerEvent.PlayPause)
             } else {
-                val songs = albumSongs(loaded, event.albumId)
+                val songs = albumSongs(loaded, event.key)
                 if (songs.isNotEmpty()) {
                     playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
                 }
             }
 
         is HomeEvent.AlbumAddToQueue -> {
-            val songs = albumSongs(loaded, event.albumId)
+            val songs = albumSongs(loaded, event.key)
             if (songs.isNotEmpty()) {
                 playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(songs))
             }
         }
 
         is HomeEvent.AlbumAddToPlaylist -> {
-            val songIds = albumSongs(loaded, event.albumId).map { it.id }
+            val songIds = albumSongs(loaded, event.key).map { it.id }
             if (songIds.isNotEmpty()) onAddToPlaylist(songIds)
         }
     }
 }
 
-/** One album's songs in track order, or empty when the library is not loaded. */
-private fun albumSongs(
+/**
+ * One album tile's songs in disc-then-track order, or empty when the library is not loaded.
+ * Matched on the [AlbumKey], so an album MediaStore split across several `albumId`s plays whole
+ * (#129) -- filtering on the tile's representative id played only that id's share.
+ */
+internal fun albumSongs(
     loaded: LibraryUiState.Loaded?,
-    albumId: Long,
+    key: AlbumKey,
 ) = loaded
     ?.songs
-    ?.filter { it.albumId == albumId }
-    ?.sortedBy { it.trackNumber }
+    ?.filter { it.albumKey == key }
+    ?.inAlbumOrder()
     .orEmpty()

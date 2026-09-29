@@ -7,6 +7,7 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
@@ -55,7 +56,10 @@ class SongRepositoryImpl
         override fun getArtistByName(name: String): Flow<Artist?> =
             librarySummaryDao.getArtistByName(name)
 
-        override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
+        override fun getSongsByAlbum(key: AlbumKey): Flow<List<Song>> =
+            songDao.getSongsByAlbumKey(key.album, key.albumArtist)
+
+        override fun getSongsByLegacyAlbumId(albumId: Long): Flow<List<Song>> =
             songDao.getSongsByAlbum(albumId)
 
         override fun getSongsByArtist(artist: String): Flow<List<Song>> =
@@ -166,13 +170,18 @@ class SongRepositoryImpl
         override suspend fun unhideSong(songId: Long) =
             songDao.setHidden(songId, at = 0L, modifiedAt = System.currentTimeMillis())
 
-        override suspend fun hideAlbum(albumId: Long) {
+        override suspend fun hideAlbum(key: AlbumKey) {
             val now = System.currentTimeMillis()
-            songDao.hideAllInAlbum(albumId, at = now, modifiedAt = now)
+            songDao.hideAllInAlbum(key.album, key.albumArtist, at = now, modifiedAt = now)
         }
 
-        override suspend fun unhideAlbum(albumId: Long) =
-            songDao.hideAllInAlbum(albumId, at = 0L, modifiedAt = System.currentTimeMillis())
+        override suspend fun unhideAlbum(key: AlbumKey) =
+            songDao.hideAllInAlbum(
+                key.album,
+                key.albumArtist,
+                at = 0L,
+                modifiedAt = System.currentTimeMillis(),
+            )
 
         override suspend fun hideArtist(name: String) {
             val now = System.currentTimeMillis()

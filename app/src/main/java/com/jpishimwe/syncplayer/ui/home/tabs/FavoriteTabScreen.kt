@@ -13,8 +13,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
 import com.jpishimwe.syncplayer.ui.components.SongItem
@@ -42,7 +44,7 @@ fun FavoriteTabScreenContent(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
+    onNavigateToAlbum: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
@@ -116,7 +118,7 @@ fun FavoriteTabScreenContent(
                                 SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
                                 SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
                                 SongMenuAction.GoToAlbum ->
-                                    onNavigateToAlbum(song.albumId, song.album)
+                                    onNavigateToAlbum(song.albumKey)
                                 else -> {}
                             }
                         },
@@ -161,7 +163,7 @@ private fun FavoriteTabScreenPreview() {
             onAddToQueue = {},
             onAddToPlaylist = {},
             onNavigateToArtist = {},
-            onNavigateToAlbum = { _, _ -> },
+            onNavigateToAlbum = {},
         )
     }
 }

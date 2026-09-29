@@ -7,9 +7,12 @@ import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.PlaylistRepository
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
+import com.jpishimwe.syncplayer.model.key
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -34,7 +37,8 @@ class MediaBrowseTree
 
             private const val MAX_ITEMS = 100
 
-            fun albumNodeId(albumId: Long): String = "$ALBUM_PREFIX$albumId"
+            /** An album node is its [AlbumKey] (#129) -- see [AlbumNode]. */
+            fun albumNodeId(key: AlbumKey): String = ALBUM_PREFIX + AlbumNode.encode(key)
 
             fun artistNodeId(artistName: String): String = "$ARTIST_PREFIX$artistName"
 
@@ -46,8 +50,8 @@ class MediaBrowseTree
 
             fun isPlaylistNode(parentId: String): Boolean = parentId.startsWith(PLAYLIST_PREFIX)
 
-            fun extractAlbumId(parentId: String): Long =
-                parentId.removePrefix(ALBUM_PREFIX).toLong()
+            fun extractAlbumNode(parentId: String): AlbumNode? =
+                AlbumNode.decode(parentId.removePrefix(ALBUM_PREFIX))
 
             fun extractArtistName(parentId: String): String = parentId.removePrefix(ARTIST_PREFIX)
 
@@ -77,7 +81,7 @@ class MediaBrowseTree
                 parentId == PLAYLISTS_ID -> getPlaylistItems()
                 parentId == FAVORITES_ID -> getFavoriteItems()
                 parentId == QUEUE_ID -> getQueueItems(player)
-                isAlbumNode(parentId) -> getAlbumSongItems(extractAlbumId(parentId))
+                isAlbumNode(parentId) -> getAlbumSongItems(extractAlbumNode(parentId))
                 isArtistNode(parentId) -> getArtistSongItems(extractArtistName(parentId))
                 isPlaylistNode(parentId) -> getPlaylistSongItems(extractPlaylistId(parentId))
                 else -> emptyList()
@@ -92,7 +96,7 @@ class MediaBrowseTree
                 ?.toAutoMediaItem()
 
         /**
-         * Returns all songs in the same album as [songId], sorted by track number, plus the
+         * Returns all songs in the same album as [songId], in disc-then-track order, plus the
          * index of [songId] within that list. Used by onSetMediaItems to expand a single
          * tapped song into its full album context so next/prev work in Android Auto.
          * Returns null if the song can't be found.
@@ -101,9 +105,8 @@ class MediaBrowseTree
             val song = songRepository.getSongById(songId).first() ?: return null
             val items =
                 songRepository
-                    .getSongsByAlbum(song.albumId)
+                    .getSongsByAlbum(song.albumKey)
                     .first()
-                    .sortedBy { it.trackNumber }
                     .map { it.toAutoMediaItem() }
             val startIndex = items.indexOfFirst { it.mediaId == songId.toString() }.coerceAtLeast(0)
             return Pair(items, startIndex)
@@ -178,8 +181,14 @@ class MediaBrowseTree
             }
         }
 
-        private suspend fun getAlbumSongItems(albumId: Long): List<MediaItem> {
-            val songs = songRepository.getSongsByAlbum(albumId).first().take(MAX_ITEMS)
+        private suspend fun getAlbumSongItems(node: AlbumNode?): List<MediaItem> {
+            val songsFlow =
+                when (node) {
+                    is AlbumNode.Keyed -> songRepository.getSongsByAlbum(node.key)
+                    is AlbumNode.Legacy -> songRepository.getSongsByLegacyAlbumId(node.albumId)
+                    null -> return emptyList()
+                }
+            val songs = songsFlow.first().take(MAX_ITEMS)
             return songs.map { it.toAutoMediaItem() }
         }
 
@@ -232,7 +241,7 @@ private fun Song.toAutoMediaItem(): MediaItem =
 private fun Album.toAutoMediaItem(): MediaItem =
     MediaItem
         .Builder()
-        .setMediaId(MediaBrowseTree.albumNodeId(id))
+        .setMediaId(MediaBrowseTree.albumNodeId(key))
         .setMediaMetadata(
             MediaMetadata
                 .Builder()

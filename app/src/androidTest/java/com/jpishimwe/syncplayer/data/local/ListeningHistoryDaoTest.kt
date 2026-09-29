@@ -70,6 +70,36 @@ class ListeningHistoryDaoTest {
             assertEquals(listOf("Kept"), dao.getRecentlyPlayedAlbums().first().map { it.name })
         }
 
+    /**
+     * B12 (#129): songs played from two of one album's MediaStore ids make one recent-album row,
+     * credited to the album artist -- not one row per id, and not a track's guest performer.
+     */
+    @Test
+    fun getRecentlyPlayedAlbums_groupsASplitAlbumOnce_underItsAlbumArtist() =
+        runTest {
+            songDao.insertAll(
+                listOf(
+                    testSong(1, "Bad", artist = "MJ", album = "Ultimate", albumId = 700),
+                    testSong(
+                        2,
+                        "Duet",
+                        artist = "Guest",
+                        album = "Ultimate",
+                        albumId = 400,
+                        albumArtist = "MJ",
+                    ),
+                ),
+            )
+            dao.insertListeningHistory(ListeningHistoryEntity(songId = 1, playedAt = 100))
+            dao.insertListeningHistory(ListeningHistoryEntity(songId = 2, playedAt = 200))
+
+            val albums = dao.getRecentlyPlayedAlbums().first()
+            assertEquals(1, albums.size)
+            assertEquals("MJ", albums.single().artist)
+            assertEquals(400L, albums.single().id)
+            assertEquals(2, albums.single().songCount)
+        }
+
     @Test
     fun getRecentlyPlayedArtists_excludesSoftDeletedSongs() =
         runTest {
@@ -112,11 +142,12 @@ class ListeningHistoryDaoTest {
         artist: String = "Artist",
         album: String = "Album",
         albumId: Long = 1,
+        albumArtist: String = artist,
     ) = Song(
         id = id,
         title = title,
         artist = artist,
-        albumArtist = artist,
+        albumArtist = albumArtist,
         album = album,
         albumId = albumId,
         duration = 200_000,

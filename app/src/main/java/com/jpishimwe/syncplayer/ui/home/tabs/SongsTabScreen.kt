@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.components.LETTER_HEADER_CONTENT_TYPE
 import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
@@ -40,7 +42,7 @@ fun SongsTabScreenContent(
     onSortOrderChanged: (SortOrder) -> Unit,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
+    onNavigateToAlbum: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlayNow: (Song) -> Unit,
@@ -138,7 +140,7 @@ private fun LazyListScope.songRows(
     currentSongId: Long?,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
+    onNavigateToAlbum: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlayNow: (Song) -> Unit,
@@ -185,7 +187,7 @@ private fun SongRow(
     isPlaying: Boolean,
     onClick: () -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    onNavigateToAlbum: (Long, String) -> Unit,
+    onNavigateToAlbum: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlayNow: (Song) -> Unit,
@@ -212,7 +214,7 @@ private fun SongRow(
                 SongMenuAction.AddToQueue -> onAddToQueue(song)
                 SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
                 SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumId, song.album)
+                SongMenuAction.GoToAlbum -> onNavigateToAlbum(song.albumKey)
             }
         },
     )
@@ -232,7 +234,7 @@ private fun SongsTabScreenPreview() {
             onSortOrderChanged = {},
             onSongClick = { _, _ -> },
             onNavigateToArtist = {},
-            onNavigateToAlbum = { _, _ -> },
+            onNavigateToAlbum = {},
             onPlayNext = {},
             onAddToQueue = {},
             onPlayNow = {},

@@ -4,9 +4,11 @@ import androidx.media3.common.MediaMetadata
 import com.jpishimwe.syncplayer.data.PlaylistRepository
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.model.albumKey
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -68,7 +70,11 @@ class MediaBrowseTreeTest {
                 every { getAllAlbums() } returns flowOf(testAlbums)
                 every { getAllArtists() } returns flowOf(testArtists)
                 every { getFavoriteSongs() } returns flowOf(testSongs.filter { it.rating == 5 })
-                every { getSongsByAlbum(1) } returns flowOf(testSongs.filter { it.albumId == 1L })
+                every { getSongsByLegacyAlbumId(1) } returns
+                    flowOf(testSongs.filter { it.albumId == 1L })
+                every { getSongsByAlbum(any()) } answers {
+                    flowOf(testSongs.filter { it.albumKey == firstArg<AlbumKey>() })
+                }
                 every { getSongsByArtist("Artist 1") } returns
                     flowOf(testSongs.filter { it.artist == "Artist 1" })
                 every { searchSongs("Song 1") } returns
@@ -132,12 +138,65 @@ class MediaBrowseTreeTest {
     @Test
     fun `album drill-down returns playable songs`() =
         runTest {
-            val albumNodeId = MediaBrowseTree.albumNodeId(1)
+            val albumNodeId = MediaBrowseTree.albumNodeId(testSongs.first().albumKey)
             val children = browseTree.getChildren(albumNodeId, null)
             assertTrue(children.isNotEmpty())
             children.forEach { item ->
                 assertTrue(item.mediaMetadata.isPlayable == true)
             }
+        }
+
+    /** An album node id Auto minted before #129 is still resolved, through the legacy lookup. */
+    @Test
+    fun `legacy albumId node still drills down`() =
+        runTest {
+            val children = browseTree.getChildren("[album]1", null)
+            assertEquals(
+                testSongs
+                    .filter {
+                        it.albumId == 1L
+                    }.map { it.id.toString() },
+                children.map { it.mediaId },
+            )
+        }
+
+    @Test
+    fun `a malformed album node is empty, not a crash`() =
+        runTest {
+            assertTrue(browseTree.getChildren("[album]not-a-key", null).isEmpty())
+        }
+
+    /**
+     * #129: the album context used to re-sort by `trackNumber` alone, which interleaved a merged
+     * multi-disc album. It now keeps the repository's disc-then-track order.
+     */
+    @Test
+    fun `album context keeps disc order`() =
+        runTest {
+            val key = AlbumKey("Box", "Band")
+            val discOne =
+                testSongs[0].copy(
+                    id = 21,
+                    album = "Box",
+                    albumArtist = "Band",
+                    disc = 1,
+                    trackNumber = 2,
+                )
+            val discTwo =
+                testSongs[0].copy(
+                    id = 22,
+                    album = "Box",
+                    albumArtist = "Band",
+                    disc = 2,
+                    trackNumber = 1,
+                )
+            every { songRepository.getSongById(22) } returns flowOf(discTwo)
+            every { songRepository.getSongsByAlbum(key) } returns flowOf(listOf(discOne, discTwo))
+
+            val (items, startIndex) = browseTree.getAlbumContext(22)!!
+
+            assertEquals(listOf("21", "22"), items.map { it.mediaId })
+            assertEquals(1, startIndex)
         }
 
     @Test

@@ -1,11 +1,14 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
+import com.jpishimwe.syncplayer.model.albumKey
+import com.jpishimwe.syncplayer.model.inAlbumOrder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,13 +81,11 @@ class FakeSongRepository : SongRepository {
             }
         }
 
-    override fun getSongsByAlbum(albumId: Long): Flow<List<Song>> =
-        MutableStateFlow(
-            songsFlow.value.filter {
-                it.albumId ==
-                    albumId
-            },
-        )
+    override fun getSongsByAlbum(key: AlbumKey): Flow<List<Song>> =
+        MutableStateFlow(songsFlow.value.filter { it.albumKey == key }.inAlbumOrder())
+
+    override fun getSongsByLegacyAlbumId(albumId: Long): Flow<List<Song>> =
+        MutableStateFlow(songsFlow.value.filter { it.albumId == albumId })
 
     override fun getSongsByArtist(artist: String): Flow<List<Song>> =
         MutableStateFlow(
@@ -165,9 +166,9 @@ class FakeSongRepository : SongRepository {
 
     override suspend fun unhideSong(songId: Long) {}
 
-    override suspend fun hideAlbum(albumId: Long) {}
+    override suspend fun hideAlbum(key: AlbumKey) {}
 
-    override suspend fun unhideAlbum(albumId: Long) {}
+    override suspend fun unhideAlbum(key: AlbumKey) {}
 
     override suspend fun hideArtist(name: String) {}
 
