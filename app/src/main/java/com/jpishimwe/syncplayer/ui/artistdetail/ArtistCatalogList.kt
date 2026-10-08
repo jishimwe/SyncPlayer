@@ -30,12 +30,12 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.model.stableId
+import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
-import com.jpishimwe.syncplayer.util.formatDuration
 
 /**
  * The Albums/Songs facet list. `currentSongId`/`isPlayerVisible` are null/false exactly when
@@ -67,6 +67,14 @@ internal fun ArtistCatalogList(
             onAddToPlaylist = onAddToPlaylist,
             onGoToAlbum = onAlbumClick,
         )
+    // Year is the albums' figure, but only while some album has one: a list whose rows switch
+    // between figures reads as broken, so with no year anywhere it is duration for all (plan 2).
+    val albumYears =
+        albums.associate { album ->
+            album.key to
+                songs.filter { it.albumKey == album.key }.maxOfOrNull { it.year }
+        }
+    val showYears = albumYears.values.any { (it ?: 0) > 0 }
     LazyColumn(
         state = lazyListState,
         modifier = modifier,
@@ -90,7 +98,12 @@ internal fun ArtistCatalogList(
                                 album.songCount,
                                 album.songCount,
                             ),
-                        trailingFigure = formatDuration(albumSongs.sumOf { it.duration }),
+                        figure =
+                            if (showYears) {
+                                RowFigure.Year(albumYears[album.key] ?: 0)
+                            } else {
+                                RowFigure.Duration(albumSongs.sumOf { it.duration })
+                            },
                         // The standing decision lists where the semantic accent may
                         // appear, and an album row is not on that list -- but the
                         // artboard marks the album containing the current song this way,
@@ -124,7 +137,7 @@ internal fun ArtistCatalogList(
                             stringResource(R.string.cd_album_art, song.album),
                         title = song.title,
                         subtitle = song.album,
-                        trailingFigure = formatDuration(song.duration),
+                        figure = RowFigure.Duration(song.duration),
                         isPlaying = song.id == currentSongId,
                         onClick = { onSongClick(songs, index) },
                         trailing = {

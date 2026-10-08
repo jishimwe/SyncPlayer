@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -15,27 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.ui.components.ListRow
 import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
+import com.jpishimwe.syncplayer.ui.components.RowFigure
+import com.jpishimwe.syncplayer.ui.components.RowFigureText
 import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
 import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
-
-/** Mirrors `AlbumTrackRow`'s recessive trailing figure -- monospace, tabular, muted. */
-private val TrailingFigure: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        fontFeatureSettings = "tnum",
-    )
 
 /**
  * A row on either of the artist's own facets -- Albums or Songs.
@@ -53,7 +40,7 @@ private val TrailingFigure: TextStyle =
  * own ground).
  *
  * Its own composable, matching `AlbumTrackRow`'s precedent, but on the shared [ListRow] frame and
- * [ListRowDefaults]' detail geometry.
+ * [ListRowDefaults].
  */
 @Composable
 fun ArtistCatalogRow(
@@ -61,7 +48,7 @@ fun ArtistCatalogRow(
     imageContentDescription: String,
     title: String,
     subtitle: String,
-    trailingFigure: String,
+    figure: RowFigure,
     isPlaying: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,10 +57,8 @@ fun ArtistCatalogRow(
     ListRow(
         onClick = onClick,
         modifier = modifier,
-        height = ListRowDefaults.DetailHeight,
-        verticalPadding = 0.dp,
         leading = {
-            Box(Modifier.size(ListRowDefaults.DetailLeadingSize)) {
+            Box(Modifier.size(ListRowDefaults.LeadingSize)) {
                 AsyncImage(
                     model = imageUri,
                     contentDescription = imageContentDescription,
@@ -83,7 +68,6 @@ fun ArtistCatalogRow(
                 )
             }
         },
-        leadingGap = ListRowDefaults.DetailLeadingGap,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -108,11 +92,7 @@ fun ArtistCatalogRow(
 
         Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
-        Text(
-            text = trailingFigure,
-            style = TrailingFigure,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        RowFigureText(figure = figure)
 
         trailing()
     }

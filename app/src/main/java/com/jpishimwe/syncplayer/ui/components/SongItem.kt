@@ -41,9 +41,12 @@ fun SongItem(
     isDragging: Boolean = false,
     variant: SongItemVariant = SongItemVariant.Default,
     menu: SongMenu? = null,
-    // Task 33's unrated-song fallback repeats the same album on every row of a screen that
-    // already names it (album detail) -- off there, on everywhere else (task 40).
-    showAlbumFallback: Boolean = true,
+    // The subtitle drops what the screen already says: no album inside an album, no artist
+    // inside an artist (list-row plan section 1).
+    showArtist: Boolean = true,
+    showAlbum: Boolean = true,
+    // The one figure this list carries (plan section 2); the caller picks it per list.
+    figure: RowFigure = RowFigure.Duration(song.duration),
     // The playing row's title takes the semantic accent on every library surface -- the standing
     // decision sanctions it there. The queue redesign (Direction B) passes false to keep accent
     // off the player surface, matching Now Playing 2A and the mini-player DF1; the other three
@@ -77,12 +80,17 @@ fun SongItem(
                 color = listRowTitleColor(isPlaying, useAccent = playingTitleUsesAccent),
             )
 
-            SongSubtitle(song = song, isPlaying = isPlaying, showAlbumFallback = showAlbumFallback)
+            SongSubtitle(
+                song = song,
+                isPlaying = isPlaying,
+                showArtist = showArtist,
+                showAlbum = showAlbum,
+            )
         }
 
         Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
-        SongNumerals(song = song)
+        RowFigureText(figure = figure)
 
         // Trailing action based on variant
         when (variant) {
@@ -114,4 +122,4 @@ fun SongItem(
     }
 }
 
-// SongArtwork, SongSubtitle, and SongNumerals live in SongItemSections.kt (issue #37).
+// SongArtwork and SongSubtitle live in SongItemSections.kt (issue #37); the figure in RowFigure.kt.

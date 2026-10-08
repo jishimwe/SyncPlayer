@@ -1,15 +1,23 @@
 package com.jpishimwe.syncplayer.ui.albumdetail
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -17,13 +25,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.ListRow
 import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
+import com.jpishimwe.syncplayer.ui.components.RowFigure
+import com.jpishimwe.syncplayer.ui.components.RowFigureText
+import com.jpishimwe.syncplayer.ui.components.SongSubtitle
 import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
 import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.util.formatDuration
 
 /**
  * The recessive numeral's colour.
@@ -35,19 +46,14 @@ import com.jpishimwe.syncplayer.util.formatDuration
  */
 private const val NUMERAL_ALPHA = 0.45f
 
+/** The equaliser drawn in the numeral's place while this is the current track. */
+private val EqualiserSize = 20.dp
+
 private val TrackNumeral: TextStyle =
     TextStyle(
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
-        fontFeatureSettings = "tnum",
-    )
-
-private val TrackDuration: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
         fontFeatureSettings = "tnum",
     )
 
@@ -78,25 +84,23 @@ fun AlbumTrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showTrackNumber: Boolean = true,
+    // The album's own artist: a track artist that differs from it earns the subtitle line.
+    albumArtist: String = song.albumArtist,
     trailing: @Composable () -> Unit = {},
 ) {
-    val accent = LocalExtendedColorScheme.current.accentColor.color
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = LocalExtendedColorScheme.current.accentColor.color
+    val equaliser = rememberVectorPainter(Icons.Default.GraphicEq)
+    val nowPlayingDesc = stringResource(R.string.cd_now_playing)
+
+    // One line unless it has something to say (plan section 4): a track artist that differs from
+    // the album artist, or "now playing". Then it is title over subtitle.
+    val trackArtistDiffers = song.artist.isNotBlank() && song.artist != albumArtist
+    val hasSubtitle = trackArtistDiffers || isPlaying
 
     // The numeral is laid out inside the content, not as ListRow's leading slot: it has to share
-    // the title's baseline.
-    ListRow(
-        onClick = onClick,
-        modifier = modifier,
-        height = ListRowDefaults.DetailHeight,
-        verticalPadding = 0.dp,
-        background =
-            if (isPlaying) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-            } else {
-                Color.Transparent
-            },
-    ) {
+    // the title's baseline. The playing ground is gone -- a ground only ever means "selected".
+    ListRow(onClick = onClick, modifier = modifier) {
         // Numeral and title share a baseline -- that is what makes the pair read as typography
         // rather than as a table. The inner Row carries the baseline; the outer one centres it.
         Row(modifier = Modifier.weight(1f)) {
@@ -104,31 +108,62 @@ fun AlbumTrackRow(
                 Text(
                     text = song.trackNumber.let { if (it > 0) "%02d".format(it) else "" },
                     style = TrackNumeral,
-                    color = if (isPlaying) accent else muted.copy(alpha = NUMERAL_ALPHA),
+                    color = muted.copy(alpha = NUMERAL_ALPHA),
                     textAlign = TextAlign.End,
                     maxLines = 1,
-                    modifier = Modifier.width(ListRowDefaults.DetailLeadingSize).alignByBaseline(),
+                    modifier =
+                        Modifier
+                            .width(ListRowDefaults.LeadingSize)
+                            .alignByBaseline()
+                            // While playing the equaliser replaces the numeral.
+                            .then(
+                                if (isPlaying) {
+                                    Modifier
+                                        .semantics { contentDescription = nowPlayingDesc }
+                                        .drawWithContent {
+                                            val glyph = EqualiserSize.toPx()
+                                            translate(
+                                                left = size.width - glyph,
+                                                top = (size.height - glyph) / 2f,
+                                            ) {
+                                                with(equaliser) {
+                                                    draw(
+                                                        size = Size(glyph, glyph),
+                                                        colorFilter = ColorFilter.tint(accent),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 )
-                Spacer(Modifier.width(ListRowDefaults.DetailLeadingGap))
+                Spacer(Modifier.width(ListRowDefaults.LeadingGap))
             }
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = listRowTitleWeight(isPlaying),
-                color = listRowTitleColor(isPlaying),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).alignByBaseline(),
-            )
+            Column(modifier = Modifier.weight(1f).alignByBaseline()) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = listRowTitleWeight(isPlaying),
+                    color = listRowTitleColor(isPlaying),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (hasSubtitle) {
+                    SongSubtitle(
+                        song = song,
+                        isPlaying = isPlaying,
+                        showArtist = trackArtistDiffers,
+                        showAlbum = false,
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
-        Text(
-            text = formatDuration(song.duration),
-            style = TrackDuration,
-            color = muted,
-        )
+        RowFigureText(figure = RowFigure.Duration(song.duration))
 
         trailing()
     }

@@ -215,6 +215,10 @@
     <string name="song_now_playing">now playing</string>
     <string name="song_separator"> · </string>
     <string name="song_subtitle_artist_album">%1$s · %2$s</string>
+    <!-- MediaStore's placeholder for an untagged artist, shown italic and dim -->
+    <string name="song_unknown_artist">Unknown artist</string>
+    <!-- The play-count figure on a row: 4x -->
+    <string name="row_figure_plays">%1$d×</string>
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>

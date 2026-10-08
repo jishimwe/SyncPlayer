@@ -17,30 +17,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 
 /**
- * The geometry every list row in the app is built from, in one place.
- *
- * Two families exist and are named apart on purpose. The library rows (`SongItem`,
- * `PlaylistItem`) predate the detail-screen spikes; Album and Artist detail (Directions I / IH)
- * were drawn later on their own numbers. Whether the library rows move onto the detail geometry
- * is an open canvas decision -- until it is made, both sets live here so the drift is visible
- * rather than scattered across four files.
+ * The geometry every list row in the app is built from: the detail screens' R1 (60 / 44 / 14),
+ * now the library's too (list-row plan §3). The 44dp lead holds a two-digit track number and a
+ * cover in the same column. There is no vertical padding: the content centres in the height, so
+ * the trailing 48dp targets measure into the full row and their glyphs draw at 24dp.
  */
 object ListRowDefaults {
-    /** Library rows: [LeadingSize] plus [VerticalPadding] above and below. */
-    val Height: Dp = 64.dp
-    val VerticalPadding: Dp = Spacing.md
-    val LeadingSize: Dp = IconSize.xl
-    val LeadingGap: Dp = Spacing.md
-
-    /** Album and Artist detail rows: no vertical padding, the content centres in the height. */
-    val DetailHeight: Dp = 60.dp
-    val DetailLeadingSize: Dp = 44.dp
-    val DetailLeadingGap: Dp = 14.dp
+    val Height: Dp = 60.dp
+    val LeadingSize: Dp = 44.dp
+    val LeadingGap: Dp = 14.dp
 
     /** Between the weighted text block and whatever trails it. */
     val TrailingGap: Dp = Spacing.sm
@@ -56,15 +45,12 @@ object ListRowDefaults {
  * rows genuinely differ there (a numeral column, a play button, a drag handle) and a slot for
  * each would be one parameter per caller.
  *
- * [verticalPadding] is part of each row's look, not a detail: it caps the height the trailing
- * 48dp targets are measured into, so changing it changes how large their glyphs draw.
  */
 @Composable
 fun ListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = ListRowDefaults.Height,
-    verticalPadding: Dp = ListRowDefaults.VerticalPadding,
     background: Color = Color.Unspecified,
     leading: (@Composable () -> Unit)? = null,
     leadingGap: Dp = ListRowDefaults.LeadingGap,
@@ -77,7 +63,7 @@ fun ListRow(
                 .height(height)
                 .background(background)
                 .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg, vertical = verticalPadding),
+                .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {

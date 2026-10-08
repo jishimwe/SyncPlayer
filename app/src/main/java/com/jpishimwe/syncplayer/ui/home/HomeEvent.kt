@@ -45,10 +45,6 @@ sealed interface HomeEvent {
         val song: Song,
     ) : HomeEvent
 
-    data class PlayNow(
-        val song: Song,
-    ) : HomeEvent
-
     data class AddToPlaylist(
         val songIds: List<Long>,
     ) : HomeEvent

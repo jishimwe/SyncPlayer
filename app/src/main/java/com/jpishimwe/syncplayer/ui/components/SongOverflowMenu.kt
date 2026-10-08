@@ -61,14 +61,13 @@ fun SongMenuOverflow(
                                 stringResource(
                                     when (action) {
                                         SongMenuAction.PlayNext -> R.string.menu_play_next
-                                        SongMenuAction.PlayNow -> R.string.menu_play_now
                                         SongMenuAction.AddToQueue ->
                                             R.string.menu_add_to_queue
                                         SongMenuAction.AddToPlaylist ->
                                             R.string.menu_add_to_playlist
+                                        SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
                                         SongMenuAction.GoToArtist ->
                                             R.string.menu_go_to_artist
-                                        SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
                                     },
                                 ),
                         )
@@ -106,11 +105,10 @@ private fun SongMenuOverflowPreview() {
             actions =
                 listOf(
                     SongMenuAction.PlayNext,
-                    SongMenuAction.PlayNow,
                     SongMenuAction.AddToQueue,
                     SongMenuAction.AddToPlaylist,
-                    SongMenuAction.GoToArtist,
                     SongMenuAction.GoToAlbum,
+                    SongMenuAction.GoToArtist,
                 ),
             onAction = {},
         )

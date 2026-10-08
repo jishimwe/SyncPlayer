@@ -92,7 +92,6 @@ internal fun HomeScreenPager(
                     onNavigateToAlbum = onAlbum,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
-                    onPlayNow = { onEvent(HomeEvent.PlayNow(it)) },
                     onAddToPlaylist = onAddToPlaylist,
                 )
             }

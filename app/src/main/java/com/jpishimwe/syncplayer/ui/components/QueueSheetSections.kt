@@ -159,7 +159,6 @@ private fun QueueHistoryRow(
     ListRow(
         onClick = onClick,
         height = 46.dp,
-        verticalPadding = 0.dp,
         leading = {
             AsyncImage(
                 model = song.albumArtUri,

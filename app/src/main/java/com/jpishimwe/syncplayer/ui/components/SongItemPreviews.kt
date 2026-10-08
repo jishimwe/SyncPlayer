@@ -35,11 +35,10 @@ private fun SongItemPreview() {
         val menu =
             SongMenu(
                 onPlayNext = {},
-                onPlayNow = {},
                 onAddToQueue = {},
                 onAddToPlaylist = {},
-                onGoToArtist = {},
                 onGoToAlbum = {},
+                onGoToArtist = {},
             )
         Column {
             SongItem(

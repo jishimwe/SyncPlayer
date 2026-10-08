@@ -8,17 +8,14 @@ sealed interface SongMenuAction {
     // Place it next in queue
     data object PlayNext : SongMenuAction
 
-    // Place it next in queue and immediately plays it
-    data object PlayNow : SongMenuAction
-
     // Place it at the end of the queue
     data object AddToQueue : SongMenuAction
 
     data object AddToPlaylist : SongMenuAction
 
-    data object GoToArtist : SongMenuAction
-
     data object GoToAlbum : SongMenuAction
+
+    data object GoToArtist : SongMenuAction
 }
 
 sealed interface SongItemVariant {

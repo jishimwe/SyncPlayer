@@ -11,12 +11,11 @@ import com.jpishimwe.syncplayer.model.albumKey
  * row does with a tap cannot drift apart. Six screens used to write both halves by hand -- a
  * `listOf(...)` and a `when` with an `else -> {}` for the actions they never listed.
  *
- * [actions] keeps the one order every screen already used: play next, play now, add to queue,
- * add to playlist, go to artist, go to album.
+ * [actions] is one order on every screen: play next, add to queue, add to playlist, go to album,
+ * go to artist (list-row plan section 6). "Play now" is gone -- the row tap does it.
  */
 class SongMenu(
     private val onPlayNext: ((Song) -> Unit)? = null,
-    private val onPlayNow: ((Song) -> Unit)? = null,
     private val onAddToQueue: ((Song) -> Unit)? = null,
     private val onAddToPlaylist: ((songIds: List<Long>) -> Unit)? = null,
     private val onGoToArtist: ((artistName: String) -> Unit)? = null,
@@ -25,11 +24,10 @@ class SongMenu(
     val actions: List<SongMenuAction> =
         buildList {
             if (onPlayNext != null) add(SongMenuAction.PlayNext)
-            if (onPlayNow != null) add(SongMenuAction.PlayNow)
             if (onAddToQueue != null) add(SongMenuAction.AddToQueue)
             if (onAddToPlaylist != null) add(SongMenuAction.AddToPlaylist)
-            if (onGoToArtist != null) add(SongMenuAction.GoToArtist)
             if (onGoToAlbum != null) add(SongMenuAction.GoToAlbum)
+            if (onGoToArtist != null) add(SongMenuAction.GoToArtist)
         }
 
     fun dispatch(
@@ -38,11 +36,10 @@ class SongMenu(
     ) {
         when (action) {
             SongMenuAction.PlayNext -> onPlayNext?.invoke(song)
-            SongMenuAction.PlayNow -> onPlayNow?.invoke(song)
             SongMenuAction.AddToQueue -> onAddToQueue?.invoke(song)
             SongMenuAction.AddToPlaylist -> onAddToPlaylist?.invoke(listOf(song.id))
-            SongMenuAction.GoToArtist -> onGoToArtist?.invoke(song.artist)
             SongMenuAction.GoToAlbum -> onGoToAlbum?.invoke(song.albumKey)
+            SongMenuAction.GoToArtist -> onGoToArtist?.invoke(song.artist)
         }
     }
 }

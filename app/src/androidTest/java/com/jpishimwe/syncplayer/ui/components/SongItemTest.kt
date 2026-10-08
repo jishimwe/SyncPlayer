@@ -42,7 +42,8 @@ class SongItemTest {
     private fun setContent(
         song: Song = this.song,
         isPlaying: Boolean = false,
-        showAlbumFallback: Boolean = true,
+        showArtist: Boolean = true,
+        showAlbum: Boolean = true,
     ) {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
@@ -50,7 +51,8 @@ class SongItemTest {
                     song = song,
                     onClick = {},
                     isPlaying = isPlaying,
-                    showAlbumFallback = showAlbumFallback,
+                    showArtist = showArtist,
+                    showAlbum = showAlbum,
                 )
             }
         }
@@ -76,75 +78,58 @@ class SongItemTest {
         composeTestRule.onNodeWithText("now playing").assertDoesNotExist()
     }
 
-    // ── rating ──────────────────────────────────────────────────────────────────
+    // ── subtitle: artist · album, no rating ─────────────────────────────────────
 
     @Test
-    fun rated_rendersRatingWithContentDescription() {
+    fun rendersArtistAndAlbum_whateverTheRating() {
         setContent()
-        composeTestRule.onNodeWithText("4").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertDoesNotExist()
     }
 
     @Test
-    fun unrated_rendersNoRatingSegment() {
-        setContent(song = song.copy(rating = 0))
-        composeTestRule.onNodeWithContentDescription("Rating: 0 out of 5").assertDoesNotExist()
-    }
-
-    // ── subtitle album/rating (33) ──────────────────────────────────────────────
-
-    @Test
-    fun unrated_rendersAlbumInSubtitle() {
-        setContent(song = song.copy(rating = 0))
-        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertIsDisplayed()
-    }
-
-    @Test
-    fun rated_rendersRatingAndNotAlbum() {
-        setContent()
-        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
-    }
-
-    // ---- album fallback suppression (40) -----------------------------------
-    //
-    // Album detail already names the album in its header, so every row repeating it is
-    // noise rather than the signal 33 intended. showAlbumFallback = false falls back to
-    // the artist alone -- exactly what an unrated row rendered before Wave 6.
-
-    @Test
-    fun unrated_withAlbumFallbackSuppressed_rendersArtistAlone() {
-        setContent(song = song.copy(rating = 0), showAlbumFallback = false)
+    fun withAlbumSuppressed_rendersArtistAlone() {
+        setContent(showAlbum = false)
         composeTestRule.onNodeWithText("Queen").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
     }
 
-    // ── numeral column (13e) ────────────────────────────────────────────────────
+    @Test
+    fun withArtistSuppressed_rendersAlbumAlone() {
+        setContent(showArtist = false)
+        composeTestRule.onNodeWithText("A Night at the Opera").assertIsDisplayed()
+    }
 
     @Test
-    fun played_rendersPlayCount() {
+    fun unknownArtist_rendersThePlaceholderNotMediaStoresText() {
+        setContent(song = song.copy(artist = "<unknown>"))
+        composeTestRule.onNodeWithText("Unknown artist", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("<unknown>", substring = true).assertDoesNotExist()
+    }
+
+    // ── the figure ──────────────────────────────────────────────────────────────
+
+    @Test
+    fun defaultFigure_isTheDurationAndNeverThePlayCount() {
         setContent()
-        composeTestRule.onNodeWithText("142").assertIsDisplayed()
+        composeTestRule.onNodeWithText("5:55").assertIsDisplayed()
+        composeTestRule.onNodeWithText("142").assertDoesNotExist()
+    }
+
+    @Test
+    fun playsFigure_rendersTheCount() {
+        composeTestRule.setContent {
+            SyncPlayerTheme(darkTheme = true) {
+                SongItem(song = song, onClick = {}, figure = RowFigure.Plays(song.playCount))
+            }
+        }
+        composeTestRule.onNodeWithText("142×").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Played 142 times").assertIsDisplayed()
     }
 
+    // The figure sits in a fixed column, so two rows put it at the same offset within each row.
     @Test
-    fun neverPlayed_rendersBlankInsteadOfZero() {
-        setContent(song = song.copy(playCount = 0))
-        composeTestRule.onNodeWithText("0").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Played 0 times").assertDoesNotExist()
-    }
-
-    @Test
-    fun rendersDuration() {
-        setContent()
-        composeTestRule.onNodeWithText("5:55").assertIsDisplayed()
-    }
-
-    // DEBT-4: the numeral column reserves both lines whether or not a play count exists, so
-    // the duration keeps its baseline. Two stacked rows — one played, one never — must put
-    // their durations exactly one row-height apart, i.e. at the same offset within each row.
-    @Test
-    fun duration_holdsSameBaseline_withOrWithoutPlayCount() {
+    fun figure_holdsSameBaseline_acrossRows() {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
                 Column {
@@ -155,27 +140,25 @@ class SongItemTest {
         }
 
         val durations = composeTestRule.onAllNodesWithText("5:55")
-        val playedTop = durations[0].getUnclippedBoundsInRoot().top
-        val neverPlayedTop = durations[1].getUnclippedBoundsInRoot().top
+        val firstTop = durations[0].getUnclippedBoundsInRoot().top
+        val secondTop = durations[1].getUnclippedBoundsInRoot().top
 
-        // SongItemHeight is 64.dp; the second row's duration sits one full row below the first.
-        assertEquals(64f, (neverPlayedTop - playedTop).value, 0.5f)
+        // R1: 60dp rows; the second row's figure sits one full row below the first.
+        assertEquals(60f, (secondTop - firstTop).value, 0.5f)
     }
 
     // ── subtitle truncation (13d) ───────────────────────────────────────────────
     //
     // The reason the subtitle is a Row rather than one formatted string: a single Text
     // ellipsises from the right, which would cut the state segments off exactly the row
-    // where they matter. A long artist must truncate while the rating and "now playing"
-    // survive intact.
+    // where they matter. A long artist must truncate while "now playing" survives intact.
 
     @Test
-    fun longArtist_keepsRatingAndNowPlayingIntact() {
+    fun longArtist_keepsNowPlayingIntact() {
         setContent(
             song = song.copy(artist = "Nick Cave and the Bad Seeds"),
             isPlaying = true,
         )
         composeTestRule.onNodeWithText("now playing").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertIsDisplayed()
     }
 }

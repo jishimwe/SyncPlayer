@@ -47,11 +47,10 @@ class SongMenuTest {
         val menu =
             SongMenu(
                 onPlayNext = { calls += "next:${it.id}" },
-                onPlayNow = { calls += "now:${it.id}" },
                 onAddToQueue = { calls += "queue:${it.id}" },
                 onAddToPlaylist = { calls += "playlist:$it" },
-                onGoToArtist = { calls += "artist:$it" },
                 onGoToAlbum = { calls += "album:${it.album}/${it.albumArtist}" },
+                onGoToArtist = { calls += "artist:$it" },
             )
 
         menu.actions.forEach { menu.dispatch(song, it) }
@@ -59,11 +58,10 @@ class SongMenuTest {
         assertEquals(
             listOf(
                 "next:7",
-                "now:7",
                 "queue:7",
                 "playlist:[7]",
-                "artist:Artist",
                 "album:Album/Album Artist",
+                "artist:Artist",
             ),
             calls,
         )

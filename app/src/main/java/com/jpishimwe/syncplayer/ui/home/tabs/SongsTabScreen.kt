@@ -43,7 +43,6 @@ fun SongsTabScreenContent(
     onNavigateToAlbum: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
     val runs = rememberLetterRuns(songs, sortOrder)
@@ -93,7 +92,6 @@ fun SongsTabScreenContent(
                     onNavigateToAlbum = onNavigateToAlbum,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
-                    onPlayNow = onPlayNow,
                     onAddToPlaylist = onAddToPlaylist,
                 )
             }
@@ -141,13 +139,11 @@ private fun LazyListScope.songRows(
     onNavigateToAlbum: (AlbumKey) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
-    onPlayNow: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
 ) {
     val menu =
         SongMenu(
             onPlayNext = onPlayNext,
-            onPlayNow = onPlayNow,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
             onGoToArtist = onNavigateToArtist,
@@ -200,7 +196,6 @@ private fun SongsTabScreenPreview() {
             onNavigateToAlbum = {},
             onPlayNext = {},
             onAddToQueue = {},
-            onPlayNow = {},
         )
     }
 }
