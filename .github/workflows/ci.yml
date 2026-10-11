@@ -28,5 +28,7 @@ jobs:
     # PR ready once the four local gates are green to get one real run.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     uses: ./.github/workflows/ci-shared.yml
+    with:
+      r8_gate: if-risky
     secrets:
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}

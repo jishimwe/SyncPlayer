@@ -181,6 +181,9 @@ the quota near full until the new workflows land.
 
 ### Phase 1: trigger hygiene (no lost coverage)
 
+**Landed on `build/ci-minutes` 2026-10-11** (`7b00a80`). Step 6's labels and step 8's repo settings
+were applied to the repo directly the same day. Step 9's settings switch waits for the merge.
+
 All on one branch, `build/ci-minutes`.
 
 5. **`ci.yml`**: trigger on `pull_request` only (types `opened`, `synchronize`, `reopened`,
@@ -296,18 +299,33 @@ All on one branch, `build/ci-minutes`.
 
 ### Phase 2: stop doing work twice
 
+**Steps 10–11 landed on `build/ci-minutes` 2026-10-11. Step 12 waits for a go-ahead.**
+
 10. **Delete the `release-apk` job from `ci-main.yml`.** `build-and-test` already produces the
    R8 APK. Add an input `upload-release-apk` to `ci-shared.yml` and upload
    `app/build/outputs/apk/release/*.apk` from there, `retention-days: 7`.
    - This APK is debug-signed (CI has no release key), so it cannot update an installed release.
      Its only use is checking a minified build on a device, and a week covers that.
-11. **Artifact retention**: `unit-test-results` and `lint-report` drop from 30 days to 7.
+11. **Artifact retention**: `unit-test-results`, `lint-report` and `ktlint-reports` drop from 30 days
+    to 7. `instrumented-test-results` keeps 30: it runs about once per release, so a month is the
+    interval between looks.
    Failures are read within days or not at all.
 12. **Free the 237 MB of old `release-apk` artifacts.** This is destructive but harmless: they are
     debug-signed CI builds, and the signed releases live on the Releases page. **Confirm before
     running.**
 
 ### Phase 3: put the expensive gates where D1–D3 decided
+
+**Landed on `build/ci-minutes` 2026-10-11.** Checked locally before pushing:
+- `actionlint` 1.7.12 is clean on all six workflows (shellcheck not installed).
+- The risky-path step, extracted and run against real diffs, gives the right answer in all four
+  cases: this branch runs (it touches `.github/`), `refactor/list-row` skips (UI and docs only),
+  a manual dispatch with no base runs, and `always` runs.
+- The regex matches all 11 risky sample paths and none of 7 near-misses: `data/syncx/`,
+  `docs/gradle/`, `app/gradle/`, `*.bak` copies, `service/`.
+- The inputs are `r8_gate`, `lint` and `upload_release_apk`, with underscores, not hyphens.
+- Checkout uses `fetch-depth: ${{ inputs.r8_gate != 'if-risky' && 1 || 0 }}`. Written that way
+  round because `0` is falsy, so the obvious `== 'if-risky' && 0 || 1` would always give 1.
 
 13. **`ci-shared.yml` inputs**:
     - `r8-gate`: `always` | `if-risky` (default `always`)
