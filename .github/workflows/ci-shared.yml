@@ -15,7 +15,10 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Per-step limits below catch a hang; this is the backstop. 30, not 20: a warm run with lint
+    # and the R8 gate is already ~20, and the Gradle cache is cold whenever main has not run for
+    # a week. See ci-minutes-plan.md.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -30,6 +33,7 @@ jobs:
         uses: ./.github/actions/setup-android
 
       - name: Run ktlint
+        timeout-minutes: 5
         run: ./gradlew ktlintCheck
 
       - name: Upload ktlint reports
@@ -41,15 +45,18 @@ jobs:
           retention-days: 30
 
       - name: Build debug APK
+        timeout-minutes: 10
         run: ./gradlew assembleDebug
 
       # :baselineprofile has no debug variant, so assembleDebug skips it, and its
       # benchmarks are device-only (never run in CI). Without this the module can
       # silently stop compiling. Self-instrumenting, so it pulls in no :app tasks.
       - name: Build baseline profile module
+        timeout-minutes: 5
         run: ./gradlew :baselineprofile:assembleBenchmarkRelease
 
       - name: Run unit tests
+        timeout-minutes: 5
         run: ./gradlew testDebugUnitTest
 
       - name: Upload test results
@@ -61,6 +68,7 @@ jobs:
           retention-days: 30
 
       - name: Run lint
+        timeout-minutes: 6
         run: ./gradlew lintDebug
 
       - name: Upload lint report
@@ -72,8 +80,10 @@ jobs:
           retention-days: 30
 
       - name: Verify Firestore R8 keep rules
+        timeout-minutes: 15
         run: ./gradlew :app:checkFirestoreKeepRules
 
       - name: Verify Glance callback R8 keep rules
+        timeout-minutes: 5
         run: ./gradlew :app:checkWidgetCallbackKeepRules
 

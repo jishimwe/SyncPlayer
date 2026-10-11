@@ -1,10 +1,19 @@
 name: CI
 
+# Pull requests only, and only once they are ready: on GitHub Free a private repo has 2,000
+# minutes a month, and September 2026 ran out of them by the 21st. Branch pushes used to build
+# too, so a branch with an open PR built every commit twice. See ci-minutes-plan.md.
 on:
-  push:
-    branches: ['**', '!main']
-    tags-ignore: ['v*']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Evaluated against the whole PR diff, not the latest push: once a PR contains code, a
+    # docs-only push to it still runs. Only a PR that is docs-only in total is skipped.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.obsidian/**'
+      - '.idea/**'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,6 +24,9 @@ permissions:
 
 jobs:
   build-and-test:
+    # A draft still triggers the workflow; the job shows as skipped and bills nothing. Mark the
+    # PR ready once the four local gates are green to get one real run.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     uses: ./.github/workflows/ci-shared.yml
     secrets:
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
