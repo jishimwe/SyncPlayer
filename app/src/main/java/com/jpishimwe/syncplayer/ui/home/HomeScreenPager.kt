@@ -8,22 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
-import com.jpishimwe.syncplayer.ui.components.SelectionAction
-import com.jpishimwe.syncplayer.ui.components.SelectionActionBar
 import com.jpishimwe.syncplayer.ui.components.SelectionHeader
+import com.jpishimwe.syncplayer.ui.components.SongBatchActions
+import com.jpishimwe.syncplayer.ui.components.SongSelectionBar
 import com.jpishimwe.syncplayer.ui.home.tabs.AlbumsTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.ArtistsTabScreenContent
 import com.jpishimwe.syncplayer.ui.home.tabs.FavoriteTabScreenContent
@@ -251,41 +244,16 @@ internal fun HomeScreenPager(
             }
         }
         if (selecting) {
-            val stringPlay = stringResource(R.string.selection_action_play)
-            val stringPlayNext = stringResource(R.string.menu_play_next)
-            val stringQueue = stringResource(R.string.menu_add_to_queue)
-            val stringPlaylist = stringResource(R.string.menu_add_to_playlist)
-
-            // Every verb ends select mode: the ticks have done their job.
-            fun then(action: (List<Song>) -> Unit): () -> Unit =
-                {
-                    action(selectedSongs())
-                    selection.clear()
-                }
-            SelectionActionBar(
+            SongSelectionBar(
                 actions =
-                    listOf(
-                        SelectionAction(
-                            Icons.Default.PlayArrow,
-                            stringPlay,
-                            then { onSongs(it, 0) },
-                        ),
-                        SelectionAction(
-                            Icons.AutoMirrored.Filled.PlaylistPlay,
-                            stringPlayNext,
-                            then { onEvent(HomeEvent.PlayNextSongs(it)) },
-                        ),
-                        SelectionAction(
-                            Icons.AutoMirrored.Filled.QueueMusic,
-                            stringQueue,
-                            then { onEvent(HomeEvent.AddSongsToQueue(it)) },
-                        ),
-                        SelectionAction(
-                            Icons.AutoMirrored.Filled.PlaylistAdd,
-                            stringPlaylist,
-                            then { songs -> onAddToPlaylist(songs.map { it.id }) },
-                        ),
+                    SongBatchActions(
+                        onPlay = { onSongs(it, 0) },
+                        onPlayNext = { onEvent(HomeEvent.PlayNextSongs(it)) },
+                        onAddToQueue = { onEvent(HomeEvent.AddSongsToQueue(it)) },
+                        onAddToPlaylist = onAddToPlaylist,
                     ),
+                selected = ::selectedSongs,
+                onDone = selection::clear,
             )
         }
     }

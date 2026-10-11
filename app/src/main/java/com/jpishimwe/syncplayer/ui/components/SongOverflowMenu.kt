@@ -68,6 +68,7 @@ fun SongMenuOverflow(
                                         SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
                                         SongMenuAction.GoToArtist ->
                                             R.string.menu_go_to_artist
+                                        is SongMenuAction.Remove -> action.label
                                     },
                                 ),
                         )

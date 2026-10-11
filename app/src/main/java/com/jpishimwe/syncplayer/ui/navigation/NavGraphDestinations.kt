@@ -122,6 +122,13 @@ internal fun NavGraphBuilder.appDestinations(
             playlistName = args.getString("playlistName")!!,
             onNavigateBack = { navController.navigateUp() },
             onNavigateToNowPlaying = onNavigateToNowPlaying,
+            onNavigateToAlbum = { key ->
+                navController.navigate(Screen.AlbumDetail.createRoute(key))
+            },
+            onNavigateToArtist = { name ->
+                navController.navigate(Screen.ArtistDetail.createRoute(name))
+            },
+            onAddToPlaylist = onAddToPlaylist,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = this@composable,
         )

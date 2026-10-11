@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,8 @@ import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.QueueRemovalSignal
 import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
+import com.jpishimwe.syncplayer.ui.selection.rememberSelectionState
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelLarge
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -84,8 +87,17 @@ fun QueueSheet(
     removalSignal: QueueRemovalSignal? = null,
     onUndoRemoval: () -> Unit = {},
     onRemovalSignalConsumed: () -> Unit = {},
+    // Select mode (plan section 8). Play next here *moves* the selection up as a block; Remove
+    // drops it, with no per-item Undo.
+    onMoveNext: (Set<String>) -> Unit = {},
+    onRemoveItems: (Set<String>) -> Unit = {},
+    onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
     val skin = rememberNowPlayingSkin(rememberCoverSwatch(albumArtUri))
+    // Keyed on the queue-item id, not the song id: the queue can hold one song twice.
+    val selection = rememberSelectionState<String>()
+    LaunchedEffect(queue) { selection.retainOnly(queue.map { it.id }) }
+    BackHandler(enabled = selection.isActive) { selection.clear() }
 
     // The Undo snackbar has to render *inside* the modal sheet's own window -- a host hoisted in
     // NavGraph sits behind the sheet scrim and is never seen while the queue is open.
@@ -122,10 +134,29 @@ fun QueueSheet(
                 onRemove = onRemove,
                 onReorder = onReorder,
                 onClearQueue = onClearQueue,
+                selection = selection,
+                onMoveNext = onMoveNext,
+                onRemoveItems = onRemoveItems,
+                onAddToPlaylist = onAddToPlaylist,
             )
+            if (selection.isActive) {
+                QueueSelectionBar(
+                    queue = queue,
+                    selection = selection,
+                    skin = skin,
+                    onMoveNext = onMoveNext,
+                    onRemoveItems = onRemoveItems,
+                    onAddToPlaylist = onAddToPlaylist,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+            // The Undo snackbar draws above the select bar, not behind it.
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = if (selection.isActive) SelectionBarHeight else 0.dp),
             )
         }
     }
@@ -154,7 +185,12 @@ fun QueueSheetContent(
     onReorder: (String, Int) -> Unit,
     onClearQueue: () -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState<String>? = null,
+    onMoveNext: (Set<String>) -> Unit = {},
+    onRemoveItems: (Set<String>) -> Unit = {},
+    onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
+    val selecting = selection?.isActive == true
     val hasCurrent = currentIndex in queue.indices
     val firstUpNext = if (currentIndex >= 0) currentIndex + 1 else 0
 
@@ -180,17 +216,30 @@ fun QueueSheetContent(
     var showClearConfirm by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().background(skin.panel)) {
-        QueueHeader(
-            upNext = upNext,
-            skin = skin,
-            onClearQueue =
-                if (upNext.isEmpty()) {
-                    null
-                } else {
-                    { showClearConfirm = true }
-                },
-            onDismiss = onDismiss,
-        )
+        if (selecting) {
+            // Select mode replaces the sheet's own chrome (plan section 7). Select all ticks every
+            // queue item -- the folded history, the current track and up next -- so "N selected"
+            // can exceed the visible ticks.
+            SelectionHeader(
+                count = selection.count,
+                onClose = selection::clear,
+                onSelectAll = { selection.selectAll(queue.map { it.id }) },
+                colors = SelectionColors(skin.panel, skin.title, skin.muted),
+                insetStatusBar = false,
+            )
+        } else {
+            QueueHeader(
+                upNext = upNext,
+                skin = skin,
+                onClearQueue =
+                    if (upNext.isEmpty()) {
+                        null
+                    } else {
+                        { showClearConfirm = true }
+                    },
+                onDismiss = onDismiss,
+            )
+        }
 
         if (history.isNotEmpty()) {
             QueueHistorySection(
@@ -199,16 +248,28 @@ fun QueueSheetContent(
                 skin = skin,
                 onToggle = { historyExpanded = !historyExpanded },
                 onSongClick = onSongClick,
+                selection = selection,
             )
         }
 
         if (current != null) {
             SongItem(
                 song = current.song,
-                onClick = { onSongClick(currentIndex) },
+                onClick = {
+                    if (selecting) {
+                        selection.toggle(
+                            current.id,
+                        )
+                    } else {
+                        onSongClick(currentIndex)
+                    }
+                },
                 isPlaying = true,
                 variant = SongItemVariant.Default,
                 playingTitleUsesAccent = false,
+                selectMode = selecting,
+                checked = selection?.isSelected(current.id) == true,
+                onLongClick = selection?.let { { it.select(current.id) } },
                 modifier = Modifier.background(skin.cell),
             )
             NowPlayingSeekRule(fraction = progressFraction, skin = skin)
@@ -242,6 +303,18 @@ fun QueueSheetContent(
                 onRemove = onRemove,
                 onReorder = onReorder,
                 modifier = Modifier.weight(1f),
+                selection = selection,
+                menuFor = { item ->
+                    SongMenu(
+                        // Move this one up to follow the current track, not a second copy.
+                        onPlayNext = { onMoveNext(setOf(item.id)) },
+                        onAddToPlaylist = onAddToPlaylist,
+                        onRemove = { onRemove(item.id) },
+                        removeLabel = R.string.menu_remove_from_queue,
+                    )
+                },
+                // Last rows must clear the select bar pinned to the sheet's foot.
+                bottomPadding = if (selecting) SelectionBarHeight else 0.dp,
             )
         }
     }

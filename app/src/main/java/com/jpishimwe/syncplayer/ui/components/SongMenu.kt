@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.annotation.StringRes
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
@@ -12,7 +14,8 @@ import com.jpishimwe.syncplayer.model.albumKey
  * `listOf(...)` and a `when` with an `else -> {}` for the actions they never listed.
  *
  * [actions] is one order on every screen: play next, add to queue, add to playlist, go to album,
- * go to artist (list-row plan section 6). "Play now" is gone -- the row tap does it.
+ * go to artist, then the list's own removal (list-row plan section 6). "Play now" is gone -- the
+ * row tap does it.
  */
 class SongMenu(
     private val onPlayNext: ((Song) -> Unit)? = null,
@@ -20,6 +23,8 @@ class SongMenu(
     private val onAddToPlaylist: ((songIds: List<Long>) -> Unit)? = null,
     private val onGoToArtist: ((artistName: String) -> Unit)? = null,
     private val onGoToAlbum: ((AlbumKey) -> Unit)? = null,
+    private val onRemove: ((Song) -> Unit)? = null,
+    @StringRes private val removeLabel: Int = R.string.menu_remove_from_playlist,
 ) {
     val actions: List<SongMenuAction> =
         buildList {
@@ -28,6 +33,7 @@ class SongMenu(
             if (onAddToPlaylist != null) add(SongMenuAction.AddToPlaylist)
             if (onGoToAlbum != null) add(SongMenuAction.GoToAlbum)
             if (onGoToArtist != null) add(SongMenuAction.GoToArtist)
+            if (onRemove != null) add(SongMenuAction.Remove(removeLabel))
         }
 
     fun dispatch(
@@ -40,6 +46,7 @@ class SongMenu(
             SongMenuAction.AddToPlaylist -> onAddToPlaylist?.invoke(listOf(song.id))
             SongMenuAction.GoToAlbum -> onGoToAlbum?.invoke(song.albumKey)
             SongMenuAction.GoToArtist -> onGoToArtist?.invoke(song.artist)
+            is SongMenuAction.Remove -> onRemove?.invoke(song)
         }
     }
 }

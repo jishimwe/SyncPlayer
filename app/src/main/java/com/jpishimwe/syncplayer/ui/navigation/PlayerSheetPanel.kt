@@ -57,6 +57,7 @@ internal fun PlayerSheetPanel(
     onDismissQueue: () -> Unit,
     playerViewModel: PlayerViewModel,
     queueRemovalSignal: QueueRemovalSignal?,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
     hideMiniPlayer: Boolean = false,
 ) {
     AnimatedVisibility(
@@ -110,6 +111,7 @@ internal fun PlayerSheetPanel(
                     onDismissQueue = onDismissQueue,
                     playerViewModel = playerViewModel,
                     queueRemovalSignal = queueRemovalSignal,
+                    onAddToPlaylist = onAddToPlaylist,
                 )
             }
         }
@@ -247,6 +249,7 @@ private fun PlayerQueueSheet(
     onDismissQueue: () -> Unit,
     playerViewModel: PlayerViewModel,
     queueRemovalSignal: QueueRemovalSignal?,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
 ) {
     QueueSheet(
         queue = playerState.queue,
@@ -276,5 +279,8 @@ private fun PlayerQueueSheet(
         onRemovalSignalConsumed = {
             playerViewModel.consumeQueueRemovalSignal()
         },
+        onMoveNext = { playerViewModel.onEvent(PlayerEvent.MoveQueueItemsNext(it)) },
+        onRemoveItems = { playerViewModel.onEvent(PlayerEvent.RemoveQueueItems(it)) },
+        onAddToPlaylist = onAddToPlaylist,
     )
 }

@@ -318,6 +318,7 @@ fun NavGraph(
                 onDismissQueue = { showMiniQueue = false },
                 playerViewModel = playerViewModel,
                 queueRemovalSignal = queueRemovalSignal,
+                onAddToPlaylist = { songIds -> pendingSongIds = songIds },
                 // The select-mode action bar takes the mini player's place, so it steps aside.
                 hideMiniPlayer = selectionMode.active,
             )

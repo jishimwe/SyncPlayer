@@ -5,12 +5,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,9 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.SongBatchActions
+import com.jpishimwe.syncplayer.ui.components.SongMenu
+import com.jpishimwe.syncplayer.ui.components.SongSelectionScaffold
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.selection.rememberSelectionState
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailSeamScaffold
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
@@ -47,6 +54,9 @@ fun PlaylistDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToAlbum: (AlbumKey) -> Unit = {},
+    onNavigateToArtist: (String) -> Unit = {},
+    onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: PlaylistViewModel = activityViewModel(),
@@ -96,6 +106,17 @@ fun PlaylistDetailScreen(
         onRemoveSong = { songId ->
             viewModel.onEvent(PlaylistEvent.RemoveSongFromPlaylist(playlistId, songId))
         },
+        batchActions =
+            SongBatchActions(
+                onPlay = { playerViewModel.onEvent(PlayerEvent.PlaySongs(it, 0)) },
+                onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNextSongs(it)) },
+                onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(it)) },
+                onAddToPlaylist = onAddToPlaylist,
+            ),
+        onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
+        onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
+        onNavigateToAlbum = onNavigateToAlbum,
+        onNavigateToArtist = onNavigateToArtist,
         onRemoveSongs = { songIds ->
             viewModel.onEvent(PlaylistEvent.RemoveSongsFromPlaylist(playlistId, songIds))
         },
@@ -170,6 +191,13 @@ fun PlaylistDetailScreenContent(
     modifier: Modifier = Modifier,
     currentSongId: Long? = null,
     onExportPlaylist: (() -> Unit)? = null,
+    // Select mode's verbs, and the per-row menu's (list-row plan sections 6 and 7). Remove is
+    // wired here, from [onRemoveSongs] -- the one list-specific verb.
+    batchActions: SongBatchActions = SongBatchActions(),
+    onPlayNext: (Song) -> Unit = {},
+    onAddToQueue: (Song) -> Unit = {},
+    onNavigateToAlbum: (AlbumKey) -> Unit = {},
+    onNavigateToArtist: (String) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -189,76 +217,107 @@ fun PlaylistDetailScreenContent(
         }
 
     val totalDuration = remember(playlistSongs) { playlistSongs.sumOf { it.duration } }
+    val selection = rememberSelectionState<Long>()
+    // A removal changes the list under the selection; drop ticks whose row is gone.
+    LaunchedEffect(playlistSongs) { selection.retainOnly(playlistSongs.map { it.id }) }
+    val menu =
+        remember(onPlayNext, onAddToQueue, onNavigateToAlbum, onNavigateToArtist, batchActions) {
+            SongMenu(
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = batchActions.onAddToPlaylist,
+                onGoToAlbum = onNavigateToAlbum,
+                onGoToArtist = onNavigateToArtist,
+                onRemove = { onRemoveSong(it.id) },
+            )
+        }
+    val selectionActions =
+        SongBatchActions(
+            onPlay = batchActions.onPlay,
+            onPlayNext = batchActions.onPlayNext,
+            onAddToQueue = batchActions.onAddToQueue,
+            onAddToPlaylist = batchActions.onAddToPlaylist,
+            onRemove = { songs -> onRemoveSongs(songs.map { it.id }) },
+        )
 
-    DetailSeamScaffold(
-        lazyListState = lazyListState,
+    SongSelectionScaffold(
+        songs = playlistSongs,
+        selection = selection,
+        actions = selectionActions,
         modifier = modifier,
-        ground = { height, collapseFraction ->
-            PlaylistDetailGround(
-                playlistId = playlistId,
-                playlistName = playlistName,
-                playlistSongs = playlistSongs,
-                height = height,
-                collapseFraction = collapseFraction,
-                // The mosaic knows nothing about the list beyond this one predicate: flips run
-                // only while the user is not scrolling, dragging a row, or picking songs.
-                isAtRest = {
-                    !lazyListState.isScrollInProgress &&
-                        !reorderableLazyListState.isAnyItemDragging &&
-                        !showSongPicker
-                },
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        },
-        header = { collapseFraction ->
-            PlaylistSeamHeader(
-                playlistName = playlistName,
-                songCount = playlistSongs.size,
-                totalDurationMs = totalDuration,
-                collapseFraction = collapseFraction,
-            )
-        },
-        cornerBlocks = { blockModifier ->
-            PlaylistDetailCornerBlocks(
-                playlistName = playlistName,
-                onNavigateBack = onNavigateBack,
-                onAddSongsClick = { showSongPicker = true },
-                onExportPlaylist = onExportPlaylist,
-                overflowExpanded = overflowExpanded,
-                onOverflowExpandedChange = { overflowExpanded = it },
-                modifier = blockModifier,
-            )
-        },
-        actionBlocks = { seam, accent, onAccentColor, blockModifier ->
-            if (playlistSongs.isNotEmpty()) {
-                DetailActionBlocks(
-                    playContentDescription =
-                        stringResource(R.string.cd_play_playlist, playlistName),
-                    accent = accent,
-                    onAccentColor = onAccentColor,
-                    seam = seam,
-                    onShuffleClick = onShuffleClick,
-                    onPlayClick = onPlayAllClick,
+    ) {
+        DetailSeamScaffold(
+            lazyListState = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            ground = { height, collapseFraction ->
+                PlaylistDetailGround(
+                    playlistId = playlistId,
+                    playlistName = playlistName,
+                    playlistSongs = playlistSongs,
+                    height = height,
+                    collapseFraction = collapseFraction,
+                    // The mosaic knows nothing about the list beyond this one predicate: flips run
+                    // only while the user is not scrolling, dragging a row, or picking songs.
+                    isAtRest = {
+                        !lazyListState.isScrollInProgress &&
+                            !reorderableLazyListState.isAnyItemDragging &&
+                            !showSongPicker
+                    },
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            },
+            header = { collapseFraction ->
+                PlaylistSeamHeader(
+                    playlistName = playlistName,
+                    songCount = playlistSongs.size,
+                    totalDurationMs = totalDuration,
+                    collapseFraction = collapseFraction,
+                )
+            },
+            cornerBlocks = { blockModifier ->
+                PlaylistDetailCornerBlocks(
+                    playlistName = playlistName,
+                    onNavigateBack = onNavigateBack,
+                    onAddSongsClick = { showSongPicker = true },
+                    onExportPlaylist = onExportPlaylist,
+                    overflowExpanded = overflowExpanded,
+                    onOverflowExpandedChange = { overflowExpanded = it },
                     modifier = blockModifier,
                 )
+            },
+            actionBlocks = { seam, accent, onAccentColor, blockModifier ->
+                if (playlistSongs.isNotEmpty()) {
+                    DetailActionBlocks(
+                        playContentDescription =
+                            stringResource(R.string.cd_play_playlist, playlistName),
+                        accent = accent,
+                        onAccentColor = onAccentColor,
+                        seam = seam,
+                        onShuffleClick = onShuffleClick,
+                        onPlayClick = onPlayAllClick,
+                        modifier = blockModifier,
+                    )
+                }
+            },
+        ) {
+            if (playlistSongs.isEmpty()) {
+                PlaylistEmptyPanel(
+                    onAddSongs = { showSongPicker = true },
+                    isPlayerVisible = currentSongId != null,
+                )
+            } else {
+                PlaylistDetailSongList(
+                    playlistSongs = playlistSongs,
+                    currentSongId = currentSongId,
+                    lazyListState = lazyListState,
+                    reorderableLazyListState = reorderableLazyListState,
+                    onSongClick = onSongClick,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    menu = menu,
+                    selection = selection,
+                )
             }
-        },
-    ) {
-        if (playlistSongs.isEmpty()) {
-            PlaylistEmptyPanel(
-                onAddSongs = { showSongPicker = true },
-                isPlayerVisible = currentSongId != null,
-            )
-        } else {
-            PlaylistDetailSongList(
-                playlistSongs = playlistSongs,
-                currentSongId = currentSongId,
-                lazyListState = lazyListState,
-                reorderableLazyListState = reorderableLazyListState,
-                onSongClick = onSongClick,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
         }
     }
 

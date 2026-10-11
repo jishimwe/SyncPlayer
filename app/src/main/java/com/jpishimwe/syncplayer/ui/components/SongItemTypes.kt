@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.annotation.StringRes
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 
 // The type declarations SongItem.kt's signature depends on. Split out of that file (issue #37).
@@ -16,6 +17,11 @@ sealed interface SongMenuAction {
     data object GoToAlbum : SongMenuAction
 
     data object GoToArtist : SongMenuAction
+
+    // The list's own removal (Remove from playlist, Remove from queue); the label is the list's.
+    data class Remove(
+        @StringRes val label: Int,
+    ) : SongMenuAction
 }
 
 sealed interface SongItemVariant {

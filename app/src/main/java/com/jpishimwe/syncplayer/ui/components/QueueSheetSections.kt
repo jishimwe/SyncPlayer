@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,12 +49,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelSmall
 import com.jpishimwe.syncplayer.ui.theme.MonoTabularNumerals
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -69,6 +72,7 @@ internal fun QueueHistorySection(
     skin: NowPlayingSkin,
     onToggle: () -> Unit,
     onSongClick: (index: Int) -> Unit,
+    selection: SelectionState<String>? = null,
 ) {
     val toggleDescription =
         if (expanded) {
@@ -105,7 +109,12 @@ internal fun QueueHistorySection(
     }
 
     if (expanded) {
-        QueueHistoryList(history = history, skin = skin, onSongClick = onSongClick)
+        QueueHistoryList(
+            history = history,
+            skin = skin,
+            onSongClick = onSongClick,
+            selection = selection,
+        )
     }
     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(skin.seamTrack))
 }
@@ -119,6 +128,7 @@ private fun QueueHistoryList(
     history: List<QueueItem>,
     skin: NowPlayingSkin,
     onSongClick: (index: Int) -> Unit,
+    selection: SelectionState<String>?,
 ) {
     val shown = MAX_HISTORY_ROWS.coerceAtMost(history.size)
     val firstShown = history.size - shown
@@ -139,10 +149,16 @@ private fun QueueHistoryList(
             )
         }
         history.subList(firstShown, history.size).forEachIndexed { offset, item ->
+            val selecting = selection?.isActive == true
             QueueHistoryRow(
                 song = item.song,
                 skin = skin,
-                onClick = { onSongClick(firstShown + offset) },
+                onClick = {
+                    if (selecting) selection.toggle(item.id) else onSongClick(firstShown + offset)
+                },
+                selectMode = selecting,
+                checked = selection?.isSelected(item.id) == true,
+                onLongClick = selection?.let { { it.select(item.id) } },
             )
         }
     }
@@ -153,11 +169,16 @@ private fun QueueHistoryRow(
     song: Song,
     skin: NowPlayingSkin,
     onClick: () -> Unit,
+    selectMode: Boolean,
+    checked: Boolean,
+    onLongClick: (() -> Unit)?,
 ) {
     // A compact row: 46dp, 28dp art, no vertical padding -- under the 48dp target the other rows
     // keep, which is left for the queue's own refinement pass.
     ListRow(
         onClick = onClick,
+        onLongClick = if (selectMode) null else onLongClick,
+        background = if (selectMode && checked) selectedRowGround() else Color.Unspecified,
         height = 46.dp,
         leading = {
             AsyncImage(
@@ -183,6 +204,7 @@ private fun QueueHistoryRow(
             style = MonoTabularNumerals,
             color = skin.dim,
         )
+        if (selectMode) SelectionCheckbox(checked = checked)
     }
 }
 
@@ -215,6 +237,11 @@ internal fun QueueUpNextList(
     onRemove: (String) -> Unit,
     onReorder: (String, Int) -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState<String>? = null,
+    // Built per row: two queue rows can hold the same song, so the menu captures the queue-item
+    // id rather than the song (plan section 6).
+    menuFor: (QueueItem) -> SongMenu? = { null },
+    bottomPadding: Dp = 0.dp,
 ) {
     val lazyListState = rememberLazyListState()
     val reorderableState =
@@ -224,12 +251,17 @@ internal fun QueueUpNextList(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
 
-    LazyColumn(state = lazyListState, modifier = modifier) {
+    LazyColumn(
+        state = lazyListState,
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = bottomPadding),
+    ) {
         itemsIndexed(
             items = upNext,
             key = { _, item -> item.id },
         ) { index, item ->
             ReorderableItem(reorderableState, key = item.id) { isDragging ->
+                val selecting = selection?.isActive == true
                 val dismissState =
                     rememberSwipeToDismissBoxState(
                         // confirmValueChange is a state-validation hook: it only vets whether the
@@ -258,6 +290,8 @@ internal fun QueueUpNextList(
                 SwipeToDismissBox(
                     state = dismissState,
                     enableDismissFromStartToEnd = false,
+                    // Swipe, like drag, is off while selecting (plan section 7).
+                    enableDismissFromEndToStart = !selecting,
                     backgroundContent = {
                         Box(
                             modifier =
@@ -279,11 +313,23 @@ internal fun QueueUpNextList(
                 ) {
                     SongItem(
                         song = item.song,
-                        onClick = { onSongClick(firstUpNext + index) },
+                        onClick = {
+                            if (selecting) {
+                                selection.toggle(item.id)
+                            } else {
+                                onSongClick(
+                                    firstUpNext + index,
+                                )
+                            }
+                        },
                         isPlaying = false,
                         isSelected = isSwiping,
                         isDragging = isDragging,
                         variant = SongItemVariant.Reorderable(this@ReorderableItem),
+                        menu = menuFor(item),
+                        selectMode = selecting,
+                        checked = selection?.isSelected(item.id) == true,
+                        onLongClick = selection?.let { { it.select(item.id) } },
                     )
                 }
             }

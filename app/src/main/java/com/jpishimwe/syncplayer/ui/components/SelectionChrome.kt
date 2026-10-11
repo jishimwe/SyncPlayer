@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -34,6 +35,24 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 
 /**
+ * The three colours select mode's chrome paints with. Defaults to the theme; the queue sheet, which
+ * paints from the cover-sampled skin rather than the theme, passes its own (plan section 8).
+ */
+data class SelectionColors(
+    val container: Color,
+    val content: Color,
+    val muted: Color,
+)
+
+@Composable
+fun selectionColors(): SelectionColors =
+    SelectionColors(
+        container = MaterialTheme.colorScheme.surface,
+        content = MaterialTheme.colorScheme.onSurface,
+        muted = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+/**
  * The top bar of select mode (list-row plan section 7): `× · N selected · Select all`. It replaces
  * the screen's own chrome, so it claims the status-bar inset itself and paints an opaque ground.
  */
@@ -43,13 +62,16 @@ fun SelectionHeader(
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
     modifier: Modifier = Modifier,
+    colors: SelectionColors = selectionColors(),
+    // False inside a sheet, which already sits below the status bar.
+    insetStatusBar: Boolean = true,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .statusBarsPadding()
+                .background(colors.container)
+                .then(if (insetStatusBar) Modifier.statusBarsPadding() else Modifier)
                 .height(TouchTarget + Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -64,17 +86,21 @@ fun SelectionHeader(
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.cd_cancel_selection),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = colors.content,
                 modifier = Modifier.size(IconSize.md),
             )
         }
         Text(
             text = pluralStringResource(R.plurals.selection_count, count, count),
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = colors.content,
             modifier = Modifier.weight(1f).padding(horizontal = Spacing.md),
         )
-        TextButton(onClick = onSelectAll, modifier = Modifier.padding(end = Spacing.sm)) {
+        TextButton(
+            onClick = onSelectAll,
+            colors = ButtonDefaults.textButtonColors(contentColor = colors.content),
+            modifier = Modifier.padding(end = Spacing.sm),
+        ) {
             Text(stringResource(R.string.selection_select_all))
         }
     }
@@ -95,13 +121,17 @@ data class SelectionAction(
 fun SelectionActionBar(
     actions: List<SelectionAction>,
     modifier: Modifier = Modifier,
+    colors: SelectionColors = selectionColors(),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    // False inside a sheet, which pins the bar to its own foot.
+    insetNavigationBar: Boolean = true,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .navigationBarsPadding(),
+                .background(containerColor)
+                .then(if (insetNavigationBar) Modifier.navigationBarsPadding() else Modifier),
     ) {
         actions.forEach { action ->
             Column(
@@ -116,13 +146,13 @@ fun SelectionActionBar(
                 Icon(
                     imageVector = action.icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = colors.content,
                     modifier = Modifier.size(IconSize.md),
                 )
                 Text(
                     text = action.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.muted,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
@@ -131,7 +161,8 @@ fun SelectionActionBar(
     }
 }
 
-private val SelectionBarHeight = TouchTarget + Spacing.sm
+/** The bar height above the navigation inset -- what a snackbar or a list must clear. */
+val SelectionBarHeight = TouchTarget + Spacing.sm
 
 /**
  * The checkbox that replaces a row's ⋮ (and drag handle) in select mode. Filled in `onSurface`,

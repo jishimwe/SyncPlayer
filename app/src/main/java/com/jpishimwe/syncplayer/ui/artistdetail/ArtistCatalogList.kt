@@ -34,6 +34,7 @@ import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
 
@@ -58,6 +59,7 @@ internal fun ArtistCatalogList(
     lazyListState: LazyListState,
     isPlayerVisible: Boolean,
     modifier: Modifier = Modifier,
+    selection: SelectionState<Long>? = null,
 ) {
     // No go-to-artist: this is the artist.
     val songMenu =
@@ -131,6 +133,7 @@ internal fun ArtistCatalogList(
 
             ArtistSubTab.Songs -> {
                 itemsIndexed(songs, key = { _, s -> "song_" + s.id }) { index, song ->
+                    val selecting = selection?.isActive == true
                     ArtistCatalogRow(
                         imageUri = song.albumArtUri,
                         imageContentDescription =
@@ -139,7 +142,12 @@ internal fun ArtistCatalogList(
                         subtitle = song.album,
                         figure = RowFigure.Duration(song.duration),
                         isPlaying = song.id == currentSongId,
-                        onClick = { onSongClick(songs, index) },
+                        onClick = {
+                            if (selecting) selection.toggle(song.id) else onSongClick(songs, index)
+                        },
+                        selectMode = selecting,
+                        checked = selection?.isSelected(song.id) == true,
+                        onLongClick = selection?.let { { it.select(song.id) } },
                         trailing = {
                             SongMenuOverflow(song = song, menu = songMenu)
                         },

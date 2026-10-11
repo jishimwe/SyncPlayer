@@ -76,4 +76,25 @@ class SongMenuTest {
 
         assertEquals(emptyList<String>(), calls)
     }
+
+    @Test
+    fun `a list with a removal offers it last, under that list's own label`() {
+        val removed = mutableListOf<Long>()
+        val menu =
+            SongMenu(
+                onPlayNext = {},
+                onGoToArtist = {},
+                onRemove = { removed += it.id },
+                removeLabel = 42,
+            )
+
+        assertEquals(
+            listOf(SongMenuAction.PlayNext, SongMenuAction.GoToArtist, SongMenuAction.Remove(42)),
+            menu.actions,
+        )
+
+        menu.dispatch(song, SongMenuAction.Remove(42))
+
+        assertEquals(listOf(7L), removed)
+    }
 }

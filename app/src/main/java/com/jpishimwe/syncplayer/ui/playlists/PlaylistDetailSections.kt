@@ -39,7 +39,9 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.BlockWidth
 import com.jpishimwe.syncplayer.ui.shared.CornerBlock
 import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
@@ -101,6 +103,8 @@ internal fun PlaylistDetailSongList(
     reorderableLazyListState: ReorderableLazyListState,
     onSongClick: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
+    menu: SongMenu? = null,
+    selection: SelectionState<Long>? = null,
 ) {
     LazyColumn(
         state = lazyListState,
@@ -123,12 +127,25 @@ internal fun PlaylistDetailSongList(
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.background),
                 ) {
+                    val selecting = selection?.isActive == true
                     SongItem(
                         song = item,
-                        onClick = { onSongClick(index) },
+                        onClick = {
+                            if (selecting) {
+                                selection.toggle(
+                                    item.id,
+                                )
+                            } else {
+                                onSongClick(index)
+                            }
+                        },
                         isPlaying = item.id == currentSongId,
                         isDragging = isDragging,
                         variant = SongItemVariant.Reorderable(this@ReorderableItem),
+                        menu = menu,
+                        selectMode = selecting,
+                        checked = selection?.isSelected(item.id) == true,
+                        onLongClick = selection?.let { { it.select(item.id) } },
                     )
                 }
             }
