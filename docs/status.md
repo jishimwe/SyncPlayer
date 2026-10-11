@@ -244,6 +244,29 @@ picker sheets (audit finding 1).
 
 Installed on the device 2026-09-23 (debug); no COMPARE pass recorded.
 
+### List rows — step 2, spiked and merged (2026-10-11, `refactor/list-row`)
+
+One row geometry (60 / 44 / 14), one figure per list (`RowFigure`: duration, plays or year), a
+trimmed song menu (Play now gone, album before artist, a per-list Remove), the row states, and
+**select mode** everywhere there is a song list — including the queue. Four commits,
+`6612a05`..`aacd474`, fast-forwarded onto the branch from `spike/list-row-step2`. Four gates
+green, **646 unit**. Plan and measurements: [[list-row-plan]] §Spike and COMPARE results.
+
+- **COMPARE** on the S22 Ultra at 3.5 px/dp: row 60dp, art 44dp, gap 14dp, figure column 44dp,
+  ⋮ glyph a 24dp icon (the ~16dp suspicion from step 1 was the padding, now gone), select bar
+  inside the mini player's footprint. **Against the plan's numbers, not the boards** — the boards
+  are not in the repo as files.
+- **Never device-run**: Remove and "Remove from playlist", the `4×` figure with real plays, the
+  artist-detail year figure, History in select mode, queue Remove / Add to playlist,
+  `SongItemTest` (compiles only). Remove edits synced playlists, so it was left alone on purpose.
+- **Open**: the Home select-mode header sits a little low on entry (the overlay's top inset is
+  held through its fade); `PlaylistDetailScreen` is 325 lines, `QueueSheet` 427 and
+  `QueueSheetSections` 353 — over the cap, unsplit. Step 3 (queue rows on the skin) still owns the
+  queue's checkbox and ticked ground, which use theme colours.
+- **Deviations**: selection is a saveable Compose holder, not a ViewModel field; batch Play next
+  on the library lists chains `playNext` (no new repository method); queue Remove has no per-item
+  Undo. Details in the plan.
+
 ### Now Playing — 2A "cover as ground"
 
 The cover becomes the ground of the screen. The heart was removed here (see the `Rating.FAVORITE`
