@@ -219,6 +219,9 @@
     <string name="song_unknown_artist">Unknown artist</string>
     <!-- The play-count figure on a row: 4x -->
     <string name="row_figure_plays">%1$d×</string>
+    <!-- Sticky headers on a song list sorted by play count -->
+    <string name="songs_section_played">Played</string>
+    <string name="songs_section_never_played">Never played</string>
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>

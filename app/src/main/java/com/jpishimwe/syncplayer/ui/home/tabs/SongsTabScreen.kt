@@ -14,16 +14,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.components.LETTER_HEADER_CONTENT_TYPE
-import com.jpishimwe.syncplayer.ui.components.LetterHeader
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
+import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenu
+import com.jpishimwe.syncplayer.ui.components.SongSection
+import com.jpishimwe.syncplayer.ui.components.playCountFigure
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.components.rememberPlayCountSections
+import com.jpishimwe.syncplayer.ui.components.songSections
+import com.jpishimwe.syncplayer.ui.components.toSections
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
-import com.jpishimwe.syncplayer.util.LetterRun
 import com.jpishimwe.syncplayer.util.letterRuns
 import com.jpishimwe.syncplayer.util.toLetterKey
 
@@ -45,7 +48,7 @@ fun SongsTabScreenContent(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
-    val runs = rememberLetterRuns(songs, sortOrder)
+    val sections = rememberSongSections(songs, sortOrder)
 
     // The strip is a sibling above the list, not an overlay on top of it. Sticky headers pin to
     // the top of the LazyColumn viewport, which under an overlay is behind the opaque strip,
@@ -85,7 +88,8 @@ fun SongsTabScreenContent(
             ) {
                 songRows(
                     songs = songs,
-                    runs = runs,
+                    sections = sections,
+                    byPlayCount = sortOrder == SortOrder.BY_PLAY_COUNT,
                     currentSongId = currentSongId,
                     onSongClick = onSongClick,
                     onNavigateToArtist = onNavigateToArtist,
@@ -100,39 +104,44 @@ fun SongsTabScreenContent(
 }
 
 /**
- * The letter runs the sticky headers are built from, or an empty list when the active sort has no
- * letter to group by.
+ * The sections the sticky headers are built from: letters for the alphabetic sorts, "Played" /
+ * "Never played" for play count, none for the other numeric sorts.
  *
- * Duration, date added and play count are numeric sorts: a header reading "A" over a list in
- * play-count order would be a lie, so those stay flat. That is the rule the deleted alphabet rail
- * already used — it hid itself under exactly the same three sorts.
+ * Duration and date added are numeric sorts: a header reading "A" over a list in duration order
+ * would be a lie, so those stay flat. Play count gets its own pair of headers instead, since that
+ * is the one numeric sort with a natural break (list-row plan section 2).
  */
 @Composable
-private fun rememberLetterRuns(
+private fun rememberSongSections(
     songs: List<Song>,
     sortOrder: SortOrder,
-): List<LetterRun> =
-    remember(songs, sortOrder) {
-        val keySelector: ((Song) -> Char)? =
-            when (sortOrder) {
-                SortOrder.BY_TITLE -> { song -> song.title.toLetterKey() }
-                SortOrder.BY_ARTIST -> { song -> song.artist.toLetterKey() }
-                SortOrder.BY_ALBUM -> { song -> song.album.toLetterKey() }
-                SortOrder.BY_DURATION,
-                SortOrder.BY_DATE_ADDED,
-                SortOrder.BY_PLAY_COUNT,
-                -> null
-            }
-        if (keySelector == null) emptyList() else songs.letterRuns(keySelector)
-    }
+): List<SongSection> {
+    val playCountSections = rememberPlayCountSections(songs)
+    val letterSections =
+        remember(songs, sortOrder) {
+            val keySelector: ((Song) -> Char)? =
+                when (sortOrder) {
+                    SortOrder.BY_TITLE -> { song -> song.title.toLetterKey() }
+                    SortOrder.BY_ARTIST -> { song -> song.artist.toLetterKey() }
+                    SortOrder.BY_ALBUM -> { song -> song.album.toLetterKey() }
+                    SortOrder.BY_DURATION,
+                    SortOrder.BY_DATE_ADDED,
+                    SortOrder.BY_PLAY_COUNT,
+                    -> null
+                }
+            if (keySelector == null) emptyList() else songs.letterRuns(keySelector).toSections()
+        }
+    return if (sortOrder == SortOrder.BY_PLAY_COUNT) playCountSections else letterSections
+}
 
 /**
- * Emits the rows, headed by sticky letter headers when [runs] is non-empty. Both branches walk
- * [songs] in its own order, so the index handed to onSongClick always addresses the row tapped.
+ * Emits the rows under [sections]' sticky headers. The index handed to onSongClick always
+ * addresses the row tapped, since [songSections] walks [songs] in its own order.
  */
 private fun LazyListScope.songRows(
     songs: List<Song>,
-    runs: List<LetterRun>,
+    sections: List<SongSection>,
+    byPlayCount: Boolean,
     currentSongId: Long?,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onNavigateToArtist: (String) -> Unit,
@@ -157,26 +166,12 @@ private fun LazyListScope.songRows(
             onClick = { onSongClick(songs, index) },
             isPlaying = song.id == currentSongId,
             menu = menu,
+            // Plays under "Played", duration under "Never played"; duration everywhere else.
+            figure = if (byPlayCount) playCountFigure(song) else RowFigure.Duration(song.duration),
         )
     }
 
-    if (runs.isEmpty()) {
-        items(count = songs.size, key = { songs[it].id }) { index -> row(index) }
-        return
-    }
-
-    runs.forEach { run ->
-        // Keyed on the start index, not the letter: a letter can legitimately head two runs, and
-        // duplicate keys are a crash rather than a cosmetic problem.
-        stickyHeader(
-            key = "letter_${run.startIndex}",
-            contentType = LETTER_HEADER_CONTENT_TYPE,
-        ) { LetterHeader(run.letter) }
-        items(
-            count = run.size,
-            key = { songs[run.startIndex + it].id },
-        ) { offset -> row(run.startIndex + offset) }
-    }
+    songSections(songs, sections, row)
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)

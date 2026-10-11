@@ -33,9 +33,16 @@ import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 internal fun LetterHeader(
     letter: Char,
     modifier: Modifier = Modifier,
+) = SectionHeader(title = letter.toString(), modifier = modifier)
+
+/** A sticky header with any [title] -- a letter, or "Played" / "Never played" -- in one style. */
+@Composable
+internal fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
 ) {
     Text(
-        text = letter.toString(),
+        text = title,
         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight),
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = Opacity.inactivePivot),
         modifier =

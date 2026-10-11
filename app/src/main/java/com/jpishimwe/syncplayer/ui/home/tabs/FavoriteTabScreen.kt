@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,10 +17,14 @@ import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
+import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
 import com.jpishimwe.syncplayer.ui.components.SongMenu
+import com.jpishimwe.syncplayer.ui.components.playCountFigure
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.components.rememberPlayCountSections
+import com.jpishimwe.syncplayer.ui.components.songSections
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
@@ -56,6 +59,9 @@ fun FavoriteTabScreenContent(
         remember(favorites, query) {
             favorites.filter { it.matchesFilter(query) }
         }
+
+    val byPlayCount = sortOrder == SortOrder.BY_PLAY_COUNT
+    val playCountSections = rememberPlayCountSections(visible)
 
     // The strip stays mounted whatever the list does — filtering to zero results must not take
     // away the only control able to clear the filter. Same rule as the Songs tab (task 16e).
@@ -103,7 +109,13 @@ fun FavoriteTabScreenContent(
                         bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
                     ),
             ) {
-                itemsIndexed(visible, key = { _, song -> song.id }) { index, song ->
+                // Sorted by play count, Faves gets the same "Played" / "Never played" sections
+                // and figure as Songs (list-row plan section 2); the other sorts stay flat.
+                songSections(
+                    visible,
+                    if (byPlayCount) playCountSections else emptyList(),
+                ) { index ->
+                    val song = visible[index]
                     SongItem(
                         song = song,
                         onClick = { onSongClick(visible, index) },
@@ -111,6 +123,14 @@ fun FavoriteTabScreenContent(
                         isPlaying = song.id == currentSongId,
                         variant = SongItemVariant.Default,
                         menu = menu,
+                        figure =
+                            if (byPlayCount) {
+                                playCountFigure(
+                                    song,
+                                )
+                            } else {
+                                RowFigure.Duration(song.duration)
+                            },
                     )
                 }
             }
