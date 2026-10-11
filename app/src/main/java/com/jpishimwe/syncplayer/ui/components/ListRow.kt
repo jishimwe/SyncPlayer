@@ -1,7 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -46,12 +47,15 @@ object ListRowDefaults {
  * each would be one parameter per caller.
  *
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = ListRowDefaults.Height,
     background: Color = Color.Unspecified,
+    // A long-press enters select mode with this row ticked (plan section 5).
+    onLongClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     leadingGap: Dp = ListRowDefaults.LeadingGap,
     content: @Composable RowScope.() -> Unit,
@@ -62,7 +66,7 @@ fun ListRow(
                 .fillMaxWidth()
                 .height(height)
                 .background(background)
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {

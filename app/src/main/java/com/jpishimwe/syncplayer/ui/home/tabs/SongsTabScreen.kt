@@ -25,6 +25,7 @@ import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.components.rememberPlayCountSections
 import com.jpishimwe.syncplayer.ui.components.songSections
 import com.jpishimwe.syncplayer.ui.components.toSections
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.letterRuns
@@ -47,24 +48,29 @@ fun SongsTabScreenContent(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
+    selection: SelectionState<Long>? = null,
 ) {
     val sections = rememberSongSections(songs, sortOrder)
+    val selecting = selection?.isActive == true
 
     // The strip is a sibling above the list, not an overlay on top of it. Sticky headers pin to
     // the top of the LazyColumn viewport, which under an overlay is behind the opaque strip,
     // where nobody can see them. As a sibling it also needs no self-measured content padding.
     Column(modifier = modifier.fillMaxSize()) {
-        LibraryStrip(
-            query = query,
-            onQueryChange = onQueryChange,
-            filteredCount = songs.size,
-            totalCount = totalCount,
-            selectedSort = sortOrder,
-            onSortClick = onSortOrderChanged,
-            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(songs) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Select mode replaces everything above the list, the filter field included (plan 7).
+        if (!selecting) {
+            LibraryStrip(
+                query = query,
+                onQueryChange = onQueryChange,
+                filteredCount = songs.size,
+                totalCount = totalCount,
+                selectedSort = sortOrder,
+                onSortClick = onSortOrderChanged,
+                // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+                onShuffle = { onShufflePlay(songs) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (songs.isEmpty()) {
             // Filtering to zero results must not strand the user without a way to clear the
@@ -83,7 +89,10 @@ fun SongsTabScreenContent(
                 // which is the same condition NavGraph.kt gates the mini player's presence on.
                 contentPadding =
                     PaddingValues(
-                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                        bottom =
+                            rememberMiniPlayerInset(
+                                isPlayerVisible = currentSongId != null && !selecting,
+                            ),
                     ),
             ) {
                 songRows(
@@ -97,6 +106,7 @@ fun SongsTabScreenContent(
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onAddToPlaylist = onAddToPlaylist,
+                    selection = selection,
                 )
             }
         }
@@ -149,6 +159,7 @@ private fun LazyListScope.songRows(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    selection: SelectionState<Long>?,
 ) {
     val menu =
         SongMenu(
@@ -161,9 +172,13 @@ private fun LazyListScope.songRows(
     // Both branches address songs by position, so the row itself is written once.
     val row: @Composable (Int) -> Unit = { index ->
         val song = songs[index]
+        val selecting = selection?.isActive == true
         SongItem(
             song = song,
-            onClick = { onSongClick(songs, index) },
+            onClick = { if (selecting) selection.toggle(song.id) else onSongClick(songs, index) },
+            selectMode = selecting,
+            checked = selection?.isSelected(song.id) == true,
+            onLongClick = selection?.let { { it.select(song.id) } },
             isPlaying = song.id == currentSongId,
             menu = menu,
             // Plays under "Played", duration under "Never played"; duration everywhere else.

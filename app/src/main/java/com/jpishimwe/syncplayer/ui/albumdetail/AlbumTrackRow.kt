@@ -12,11 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -31,9 +33,11 @@ import com.jpishimwe.syncplayer.ui.components.ListRow
 import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
 import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.RowFigureText
+import com.jpishimwe.syncplayer.ui.components.SelectionCheckbox
 import com.jpishimwe.syncplayer.ui.components.SongSubtitle
 import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
 import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
+import com.jpishimwe.syncplayer.ui.components.selectedRowGround
 import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 
 /**
@@ -86,6 +90,9 @@ fun AlbumTrackRow(
     showTrackNumber: Boolean = true,
     // The album's own artist: a track artist that differs from it earns the subtitle line.
     albumArtist: String = song.albumArtist,
+    selectMode: Boolean = false,
+    checked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -100,7 +107,12 @@ fun AlbumTrackRow(
 
     // The numeral is laid out inside the content, not as ListRow's leading slot: it has to share
     // the title's baseline. The playing ground is gone -- a ground only ever means "selected".
-    ListRow(onClick = onClick, modifier = modifier) {
+    ListRow(
+        onClick = onClick,
+        modifier = if (selectMode) modifier.semantics { selected = checked } else modifier,
+        background = if (selectMode && checked) selectedRowGround() else Color.Unspecified,
+        onLongClick = if (selectMode) null else onLongClick,
+    ) {
         // Numeral and title share a baseline -- that is what makes the pair read as typography
         // rather than as a table. The inner Row carries the baseline; the outer one centres it.
         Row(modifier = Modifier.weight(1f)) {
@@ -165,6 +177,6 @@ fun AlbumTrackRow(
 
         RowFigureText(figure = RowFigure.Duration(song.duration))
 
-        trailing()
+        if (selectMode) SelectionCheckbox(checked = checked) else trailing()
     }
 }

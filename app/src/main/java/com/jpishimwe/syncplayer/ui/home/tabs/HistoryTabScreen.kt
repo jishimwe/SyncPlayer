@@ -30,6 +30,7 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.SeamThickness
 import com.jpishimwe.syncplayer.ui.shared.panelBelowSeam
 import com.jpishimwe.syncplayer.ui.shared.rememberDetailSeamState
@@ -95,6 +96,7 @@ fun HistoryTabScreenContent(
     modifier: Modifier = Modifier,
     onShufflePlay: (songs: List<Song>) -> Unit = {},
     isActivePage: Boolean = true,
+    selection: SelectionState<Long>? = null,
 ) {
     // The one place "history" legitimately remains as a title, since there is no active facet to
     // name when all three are empty.
@@ -197,7 +199,11 @@ fun HistoryTabScreenContent(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding =
                             PaddingValues(
-                                bottom = rememberMiniPlayerInset(isPlayerVisible = isPlayerVisible),
+                                bottom =
+                                    rememberMiniPlayerInset(
+                                        isPlayerVisible =
+                                            isPlayerVisible && selection?.isActive != true,
+                                    ),
                             ),
                     ) {
                         historySongsItems(
@@ -209,6 +215,7 @@ fun HistoryTabScreenContent(
                             onAddToPlaylist = onAddToPlaylist,
                             onArtistClick = onArtistClick,
                             onAlbumClick = onAlbumClick,
+                            selection = selection,
                         )
                     }
 

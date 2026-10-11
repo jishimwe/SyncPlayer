@@ -45,6 +45,15 @@ sealed interface HomeEvent {
         val song: Song,
     ) : HomeEvent
 
+    /** Select mode's "Play next": the block follows the current track, in the list's order. */
+    data class PlayNextSongs(
+        val songs: List<Song>,
+    ) : HomeEvent
+
+    data class AddSongsToQueue(
+        val songs: List<Song>,
+    ) : HomeEvent
+
     data class AddToPlaylist(
         val songIds: List<Long>,
     ) : HomeEvent

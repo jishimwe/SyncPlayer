@@ -12,16 +12,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import com.jpishimwe.syncplayer.ui.components.ListRow
 import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
 import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.RowFigureText
+import com.jpishimwe.syncplayer.ui.components.SelectionCheckbox
 import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
 import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
+import com.jpishimwe.syncplayer.ui.components.selectedRowGround
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 
 /**
@@ -52,11 +57,16 @@ fun ArtistCatalogRow(
     isPlaying: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selectMode: Boolean = false,
+    checked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     ListRow(
         onClick = onClick,
-        modifier = modifier,
+        modifier = if (selectMode) modifier.semantics { selected = checked } else modifier,
+        background = if (selectMode && checked) selectedRowGround() else Color.Unspecified,
+        onLongClick = if (selectMode) null else onLongClick,
         leading = {
             Box(Modifier.size(ListRowDefaults.LeadingSize)) {
                 AsyncImage(
@@ -94,6 +104,6 @@ fun ArtistCatalogRow(
 
         RowFigureText(figure = figure)
 
-        trailing()
+        if (selectMode) SelectionCheckbox(checked = checked) else trailing()
     }
 }

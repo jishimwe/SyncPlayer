@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
@@ -47,6 +49,11 @@ fun SongItem(
     showAlbum: Boolean = true,
     // The one figure this list carries (plan section 2); the caller picks it per list.
     figure: RowFigure = RowFigure.Duration(song.duration),
+    // Select mode (plan section 7): the checkbox replaces the menu and the drag handle, and the
+    // caller's onClick is expected to toggle. A long-press enters it.
+    selectMode: Boolean = false,
+    checked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     // The playing row's title takes the semantic accent on every library surface -- the standing
     // decision sanctions it there. The queue redesign (Direction B) passes false to keep accent
     // off the player surface, matching Now Playing 2A and the mini-player DF1; the other three
@@ -57,15 +64,17 @@ fun SongItem(
     // passes isSwiping. It shares dragging's tint rather than carrying a border of its own.
     val bgColor =
         when {
+            selectMode && checked -> selectedRowGround()
             isDragging || isSelected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             else -> Color.Unspecified
         }
 
     ListRow(
         onClick = onClick,
-        modifier = modifier,
+        modifier = if (selectMode) modifier.semantics { selected = checked } else modifier,
         // Swipe/drag feedback only; the press indicator is ListRow's ripple (task 29a/29b).
         background = bgColor,
+        onLongClick = if (selectMode) null else onLongClick,
         leading = { SongArtwork(song = song, isPlaying = isPlaying) },
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -93,6 +102,10 @@ fun SongItem(
         RowFigureText(figure = figure)
 
         // Trailing action based on variant
+        if (selectMode) {
+            SelectionCheckbox(checked = checked)
+            return@ListRow
+        }
         when (variant) {
             SongItemVariant.Default -> {
                 if (menu != null) SongMenuOverflow(song = song, menu = menu)

@@ -56,8 +56,23 @@ sealed interface PlayerEvent {
         val song: Song,
     ) : PlayerEvent
 
+    /** Select mode's "Play next" on library songs: the block follows the current track in order. */
+    data class PlayNextSongs(
+        val songs: List<Song>,
+    ) : PlayerEvent
+
     data class RemoveFromQueue(
         val queueItemId: String,
+    ) : PlayerEvent
+
+    /** The queue's select-mode Remove. One batch, no per-item Undo. */
+    data class RemoveQueueItems(
+        val queueItemIds: Set<String>,
+    ) : PlayerEvent
+
+    /** The queue's select-mode Play next: [queueItemIds] move after the current track as a block. */
+    data class MoveQueueItemsNext(
+        val queueItemIds: Set<String>,
     ) : PlayerEvent
 
     data object UndoQueueRemoval : PlayerEvent

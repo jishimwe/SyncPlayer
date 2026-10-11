@@ -23,6 +23,7 @@ import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.albumTileSubtitle
 import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 
 // The History facets for HistoryTabScreen.kt (issue #37 split). The Songs facet is a plain list,
 // still a LazyListScope extension (the technique NavGraphDestinations.kt uses for NavGraphBuilder);
@@ -37,6 +38,7 @@ internal fun LazyListScope.historySongsItems(
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
     onAlbumClick: (AlbumKey) -> Unit,
+    selection: SelectionState<Long>? = null,
 ) {
     val menu =
         SongMenu(
@@ -47,9 +49,21 @@ internal fun LazyListScope.historySongsItems(
             onGoToAlbum = onAlbumClick,
         )
     itemsIndexed(recentSongs, key = { _, song -> "song_" + song.id }) { index, song ->
+        val selecting = selection?.isActive == true
         SongItem(
             song = song,
-            onClick = { onSongClick(recentSongs, index) },
+            onClick = {
+                if (selecting) {
+                    selection.toggle(
+                        song.id,
+                    )
+                } else {
+                    onSongClick(recentSongs, index)
+                }
+            },
+            selectMode = selecting,
+            checked = selection?.isSelected(song.id) == true,
+            onLongClick = selection?.let { { it.select(song.id) } },
             // The current track, paused or not -- SongItem's own contract, and what every other
             // list passes. Gating on isPlaying too dropped the marking whenever playback paused.
             isPlaying = song.id == currentSongId,

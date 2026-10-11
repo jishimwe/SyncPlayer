@@ -223,6 +223,18 @@
     <string name="songs_section_played">Played</string>
     <string name="songs_section_never_played">Never played</string>
 
+    <!-- Select mode (list-row plan sections 7 and 8) -->
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="selection_select_all">Select all</string>
+    <string name="cd_cancel_selection">Cancel selection</string>
+    <string name="selection_action_play">Play</string>
+    <string name="selection_action_remove">Remove</string>
+    <string name="menu_remove_from_playlist">Remove from playlist</string>
+    <string name="menu_remove_from_queue">Remove from queue</string>
+
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>
     <!-- DF1's NEXT band. Uppercase in the resource, not via a text transform: the mono meta

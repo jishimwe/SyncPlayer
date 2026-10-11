@@ -25,6 +25,7 @@ import com.jpishimwe.syncplayer.ui.components.playCountFigure
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.components.rememberPlayCountSections
 import com.jpishimwe.syncplayer.ui.components.songSections
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
@@ -48,7 +49,9 @@ fun FavoriteTabScreenContent(
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState<Long>? = null,
 ) {
+    val selecting = selection?.isActive == true
     // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
     // here duplicated that work under a different, disagreeing rule (no `.lowercase()` on title),
     // which is why Faves used to order the same songs differently from Songs. Filtering is the
@@ -74,18 +77,21 @@ fun FavoriteTabScreenContent(
             onGoToAlbum = onNavigateToAlbum,
         )
     Column(modifier = modifier.fillMaxSize()) {
-        LibraryStrip(
-            query = query,
-            onQueryChange = onQueryChange,
-            filteredCount = visible.size,
-            totalCount = favorites.size,
-            selectedSort = sortOrder,
-            onSortClick = onSortOrderChanged,
-            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(visible) },
-            sortOptions = faveSortOptions,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Select mode replaces everything above the list, the filter field included (plan 7).
+        if (!selecting) {
+            LibraryStrip(
+                query = query,
+                onQueryChange = onQueryChange,
+                filteredCount = visible.size,
+                totalCount = favorites.size,
+                selectedSort = sortOrder,
+                onSortClick = onSortOrderChanged,
+                // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+                onShuffle = { onShufflePlay(visible) },
+                sortOptions = faveSortOptions,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (visible.isEmpty()) {
             // "No favourites yet" and "nothing matched your filter" are different situations, and
@@ -106,7 +112,10 @@ fun FavoriteTabScreenContent(
                 // which is the same condition NavGraph.kt gates the mini player's presence on.
                 contentPadding =
                     PaddingValues(
-                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                        bottom =
+                            rememberMiniPlayerInset(
+                                isPlayerVisible = currentSongId != null && !selecting,
+                            ),
                     ),
             ) {
                 // Sorted by play count, Faves gets the same "Played" / "Never played" sections
@@ -118,7 +127,18 @@ fun FavoriteTabScreenContent(
                     val song = visible[index]
                     SongItem(
                         song = song,
-                        onClick = { onSongClick(visible, index) },
+                        onClick = {
+                            if (selecting) {
+                                selection.toggle(
+                                    song.id,
+                                )
+                            } else {
+                                onSongClick(visible, index)
+                            }
+                        },
+                        selectMode = selecting,
+                        checked = selection?.isSelected(song.id) == true,
+                        onLongClick = selection?.let { { it.select(song.id) } },
                         // The row marks the current track; the mini player carries transport state.
                         isPlaying = song.id == currentSongId,
                         variant = SongItemVariant.Default,
