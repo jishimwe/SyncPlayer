@@ -73,7 +73,6 @@ fun QueueSheet(
     // Keyed on the queue-item id, not the song id: the queue can hold one song twice.
     val selection = rememberSelectionState<String>()
     LaunchedEffect(queue) { selection.retainOnly(queue.map { it.id }) }
-    BackHandler(enabled = selection.isActive) { selection.clear() }
 
     // The Undo snackbar has to render *inside* the modal sheet's own window -- a host hoisted in
     // NavGraph sits behind the sheet scrim and is never seen while the queue is open.
@@ -99,6 +98,9 @@ fun QueueSheet(
         dragHandle = { QueueGrabber(skin) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        // Inside the content lambda on purpose: the sheet is its own dialog window with its own
+        // back dispatcher, and a BackHandler outside it registers on the Activity's instead.
+        BackHandler(enabled = selection.isActive) { selection.clear() }
         Box {
             QueueSheetContent(
                 queue = queue,
