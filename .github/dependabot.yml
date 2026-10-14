@@ -1,36 +1,44 @@
 version: 2
 updates:
+  # One grouped PR a month, at most one open at a time: every Dependabot PR is a gradle/ change,
+  # which runs the R8 gate (~18 min of a 2,000-minute month). See ci-minutes-plan.md.
   - package-ecosystem: gradle
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 10
+      interval: monthly
+    open-pull-requests-limit: 1
     labels: [dependencies, gradle]
     groups:
-      androidx:
-        patterns: ['androidx.*']
-      compose:
-        patterns: ['androidx.compose*']
-      kotlinx:
-        patterns: ['org.jetbrains.kotlinx:*']
-      firebase:
-        patterns: ['com.google.firebase:*']
-      media3:
-        patterns: ['androidx.media3:*']
-      coil:
-        patterns: ['io.coil-kt.coil3:*']
+      gradle:
+        applies-to: version-updates
+        patterns: ['*']
+      # Security updates have their own limit of 10 open PRs and are not grouped unless a group
+      # says applies-to: security-updates. This keeps them to one PR per batch.
+      gradle-security:
+        applies-to: security-updates
+        patterns: ['*']
     ignore:
-      # AGP 9 bundles Kotlin 2.2.10 — pin in version catalog
-      - dependency-name: org.jetbrains.kotlin:kotlin-*
-        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Toolchain: AGP, the Gradle wrapper and Kotlin move together (AGP pins kotlin-stdlib), so
+      # any one of them alone breaks the grouped PR. Bumped by hand on a deliberate branch; see
+      # docs/features/ci-cd/ci-minutes-plan.md and the toolchain-upgrade-2026-09 notes.
+      - dependency-name: com.android.application # catalog `agp`
+      - dependency-name: com.android.test # catalog `agp`
+      - dependency-name: gradle-wrapper
+      - dependency-name: org.jetbrains.kotlin.plugin.compose # the catalog's only `kotlin` ref
+      - dependency-name: org.jetbrains.kotlin:* # guard for future stdlib/library pins
+      # Do not shorten the two above to `org.jetbrains.kotlin*`: `*` would also match
+      # org.jetbrains.kotlinx (coroutines) and silently freeze it.
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    open-pull-requests-limit: 1
     labels: [dependencies, github-actions]
     groups:
       actions:
+        applies-to: version-updates
+        patterns: ['*']
+      actions-security:
+        applies-to: security-updates
         patterns: ['*']

@@ -2,6 +2,23 @@ name: CI Shared
 
 on:
   workflow_call:
+    inputs:
+      # The R8 keep-rule gate is a full assembleRelease, ~10 of a run's ~20 minutes. `always` for
+      # main; `if-risky` for PRs, which run it only when the PR touches a path that can change R8's
+      # output. See D1 in docs/features/ci-cd/ci-minutes-plan.md.
+      r8_gate:
+        type: string
+        default: always
+      # lintDebug cannot fail the build (abortOnError = false), so it is a report, not a gate:
+      # main only.
+      lint:
+        type: boolean
+        default: false
+      # The debug-signed R8 APK, for checking a minified build on a device. Comes from the R8
+      # gate's own assembleRelease, so it needs r8_gate to run.
+      upload_release_apk:
+        type: boolean
+        default: false
     secrets:
       GOOGLE_SERVICES_JSON:
         required: true
@@ -15,21 +32,58 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Per-step limits below catch a hang; this is the backstop. 30, not 20: a warm run with lint
+    # and the R8 gate is already ~20, and the Gradle cache is cold whenever main has not run for
+    # a week. See ci-minutes-plan.md.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # The risky-path check diffs the PR against its base, which needs history. Written this
+          # way round because 0 is falsy: `cond && 0 || 1` would always give 1.
+          fetch-depth: ${{ inputs.r8_gate != 'if-risky' && 1 || 0 }}
 
       - name: Decode google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
 
+      # Decides whether the R8 gate runs. Per PR, not per push: the diff is the whole PR against
+      # its base, so once a PR touches a risky path every later push to it runs R8 too.
+      # Known gap: checkWidgetCallbackKeepRules scans all sources for ActionCallback subclasses,
+      # so one created outside ui/widget/ is not caught here. main still runs the gate on merge.
+      - name: Decide whether the R8 gate runs
+        id: risky
+        env:
+          MODE: ${{ inputs.r8_gate }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|gradle/|gradle\.properties$|\.github/)|\.gradle\.kts$'
+          if [[ "$MODE" == "always" ]]; then
+            run=true; why="r8_gate is 'always'"
+          elif [[ -z "$BASE_REF" ]]; then
+            run=true; why="no PR base to diff against (manual dispatch), so running it"
+          else
+            hits=$(git diff --name-only "origin/$BASE_REF...HEAD" | grep -E "$RISKY" || true)
+            if [[ -n "$hits" ]]; then
+              run=true; why="the PR touches: $(echo "$hits" | head -5 | paste -sd ' ')"
+            else
+              run=false; why="skipped: the PR touches no risky path"
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "### R8 keep-rule gate: $([[ $run == true ]] && echo runs || echo skipped)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$why" >> "$GITHUB_STEP_SUMMARY"
+          echo "R8 gate run=$run ($why)"
+
       - name: Set up Android
         uses: ./.github/actions/setup-android
 
       - name: Run ktlint
+        timeout-minutes: 5
         run: ./gradlew ktlintCheck
 
       - name: Upload ktlint reports
@@ -38,18 +92,21 @@ jobs:
         with:
           name: ktlint-reports
           path: app/build/reports/ktlint/
-          retention-days: 30
+          retention-days: 7
 
       - name: Build debug APK
+        timeout-minutes: 10
         run: ./gradlew assembleDebug
 
       # :baselineprofile has no debug variant, so assembleDebug skips it, and its
       # benchmarks are device-only (never run in CI). Without this the module can
       # silently stop compiling. Self-instrumenting, so it pulls in no :app tasks.
       - name: Build baseline profile module
+        timeout-minutes: 5
         run: ./gradlew :baselineprofile:assembleBenchmarkRelease
 
       - name: Run unit tests
+        timeout-minutes: 5
         run: ./gradlew testDebugUnitTest
 
       - name: Upload test results
@@ -58,22 +115,38 @@ jobs:
         with:
           name: unit-test-results
           path: app/build/test-results/testDebugUnitTest/
-          retention-days: 30
+          retention-days: 7
 
       - name: Run lint
+        if: inputs.lint
+        timeout-minutes: 6
         run: ./gradlew lintDebug
 
       - name: Upload lint report
-        if: always()
+        if: always() && inputs.lint
         uses: actions/upload-artifact@v7
         with:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
-          retention-days: 30
+          retention-days: 7
 
       - name: Verify Firestore R8 keep rules
+        if: steps.risky.outputs.run == 'true'
+        timeout-minutes: 15
         run: ./gradlew :app:checkFirestoreKeepRules
 
       - name: Verify Glance callback R8 keep rules
+        if: steps.risky.outputs.run == 'true'
+        timeout-minutes: 5
         run: ./gradlew :app:checkWidgetCallbackKeepRules
 
+      # Debug-signed (CI has no release key), so it cannot update an installed release; a week is
+      # enough to sideload it and check minified behaviour. The signed build is release.yml's.
+      - name: Upload release APK
+        if: inputs.upload_release_apk && steps.risky.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 7
+          if-no-files-found: error

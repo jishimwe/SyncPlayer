@@ -8,9 +8,6 @@ on:
       - 'docs/**'
       - '.obsidian/**'
       - '.idea/**'
-  # On demand, and on any ref: the emulator job lives only here, so before this it could
-  # not be observed until after a push to main -- which is how it ran red for eight
-  # consecutive runs with nobody seeing it.
   workflow_dispatch:
 
 env:
@@ -23,101 +20,16 @@ concurrency:
 permissions:
   contents: read
 
+# One job. The R8 gate always runs here: it is the backstop for the PR-side path filter's known
+# gap. Its assembleRelease also produces the APK, which used to be rebuilt from scratch in a
+# separate release-apk job (~10 min). The emulator tests moved to instrumented.yml, on demand
+# only. See docs/features/ci-cd/ci-minutes-plan.md.
 jobs:
   build-and-test:
     uses: ./.github/workflows/ci-shared.yml
+    with:
+      r8_gate: always
+      lint: true
+      upload_release_apk: true
     secrets:
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-
-  instrumented-tests:
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
-
-      - name: Set up Android
-        uses: ./.github/actions/setup-android
-
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        id: avd-cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-api34-google_apis-x86_64-v1
-
-      - name: Create AVD snapshot
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "Generated AVD snapshot for caching."
-
-      - name: Run instrumented tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          # Scoped to :app — an unqualified connectedAndroidTest also sweeps
-          # :baselineprofile, whose Macrobenchmarks abort on an emulator
-          # ("ERRORS (not suppressed): EMULATOR"). Those run on a real device.
-          script: ./gradlew :app:connectedDebugAndroidTest
-
-      - name: Upload instrumented test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: instrumented-test-results
-          path: app/build/reports/androidTests/
-          retention-days: 30
-
-  release-apk:
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
-
-      - name: Set up Android
-        uses: ./.github/actions/setup-android
-
-      - name: Build release APK
-        run: ./gradlew assembleRelease
-
-      - name: Upload release APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-apk
-          path: app/build/outputs/apk/release/*.apk
-          retention-days: 90
