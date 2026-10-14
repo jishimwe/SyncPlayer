@@ -29,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -162,7 +163,7 @@ fun SelectionActionBar(
 }
 
 /** The bar height above the navigation inset -- what a snackbar or a list must clear. */
-val SelectionBarHeight = TouchTarget + Spacing.sm
+val SelectionBarHeight = 72.dp
 
 /**
  * The checkbox that replaces a row's ⋮ (and drag handle) in select mode. Filled in `onSurface`,
