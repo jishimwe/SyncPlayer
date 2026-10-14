@@ -9,6 +9,12 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
+**2026-10-14 — list-row merge pass (local, unpushed).** `refactor/list-row` carries select mode
+and the shared row frame, plus a queue-sheet Back fix (`77bf3ba`), the select bar at the board's
+72dp (`37f9955`) and the under-cap splits (`e69fdbf`); `origin/main` merged in. Device-checked on
+the phone; the instrumented suite is still unrun. See [[list-row-plan]] and [[list-row-merge-plan]].
+Next: merge to `main`, then #165 ([[widget-open-app-plan]]). Filed #171.
+
 **Last updated**: 2026-09-27 — a **plan-then-implement merge pass**, pushed `c68741b..6f935fb`.
 Three plans committed first (`ada1c6b`), each with every open question put to the human one at a
 time, then implemented by agents in worktrees and merged `--no-ff`: **#131** (`0180ed1`) moves play

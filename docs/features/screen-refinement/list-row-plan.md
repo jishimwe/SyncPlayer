@@ -263,3 +263,26 @@ next, and queue Play next moving a block after the current track.
 **Left for the merge pass**: `PlaylistDetailScreen.kt` grew from 279 to 325 lines, past the
 300-line cap, and `QueueSheet.kt` (427) and `QueueSheetSections.kt` (353) were already over and
 grew. No split was made.
+
+## Merge pass (2026-10-14)
+
+Three things landed on `refactor/list-row` after the spike: `e69fdbf` splits `QueueSheet`,
+`QueueSheetSections` and `PlaylistDetailScreen` under the 300-line cap; `77bf3ba` fixes **Back in
+the queue's select mode** (the `BackHandler` sat outside `ModalBottomSheet`, which is its own
+dialog window with its own back dispatcher, so it never fired — it predates the split; new
+instrumented `QueueSheetSelectionBackTest`, compile-only so far); `37f9955` sets the select bar to
+the board's **72dp** buttons (was 56dp). `origin/main` is merged in. Four gates green, 646 unit.
+
+**Device-verified on the S22 Ultra** (the "never run" list above, now closed): Songs rows against
+the **board specs read from the List Rows artifact** (`RowR1`, `SelectSongs` — the boards *are*
+available as files; only `.design/list-rows/` is PNGs), unknown-artist italic, the `5×`/`4×`
+figures under Plays sort, artist-detail year, select mode and Back on Songs, History, playlist
+detail and the queue sheet, and the write paths (Remove from playlist, select-mode Remove, queue
+Add to playlist, queue Remove with Undo) on a throwaway playlist, since deleted.
+
+**Still open:** the instrumented suite has not run on this branch (CI `instrumented.yml` dispatch
+needs a push; the phone is the daily driver and `connectedAndroidTest` uninstalls the app). Back
+in select mode on Faves, album and artist rests on shared code (`HomeScreenPager`,
+`SongSelectionScaffold`), not a direct drive. The Home header inset is small and unjudged.
+Filed **#171**: the song picker's Confirm is off-screen at half height.
+
