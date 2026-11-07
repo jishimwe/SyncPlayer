@@ -25,11 +25,7 @@ class FakeSongSyncDao : SongSyncDao {
     override suspend fun hasPendingSongChanges(lastSync: Long): Boolean =
         songs.any {
             it.deletedAt == 0L &&
-                (
-                    it.lastModified > lastSync ||
-                        (lastSync == 0L && it.lastModified == 0L) ||
-                        it.hiddenModifiedAt > lastSync
-                )
+                (it.hasMetadataToPush(lastSync) || it.hiddenModifiedAt > lastSync)
         }
 
     override suspend fun applySyncDelta(

@@ -457,11 +457,19 @@ class SyncOrchestratorTest {
         }
 
     @Test
-    fun `hasPendingChanges is true on first sync for untouched rows`() =
+    fun `hasPendingChanges is false on first sync for rows with nothing to say`() =
         runTest {
-            // lastSync == 0L (fresh install) — untouched (lastModified == 0) rows still count,
-            // matching push()'s pre-migration special case.
+            // lastSync == 0L (fresh install), all-zero rows: pushing them would overwrite the
+            // server's counts with zeros (SY-1), so they are not pending.
             songDao.songs = listOf(testSong(1, lastModified = 0L))
+
+            assertFalse(orchestrator.hasPendingChanges())
+        }
+
+    @Test
+    fun `hasPendingChanges is true on first sync for a pre-migration row holding plays`() =
+        runTest {
+            songDao.songs = listOf(testSong(1, lastModified = 0L, playCount = 4))
 
             assertTrue(orchestrator.hasPendingChanges())
         }

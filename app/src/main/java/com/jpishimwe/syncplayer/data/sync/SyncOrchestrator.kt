@@ -118,7 +118,13 @@ class SyncOrchestrator
                 hygieneSync.hasPendingChanges(lastSync)
         }
 
-        /** Full bi-directional sync: push local changes, then pull remote changes. */
+        /**
+         * Full bi-directional sync: pull remote changes, then push local ones.
+         *
+         * Pull comes first so the push writes values this device has already merged with the
+         * server's (`max` play count, latest rating). Pushing first let a fresh or stale device
+         * overwrite the server's play counts and ratings with its own before ever reading them.
+         */
         suspend fun sync(): SyncOutcome {
             val userId = authRepository.currentUserId
             if (userId == null) {
@@ -130,8 +136,8 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
-                push(userId, lastSync)
                 pull(userId, lastSync)
+                push(userId, lastSync)
                 val now = System.currentTimeMillis()
                 dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
