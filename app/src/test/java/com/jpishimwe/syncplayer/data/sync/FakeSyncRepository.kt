@@ -106,6 +106,16 @@ class FakeSyncRepository : SyncRepository {
         throwOnPush?.let { throw it }
         pushHistoryCallCount++
         pushedHistoryEvents.addAll(events)
+        if (mergePushesIntoRemote) {
+            // One document per play, keyed as the real adapter keys it, so a repeat overwrites.
+            val byKey = remoteHistory.associateBy { it.fingerprint to it.playedAt }.toMutableMap()
+            for (event in events) {
+                val fingerprint = fingerprintMap[event.songId] ?: continue
+                byKey[fingerprint to event.playedAt] =
+                    FirestoreHistoryEvent(fingerprint, event.playedAt)
+            }
+            remoteHistory = byKey.values.toList()
+        }
     }
 
     override suspend fun pullHistoryEvents(
@@ -113,7 +123,13 @@ class FakeSyncRepository : SyncRepository {
         since: Long,
     ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
-        return remoteHistory
+        return if (mergePushesIntoRemote) {
+            remoteHistory.filter {
+                it.playedAt >= since
+            }
+        } else {
+            remoteHistory
+        }
     }
 }
 

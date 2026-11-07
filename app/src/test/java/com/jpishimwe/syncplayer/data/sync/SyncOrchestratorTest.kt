@@ -656,6 +656,11 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
 
     override suspend fun insertListeningHistory(history: ListeningHistoryEntity) {
         insertCallCount++
+        this.history = this.history + history.copy(id = this.history.size + 1L)
+    }
+
+    override suspend fun deleteDuplicateHistory() {
+        history = history.distinctBy { it.songId to it.playedAt }
     }
 
     override fun getRecentlyPlayed(limit: Int): Flow<List<Song>> = MutableStateFlow(emptyList())

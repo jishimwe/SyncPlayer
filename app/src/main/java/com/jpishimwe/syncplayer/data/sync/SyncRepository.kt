@@ -41,7 +41,10 @@ interface SyncRepository {
     /** Pull all playlist documents. Returns remoteId → playlist map. */
     suspend fun pullAllPlaylists(userId: String): Map<String, FirestorePlaylist>
 
-    /** Push listening history events. Each event is a new document (append-only). */
+    /**
+     * Push listening history events. One document per play, keyed by `{fingerprint}-{playedAt}`,
+     * so pushing the same play again is a no-op overwrite.
+     */
     suspend fun pushHistoryEvents(
         userId: String,
         events: List<ListeningHistoryEntity>,

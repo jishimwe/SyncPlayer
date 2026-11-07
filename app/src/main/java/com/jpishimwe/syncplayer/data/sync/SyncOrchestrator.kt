@@ -136,8 +136,11 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
+                // Snapshot before the pull: pulled events land locally with a playedAt past
+                // lastSync, and pushing them straight back would be a pointless write (SY-2).
+                val localHistory = listeningHistoryDao.getHistorySince(lastSync)
                 pull(userId, lastSync)
-                push(userId, lastSync)
+                push(userId, lastSync, localHistory)
                 val now = System.currentTimeMillis()
                 dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
@@ -160,6 +163,7 @@ class SyncOrchestrator
         private suspend fun push(
             userId: String,
             lastSync: Long,
+            newHistory: List<ListeningHistoryEntity>,
         ) {
             // Raw rows, never songs_resolved: the fingerprint is the document key (#148).
             val allSongs = songSyncDao.getLiveRows()
@@ -183,7 +187,6 @@ class SyncOrchestrator
                 }
             }
             // Push listening history events since last sync
-            val newHistory = listeningHistoryDao.getHistorySince(lastSync)
             logD("push(): ${newHistory.size} history events to push")
             if (newHistory.isNotEmpty()) {
                 syncRepository.pushHistoryEvents(userId, newHistory, fingerprintMap)
@@ -281,9 +284,17 @@ class SyncOrchestrator
             }
 
             // Pull and merge listening history events
+            // A play is identified by (song, playedAt). Skip any event already stored, whether a
+            // device's own push read back, a repeat pull, or an old duplicate document (SY-2).
+            listeningHistoryDao.deleteDuplicateHistory()
             val remoteHistory = syncRepository.pullHistoryEvents(userId, lastSync)
+            val seen =
+                listeningHistoryDao
+                    .getHistorySince(0L)
+                    .mapTo(HashSet()) { it.songId to it.playedAt }
             for (event in remoteHistory) {
                 val song = fingerprintToSong[event.fingerprint] ?: continue
+                if (!seen.add(song.id to event.playedAt)) continue
                 listeningHistoryDao.insertListeningHistory(
                     ListeningHistoryEntity(songId = song.id, playedAt = event.playedAt),
                 )

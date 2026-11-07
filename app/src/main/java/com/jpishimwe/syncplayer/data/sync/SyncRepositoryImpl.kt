@@ -161,12 +161,14 @@ class SyncRepositoryImpl
             val batch = db.batch()
             for (event in events) {
                 val fingerprint = fingerprintMap[event.songId] ?: continue
+                // Id from the play itself, so a retried or repeated push overwrites the same
+                // document instead of adding another (SY-2).
                 val ref =
                     db
                         .collection("users")
                         .document(userId)
                         .collection("history")
-                        .document()
+                        .document("$fingerprint-${event.playedAt}")
                 batch.set(ref, FirestoreHistoryEvent(fingerprint, event.playedAt))
             }
             logD("pushHistoryEvents: committing batch of ${events.size} events")

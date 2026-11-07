@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 class HygieneSyncHarness(
     val syncRepository: FakeSyncRepository = FakeSyncRepository(),
     lastSync: Long = 0L,
+    val history: FakeListeningHistoryDao = FakeListeningHistoryDao(),
 ) {
     val songs = FakeSongSyncDao()
     val playlists = FakePlaylistDao()
@@ -41,7 +42,7 @@ class HygieneSyncHarness(
                 syncRepository,
                 songs,
                 playlists,
-                FakeListeningHistoryDao(),
+                history,
                 HygieneSync(syncRepository, songs, aliases, overrides),
             )
     }
