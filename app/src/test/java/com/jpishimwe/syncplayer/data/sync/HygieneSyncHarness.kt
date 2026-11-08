@@ -15,12 +15,14 @@ class HygieneSyncHarness(
     val syncRepository: FakeSyncRepository = FakeSyncRepository(),
     lastSync: Long = 0L,
     val history: FakeListeningHistoryDao = FakeListeningHistoryDao(),
+    val transactions: FakeTransactionRunner = FakeTransactionRunner(),
 ) {
     val songs = FakeSongSyncDao()
     val playlists = FakePlaylistDao()
     val aliases = FakeArtistAliasDao()
     val overrides = FakeSongOverrideDao()
     private val dataStore = FakeDataStore()
+    private val hygiene = HygieneSync(syncRepository, songs, aliases, overrides)
     val orchestrator: SyncOrchestrator
 
     init {
@@ -43,7 +45,9 @@ class HygieneSyncHarness(
                 songs,
                 playlists,
                 history,
-                HygieneSync(syncRepository, songs, aliases, overrides),
+                hygiene,
+                SyncPullApplier(songs, playlists, history, hygiene),
+                transactions,
             )
     }
 }

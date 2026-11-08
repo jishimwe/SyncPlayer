@@ -51,6 +51,7 @@ class SyncOrchestratorTest {
     private lateinit var songOverrideDao: FakeSongOverrideDao
     private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
+    private val transactions = FakeTransactionRunner()
 
     @BeforeEach
     fun setup() {
@@ -69,8 +70,9 @@ class SyncOrchestratorTest {
     // orchestrator's @ApplicationScope needs its own fresh UnconfinedTestDispatcher — its eager,
     // immediate dispatch is what lets `init`'s seed and `lastSyncTime`'s Eagerly stateIn settle
     // synchronously within each test, the same pattern LibraryViewModelSavedStateTest uses.
-    private fun buildOrchestrator(store: DataStore<Preferences>): SyncOrchestrator =
-        SyncOrchestrator(
+    private fun buildOrchestrator(store: DataStore<Preferences>): SyncOrchestrator {
+        val hygiene = HygieneSync(syncRepository, songDao, artistAliasDao, songOverrideDao)
+        return SyncOrchestrator(
             store,
             CoroutineScope(UnconfinedTestDispatcher()),
             authRepository,
@@ -78,8 +80,11 @@ class SyncOrchestratorTest {
             songDao,
             playlistDao,
             historyDao,
-            HygieneSync(syncRepository, songDao, artistAliasDao, songOverrideDao),
+            hygiene,
+            SyncPullApplier(songDao, playlistDao, historyDao, hygiene),
+            transactions,
         )
+    }
 
     // ── syncIfDue ────────────────────────────────────────────────────────────
 
@@ -654,7 +659,11 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
     var history: List<ListeningHistoryEntity> = emptyList()
     var insertCallCount = 0
 
+    /** Called at the start of each write, so a test can see whether a transaction was open. */
+    var onWrite: (() -> Unit)? = null
+
     override suspend fun insertListeningHistory(history: ListeningHistoryEntity) {
+        onWrite?.invoke()
         insertCallCount++
         this.history = this.history + history.copy(id = this.history.size + 1L)
     }

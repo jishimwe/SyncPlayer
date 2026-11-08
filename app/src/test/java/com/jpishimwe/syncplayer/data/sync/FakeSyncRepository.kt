@@ -26,6 +26,9 @@ class FakeSyncRepository : SyncRepository {
     var throwOnPush: Exception? = null
     var throwOnPull: Exception? = null
 
+    /** Fails only the history read, the last of a pull's four network reads (SY-3). */
+    var throwOnPullHistory: Exception? = null
+
     /**
      * Opt-in server behaviour: a push merge-writes into [remoteSongs] / [remoteAliases] as
      * Firestore's `SetOptions.merge()` would (named fields overwrite, absent ones are kept), so
@@ -123,6 +126,7 @@ class FakeSyncRepository : SyncRepository {
         since: Long,
     ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
+        throwOnPullHistory?.let { throw it }
         return if (mergePushesIntoRemote) {
             remoteHistory.filter {
                 it.playedAt >= since

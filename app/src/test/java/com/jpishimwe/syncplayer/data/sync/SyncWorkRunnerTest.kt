@@ -57,6 +57,8 @@ class SyncWorkRunnerTest {
         songDao = FakeSongSyncDao()
         playlistDao = FakePlaylistDao()
         historyDao = FakeListeningHistoryDao()
+        val hygiene =
+            HygieneSync(syncRepository, songDao, FakeArtistAliasDao(), FakeSongOverrideDao())
         syncOrchestrator =
             SyncOrchestrator(
                 FakeDataStore(),
@@ -66,7 +68,9 @@ class SyncWorkRunnerTest {
                 songDao,
                 playlistDao,
                 historyDao,
-                HygieneSync(syncRepository, songDao, FakeArtistAliasDao(), FakeSongOverrideDao()),
+                hygiene,
+                SyncPullApplier(songDao, playlistDao, historyDao, hygiene),
+                FakeTransactionRunner(),
             )
         songRepository = FakeSongRepository()
         scanGate = LibraryScanGate(FakeDataStore())

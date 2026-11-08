@@ -7,9 +7,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
-import com.jpishimwe.syncplayer.data.local.PlaylistEntity
-import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
+import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
@@ -39,6 +38,8 @@ class SyncOrchestrator
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val hygieneSync: HygieneSync,
+        private val pullApplier: SyncPullApplier,
+        private val transactions: TransactionRunner,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
@@ -194,111 +195,26 @@ class SyncOrchestrator
         }
 
         // ── Pull ─────────────────────────────────────────────────────────────────
+
+        /**
+         * Two phases, so a pull is all-or-nothing (SY-3). First every network read, with no local
+         * write: a dropped connection or a malformed document here changes nothing. Then every
+         * local write, in one transaction: a crash or cancellation inside rolls the whole pull
+         * back, and observers see one invalidation instead of one per row.
+         */
         private suspend fun pull(
             userId: String,
             lastSync: Long,
         ) {
             logD("pull(): starting for userId=$userId")
-            // Raw rows, the same identity push uses -- a remote doc is matched on raw tags.
-            val fingerprintToSong: Map<String, Song> =
-                songSyncDao.getLiveRows().associateBy { it.fingerprint() }
-
-            // Pull song metadata and apply conflict resolution
-            val localOverrides = hygieneSync.localOverrides()
-            val remoteSongs = syncRepository.pullAllSongMetadata(userId)
-            for ((fingerprint, remote) in remoteSongs) {
-                val local = fingerprintToSong[fingerprint] ?: continue // not on this device
-                ConflictResolver.resolveSongMetadata(local, remote)?.let { delta ->
-                    songSyncDao.applySyncDelta(
-                        local.id,
-                        delta.playCount,
-                        delta.rating,
-                        delta.lastPlayed,
-                        delta.lastModified,
-                    )
-                }
-                hygieneSync.applyPulled(local, remote, localOverrides[local.id])
-            }
-            hygieneSync.pullAliases(userId)
-
-            // Pull playlists
-            val remotePlaylists = syncRepository.pullAllPlaylists(userId)
-            val localPlaylists = playlistDao.getAllPlaylistsList()
-            val remoteIdToLocal = localPlaylists.associateBy { it.remoteId }
-
-            for ((remoteId, remote) in remotePlaylists) {
-                val local = remoteIdToLocal[remoteId]
-                if (local == null && !remote.isDeleted) {
-                    // New playlist from remote — create locally
-                    val newId =
-                        playlistDao.insertPlaylist(
-                            PlaylistEntity(
-                                name = remote.name,
-                                createdAt = remote.createdAt,
-                                remoteId = remoteId,
-                                lastModified = remote.lastModified,
-                            ),
-                        )
-
-                    val crossRefs =
-                        remote.songs.mapNotNull { s ->
-                            fingerprintToSong[s.fingerprint]?.let {
-                                PlaylistSongCrossRef(
-                                    playlistId = newId,
-                                    songId = it.id,
-                                    position = s.position,
-                                )
-                            }
-                        }
-
-                    playlistDao.replacePlaylistSongs(crossRefs)
-                } else if (local != null &&
-                    ConflictResolver.remotePlaylistWins(local.lastModified, remote.lastModified)
-                ) {
-                    // Remote wins — overwrite local name and song list
-                    val normalizedDeletedAt = remote.deletedAt ?: 0L
-                    playlistDao.updatePlaylist(
-                        local.copy(
-                            name = remote.name,
-                            lastModified = remote.lastModified,
-                            deletedAt = normalizedDeletedAt,
-                        ),
-                    )
-
-                    if (!remote.isDeleted) {
-                        val crossRefs =
-                            remote.songs.mapNotNull { s ->
-                                fingerprintToSong[s.fingerprint]?.let {
-                                    PlaylistSongCrossRef(
-                                        playlistId = local.id,
-                                        songId = it.id,
-                                        position = s.position,
-                                    )
-                                }
-                            }
-                        playlistDao.clearPlaylistSongs(local.id)
-                        playlistDao.replacePlaylistSongs(crossRefs)
-                    }
-                }
-                // else: local wins — no change needed
-            }
-
-            // Pull and merge listening history events
-            // A play is identified by (song, playedAt). Skip any event already stored, whether a
-            // device's own push read back, a repeat pull, or an old duplicate document (SY-2).
-            listeningHistoryDao.deleteDuplicateHistory()
-            val remoteHistory = syncRepository.pullHistoryEvents(userId, lastSync)
-            val seen =
-                listeningHistoryDao
-                    .getHistorySince(0L)
-                    .mapTo(HashSet()) { it.songId to it.playedAt }
-            for (event in remoteHistory) {
-                val song = fingerprintToSong[event.fingerprint] ?: continue
-                if (!seen.add(song.id to event.playedAt)) continue
-                listeningHistoryDao.insertListeningHistory(
-                    ListeningHistoryEntity(songId = song.id, playedAt = event.playedAt),
+            val snapshot =
+                RemoteSnapshot(
+                    songs = syncRepository.pullAllSongMetadata(userId),
+                    aliases = syncRepository.pullAllAliases(userId),
+                    playlists = syncRepository.pullAllPlaylists(userId),
+                    history = syncRepository.pullHistoryEvents(userId, lastSync),
                 )
-            }
+            transactions.run { pullApplier.apply(snapshot) }
         }
 
         /** Sync identity: over this row's own tags, which must be the raw ones (#148). */
