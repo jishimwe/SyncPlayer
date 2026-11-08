@@ -20,6 +20,9 @@ description: Run SyncPlayer's four offline gates (assembleDebug, assembleDebugAn
 3. On failure, read `build/gates.log` around the first error and fix the cause. Never "fix" a
    failing gate by deleting or `@Disabled`-ing a test, or by suppressing a ktlint rule, without
    asking. For ktlint-only failures, `./gradlew.bat ktlintFormat` first, then re-run the gates.
+   **A ktlint error naming a file that no longer exists is a stale cache**, not a real failure:
+   the ktlint-gradle plugin's incremental check keeps deleted files' errors. Delete
+   `app/build/intermediates/ktLint/` and re-run.
 
 4. When a doc needs a test count, quote the number from this run with its commit
    (e.g. "621 unit at `8fbabcd`"). `@Test` counts from source (`scripts/facts.sh`) are not run

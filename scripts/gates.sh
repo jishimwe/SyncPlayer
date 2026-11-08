@@ -34,6 +34,11 @@ fi
 
 # Count only XML written by this run; stale files from an earlier run must not pass for fresh.
 fresh=$(find "$results" -name '*.xml' -newer "$marker" 2>/dev/null)
+# An UP-TO-DATE test task proves the existing XML still describes these inputs.
+if [ -z "$fresh" ] && grep -qE '^> Task :app:testDebugUnitTest (UP-TO-DATE|FROM-CACHE)' "$log"; then
+    fresh=$(find "$results" -name '*.xml' 2>/dev/null)
+    echo "- testDebugUnitTest was up-to-date: counts are from its previous run of the same inputs"
+fi
 if [ -n "$fresh" ]; then
     read -r t s f e < <(printf '%s\n' "$fresh" | xargs grep -h '<testsuite ' |
         sed -E 's/.* tests="([0-9]+)" skipped="([0-9]+)" failures="([0-9]+)" errors="([0-9]+)".*/\1 \2 \3 \4/' |
