@@ -1,12 +1,13 @@
 {
   "hooks": {
-    "PostToolUse": [
+    "SessionStart": [
       {
-        "matcher": "Edit|MultiEdit|Write",
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Remember: run ./gradlew assembleDebug before reporting done'"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/facts.sh\" --offline",
+            "timeout": 15
           }
         ]
       }
