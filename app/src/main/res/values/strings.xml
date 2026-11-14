@@ -215,6 +215,25 @@
     <string name="song_now_playing">now playing</string>
     <string name="song_separator"> · </string>
     <string name="song_subtitle_artist_album">%1$s · %2$s</string>
+    <!-- MediaStore's placeholder for an untagged artist, shown italic and dim -->
+    <string name="song_unknown_artist">Unknown artist</string>
+    <!-- The play-count figure on a row: 4x -->
+    <string name="row_figure_plays">%1$d×</string>
+    <!-- Sticky headers on a song list sorted by play count -->
+    <string name="songs_section_played">Played</string>
+    <string name="songs_section_never_played">Never played</string>
+
+    <!-- Select mode (list-row plan sections 7 and 8) -->
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="selection_select_all">Select all</string>
+    <string name="cd_cancel_selection">Cancel selection</string>
+    <string name="selection_action_play">Play</string>
+    <string name="selection_action_remove">Remove</string>
+    <string name="menu_remove_from_playlist">Remove from playlist</string>
+    <string name="menu_remove_from_queue">Remove from queue</string>
 
     <!-- Mini player -->
     <string name="mini_player_up_next">UP NEXT %1$d</string>

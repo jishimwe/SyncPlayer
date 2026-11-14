@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +53,8 @@ import com.jpishimwe.syncplayer.ui.player.rememberPlayerSheetState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.selection.LocalSelectionModeHost
+import com.jpishimwe.syncplayer.ui.selection.SelectionModeHost
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
@@ -161,174 +164,190 @@ fun NavGraph(
     var lastOverlayHeightPx by remember { mutableIntStateOf(0) }
     if (overlayHeightPx > 0) lastOverlayHeightPx = overlayHeightPx
 
-    BoxWithConstraints(
-        modifier = modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
-    ) {
-        val density = LocalDensity.current
-        val screenHeightPx = with(density) { maxHeight.toPx() }
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val navBarBottomPx = with(density) { navBarBottom.toPx() }
-        val miniPeekPx = with(density) { MiniPlayerPeek.toPx() } + navBarBottomPx
-        val sheetState = rememberPlayerSheetState(screenHeightPx, miniPeekPx)
-        val scope = rememberCoroutineScope()
+    val selectionMode = remember { SelectionModeHost() }
 
-        // Every sheet-drag delta and release is funnelled through this channel and drained by the
-        // single long-lived collector below, instead of `scope.launch`-ing a fresh coroutine per
-        // pointer event. PlayerSheetState.onDragDelta/onDragEnd suspend on the same Animatable;
-        // concurrent coroutines calling them race with the internal animateTo and freeze the sheet
-        // mid-travel (GST-02, #49). One collector applies events in arrival order, and an incoming
-        // delta cancels an in-flight settle so a fresh grab during the snap animation still wins.
-        val sheetDragEvents = remember { Channel<SheetDragEvent>(Channel.UNLIMITED) }
-        LaunchedEffect(sheetState, sheetDragEvents) {
-            var settleJob: Job? = null
-            for (event in sheetDragEvents) {
-                when (event) {
-                    is SheetDragEvent.Delta -> {
-                        settleJob?.cancelAndJoin()
-                        settleJob = null
-                        sheetState.onDragDelta(event.deltaY)
-                    }
-                    is SheetDragEvent.End -> {
-                        settleJob?.cancel()
-                        settleJob = launch { sheetState.onDragEnd(event.velocityY) }
+    CompositionLocalProvider(LocalSelectionModeHost provides selectionMode) {
+        BoxWithConstraints(
+            modifier = modifier.fillMaxSize().background(color = MaterialTheme.colorScheme.surface),
+        ) {
+            val density = LocalDensity.current
+            val screenHeightPx = with(density) { maxHeight.toPx() }
+            val navBarBottom =
+                WindowInsets.navigationBars
+                    .asPaddingValues()
+                    .calculateBottomPadding()
+            val navBarBottomPx = with(density) { navBarBottom.toPx() }
+            val miniPeekPx = with(density) { MiniPlayerPeek.toPx() } + navBarBottomPx
+            val sheetState = rememberPlayerSheetState(screenHeightPx, miniPeekPx)
+            val scope = rememberCoroutineScope()
+
+            // Every sheet-drag delta and release is funnelled through this channel and drained by the
+            // single long-lived collector below, instead of `scope.launch`-ing a fresh coroutine per
+            // pointer event. PlayerSheetState.onDragDelta/onDragEnd suspend on the same Animatable;
+            // concurrent coroutines calling them race with the internal animateTo and freeze the sheet
+            // mid-travel (GST-02, #49). One collector applies events in arrival order, and an incoming
+            // delta cancels an in-flight settle so a fresh grab during the snap animation still wins.
+            val sheetDragEvents = remember { Channel<SheetDragEvent>(Channel.UNLIMITED) }
+            LaunchedEffect(sheetState, sheetDragEvents) {
+                var settleJob: Job? = null
+                for (event in sheetDragEvents) {
+                    when (event) {
+                        is SheetDragEvent.Delta -> {
+                            settleJob?.cancelAndJoin()
+                            settleJob = null
+                            sheetState.onDragDelta(event.deltaY)
+                        }
+                        is SheetDragEvent.End -> {
+                            settleJob?.cancel()
+                            settleJob = launch { sheetState.onDragEnd(event.velocityY) }
+                        }
                     }
                 }
             }
-        }
 
-        // Overlay (status line + tab row) visibility, tracked through its fade so the NavHost's
-        // top inset is held at the measured overlay height until the fade-out completes rather
-        // than dropping to 0 the moment the route flag flips (NAV-02, #66).
-        val overlayVisible = isOnHomeScreen && !sheetState.isExpanded
-        val overlayTransition = remember { MutableTransitionState(overlayVisible) }
-        overlayTransition.targetState = overlayVisible
-        val reserveOverlaySpace = overlayTransition.currentState || overlayTransition.targetState
-        val navHostTopPadding =
-            with(density) {
-                (if (reserveOverlaySpace) lastOverlayHeightPx else 0).toDp()
+            // Overlay (status line + tab row) visibility, tracked through its fade so the NavHost's
+            // top inset is held at the measured overlay height until the fade-out completes rather
+            // than dropping to 0 the moment the route flag flips (NAV-02, #66).
+            // Select mode replaces the overlay with its own header (list-row plan section 7).
+            val overlayVisible = isOnHomeScreen && !sheetState.isExpanded && !selectionMode.active
+            val overlayTransition = remember { MutableTransitionState(overlayVisible) }
+            overlayTransition.targetState = overlayVisible
+            val reserveOverlaySpace =
+                overlayTransition.currentState || overlayTransition.targetState
+            val navHostTopPadding =
+                with(density) {
+                    (if (reserveOverlaySpace) lastOverlayHeightPx else 0).toDp()
+                }
+
+            // Flip status bar icon color at the 50% progress crossover.
+            // Now Playing has a dark blurred background regardless of theme, so icons must be light.
+            // On collapse, restore to the theme default.
+            val activity = LocalActivity.current
+            val darkTheme = isSystemInDarkTheme()
+            LaunchedEffect(sheetState.isExpanded) {
+                val window = activity?.window ?: return@LaunchedEffect
+                WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars =
+                    if (sheetState.isExpanded) false else !darkTheme
             }
 
-        // Flip status bar icon color at the 50% progress crossover.
-        // Now Playing has a dark blurred background regardless of theme, so icons must be light.
-        // On collapse, restore to the theme default.
-        val activity = LocalActivity.current
-        val darkTheme = isSystemInDarkTheme()
-        LaunchedEffect(sheetState.isExpanded) {
-            val window = activity?.window ?: return@LaunchedEffect
-            WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars =
-                if (sheetState.isExpanded) false else !darkTheme
-        }
+            // Expand helper used by all screens that have a "go to now playing" action.
+            val expandNowPlaying: () -> Unit =
+                remember(scope, sheetState) {
+                    { scope.launch { sheetState.expand() } }
+                }
 
-        // Expand helper used by all screens that have a "go to now playing" action.
-        val expandNowPlaying: () -> Unit =
-            remember(scope, sheetState) {
-                { scope.launch { sheetState.expand() } }
+            // Intent-driven entry: the widget body and the media notification tap send an
+            // EXTRA_OPEN_NOW_PLAYING intent, which MainActivity turns into a bumped signal.
+            LaunchedEffect(openNowPlayingSignal) {
+                if (openNowPlayingSignal > 0) sheetState.expand()
             }
 
-        // Intent-driven entry: the widget body and the media notification tap send an
-        // EXTRA_OPEN_NOW_PLAYING intent, which MainActivity turns into a bumped signal.
-        LaunchedEffect(openNowPlayingSignal) {
-            if (openNowPlayingSignal > 0) sheetState.expand()
-        }
-
-        SharedTransitionLayout {
-            NavHost(
-                navController = navController,
-                startDestination = Screen.Home.route,
-                enterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
-                exitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
-                popEnterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
-                popExitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
-                // Fix 1: no bottom padding here — each screen applies its own contentPadding
-                // to its lazy list so content can scroll behind the mini player.
-                // The caller's `modifier` is consumed once, on the root BoxWithConstraints; this
-                // NavHost only carries the measured top inset (NAV-02, #66).
-                modifier = Modifier.padding(top = navHostTopPadding),
-            ) {
-                appDestinations(
+            SharedTransitionLayout {
+                NavHost(
                     navController = navController,
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    tabPagerState = tabPagerState,
-                    onNavigateToNowPlaying = expandNowPlaying,
-                    onAddToPlaylist = { songIds -> pendingSongIds = songIds },
-                    playerViewModel = playerViewModel,
-                    libraryViewModel = libraryViewModel,
-                )
+                    startDestination = Screen.Home.route,
+                    enterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
+                    exitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
+                    popEnterTransition = { fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)) },
+                    popExitTransition = { fadeOut(tween(MotionTokens.DURATION_SHORT_4)) },
+                    // Fix 1: no bottom padding here — each screen applies its own contentPadding
+                    // to its lazy list so content can scroll behind the mini player.
+                    // The caller's `modifier` is consumed once, on the root BoxWithConstraints; this
+                    // NavHost only carries the measured top inset (NAV-02, #66).
+                    modifier = Modifier.padding(top = navHostTopPadding),
+                ) {
+                    appDestinations(
+                        navController = navController,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        tabPagerState = tabPagerState,
+                        onNavigateToNowPlaying = expandNowPlaying,
+                        onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                        playerViewModel = playerViewModel,
+                        libraryViewModel = libraryViewModel,
+                    )
+                }
             }
-        }
 
-        // Overlay: title bar + tab row, measures itself and reports height.
-        // Fades with the NavHost cross-fade (in = DURATION_MEDIUM_2, out = DURATION_SHORT_4) and
-        // is hidden while the sheet is expanded.
-        AnimatedVisibility(
-            visibleState = overlayTransition,
-            modifier = Modifier.align(Alignment.TopStart),
-            enter = fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)),
-            exit = fadeOut(tween(MotionTokens.DURATION_SHORT_4)),
-        ) {
-            Column(
-                modifier = Modifier.onGloballyPositioned { overlayHeightPx = it.size.height },
+            // Overlay: title bar + tab row, measures itself and reports height.
+            // Fades with the NavHost cross-fade (in = DURATION_MEDIUM_2, out = DURATION_SHORT_4) and
+            // is hidden while the sheet is expanded.
+            AnimatedVisibility(
+                visibleState = overlayTransition,
+                modifier = Modifier.align(Alignment.TopStart),
+                enter = fadeIn(tween(MotionTokens.DURATION_MEDIUM_2)),
+                exit = fadeOut(tween(MotionTokens.DURATION_SHORT_4)),
             ) {
-                LibraryStatusLineContent(
-                    status = libraryStatus,
-                    onSettingsClicked = { navController.navigate(Screen.Settings.route) },
-                )
-                // The row is driven by the pager's continuous position, not a discrete "which tab"
-                // read off it -- currentPage + currentPageOffsetFraction moves smoothly through a
-                // swipe, a tap-triggered animateScrollToPage, or either one interrupted partway,
-                // so the row and the content can never end up stranded on different tabs (#130):
-                // there is no separately-derived target to fall out of sync with the pager it was
-                // read from. Read here, inside the overlay's content lambda, so this (necessarily
-                // per-frame, during a drag) invalidates only this Column and not all of NavGraph.
-                CustomTabRow(
-                    tabPosition =
-                        tabPagerState.currentPage + tabPagerState.currentPageOffsetFraction,
-                    onSelectedTabChanged = {
-                        scope.launch { tabPagerState.animateScrollToPage(it.ordinal) }
+                Column(
+                    modifier = Modifier.onGloballyPositioned { overlayHeightPx = it.size.height },
+                ) {
+                    LibraryStatusLineContent(
+                        status = libraryStatus,
+                        onSettingsClicked = { navController.navigate(Screen.Settings.route) },
+                    )
+                    // The row is driven by the pager's continuous position, not a discrete "which tab"
+                    // read off it -- currentPage + currentPageOffsetFraction moves smoothly through a
+                    // swipe, a tap-triggered animateScrollToPage, or either one interrupted partway,
+                    // so the row and the content can never end up stranded on different tabs (#130):
+                    // there is no separately-derived target to fall out of sync with the pager it was
+                    // read from. Read here, inside the overlay's content lambda, so this (necessarily
+                    // per-frame, during a drag) invalidates only this Column and not all of NavGraph.
+                    CustomTabRow(
+                        tabPosition =
+                            tabPagerState.currentPage + tabPagerState.currentPageOffsetFraction,
+                        onSelectedTabChanged = {
+                            scope.launch { tabPagerState.animateScrollToPage(it.ordinal) }
+                        },
+                    )
+                }
+            }
+
+            // System back while sheet is expanded → collapse instead of nav pop
+            BackHandler(enabled = sheetState.isExpanded) {
+                scope.launch { sheetState.collapse() }
+            }
+
+            // --- Player sheet panel (NowPlayingScreen, MiniPlayer overlay, queue sheet) ---
+            PlayerSheetPanel(
+                playerState = playerState,
+                sheetState = sheetState,
+                scope = scope,
+                sheetDragEvents = sheetDragEvents,
+                navBarBottom = navBarBottom,
+                showMiniQueue = showMiniQueue,
+                onOpenQueue = { showMiniQueue = true },
+                onDismissQueue = { showMiniQueue = false },
+                playerViewModel = playerViewModel,
+                queueRemovalSignal = queueRemovalSignal,
+                onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                // The select-mode action bar takes the mini player's place, so it steps aside.
+                hideMiniPlayer = selectionMode.active,
+            )
+
+            // --- Playlist picker bottom sheet (shared across detail screens) ---
+            val playlists = (playlistUiState as? PlaylistUiState.Loaded)?.playlists ?: emptyList()
+            pendingSongIds?.let { songIds ->
+                PlaylistPickerSheet(
+                    playlists = playlists,
+                    onPlaylistSelected = { playlistId ->
+                        playlistViewModel.onEvent(
+                            PlaylistEvent.AddSongsToPlaylist(playlistId, songIds),
+                        )
+                        pendingSongIds = null
                     },
+                    onCreatePlaylist = { name ->
+                        playlistViewModel.onEvent(
+                            PlaylistEvent.CreatePlaylistWithSongs(name, songIds),
+                        )
+                        pendingSongIds = null
+                    },
+                    onDismiss = { pendingSongIds = null },
                 )
             }
-        }
 
-        // System back while sheet is expanded → collapse instead of nav pop
-        BackHandler(enabled = sheetState.isExpanded) {
-            scope.launch { sheetState.collapse() }
-        }
-
-        // --- Player sheet panel (NowPlayingScreen, MiniPlayer overlay, queue sheet) ---
-        PlayerSheetPanel(
-            playerState = playerState,
-            sheetState = sheetState,
-            scope = scope,
-            sheetDragEvents = sheetDragEvents,
-            navBarBottom = navBarBottom,
-            showMiniQueue = showMiniQueue,
-            onOpenQueue = { showMiniQueue = true },
-            onDismissQueue = { showMiniQueue = false },
-            playerViewModel = playerViewModel,
-            queueRemovalSignal = queueRemovalSignal,
-        )
-
-        // --- Playlist picker bottom sheet (shared across detail screens) ---
-        val playlists = (playlistUiState as? PlaylistUiState.Loaded)?.playlists ?: emptyList()
-        pendingSongIds?.let { songIds ->
-            PlaylistPickerSheet(
-                playlists = playlists,
-                onPlaylistSelected = { playlistId ->
-                    playlistViewModel.onEvent(PlaylistEvent.AddSongsToPlaylist(playlistId, songIds))
-                    pendingSongIds = null
-                },
-                onCreatePlaylist = { name ->
-                    playlistViewModel.onEvent(PlaylistEvent.CreatePlaylistWithSongs(name, songIds))
-                    pendingSongIds = null
-                },
-                onDismiss = { pendingSongIds = null },
+            SnackbarHost(
+                hostState = playlistSnackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-
-        SnackbarHost(
-            hostState = playlistSnackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }

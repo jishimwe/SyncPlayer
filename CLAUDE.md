@@ -140,11 +140,6 @@ scripts/              # facts.sh (computed project facts), gates.sh (the four ga
     `MediaController` (listener callbacks, position ticking, queue mutation, state
     restore). No natural split seam the way a UI screen has; splitting it would add
     collaborator classes to the most bug-sensitive path in the app for line count alone.
-  - `ui/home/HomeScreen.kt` — after extracting its pager/tab-dispatch (the one real visual
-    seam) into `HomeScreenPager.kt`, still 372 lines of `HomeScreen`'s ViewModel
-    event-lambda wiring and `HomeScreenContent`'s loading/error dispatch. Neither is a
-    visual component; a further split would mean inventing a callback-bundle abstraction
-    purely for the line count.
 
 See [[style-guide]] for the complete standards.
 

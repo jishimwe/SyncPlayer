@@ -54,6 +54,52 @@ The service side (`ShuffleReshuffler`, which reshuffles on `PLAYLIST_CHANGED` wi
 does not touch the widget-open path. W2's service-side restore gets a fresh current-first deal,
 which is the intended behaviour.
 
+## Re-checked 2026-10-13 against `main` at `75b4341` and `refactor/list-row` at `2120f13`
+
+**Still unfixed and the findings stand.** No commit on `main` or any branch fixes #165. The issue
+is open with no comments, and the symptom is still unconfirmed. Since `89f4d72`, `main` has not
+touched any file this plan cites (`MainActivity`, `NavGraph`, `PlayerRepositoryImpl`,
+`PlaybackService`, `NowPlayingWidget`, `PlayerSheetPanel`, `PlayerViewModel`). The `main` line
+numbers above and below are still right: `initialize()` is still `:301-326`, with no seed of
+`_playbackState` from a live controller; `restorePlayerState()` (`:618`) still seeks with no
+liveness guard; `restoreQueue()`'s guard is still `:635`.
+
+**`refactor/list-row` (select mode, 7 commits ahead of `main`) moves the UI anchors and adds a
+case.** Whichever lands second must rebase onto the other.
+
+- `NavGraph.kt` is **353** lines on the branch (334 on `main`). The intent effect is `:241-243`,
+  `overlayVisible` is `:212` (now `&& !selectionMode.active`), and the `BackHandler` is `:305`.
+  F2.2's extraction of the effect matters more here, because it is the only part of this plan that
+  takes NavGraph down.
+- **C9 — intent open during select mode (new, branch-only).** `PlayerSheetPanel.kt:74` drops
+  `NowPlayingSurface` entirely while `hideMiniPlayer` (= `selectionMode.active`, `NavGraph.kt:323`)
+  is set ("Select mode only ever starts collapsed"). A widget or notification tap while a list is
+  in select mode therefore runs `sheetState.expand()` with **no surface to show**. That is C2's
+  expanded-but-invisible sheet again, this time with a song playing. The sheet's `BackHandler` is
+  registered after the NavHost, so it wins: the first Back collapses the invisible sheet instead
+  of leaving select mode. If the user leaves select mode another way first, Now Playing appears
+  already expanded. Predicted from code; needs device row **R14**.
+- **F2 consequences.** The `sheetShown` invariant (F2.3) becomes
+  `isExpanded && currentSong != null && !selectionMode.active`. The intent effect must not expand
+  while select mode is active. `SelectionModeHost` (`ui/selection/SelectionState.kt:79`) only
+  *reports* select mode, so nothing above the screen can end it. See **Q7**.
+
+| Row | Process / Activity | Playback | Surface before | Setup | Code predicts | Tests |
+|-----|-------------------|----------|----------------|-------|---------------|-------|
+| **R14** | Warm (branch build only) | Playing | **Songs tab in select mode** | Long-press a row to enter select mode, then Home key | Nothing visible changes or a blank expanded sheet; Back collapses an invisible sheet; select mode survives | C9 |
+
+**Q7 — Intent open while in select mode (C9).**
+- A: Defer. The effect waits until `selectionMode.active` is false, then opens Now Playing. Select
+  mode stays as the user left it, and Now Playing opens as soon as they leave it.
+- B: Exit select mode, then expand. Add an `exitRequest` to `SelectionModeHost` that each
+  selecting screen observes and acts on. The tap does what it says, but every select-mode screen
+  needs new wiring (Songs, Faves, History, album, artist, playlist, queue).
+- C: Drop the request. The app comes to the front in select mode, and Now Playing does not open.
+- **Recommendation: B.** A widget tap is an explicit "show me Now Playing", and a selection is
+  cheap to lose. If seven call sites is too much for a bug fix, use A.
+- **Decided 2026-10-13: B.** The user chose it. Implement the `exitRequest` on `SelectionModeHost`
+  and wire all seven selecting screens; test case 5 (C9) covers the exit-request path.
+
 ## Context
 
 ### The wiring
@@ -369,6 +415,9 @@ drop.
 2. Signal 1, then ready with no song → `progress` stays 0.
 3. Signal 1 → expanded → collapse by hand → recompose with the same signal → stays collapsed.
 4. (F5) queue-sheet dismiss callback invoked before expand.
+5. (C9, once `refactor/list-row` is on `main`) Signal 1 while select mode is active → `progress`
+   stays 0. Then, per Q7, either it expands after select mode clears (A), the exit request fires
+   (B), or it stays 0 (C).
 
 The Activity-level paths (rotation, Recents, process death) are **not** covered by an
 instrumented test: there is no Hilt test runner in `androidTest`, and adding one is out of scope

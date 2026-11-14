@@ -16,8 +16,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.components.SongBatchActions
+import com.jpishimwe.syncplayer.ui.components.SongSelectionScaffold
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.selection.rememberSelectionState
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailSeamScaffold
@@ -73,6 +76,13 @@ fun AlbumDetailScreen(
         onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
         onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
         onAddToPlaylist = onAddToPlaylist,
+        batchActions =
+            SongBatchActions(
+                onPlay = { playerViewModel.onEvent(PlayerEvent.PlaySongs(it, 0)) },
+                onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNextSongs(it)) },
+                onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(it)) },
+                onAddToPlaylist = onAddToPlaylist,
+            ),
         onNavigateToArtist = onNavigateToArtistDetail,
         onNavigateBack = onNavigateBack,
         sharedTransitionScope = sharedTransitionScope,
@@ -113,6 +123,8 @@ fun AlbumDetailScreenContent(
     modifier: Modifier = Modifier,
     // Plays the album in order and turns shuffle on, so the player owns the ordering (issue #67).
     onShuffle: (songs: List<Song>) -> Unit = {},
+    // What select mode's bar does with the ticked tracks.
+    batchActions: SongBatchActions = SongBatchActions(),
     // Null opts the cover out of the shared-element transition (previews, tests).
     albumKey: AlbumKey? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -127,73 +139,82 @@ fun AlbumDetailScreenContent(
     val discRuns = remember(songs) { songs.discRuns() }
     val lazyListState = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
+    val selection = rememberSelectionState<Long>()
 
-    DetailSeamScaffold(
-        lazyListState = lazyListState,
+    SongSelectionScaffold(
+        songs = songs,
+        selection = selection,
+        actions = batchActions,
         modifier = modifier,
-        ground = { height, _ ->
-            // Exactly the arrival seam's height, not the full viewport: cropping real square
-            // artwork to a 2.14 viewport would show only 47% of a cover's width. Below this line
-            // the panel always covers, so nothing is lost and the crop falls to ~25%.
-            AlbumGround(
-                albumArtUri = albumArtUri,
-                albumName = albumName,
-                albumKey = albumKey,
-                height = height,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        },
-        header = { collapseFraction ->
-            AlbumSeamHeader(
-                albumName = albumName,
-                artist = artist,
-                year = year,
-                trackCount = songs.size,
-                totalDurationMs = songs.sumOf { it.duration },
-                collapseFraction = collapseFraction,
-            )
-        },
-        cornerBlocks = { blockModifier ->
-            DetailCornerBlocks(
-                optionsContentDescription =
-                    stringResource(R.string.cd_album_options, albumName),
-                onNavigateBack = onNavigateBack,
-                menuExpanded = menuExpanded,
-                onMenuExpandedChange = { menuExpanded = it },
-                onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
-                modifier = blockModifier,
-            )
-        },
-        actionBlocks = { seam, accent, onAccentColor, blockModifier ->
-            if (songs.isNotEmpty()) {
-                DetailActionBlocks(
-                    playContentDescription =
-                        stringResource(R.string.cd_play_album, albumName),
-                    accent = accent,
-                    onAccentColor = onAccentColor,
-                    seam = seam,
-                    onShuffleClick = { onShuffle(songs) },
-                    onPlayClick = { onPlayAll(songs) },
+    ) {
+        DetailSeamScaffold(
+            lazyListState = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            ground = { height, _ ->
+                // Exactly the arrival seam's height, not the full viewport: cropping real square
+                // artwork to a 2.14 viewport would show only 47% of a cover's width. Below this line
+                // the panel always covers, so nothing is lost and the crop falls to ~25%.
+                AlbumGround(
+                    albumArtUri = albumArtUri,
+                    albumName = albumName,
+                    albumKey = albumKey,
+                    height = height,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            },
+            header = { collapseFraction ->
+                AlbumSeamHeader(
+                    albumName = albumName,
+                    artist = artist,
+                    year = year,
+                    trackCount = songs.size,
+                    totalDurationMs = songs.sumOf { it.duration },
+                    collapseFraction = collapseFraction,
+                )
+            },
+            cornerBlocks = { blockModifier ->
+                DetailCornerBlocks(
+                    optionsContentDescription =
+                        stringResource(R.string.cd_album_options, albumName),
+                    onNavigateBack = onNavigateBack,
+                    menuExpanded = menuExpanded,
+                    onMenuExpandedChange = { menuExpanded = it },
+                    onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
                     modifier = blockModifier,
                 )
-            }
-        },
-    ) {
-        AlbumTrackList(
-            songs = songs,
-            discRuns = discRuns,
-            currentSongId = currentSongId,
-            showTrackNumbers = showTrackNumbers,
-            onSongClick = onSongClick,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onAddToPlaylist = onAddToPlaylist,
-            onNavigateToArtist = onNavigateToArtist,
-            lazyListState = lazyListState,
-            isPlayerVisible = currentSongId != null,
-            modifier = Modifier.fillMaxSize(),
-        )
+            },
+            actionBlocks = { seam, accent, onAccentColor, blockModifier ->
+                if (songs.isNotEmpty()) {
+                    DetailActionBlocks(
+                        playContentDescription =
+                            stringResource(R.string.cd_play_album, albumName),
+                        accent = accent,
+                        onAccentColor = onAccentColor,
+                        seam = seam,
+                        onShuffleClick = { onShuffle(songs) },
+                        onPlayClick = { onPlayAll(songs) },
+                        modifier = blockModifier,
+                    )
+                }
+            },
+        ) {
+            AlbumTrackList(
+                songs = songs,
+                discRuns = discRuns,
+                currentSongId = currentSongId,
+                showTrackNumbers = showTrackNumbers,
+                onSongClick = onSongClick,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = onAddToPlaylist,
+                onNavigateToArtist = onNavigateToArtist,
+                lazyListState = lazyListState,
+                isPlayerVisible = currentSongId != null,
+                modifier = Modifier.fillMaxSize(),
+                selection = selection,
+            )
+        }
     }
 }
 

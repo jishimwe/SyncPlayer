@@ -19,8 +19,11 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
+import com.jpishimwe.syncplayer.ui.components.SongBatchActions
+import com.jpishimwe.syncplayer.ui.components.SongSelectionScaffold
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.selection.rememberSelectionState
 import com.jpishimwe.syncplayer.ui.shared.DetailActionBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailCornerBlocks
 import com.jpishimwe.syncplayer.ui.shared.DetailSeamScaffold
@@ -81,6 +84,13 @@ fun ArtistDetailScreen(
         onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNext(it)) },
         onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddToQueue(it)) },
         onAddToPlaylist = onAddToPlaylist,
+        batchActions =
+            SongBatchActions(
+                onPlay = { playerViewModel.onEvent(PlayerEvent.PlaySongs(it, 0)) },
+                onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNextSongs(it)) },
+                onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(it)) },
+                onAddToPlaylist = onAddToPlaylist,
+            ),
         onNavigateBack = onNavigateBack,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
@@ -128,6 +138,8 @@ fun ArtistDetailScreenContent(
     modifier: Modifier = Modifier,
     // Plays all the artist's songs in order and turns shuffle on, so the player owns the ordering.
     onShuffle: (songs: List<Song>) -> Unit = {},
+    // What select mode's bar does with the ticked songs (the Songs facet's rows).
+    batchActions: SongBatchActions = SongBatchActions(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     // Albums leads by default (see the class kdoc). Exposed rather than hard-coded so the Songs
@@ -138,70 +150,79 @@ fun ArtistDetailScreenContent(
     var selectedFacet by remember { mutableStateOf(initialFacet) }
     val lazyListState = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
+    val selection = rememberSelectionState<Long>()
 
-    DetailSeamScaffold(
-        lazyListState = lazyListState,
+    SongSelectionScaffold(
+        songs = songs,
+        selection = selection,
+        actions = batchActions,
         modifier = modifier,
-        ground = { height, _ ->
-            ArtistGround(
-                artistArtUri = artist?.artUri,
-                artistName = artistName,
-                height = height,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        },
-        header = { collapseFraction ->
-            ArtistSeamHeader(
-                artistName = artistName,
-                albumCount = albums.size,
-                songCount = songs.size,
-                selectedFacet = selectedFacet,
-                onFacetChanged = { selectedFacet = it },
-                collapseFraction = collapseFraction,
-            )
-        },
-        cornerBlocks = { blockModifier ->
-            DetailCornerBlocks(
-                optionsContentDescription =
-                    stringResource(R.string.cd_artist_options, artistName),
-                onNavigateBack = onNavigateBack,
-                menuExpanded = menuExpanded,
-                onMenuExpandedChange = { menuExpanded = it },
-                onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
-                modifier = blockModifier,
-            )
-        },
-        actionBlocks = { seam, accent, onAccentColor, blockModifier ->
-            if (songs.isNotEmpty()) {
-                DetailActionBlocks(
-                    playContentDescription =
-                        stringResource(R.string.cd_play_artist, artistName),
-                    accent = accent,
-                    onAccentColor = onAccentColor,
-                    seam = seam,
-                    onShuffleClick = { onShuffle(songs) },
-                    onPlayClick = { onPlayAll(songs) },
+    ) {
+        DetailSeamScaffold(
+            lazyListState = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            ground = { height, _ ->
+                ArtistGround(
+                    artistArtUri = artist?.artUri,
+                    artistName = artistName,
+                    height = height,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            },
+            header = { collapseFraction ->
+                ArtistSeamHeader(
+                    artistName = artistName,
+                    albumCount = albums.size,
+                    songCount = songs.size,
+                    selectedFacet = selectedFacet,
+                    onFacetChanged = { selectedFacet = it },
+                    collapseFraction = collapseFraction,
+                )
+            },
+            cornerBlocks = { blockModifier ->
+                DetailCornerBlocks(
+                    optionsContentDescription =
+                        stringResource(R.string.cd_artist_options, artistName),
+                    onNavigateBack = onNavigateBack,
+                    menuExpanded = menuExpanded,
+                    onMenuExpandedChange = { menuExpanded = it },
+                    onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
                     modifier = blockModifier,
                 )
-            }
-        },
-    ) {
-        ArtistCatalogList(
-            selectedFacet = selectedFacet,
-            albums = albums,
-            songs = songs,
-            currentAlbumKey = currentAlbumKey,
-            currentSongId = currentSongId,
-            onAlbumClick = onAlbumClick,
-            onSongClick = onSongClick,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onAddToPlaylist = onAddToPlaylist,
-            lazyListState = lazyListState,
-            isPlayerVisible = currentSongId != null,
-            modifier = Modifier.fillMaxSize(),
-        )
+            },
+            actionBlocks = { seam, accent, onAccentColor, blockModifier ->
+                if (songs.isNotEmpty()) {
+                    DetailActionBlocks(
+                        playContentDescription =
+                            stringResource(R.string.cd_play_artist, artistName),
+                        accent = accent,
+                        onAccentColor = onAccentColor,
+                        seam = seam,
+                        onShuffleClick = { onShuffle(songs) },
+                        onPlayClick = { onPlayAll(songs) },
+                        modifier = blockModifier,
+                    )
+                }
+            },
+        ) {
+            ArtistCatalogList(
+                selectedFacet = selectedFacet,
+                albums = albums,
+                songs = songs,
+                currentAlbumKey = currentAlbumKey,
+                currentSongId = currentSongId,
+                onAlbumClick = onAlbumClick,
+                onSongClick = onSongClick,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = onAddToPlaylist,
+                lazyListState = lazyListState,
+                isPlayerVisible = currentSongId != null,
+                modifier = Modifier.fillMaxSize(),
+                selection = selection,
+            )
+        }
     }
 }
 

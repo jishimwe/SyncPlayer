@@ -9,6 +9,12 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
+**2026-10-14 — list-row merge pass (local, unpushed).** `refactor/list-row` carries select mode
+and the shared row frame, plus a queue-sheet Back fix (`77bf3ba`), the select bar at the board's
+72dp (`37f9955`) and the under-cap splits (`e69fdbf`); `origin/main` merged in. Device-checked on
+the phone; the instrumented suite is still unrun. See [[list-row-plan]] and [[list-row-merge-plan]].
+Next: merge to `main`, then #165 ([[widget-open-app-plan]]). Filed #171.
+
 **Last updated**: 2026-09-27 — a **plan-then-implement merge pass**, pushed `c68741b..6f935fb`.
 Three plans committed first (`ada1c6b`), each with every open question put to the human one at a
 time, then implemented by agents in worktrees and merged `--no-ff`: **#131** (`0180ed1`) moves play
@@ -211,6 +217,61 @@ That is better discipline than expected: the violations are concentrated, not sp
    controls.
 5. **Doc gap, not code**: the History tab's accent seam follows the sanctioned principle, but
    [[screen-refinement-prompt]]'s amendment list names only album / artist / playlist detail.
+
+### List rows — step 1, shared frame (2026-09-23, `refactor/list-row`)
+
+The component pass's first target: the six list/queue rows. Inventory — `SongItem` (Songs,
+Favorites, History, Playlist detail, the queue), `AlbumTrackRow`, `ArtistCatalogRow`,
+`PlaylistItem`, the queue's private `QueueHistoryRow`, and the two stock picker rows — showed two
+geometries (64/40/12 against the detail spikes' 60/44/14), four different playing-row codings,
+three mono styles for one duration figure, and the queue rows painting from `MaterialTheme` on a
+skin-coloured sheet. The proposal runs in four steps: (1) a shared frame with no visual change,
+(2) a canvas deciding geometry and one playing coding, (3) the queue rows on the skin, (4) the
+picker sheets (audit finding 1).
+
+**Step 1 landed on the branch**, four gates green, 510 → **514** unit (`SongMenuTest`):
+
+- **`SongMenu`** — an action is offered exactly when its callback is non-null. Replaces six
+  hand-written `listOf(...)` + `when { else -> {} }` pairs; `SongsTabScreen`'s `SongRow` wrapper,
+  which only held that wiring, is gone. Menu order unchanged.
+- **`ListRow` + `ListRowDefaults`** — the frame (height, spine, vertical padding, background,
+  ripple, leading slot) and both geometry families, named apart until step 2 picks one;
+  `listRowTitleColor`/`listRowTitleWeight` for the playing title. All five custom rows sit on it.
+  Deliberately **no trailing slot**: the rows genuinely differ there.
+- **Two visible fixes** riding along: the History songs facet gated its playing mark on
+  `isPlaying` as well as the current id, so it vanished on pause — now matches `SongItem`'s
+  contract; `PlaylistItem`'s name and subtitle clipped hard (`maxLines = 1`, no ellipsis).
+- **Held for step 2**, because each is a visible change: merging the duration styles
+  (`MonoTabularNumerals` carries labelMedium's 0.5sp tracking; the two detail-row styles do not),
+  and the queue's `RowColors`.
+- **Unverified suspicion for step 2**: the 64dp rows measure their 48dp trailing targets into 40dp
+  of height (the vertical padding caps it), so the ⋮ glyph may draw ~16dp rather than 24dp.
+  Read from source — **measure before believing it**.
+
+Installed on the device 2026-09-23 (debug); no COMPARE pass recorded.
+
+### List rows — step 2, spiked and merged (2026-10-11, `refactor/list-row`)
+
+One row geometry (60 / 44 / 14), one figure per list (`RowFigure`: duration, plays or year), a
+trimmed song menu (Play now gone, album before artist, a per-list Remove), the row states, and
+**select mode** everywhere there is a song list — including the queue. Four commits,
+`6612a05`..`aacd474`, fast-forwarded onto the branch from `spike/list-row-step2`. Four gates
+green, **646 unit**. Plan and measurements: [[list-row-plan]] §Spike and COMPARE results.
+
+- **COMPARE** on the S22 Ultra at 3.5 px/dp: row 60dp, art 44dp, gap 14dp, figure column 44dp,
+  ⋮ glyph a 24dp icon (the ~16dp suspicion from step 1 was the padding, now gone), select bar
+  inside the mini player's footprint. **Against the plan's numbers, not the boards** — the boards
+  are not in the repo as files.
+- **Never device-run**: Remove and "Remove from playlist", the `4×` figure with real plays, the
+  artist-detail year figure, History in select mode, queue Remove / Add to playlist,
+  `SongItemTest` (compiles only). Remove edits synced playlists, so it was left alone on purpose.
+- **Open**: the Home select-mode header sits a little low on entry (the overlay's top inset is
+  held through its fade); `PlaylistDetailScreen` is 325 lines, `QueueSheet` 427 and
+  `QueueSheetSections` 353 — over the cap, unsplit. Step 3 (queue rows on the skin) still owns the
+  queue's checkbox and ticked ground, which use theme colours.
+- **Deviations**: selection is a saveable Compose holder, not a ViewModel field; batch Play next
+  on the library lists chains `playNext` (no new repository method); queue Remove has no per-item
+  Undo. Details in the plan.
 
 ### Now Playing — 2A "cover as ground"
 

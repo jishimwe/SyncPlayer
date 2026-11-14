@@ -151,6 +151,43 @@ class PlayerViewModel
                     viewModelScope.launch { playerRepository.playNext(event.song) }
                 }
 
+                is PlayerEvent.PlayNextSongs -> {
+                    // Each playNext() inserts right after the current track, so inserting the
+                    // block back to front leaves it in its own order. One coroutine, in sequence:
+                    // separate launches could interleave at the repository's suspension points.
+                    viewModelScope.launch {
+                        event.songs.asReversed().forEach { playerRepository.playNext(it) }
+                    }
+                }
+
+                is PlayerEvent.RemoveQueueItems -> {
+                    // A batch has no Undo -- a selection is deliberate -- and a stale single-item
+                    // Undo must not offer to re-insert something from before it.
+                    lastRemovedQueueItem = null
+                    _queueRemovalSignal.value = null
+                    viewModelScope.launch {
+                        event.queueItemIds.forEach { playerRepository.removeFromQueue(it) }
+                    }
+                }
+
+                is PlayerEvent.MoveQueueItemsNext -> {
+                    val state = playerRepository.playbackState.value
+                    val moves =
+                        planMoveAfterCurrent(
+                            queueIds = state.queue.map { it.id },
+                            currentIndex = state.currentQueueIndex,
+                            selectedIds = event.queueItemIds,
+                        )
+                    viewModelScope.launch {
+                        moves.forEach {
+                            playerRepository.reorderQueue(
+                                it.queueItemId,
+                                it.toPosition,
+                            )
+                        }
+                    }
+                }
+
                 is PlayerEvent.RemoveFromQueue -> {
                     val queue = playerRepository.playbackState.value.queue
                     val index = queue.indexOfFirst { it.id == event.queueItemId }

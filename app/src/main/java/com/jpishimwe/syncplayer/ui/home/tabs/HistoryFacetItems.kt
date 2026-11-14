@@ -14,16 +14,16 @@ import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
 import com.jpishimwe.syncplayer.model.stableId
 import com.jpishimwe.syncplayer.ui.components.LibraryGrid
 import com.jpishimwe.syncplayer.ui.components.LibraryPlaybackState
 import com.jpishimwe.syncplayer.ui.components.LibraryTile
 import com.jpishimwe.syncplayer.ui.components.SongItem
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.albumTileSubtitle
 import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 
 // The History facets for HistoryTabScreen.kt (issue #37 split). The Songs facet is a plain list,
 // still a LazyListScope extension (the technique NavGraphDestinations.kt uses for NavGraphBuilder);
@@ -32,39 +32,42 @@ import com.jpishimwe.syncplayer.ui.components.artistTileSubtitle
 internal fun LazyListScope.historySongsItems(
     recentSongs: List<Song>,
     currentSongId: Long?,
-    isPlaying: Boolean,
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
     onAlbumClick: (AlbumKey) -> Unit,
+    selection: SelectionState<Long>? = null,
 ) {
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onArtistClick,
+            onGoToAlbum = onAlbumClick,
+        )
     itemsIndexed(recentSongs, key = { _, song -> "song_" + song.id }) { index, song ->
+        val selecting = selection?.isActive == true
         SongItem(
             song = song,
-            onClick = { onSongClick(recentSongs, index) },
-            isPlaying = song.id == currentSongId && isPlaying,
-            menuActions =
-                listOf(
-                    SongMenuAction.PlayNext,
-                    SongMenuAction.AddToQueue,
-                    SongMenuAction.AddToPlaylist,
-                    SongMenuAction.GoToArtist,
-                    SongMenuAction.GoToAlbum,
-                ),
-            onMenuAction = { action ->
-                when (action) {
-                    SongMenuAction.PlayNext -> onPlayNext(song)
-                    SongMenuAction.AddToQueue -> onAddToQueue(song)
-                    SongMenuAction.AddToPlaylist ->
-                        onAddToPlaylist(listOf(song.id))
-                    SongMenuAction.GoToArtist -> onArtistClick(song.artist)
-                    SongMenuAction.GoToAlbum ->
-                        onAlbumClick(song.albumKey)
-                    else -> {}
+            onClick = {
+                if (selecting) {
+                    selection.toggle(
+                        song.id,
+                    )
+                } else {
+                    onSongClick(recentSongs, index)
                 }
             },
+            selectMode = selecting,
+            checked = selection?.isSelected(song.id) == true,
+            onLongClick = selection?.let { { it.select(song.id) } },
+            // The current track, paused or not -- SongItem's own contract, and what every other
+            // list passes. Gating on isPlaying too dropped the marking whenever playback paused.
+            isPlaying = song.id == currentSongId,
+            menu = menu,
         )
     }
 }

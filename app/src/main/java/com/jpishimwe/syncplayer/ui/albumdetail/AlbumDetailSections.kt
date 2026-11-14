@@ -24,9 +24,10 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.artSharedElementKey
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
 import com.jpishimwe.syncplayer.ui.components.SongMenuOverflow
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.DetailGround
 import com.jpishimwe.syncplayer.ui.theme.MetaLabelDefault
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -83,6 +84,7 @@ internal fun AlbumTrackList(
     lazyListState: LazyListState,
     isPlayerVisible: Boolean,
     modifier: Modifier = Modifier,
+    selection: SelectionState<Long>? = null,
 ) {
     LazyColumn(
         state = lazyListState,
@@ -102,6 +104,7 @@ internal fun AlbumTrackList(
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
             onNavigateToArtist = onNavigateToArtist,
+            selection = selection,
         )
     }
 }
@@ -123,35 +126,30 @@ private fun LazyListScope.trackRows(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onNavigateToArtist: (String) -> Unit,
+    selection: SelectionState<Long>?,
 ) {
+    // No go-to-album: this is the album.
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onNavigateToArtist,
+        )
     // Both branches address songs by position, so the row itself is written once.
     val row: @Composable (Int) -> Unit = { index ->
         val song = songs[index]
+        val selecting = selection?.isActive == true
         AlbumTrackRow(
             song = song,
             isPlaying = song.id == currentSongId,
-            onClick = { onSongClick(songs, index) },
+            onClick = { if (selecting) selection.toggle(song.id) else onSongClick(songs, index) },
+            selectMode = selecting,
+            checked = selection?.isSelected(song.id) == true,
+            onLongClick = selection?.let { { it.select(song.id) } },
             showTrackNumber = showTrackNumbers,
             trailing = {
-                SongMenuOverflow(
-                    actions =
-                        listOf(
-                            SongMenuAction.PlayNext,
-                            SongMenuAction.AddToQueue,
-                            SongMenuAction.AddToPlaylist,
-                            SongMenuAction.GoToArtist,
-                        ),
-                    onAction = { action ->
-                        when (action) {
-                            SongMenuAction.PlayNext -> onPlayNext(song)
-                            SongMenuAction.AddToQueue -> onAddToQueue(song)
-                            SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                            SongMenuAction.AddToPlaylist ->
-                                onAddToPlaylist(listOf(song.id))
-                            else -> {}
-                        }
-                    },
-                )
+                SongMenuOverflow(song = song, menu = menu)
             },
         )
     }

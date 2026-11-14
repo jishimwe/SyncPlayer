@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
@@ -60,14 +61,14 @@ fun SongMenuOverflow(
                                 stringResource(
                                     when (action) {
                                         SongMenuAction.PlayNext -> R.string.menu_play_next
-                                        SongMenuAction.PlayNow -> R.string.menu_play_now
                                         SongMenuAction.AddToQueue ->
                                             R.string.menu_add_to_queue
                                         SongMenuAction.AddToPlaylist ->
                                             R.string.menu_add_to_playlist
+                                        SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
                                         SongMenuAction.GoToArtist ->
                                             R.string.menu_go_to_artist
-                                        SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
+                                        is SongMenuAction.Remove -> action.label
                                     },
                                 ),
                         )
@@ -80,6 +81,16 @@ fun SongMenuOverflow(
             }
         }
     }
+}
+
+/** The overflow for one [song]'s [menu]; draws nothing when the menu offers no actions. */
+@Composable
+fun SongMenuOverflow(
+    song: Song,
+    menu: SongMenu,
+) {
+    if (menu.actions.isEmpty()) return
+    SongMenuOverflow(actions = menu.actions, onAction = { menu.dispatch(song, it) })
 }
 
 /**
@@ -95,11 +106,10 @@ private fun SongMenuOverflowPreview() {
             actions =
                 listOf(
                     SongMenuAction.PlayNext,
-                    SongMenuAction.PlayNow,
                     SongMenuAction.AddToQueue,
                     SongMenuAction.AddToPlaylist,
-                    SongMenuAction.GoToArtist,
                     SongMenuAction.GoToAlbum,
+                    SongMenuAction.GoToArtist,
                 ),
             onAction = {},
         )

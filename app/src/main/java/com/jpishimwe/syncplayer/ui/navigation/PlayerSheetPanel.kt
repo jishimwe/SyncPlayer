@@ -57,6 +57,8 @@ internal fun PlayerSheetPanel(
     onDismissQueue: () -> Unit,
     playerViewModel: PlayerViewModel,
     queueRemovalSignal: QueueRemovalSignal?,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    hideMiniPlayer: Boolean = false,
 ) {
     AnimatedVisibility(
         visible = playerState.currentSong != null,
@@ -66,11 +68,16 @@ internal fun PlayerSheetPanel(
         // Wrapper restores BoxScope inside the AnimatedVisibility content lambda so the
         // MiniPlayer overlay below can still align itself to BottomCenter.
         Box(Modifier.fillMaxSize()) {
-            NowPlayingSurface(
-                sheetState = sheetState,
-                scope = scope,
-                sheetDragEvents = sheetDragEvents,
-            )
+            // Not composed while select mode owns the bottom edge: collapsed, this surface's top
+            // edge peeks up into the mini player's footprint and would swallow every tap on the
+            // selection action bar standing in its place. Select mode only ever starts collapsed.
+            if (!hideMiniPlayer) {
+                NowPlayingSurface(
+                    sheetState = sheetState,
+                    scope = scope,
+                    sheetDragEvents = sheetDragEvents,
+                )
+            }
 
             // --- MiniPlayer overlay ---
             // Lives at its actual screen position (BottomCenter), not inside the translated
@@ -85,7 +92,7 @@ internal fun PlayerSheetPanel(
             // Now Playing's up-next strip landed on the screen's bottom edge and drew
             // correctly while never receiving a click. miniAlpha already reaches 0 at
             // progress 0.33, well before isExpanded flips at 0.5, so nothing visibly pops.
-            if (!sheetState.isExpanded) {
+            if (!sheetState.isExpanded && !hideMiniPlayer) {
                 MiniPlayerOverlay(
                     playerState = playerState,
                     sheetState = sheetState,
@@ -104,6 +111,7 @@ internal fun PlayerSheetPanel(
                     onDismissQueue = onDismissQueue,
                     playerViewModel = playerViewModel,
                     queueRemovalSignal = queueRemovalSignal,
+                    onAddToPlaylist = onAddToPlaylist,
                 )
             }
         }
@@ -241,6 +249,7 @@ private fun PlayerQueueSheet(
     onDismissQueue: () -> Unit,
     playerViewModel: PlayerViewModel,
     queueRemovalSignal: QueueRemovalSignal?,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
 ) {
     QueueSheet(
         queue = playerState.queue,
@@ -270,5 +279,8 @@ private fun PlayerQueueSheet(
         onRemovalSignalConsumed = {
             playerViewModel.consumeQueueRemovalSignal()
         },
+        onMoveNext = { playerViewModel.onEvent(PlayerEvent.MoveQueueItemsNext(it)) },
+        onRemoveItems = { playerViewModel.onEvent(PlayerEvent.RemoveQueueItems(it)) },
+        onAddToPlaylist = onAddToPlaylist,
     )
 }

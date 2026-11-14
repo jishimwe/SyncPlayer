@@ -3,17 +3,10 @@ package com.jpishimwe.syncplayer.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
@@ -29,17 +22,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.ui.theme.HardCasePreviews
-import com.jpishimwe.syncplayer.ui.theme.IconSize
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -54,9 +44,6 @@ import com.jpishimwe.syncplayer.util.formatDuration
  * Paused   -> accent text and icons, play icon
  */
 enum class PlaylistPlaybackState { Default, Playing, Paused }
-
-/** 40dp collage plus [Spacing.md] above and below it -- matches SongItem's 64dp row (task 21b). */
-private val PlaylistItemHeight = 64.dp
 
 /**
  * A playlist row matching SongItem's geometry (DECIDED 2026-08-25, task 21b) so the Songs and
@@ -97,12 +84,8 @@ fun PlaylistItem(
     // specification lists the five places accent may appear and says "nowhere else".
     // State stays legible without the tints: Default is a neutral name, Paused an accent name,
     // Playing an accent name plus the glyph over the collage.
-    val primaryTextColor =
-        if (isActive) {
-            LocalExtendedColorScheme.current.accentColor.color
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
+    // Accent for Paused as well as Playing, but no bold: the name stays at 400 (task 21c).
+    val primaryTextColor = listRowTitleColor(isCurrent = isActive)
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -127,28 +110,22 @@ fun PlaylistItem(
             Modifier
         }
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(PlaylistItemHeight)
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ListRow(
+        onClick = onClick,
+        modifier = modifier,
         // Leading: 2x2 collage, overlaid with the playing glyph while this playlist plays
-        Box(modifier = Modifier.size(IconSize.xl).then(collageSharedModifier)) {
-            PlaylistCollage(
-                artUris = artUris,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (playbackState == PlaylistPlaybackState.Playing) {
-                NowPlayingGlyph()
+        leading = {
+            Box(modifier = Modifier.size(ListRowDefaults.LeadingSize).then(collageSharedModifier)) {
+                PlaylistCollage(
+                    artUris = artUris,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (playbackState == PlaylistPlaybackState.Playing) {
+                    NowPlayingGlyph()
+                }
             }
-        }
-
-        Spacer(modifier = Modifier.width(Spacing.md))
-
+        },
+    ) {
         // Text block -- expands to fill available space
         Column(modifier = Modifier.weight(1f)) {
             // 400, like every other row title (task 21c). The Medium (500) override task 3 kept
@@ -159,6 +136,7 @@ fun PlaylistItem(
                 style = MaterialTheme.typography.titleMedium,
                 color = primaryTextColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text =
@@ -171,6 +149,7 @@ fun PlaylistItem(
                 style = bodySmallLight,
                 color = secondaryTextColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 

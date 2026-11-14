@@ -32,45 +32,40 @@ private fun SongItemPreview() {
                 contentUri = null,
                 lastModified = 0L,
             )
-        val actions =
-            listOf(
-                SongMenuAction.PlayNext,
-                SongMenuAction.PlayNow,
-                SongMenuAction.AddToQueue,
-                SongMenuAction.AddToPlaylist,
-                SongMenuAction.GoToArtist,
-                SongMenuAction.GoToAlbum,
+        val menu =
+            SongMenu(
+                onPlayNext = {},
+                onAddToQueue = {},
+                onAddToPlaylist = {},
+                onGoToAlbum = {},
+                onGoToArtist = {},
             )
         Column {
             SongItem(
                 song = fakeSong,
                 onClick = {},
                 isSelected = true,
-                menuActions = actions,
-                onMenuAction = {},
+                menu = menu,
             )
             SongItem(
                 song = fakeSong,
                 onClick = {},
                 isPlaying = true,
-                menuActions = actions,
-                onMenuAction = {},
+                menu = menu,
             )
             // Unrated and unplayed: no star segment, and a blank first numeral line
             // rather than a "0" (13e).
             SongItem(
                 song = fakeSong.copy(rating = 0, playCount = 0),
                 onClick = {},
-                menuActions = actions,
-                onMenuAction = {},
+                menu = menu,
             )
             // A long artist must ellipsise without taking the state segments with it (13d).
             SongItem(
                 song = fakeSong.copy(artist = "Nick Cave and the Bad Seeds"),
                 onClick = {},
                 isPlaying = true,
-                menuActions = actions,
-                onMenuAction = {},
+                menu = menu,
             )
             // SongItemVariant.Reorderable is exercised in ReorderableColumn-hosted instrumented
             // tests (QueueSheet, PlaylistDetail); a static @Preview cannot supply the

@@ -65,8 +65,13 @@ internal fun handleHomeEvent(
 
         is HomeEvent.AddToQueue -> playerViewModel.onEvent(PlayerEvent.AddToQueue(event.song))
 
-        is HomeEvent.PlayNow ->
-            playerViewModel.onEvent(PlayerEvent.PlaySongs(listOf(event.song), 0))
+        is HomeEvent.PlayNextSongs ->
+            playerViewModel.onEvent(
+                PlayerEvent.PlayNextSongs(event.songs),
+            )
+
+        is HomeEvent.AddSongsToQueue ->
+            playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(event.songs))
 
         is HomeEvent.AddToPlaylist -> onAddToPlaylist(event.songIds)
 

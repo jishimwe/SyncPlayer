@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,13 +15,17 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.ui.components.LibraryEmptyState
 import com.jpishimwe.syncplayer.ui.components.LibraryStrip
+import com.jpishimwe.syncplayer.ui.components.RowFigure
 import com.jpishimwe.syncplayer.ui.components.SongItem
 import com.jpishimwe.syncplayer.ui.components.SongItemVariant
-import com.jpishimwe.syncplayer.ui.components.SongMenuAction
+import com.jpishimwe.syncplayer.ui.components.SongMenu
+import com.jpishimwe.syncplayer.ui.components.playCountFigure
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.components.rememberPlayCountSections
+import com.jpishimwe.syncplayer.ui.components.songSections
+import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.SortOrder
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import com.jpishimwe.syncplayer.util.matchesFilter
@@ -46,7 +49,9 @@ fun FavoriteTabScreenContent(
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState<Long>? = null,
 ) {
+    val selecting = selection?.isActive == true
     // MetadataViewModel already sorts `favorites` by this same sortOrder (task 32c) — re-sorting
     // here duplicated that work under a different, disagreeing rule (no `.lowercase()` on title),
     // which is why Faves used to order the same songs differently from Songs. Filtering is the
@@ -58,21 +63,35 @@ fun FavoriteTabScreenContent(
             favorites.filter { it.matchesFilter(query) }
         }
 
+    val byPlayCount = sortOrder == SortOrder.BY_PLAY_COUNT
+    val playCountSections = rememberPlayCountSections(visible)
+
     // The strip stays mounted whatever the list does — filtering to zero results must not take
     // away the only control able to clear the filter. Same rule as the Songs tab (task 16e).
-    Column(modifier = modifier.fillMaxSize()) {
-        LibraryStrip(
-            query = query,
-            onQueryChange = onQueryChange,
-            filteredCount = visible.size,
-            totalCount = favorites.size,
-            selectedSort = sortOrder,
-            onSortClick = onSortOrderChanged,
-            // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-            onShuffle = { onShufflePlay(visible) },
-            sortOptions = faveSortOptions,
-            modifier = Modifier.fillMaxWidth(),
+    val menu =
+        SongMenu(
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onGoToArtist = onNavigateToArtist,
+            onGoToAlbum = onNavigateToAlbum,
         )
+    Column(modifier = modifier.fillMaxSize()) {
+        // Select mode replaces everything above the list, the filter field included (plan 7).
+        if (!selecting) {
+            LibraryStrip(
+                query = query,
+                onQueryChange = onQueryChange,
+                filteredCount = visible.size,
+                totalCount = favorites.size,
+                selectedSort = sortOrder,
+                onSortClick = onSortOrderChanged,
+                // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
+                onShuffle = { onShufflePlay(visible) },
+                sortOptions = faveSortOptions,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (visible.isEmpty()) {
             // "No favourites yet" and "nothing matched your filter" are different situations, and
@@ -93,35 +112,45 @@ fun FavoriteTabScreenContent(
                 // which is the same condition NavGraph.kt gates the mini player's presence on.
                 contentPadding =
                     PaddingValues(
-                        bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                        bottom =
+                            rememberMiniPlayerInset(
+                                isPlayerVisible = currentSongId != null && !selecting,
+                            ),
                     ),
             ) {
-                itemsIndexed(visible, key = { _, song -> song.id }) { index, song ->
+                // Sorted by play count, Faves gets the same "Played" / "Never played" sections
+                // and figure as Songs (list-row plan section 2); the other sorts stay flat.
+                songSections(
+                    visible,
+                    if (byPlayCount) playCountSections else emptyList(),
+                ) { index ->
+                    val song = visible[index]
                     SongItem(
                         song = song,
-                        onClick = { onSongClick(visible, index) },
+                        onClick = {
+                            if (selecting) {
+                                selection.toggle(
+                                    song.id,
+                                )
+                            } else {
+                                onSongClick(visible, index)
+                            }
+                        },
+                        selectMode = selecting,
+                        checked = selection?.isSelected(song.id) == true,
+                        onLongClick = selection?.let { { it.select(song.id) } },
                         // The row marks the current track; the mini player carries transport state.
                         isPlaying = song.id == currentSongId,
                         variant = SongItemVariant.Default,
-                        menuActions =
-                            listOf(
-                                SongMenuAction.PlayNext,
-                                SongMenuAction.AddToQueue,
-                                SongMenuAction.AddToPlaylist,
-                                SongMenuAction.GoToArtist,
-                                SongMenuAction.GoToAlbum,
-                            ),
-                        onMenuAction = { action ->
-                            when (action) {
-                                SongMenuAction.PlayNext -> onPlayNext(song)
-                                SongMenuAction.AddToQueue -> onAddToQueue(song)
-                                SongMenuAction.AddToPlaylist -> onAddToPlaylist(listOf(song.id))
-                                SongMenuAction.GoToArtist -> onNavigateToArtist(song.artist)
-                                SongMenuAction.GoToAlbum ->
-                                    onNavigateToAlbum(song.albumKey)
-                                else -> {}
-                            }
-                        },
+                        menu = menu,
+                        figure =
+                            if (byPlayCount) {
+                                playCountFigure(
+                                    song,
+                                )
+                            } else {
+                                RowFigure.Duration(song.duration)
+                            },
                     )
                 }
             }

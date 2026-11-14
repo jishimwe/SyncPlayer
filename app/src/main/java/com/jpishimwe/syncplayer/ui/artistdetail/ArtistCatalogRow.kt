@@ -1,14 +1,9 @@
 package com.jpishimwe.syncplayer.ui.artistdetail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -16,20 +11,22 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
-import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.components.ListRow
+import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
+import com.jpishimwe.syncplayer.ui.components.RowFigure
+import com.jpishimwe.syncplayer.ui.components.RowFigureText
+import com.jpishimwe.syncplayer.ui.components.SelectionCheckbox
+import com.jpishimwe.syncplayer.ui.components.listRowTitleColor
+import com.jpishimwe.syncplayer.ui.components.listRowTitleWeight
+import com.jpishimwe.syncplayer.ui.components.selectedRowGround
 import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
 
 /**
@@ -47,64 +44,47 @@ import com.jpishimwe.syncplayer.ui.theme.bodySmallLight
  * Album detail because there it did NOT vary (every row shares the one cover that is the screen's
  * own ground).
  *
- * Deliberately local to `artistdetail`, matching `AlbumTrackRow`'s own precedent: `SongItem` has
- * seven callers this spike must not destabilise, and playlist detail hasn't been designed yet, so
- * nothing here is shared with it pending that decision.
+ * Its own composable, matching `AlbumTrackRow`'s precedent, but on the shared [ListRow] frame and
+ * [ListRowDefaults].
  */
-private val CatalogRowHeight: Dp = 60.dp
-private val ArtworkSize: Dp = 44.dp
-private val ArtworkToTitleGap: Dp = 14.dp
-
-/** Mirrors `AlbumTrackRow`'s recessive trailing figure -- monospace, tabular, muted. */
-private val TrailingFigure: TextStyle =
-    TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        fontFeatureSettings = "tnum",
-    )
-
 @Composable
 fun ArtistCatalogRow(
     imageUri: String?,
     imageContentDescription: String,
     title: String,
     subtitle: String,
-    trailingFigure: String,
+    figure: RowFigure,
     isPlaying: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selectMode: Boolean = false,
+    checked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
-    val accent = LocalExtendedColorScheme.current.accentColor.color
-
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(CatalogRowHeight)
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
+    ListRow(
+        onClick = onClick,
+        modifier = if (selectMode) modifier.semantics { selected = checked } else modifier,
+        background = if (selectMode && checked) selectedRowGround() else Color.Unspecified,
+        onLongClick = if (selectMode) null else onLongClick,
+        leading = {
+            Box(Modifier.size(ListRowDefaults.LeadingSize)) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = imageContentDescription,
+                    contentScale = ContentScale.Crop,
+                    error = rememberVectorPainter(Icons.Default.Album),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        },
     ) {
-        Box(Modifier.size(ArtworkSize)) {
-            AsyncImage(
-                model = imageUri,
-                contentDescription = imageContentDescription,
-                contentScale = ContentScale.Crop,
-                error = rememberVectorPainter(Icons.Default.Album),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        Spacer(Modifier.width(ArtworkToTitleGap))
-
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
-                color = if (isPlaying) accent else MaterialTheme.colorScheme.onSurface,
+                fontWeight = listRowTitleWeight(isPlaying),
+                color = listRowTitleColor(isPlaying),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -120,14 +100,10 @@ fun ArtistCatalogRow(
             )
         }
 
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
-        Text(
-            text = trailingFigure,
-            style = TrailingFigure,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        RowFigureText(figure = figure)
 
-        trailing()
+        if (selectMode) SelectionCheckbox(checked = checked) else trailing()
     }
 }

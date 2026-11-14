@@ -1,13 +1,9 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,21 +13,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.ui.theme.LocalExtendedColorScheme
 import com.jpishimwe.syncplayer.ui.theme.Spacing
 import com.jpishimwe.syncplayer.ui.theme.TouchTarget
-
-/** 40dp of artwork plus [Spacing.md] above and below it. */
-private val SongItemHeight = 64.dp
 
 // SongMenuAction and SongItemVariant live in SongItemTypes.kt (issue #37).
 
@@ -51,11 +42,18 @@ fun SongItem(
     isSelected: Boolean = false,
     isDragging: Boolean = false,
     variant: SongItemVariant = SongItemVariant.Default,
-    menuActions: List<SongMenuAction> = emptyList(),
-    onMenuAction: (SongMenuAction) -> Unit = {},
-    // Task 33's unrated-song fallback repeats the same album on every row of a screen that
-    // already names it (album detail) -- off there, on everywhere else (task 40).
-    showAlbumFallback: Boolean = true,
+    menu: SongMenu? = null,
+    // The subtitle drops what the screen already says: no album inside an album, no artist
+    // inside an artist (list-row plan section 1).
+    showArtist: Boolean = true,
+    showAlbum: Boolean = true,
+    // The one figure this list carries (plan section 2); the caller picks it per list.
+    figure: RowFigure = RowFigure.Duration(song.duration),
+    // Select mode (plan section 7): the checkbox replaces the menu and the drag handle, and the
+    // caller's onClick is expected to toggle. A long-press enters it.
+    selectMode: Boolean = false,
+    checked: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     // The playing row's title takes the semantic accent on every library surface -- the standing
     // decision sanctions it there. The queue redesign (Direction B) passes false to keep accent
     // off the player surface, matching Now Playing 2A and the mini-player DF1; the other three
@@ -66,26 +64,19 @@ fun SongItem(
     // passes isSwiping. It shares dragging's tint rather than carrying a border of its own.
     val bgColor =
         when {
+            selectMode && checked -> selectedRowGround()
             isDragging || isSelected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             else -> Color.Unspecified
         }
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(SongItemHeight)
-                .background(bgColor)
-                // Ripple restored (task 29a/29b) -- the row drew no pressed state of its own;
-                // isDragging/isSelected above is swipe/drag feedback, not a press indicator.
-                .clickable { onClick() }
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+    ListRow(
+        onClick = onClick,
+        modifier = if (selectMode) modifier.semantics { selected = checked } else modifier,
+        // Swipe/drag feedback only; the press indicator is ListRow's ripple (task 29a/29b).
+        background = bgColor,
+        onLongClick = if (selectMode) null else onLongClick,
+        leading = { SongArtwork(song = song, isPlaying = isPlaying) },
     ) {
-        SongArtwork(song = song, isPlaying = isPlaying)
-
-        Spacer(Modifier.width(Spacing.md))
-
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(
                 text = song.title,
@@ -93,37 +84,35 @@ fun SongItem(
                 overflow = TextOverflow.Ellipsis,
                 style =
                     MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = listRowTitleWeight(isPlaying),
                     ),
-                // The only element that takes the accent. Everything else stays muted, so a
-                // playing row reads as one emphasised line rather than a block of pink.
-                color =
-                    if (isPlaying && playingTitleUsesAccent) {
-                        LocalExtendedColorScheme.current.accentColor.color
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                color = listRowTitleColor(isPlaying, useAccent = playingTitleUsesAccent),
             )
 
-            SongSubtitle(song = song, isPlaying = isPlaying, showAlbumFallback = showAlbumFallback)
+            SongSubtitle(
+                song = song,
+                isPlaying = isPlaying,
+                showArtist = showArtist,
+                showAlbum = showAlbum,
+            )
         }
 
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(ListRowDefaults.TrailingGap))
 
-        SongNumerals(song = song)
+        RowFigureText(figure = figure)
 
         // Trailing action based on variant
+        if (selectMode) {
+            SelectionCheckbox(checked = checked)
+            return@ListRow
+        }
         when (variant) {
             SongItemVariant.Default -> {
-                if (menuActions.isNotEmpty()) {
-                    SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
-                }
+                if (menu != null) SongMenuOverflow(song = song, menu = menu)
             }
 
             is SongItemVariant.Reorderable -> {
-                if (menuActions.isNotEmpty()) {
-                    SongMenuOverflow(actions = menuActions, onAction = onMenuAction)
-                }
+                if (menu != null) SongMenuOverflow(song = song, menu = menu)
                 Spacer(Modifier.width(Spacing.sm))
                 // Drag handle — the scope it needs is carried by the variant.
                 Icon(
@@ -146,4 +135,4 @@ fun SongItem(
     }
 }
 
-// SongArtwork, SongSubtitle, and SongNumerals live in SongItemSections.kt (issue #37).
+// SongArtwork and SongSubtitle live in SongItemSections.kt (issue #37); the figure in RowFigure.kt.
