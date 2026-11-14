@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
@@ -38,6 +39,14 @@ class SongItemTest {
             lastPlayed = 0L,
             lastModified = 0L,
         )
+
+    // song_separator is NBSP·NBSP (non-breaking, so aapt2 cannot trim it), never plain spaces:
+    // build the expected subtitle from the resource itself.
+    private val artistAndAlbum: String
+        get() {
+            val separator = composeTestRule.activity.getString(R.string.song_separator)
+            return "Queen${separator}A Night at the Opera"
+        }
 
     private fun setContent(
         song: Song = this.song,
@@ -83,7 +92,7 @@ class SongItemTest {
     @Test
     fun rendersArtistAndAlbum_whateverTheRating() {
         setContent()
-        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertIsDisplayed()
+        composeTestRule.onNodeWithText(artistAndAlbum).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Rating: 4 out of 5").assertDoesNotExist()
     }
 
@@ -91,7 +100,7 @@ class SongItemTest {
     fun withAlbumSuppressed_rendersArtistAlone() {
         setContent(showAlbum = false)
         composeTestRule.onNodeWithText("Queen").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Queen · A Night at the Opera").assertDoesNotExist()
+        composeTestRule.onNodeWithText(artistAndAlbum).assertDoesNotExist()
     }
 
     @Test
