@@ -280,8 +280,13 @@ figures under Plays sort, artist-detail year, select mode and Back on Songs, His
 detail and the queue sheet, and the write paths (Remove from playlist, select-mode Remove, queue
 Add to playlist, queue Remove with Undo) on a throwaway playlist, since deleted.
 
-**Still open:** the instrumented suite has not run on this branch (CI `instrumented.yml` dispatch
-needs a push; the phone is the daily driver and `connectedAndroidTest` uninstalls the app). Back
+**Merged 2026-11-14** (`219dca6`). The instrumented suite then ran on the phone against merged
+`main` (data backed up and restored around it): 307/308. The failure was the test, not the row —
+`SongItemTest` wrote `song_separator` with plain spaces, but it is NBSP·NBSP so aapt2 cannot trim
+it; `withAlbumSuppressed_rendersArtistAlone`'s `assertDoesNotExist` passed vacuously for the same
+reason. Both now read the resource (`972d979`, 11/11), and `QueueSheetSelectionBackTest` passed.
+
+**Still open:** Back
 in select mode on Faves, album and artist rests on shared code (`HomeScreenPager`,
 `SongSelectionScaffold`), not a direct drive. The Home header inset is small and unjudged.
 Filed **#171**: the song picker's Confirm is off-screen at half height.

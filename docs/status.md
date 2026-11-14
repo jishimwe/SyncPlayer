@@ -9,6 +9,15 @@ tags:
 The full working record. `CLAUDE.md` carries only the snapshot; everything below is the detail
 behind it — what shipped, what is still open, and why decisions went the way they did.
 
+**2026-11-14 — list rows merged to `main` and pushed** (`219dca6`, then `972d979`). The
+instrumented suite was device-run on merged `main` for the first time since the rewrite: **307/308**,
+the one failure a test defect — `SongItemTest` spelled `song_separator` with plain spaces, but it is
+NBSP·NBSP; a second assertion in the same class passed vacuously for the same reason. Fixed in
+`972d979` (`SongItemTest` 11/11 on the phone, so 308/308). CI Main green on `972d979`
+(run 43581123989). Phone data backed up and restored (`SyncPlayer-backups\2026-11-14-pre-list-row`).
+`refactor/list-row` and the `spike/list-row-step2` worktree deleted. **No release from `main` until
+#165 lands** (C9, [[list-row-merge-plan]] Q5). Next: #165 ([[widget-open-app-plan]]).
+
 **2026-10-14 — list-row merge pass (local, unpushed).** `refactor/list-row` carries select mode
 and the shared row frame, plus a queue-sheet Back fix (`77bf3ba`), the select bar at the board's
 72dp (`37f9955`) and the under-cap splits (`e69fdbf`); `origin/main` merged in. Device-checked on
@@ -250,7 +259,12 @@ picker sheets (audit finding 1).
 
 Installed on the device 2026-09-23 (debug); no COMPARE pass recorded.
 
-### List rows — step 2, spiked and merged (2026-10-11, `refactor/list-row`)
+### List rows — step 2, merged to `main` (2026-11-14, `219dca6`)
+
+> **Merged 2026-11-14** (`--no-ff`, `219dca6`; test fix `972d979`; CI Main green). Instrumented
+> suite device-run on merged `main`: 307/308, then 308/308 after the `SongItemTest` separator fix.
+> Device rows from the 2026-10-14 pass: see [[list-row-plan]] §Merge pass. The over-the-cap item
+> below is closed (`e69fdbf`). The notes below are as of the 2026-10-11 spike.
 
 One row geometry (60 / 44 / 14), one figure per list (`RowFigure`: duration, plays or year), a
 trimmed song menu (Play now gone, album before artist, a per-list Remove), the row states, and
@@ -266,8 +280,8 @@ green, **646 unit**. Plan and measurements: [[list-row-plan]] §Spike and COMPAR
   artist-detail year figure, History in select mode, queue Remove / Add to playlist,
   `SongItemTest` (compiles only). Remove edits synced playlists, so it was left alone on purpose.
 - **Open**: the Home select-mode header sits a little low on entry (the overlay's top inset is
-  held through its fade); `PlaylistDetailScreen` is 325 lines, `QueueSheet` 427 and
-  `QueueSheetSections` 353 — over the cap, unsplit. Step 3 (queue rows on the skin) still owns the
+  held through its fade); ~~`PlaylistDetailScreen` is 325 lines, `QueueSheet` 427 and
+  `QueueSheetSections` 353 — over the cap, unsplit~~ (split, `e69fdbf`). Step 3 (queue rows on the skin) still owns the
   queue's checkbox and ticked ground, which use theme colours.
 - **Deviations**: selection is a saveable Compose holder, not a ViewModel field; batch Play next
   on the library lists chains `playNext` (no new repository method); queue Remove has no per-item
