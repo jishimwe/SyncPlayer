@@ -44,7 +44,7 @@ interface SongSyncDao {
 
     /**
      * Whether `SyncOrchestrator.push` would upload anything from `songs` for [lastSync] -- the
-     * metadata group (with its first-sync special case) or the hidden group, each on its own
+     * metadata group (with its first-sync special case for non-empty rows) or the hidden group, each on its own
      * clock (#150), mirroring `songSyncPayload` without loading every row (#94).
      */
     @Query(
@@ -52,7 +52,8 @@ interface SongSyncDao {
         SELECT EXISTS(
             SELECT 1 FROM songs
             WHERE deletedAt = 0
-            AND (lastModified > :lastSync OR (:lastSync = 0 AND lastModified = 0)
+            AND (lastModified > :lastSync
+                 OR (:lastSync = 0 AND (playCount > 0 OR rating > 0 OR lastPlayed > 0))
                  OR hiddenModifiedAt > :lastSync)
         )
         """,

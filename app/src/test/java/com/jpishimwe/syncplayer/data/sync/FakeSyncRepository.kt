@@ -26,6 +26,9 @@ class FakeSyncRepository : SyncRepository {
     var throwOnPush: Exception? = null
     var throwOnPull: Exception? = null
 
+    /** Fails only the history read, the last of a pull's four network reads (SY-3). */
+    var throwOnPullHistory: Exception? = null
+
     /**
      * Opt-in server behaviour: a push merge-writes into [remoteSongs] / [remoteAliases] as
      * Firestore's `SetOptions.merge()` would (named fields overwrite, absent ones are kept), so
@@ -106,6 +109,16 @@ class FakeSyncRepository : SyncRepository {
         throwOnPush?.let { throw it }
         pushHistoryCallCount++
         pushedHistoryEvents.addAll(events)
+        if (mergePushesIntoRemote) {
+            // One document per play, keyed as the real adapter keys it, so a repeat overwrites.
+            val byKey = remoteHistory.associateBy { it.fingerprint to it.playedAt }.toMutableMap()
+            for (event in events) {
+                val fingerprint = fingerprintMap[event.songId] ?: continue
+                byKey[fingerprint to event.playedAt] =
+                    FirestoreHistoryEvent(fingerprint, event.playedAt)
+            }
+            remoteHistory = byKey.values.toList()
+        }
     }
 
     override suspend fun pullHistoryEvents(
@@ -113,7 +126,14 @@ class FakeSyncRepository : SyncRepository {
         since: Long,
     ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
-        return remoteHistory
+        throwOnPullHistory?.let { throw it }
+        return if (mergePushesIntoRemote) {
+            remoteHistory.filter {
+                it.playedAt >= since
+            }
+        } else {
+            remoteHistory
+        }
     }
 }
 

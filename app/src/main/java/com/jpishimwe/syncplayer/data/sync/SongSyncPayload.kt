@@ -10,8 +10,10 @@ import com.jpishimwe.syncplayer.model.SongOverrideEntity
  * with this device's stale copy:
  *
  * - **metadata** -- `playCount`, `rating`, `lastPlayed`, `lastModified`; clock `song.lastModified`,
- *   bumped by plays and ratings only. Keeps its first-sync special case (`lastSync == 0`, an
- *   untouched pre-migration row), exactly as before #93.
+ *   bumped by plays and ratings only. Keeps a first-sync special case (`lastSync == 0`, a
+ *   pre-migration row that holds plays or a rating but never got a clock), but only for rows
+ *   with something to say: an all-zero row pushed on a fresh device would overwrite the
+ *   server's real counts with zeros.
  * - **hidden** -- `hiddenAt`, `hiddenModifiedAt`; clock `song.hiddenModifiedAt`.
  * - **override** -- the four `override*` fields, `overrideModifiedAt`; clock
  *   `song_override.lastModified`. A tombstoned row pushes four nulls: an explicit clear.
@@ -30,7 +32,7 @@ fun songSyncPayload(
     lastSync: Long,
 ): Map<String, Any?> =
     buildMap {
-        if (song.lastModified > lastSync || (lastSync == 0L && song.lastModified == 0L)) {
+        if (song.hasMetadataToPush(lastSync)) {
             put("playCount", song.playCount)
             put("rating", song.rating)
             put("lastPlayed", song.lastPlayed)
@@ -51,3 +53,8 @@ fun songSyncPayload(
             put("overrideModifiedAt", override.lastModified)
         }
     }
+
+/** True when the metadata group has something to push: dirty since [lastSync], or on a first sync, non-empty. */
+internal fun Song.hasMetadataToPush(lastSync: Long): Boolean =
+    lastModified > lastSync ||
+        (lastSync == 0L && (playCount > 0 || rating > 0 || lastPlayed > 0L))

@@ -8,6 +8,7 @@ import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
@@ -20,6 +21,7 @@ import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATIO
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_7_8
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_8_9
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_9_10
+import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -49,6 +51,11 @@ object DatabaseModule {
             .addMigrations(MIGRATION_10_11)
             .addMigrations(MIGRATION_11_12)
             .build()
+
+    @Provides
+    @Singleton
+    fun provideTransactionRunner(database: SyncPlayerDatabase): TransactionRunner =
+        RoomTransactionRunner(database)
 
     @Provides
     fun provideSongDao(database: SyncPlayerDatabase): SongDao = database.songDao()

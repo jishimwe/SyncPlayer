@@ -15,6 +15,9 @@ class FakeSongSyncDao : SongSyncDao {
     var playlistMembers: Map<Long, List<Long>> = emptyMap()
     var applySyncDeltaCallCount = 0
 
+    /** Called at the start of each write, so a test can see whether a transaction was open. */
+    var onWrite: (() -> Unit)? = null
+
     override suspend fun getLiveRows(): List<Song> = songs.filter { it.deletedAt == 0L }
 
     override suspend fun getPlaylistSongRows(playlistId: Long): List<Song> =
@@ -25,11 +28,7 @@ class FakeSongSyncDao : SongSyncDao {
     override suspend fun hasPendingSongChanges(lastSync: Long): Boolean =
         songs.any {
             it.deletedAt == 0L &&
-                (
-                    it.lastModified > lastSync ||
-                        (lastSync == 0L && it.lastModified == 0L) ||
-                        it.hiddenModifiedAt > lastSync
-                )
+                (it.hasMetadataToPush(lastSync) || it.hiddenModifiedAt > lastSync)
         }
 
     override suspend fun applySyncDelta(
@@ -39,6 +38,7 @@ class FakeSongSyncDao : SongSyncDao {
         playedAt: Long,
         modifiedAt: Long,
     ) {
+        onWrite?.invoke()
         applySyncDeltaCallCount++
         update(songId) {
             it.copy(

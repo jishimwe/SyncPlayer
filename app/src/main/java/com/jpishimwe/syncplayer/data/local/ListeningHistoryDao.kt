@@ -46,6 +46,19 @@ interface ListeningHistoryDao {
         toId: Long,
     )
 
+    /**
+     * Deletes all but the oldest row of each `(songId, playedAt)` pair. One song cannot be played
+     * twice in the same millisecond, so a repeat is a sync duplicate (SY-2). Safe to run on every
+     * sync: it matches nothing once the table is clean.
+     */
+    @Query(
+        """
+        DELETE FROM listening_history
+        WHERE id NOT IN (SELECT MIN(id) FROM listening_history GROUP BY songId, playedAt)
+        """,
+    )
+    suspend fun deleteDuplicateHistory()
+
     @Query("SELECT * FROM listening_history WHERE playedAt > :since ORDER BY playedAt DESC")
     suspend fun getHistorySince(since: Long): List<ListeningHistoryEntity>
 

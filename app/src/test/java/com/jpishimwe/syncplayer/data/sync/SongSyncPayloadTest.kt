@@ -31,9 +31,28 @@ class SongSyncPayloadTest {
     fun `first sync with untouched hygiene groups writes none of them`() {
         val untouchedOverride = SongOverrideEntity(songId = 1L, lastModified = 0L)
 
-        val fields = songSyncPayload(hygieneSong(1), untouchedOverride, lastSync = 0L)
+        val playedSong = hygieneSong(1).copy(playCount = 2)
+
+        val fields = songSyncPayload(playedSong, untouchedOverride, lastSync = 0L)
 
         assertEquals(metadataKeys, fields.keys)
+    }
+
+    /** SY-1: an all-zero row on a fresh device would overwrite the server's real counts. */
+    @Test
+    fun `first sync pushes nothing for a song with no plays, rating or clock`() {
+        assertEquals(
+            emptyMap<String, Any?>(),
+            songSyncPayload(hygieneSong(1), override = null, lastSync = 0L),
+        )
+    }
+
+    @Test
+    fun `first sync still pushes a pre-migration row that holds plays but no clock`() {
+        val fields =
+            songSyncPayload(hygieneSong(1).copy(playCount = 3), override = null, lastSync = 0L)
+
+        assertEquals(3, fields["playCount"])
     }
 
     @Test

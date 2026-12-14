@@ -68,13 +68,13 @@ class HygieneSync
         }
 
         /**
-         * Pulls every alias, last-write-wins per variant, then normalises the whole graph (#151):
+         * Applies every pulled alias, last-write-wins per variant, then normalises the whole graph (#151):
          * two merges valid alone can form a chain or cycle once both devices' rows meet, and
          * normalising the same way everywhere converges instead of diverging. Rewritten rows carry
          * a newer clock and go out with the next push.
          */
-        suspend fun pullAliases(userId: String) {
-            for ((_, remote) in syncRepository.pullAllAliases(userId)) {
+        suspend fun applyAliases(remoteAliases: Map<String, FirestoreArtistAlias>) {
+            for ((_, remote) in remoteAliases) {
                 val local = artistAliasDao.getByVariant(remote.variant)
                 if (ConflictResolver.remoteWins(local?.lastModified ?: 0L, remote.lastModified)) {
                     artistAliasDao.upsert(
