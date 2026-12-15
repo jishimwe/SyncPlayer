@@ -86,7 +86,7 @@ private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
         SongOverrideEntity::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)

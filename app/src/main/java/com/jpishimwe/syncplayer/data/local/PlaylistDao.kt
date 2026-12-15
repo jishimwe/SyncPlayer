@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.data.local
 
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -12,7 +13,7 @@ import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "playlists")
+@Entity(tableName = "playlists", indices = [Index(value = ["remoteId"], unique = true)])
 data class PlaylistEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
