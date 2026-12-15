@@ -6,6 +6,7 @@ import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
+import com.jpishimwe.syncplayer.data.local.MIGRATION_12_13
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
@@ -50,6 +51,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_9_10)
             .addMigrations(MIGRATION_10_11)
             .addMigrations(MIGRATION_11_12)
+            .addMigrations(MIGRATION_12_13)
             .build()
 
     @Provides
