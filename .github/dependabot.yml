@@ -21,6 +21,9 @@ updates:
       # Toolchain: AGP, the Gradle wrapper and Kotlin move together (AGP pins kotlin-stdlib), so
       # any one of them alone breaks the grouped PR. Bumped by hand on a deliberate branch; see
       # docs/features/ci-cd/ci-minutes-plan.md and the toolchain-upgrade-2026-09 notes.
+      # compileSdk is not a dependency, so Dependabot never raises it either: a red grouped PR that
+      # fails in checkDebugAarMetadata ("requires ... compile against version N or later") means a
+      # library has moved past compileSdk, and a hand toolchain bump is owed before it can merge (#186).
       - dependency-name: com.android.application # catalog `agp`
       - dependency-name: com.android.test # catalog `agp`
       - dependency-name: gradle-wrapper
