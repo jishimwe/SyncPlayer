@@ -11,7 +11,10 @@ plugins {
 android {
     namespace = "com.jpishimwe.syncplayer"
     compileSdk {
-        version = release(37)
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     defaultConfig {

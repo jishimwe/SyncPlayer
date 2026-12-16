@@ -25,7 +25,7 @@ a backlog item — reopening it needs its own phase plan.
 ## Project essentials
 
 - **Package**: `com.jpishimwe.syncplayer`
-- **Min SDK**: 34 | **Target SDK**: 36 | **Compile SDK**: 37
+- **Min SDK**: 34 | **Target SDK**: 36 | **Compile SDK**: 37.1
 - **Language**: Kotlin 2.4.10 (bundled by AGP 9)
 - **UI**: Jetpack Compose + Material 3
 - **Architecture**: MVVM, single Activity
