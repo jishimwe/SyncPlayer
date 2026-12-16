@@ -1,12 +1,14 @@
 package com.jpishimwe.syncplayer.data.sync
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logW
 import com.jpishimwe.syncplayer.util.sha1Hex
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -35,6 +37,21 @@ class SyncRepositoryImpl
             logD("pushSongMetadata: $path written successfully")
         }
 
+        override suspend fun pushSongMetadataBatch(
+            userId: String,
+            docs: Map<String, Map<String, Any?>>,
+        ) {
+            val songs = db.collection("users").document(userId).collection("songs")
+            for (chunk in docs.entries.chunked(BATCH_LIMIT)) {
+                val batch = db.batch()
+                for ((fingerprint, fields) in chunk) {
+                    batch.set(songs.document(fingerprint), fields, SetOptions.merge())
+                }
+                batch.commit().await()
+            }
+            logD("pushSongMetadataBatch: ${docs.size} documents written")
+        }
+
         override suspend fun pullAllSongMetadata(
             userId: String,
         ): Map<String, FirestoreSongMetadata> {
@@ -46,9 +63,7 @@ class SyncRepositoryImpl
                     .get()
                     .await()
             logD("pullAllSongMetadata: fetched ${snapshot.documents.size} documents")
-            return snapshot.documents.associate { doc ->
-                doc.id to doc.toObject(FirestoreSongMetadata::class.java)!!
-            }
+            return snapshot.documentsOf(FirestoreSongMetadata::class.java)
         }
 
         override suspend fun pushAlias(
@@ -83,9 +98,7 @@ class SyncRepositoryImpl
                     .get()
                     .await()
             logD("pullAllAliases: fetched ${snapshot.documents.size} documents")
-            return snapshot.documents.associate { doc ->
-                doc.id to doc.toObject(FirestoreArtistAlias::class.java)!!
-            }
+            return snapshot.documentsOf(FirestoreArtistAlias::class.java)
         }
 
         override suspend fun pushPlaylist(
@@ -94,7 +107,7 @@ class SyncRepositoryImpl
             songs: List<Song>,
         ): String {
             val firestoreSongs =
-                songs.map { song ->
+                songs.mapIndexed { index, song ->
                     FirestorePlaylistSong(
                         fingerprint =
                             SongFingerprint.compute(
@@ -103,7 +116,7 @@ class SyncRepositoryImpl
                                 song.album,
                                 song.duration,
                             ),
-                        position = songs.indexOf(song),
+                        position = index,
                     )
                 }
 
@@ -148,9 +161,7 @@ class SyncRepositoryImpl
                     .await()
 
             logD("pullAllPlaylists: fetched ${snapshot.documents.size} documents")
-            return snapshot.documents.associate { doc ->
-                doc.id to doc.toObject(FirestorePlaylist::class.java)!!
-            }
+            return snapshot.documentsOf(FirestorePlaylist::class.java)
         }
 
         override suspend fun pushHistoryEvents(
@@ -192,3 +203,23 @@ class SyncRepositoryImpl
             return snapshot.documents.mapNotNull { it.toObject(FirestoreHistoryEvent::class.java) }
         }
     }
+
+/** Firestore rejects a batch of more than 500 writes. */
+private const val BATCH_LIMIT = 500
+
+/**
+ * Document id to object. A document that will not deserialise -- one malformed field, or an
+ * older shape -- is skipped and logged instead of failing the whole sync for good (SY-8).
+ */
+private fun <T : Any> QuerySnapshot.documentsOf(type: Class<T>): Map<String, T> =
+    documents
+        .mapNotNull { doc ->
+            val value =
+                try {
+                    doc.toObject(type)
+                } catch (e: RuntimeException) {
+                    logW("skipping unreadable document ${doc.reference.path}: ${e.message}")
+                    null
+                }
+            value?.let { doc.id to it }
+        }.toMap()

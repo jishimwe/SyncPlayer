@@ -1,0 +1,181 @@
+package com.jpishimwe.syncplayer.data.sync
+
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QueryDocumentSnapshot
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.WriteBatch
+import com.jpishimwe.syncplayer.data.local.PlaylistEntity
+import com.jpishimwe.syncplayer.model.Song
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * The Firestore adapter, against a mocked [FirebaseFirestore] (audit TS-2). It is where the
+ * batching (SY-5), the playlist positions (SY-7) and the tolerant reads (SY-8) live.
+ */
+class SyncRepositoryImplTest {
+    private val db = mockk<FirebaseFirestore>()
+    private val userDoc = mockk<DocumentReference>()
+    private val repository = SyncRepositoryImpl(db)
+
+    private fun collection(name: String): CollectionReference {
+        val collection = mockk<CollectionReference>()
+        every { db.collection("users").document("u").collection(name) } returns collection
+        return collection
+    }
+
+    init {
+        val users = mockk<CollectionReference>()
+        every { db.collection("users") } returns users
+        every { users.document("u") } returns userDoc
+        every { userDoc.collection(any()) } answers { collection(firstArg()) }
+    }
+
+    // ── SY-5: batched song writes ─────────────────────────────────────────────
+
+    @Test
+    fun `song metadata is written in batches of at most 500`() =
+        runTest {
+            val songs = mockk<CollectionReference>()
+            every { userDoc.collection("songs") } returns songs
+            every { songs.document(any()) } returns mockk()
+            val batch = mockk<WriteBatch>()
+            every { db.batch() } returns batch
+            every {
+                batch.set(any<DocumentReference>(), any<Map<String, Any?>>(), any<SetOptions>())
+            } returns batch
+            every { batch.commit() } returns Tasks.forResult(null)
+
+            val docs = (1..1201).associate { "fp$it" to mapOf<String, Any?>("playCount" to it) }
+            repository.pushSongMetadataBatch("u", docs)
+
+            verify(exactly = 3) { batch.commit() }
+            verify(exactly = 1201) {
+                batch.set(any<DocumentReference>(), any<Map<String, Any?>>(), any<SetOptions>())
+            }
+        }
+
+    @Test
+    fun `an empty song batch commits nothing`() =
+        runTest {
+            val songs = mockk<CollectionReference>()
+            every { userDoc.collection("songs") } returns songs
+            val batch = mockk<WriteBatch>()
+            every { db.batch() } returns batch
+
+            repository.pushSongMetadataBatch("u", emptyMap())
+
+            verify(exactly = 0) { batch.commit() }
+        }
+
+    // ── SY-7: playlist positions ──────────────────────────────────────────────
+
+    @Test
+    fun `a track that appears twice in a playlist gets two different positions`() =
+        runTest {
+            val playlists = mockk<CollectionReference>()
+            every { userDoc.collection("playlists") } returns playlists
+            val doc = mockk<DocumentReference>()
+            every { playlists.document("remote-1") } returns doc
+            val written = slot<FirestorePlaylist>()
+            every { doc.set(capture(written)) } returns Tasks.forResult(null)
+
+            val playlist =
+                PlaylistEntity(
+                    id = 1,
+                    name = "p",
+                    createdAt = 1,
+                    remoteId = "remote-1",
+                    lastModified = 2,
+                )
+            val a = song(1, "A")
+            val b = song(2, "B")
+            repository.pushPlaylist("u", playlist, listOf(a, b, a))
+
+            assertEquals(listOf(0, 1, 2), written.captured.songs.map { it.position })
+        }
+
+    // ── SY-8: tolerant reads ──────────────────────────────────────────────────
+
+    @Test
+    fun `one unreadable song document is skipped and the rest still load`() =
+        runTest {
+            val songs = mockk<CollectionReference>()
+            every { userDoc.collection("songs") } returns songs
+            val good = document("good", FirestoreSongMetadata(playCount = 3))
+            val bad = mockk<QueryDocumentSnapshot>()
+            every { bad.id } returns "bad"
+            every { bad.reference.path } returns "users/u/songs/bad"
+            every { bad.toObject(FirestoreSongMetadata::class.java) } throws
+                RuntimeException("Could not deserialize object")
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns listOf(bad, good)
+            every { songs.get() } returns Tasks.forResult(snapshot)
+
+            val result = repository.pullAllSongMetadata("u")
+
+            assertEquals(setOf("good"), result.keys)
+            assertEquals(3, result.getValue("good").playCount)
+        }
+
+    @Test
+    fun `a playlist document that deserialises to null is skipped`() =
+        runTest {
+            val playlists = mockk<CollectionReference>()
+            every { userDoc.collection("playlists") } returns playlists
+            val empty = mockk<QueryDocumentSnapshot>()
+            every { empty.id } returns "empty"
+            every { empty.reference.path } returns "users/u/playlists/empty"
+            every { empty.toObject(FirestorePlaylist::class.java) } answers { nullDocument() }
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns listOf(empty)
+            every { playlists.get() } returns Tasks.forResult(snapshot)
+
+            assertEquals(emptyMap<String, FirestorePlaylist>(), repository.pullAllPlaylists("u"))
+        }
+
+    /** `toObject` returns null for an empty document, but mockk types its stubs non-null. */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> nullDocument(): T = null as T
+
+    private fun document(
+        id: String,
+        value: FirestoreSongMetadata,
+    ): QueryDocumentSnapshot {
+        val doc = mockk<QueryDocumentSnapshot>()
+        every { doc.id } returns id
+        every { doc.toObject(FirestoreSongMetadata::class.java) } returns value
+        return doc
+    }
+
+    private fun song(
+        id: Long,
+        title: String,
+    ) = Song(
+        id = id,
+        title = title,
+        artist = "Artist",
+        albumArtist = "Artist",
+        album = "Album",
+        albumId = 0L,
+        duration = 200_000L,
+        trackNumber = 1,
+        year = 2020,
+        dateAdded = 0L,
+        contentUri = null,
+        albumArtUri = null,
+        playCount = 0,
+        rating = 0,
+        lastPlayed = 0L,
+        lastModified = 0L,
+    )
+}

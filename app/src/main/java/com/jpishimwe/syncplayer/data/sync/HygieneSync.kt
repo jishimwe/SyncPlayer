@@ -46,14 +46,14 @@ class HygieneSync
                     .getModifiedSince(
                         lastSync,
                     ).associateBy { it.songId }
-            var pushed = 0
+            val dirty = mutableMapOf<String, Map<String, Any?>>()
             for (song in songs) {
                 val fields = songSyncPayload(song, dirtyOverrides[song.id], lastSync)
                 if (fields.isEmpty()) continue
-                syncRepository.pushSongMetadata(userId, fingerprints.getValue(song.id), fields)
-                pushed++
+                dirty[fingerprints.getValue(song.id)] = fields
             }
-            logD("push(): $pushed songs pushed")
+            if (dirty.isNotEmpty()) syncRepository.pushSongMetadataBatch(userId, dirty)
+            logD("push(): ${dirty.size} songs pushed")
         }
 
         suspend fun pushAliases(
