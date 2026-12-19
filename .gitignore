@@ -20,3 +20,9 @@ local.properties
 /nul
 /.claude/worktrees/
 /.artifacts/
+
+# Per-machine state: paths, devices, open panes. Never shared.
+/.claude/settings.local.json
+/.obsidian/workspace.json
+/.idea/deploymentTargetSelector.xml
+*.log
