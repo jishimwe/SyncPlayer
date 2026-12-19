@@ -16,6 +16,18 @@ interface SyncRepository {
         fields: Map<String, Any?>,
     )
 
+    /**
+     * Merge-writes every entry of [docs] (fingerprint → dirty fields), as [pushSongMetadata] would
+     * one by one. The default is that loop; [SyncRepositoryImpl] overrides it with batched writes,
+     * because one awaited round trip per song took about 106s for 1,330 songs (SY-5).
+     */
+    suspend fun pushSongMetadataBatch(
+        userId: String,
+        docs: Map<String, Map<String, Any?>>,
+    ) {
+        for ((fingerprint, fields) in docs) pushSongMetadata(userId, fingerprint, fields)
+    }
+
     /** Pull all song metadata documents for the user. Returns fingerprint → metadata map. */
     suspend fun pullAllSongMetadata(userId: String): Map<String, FirestoreSongMetadata>
 
