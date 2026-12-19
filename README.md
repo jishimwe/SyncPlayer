@@ -7,7 +7,8 @@
 <img src="https://img.shields.io/badge/Kotlin-2.4.10-E5E2E1?style=flat-square&labelColor=141313" alt="Kotlin 2.4.10">
 <img src="https://img.shields.io/badge/Compose-Material%203-E5E2E1?style=flat-square&labelColor=141313" alt="Jetpack Compose, Material 3">
 <img src="https://img.shields.io/badge/Media3-1.11.0-E5E2E1?style=flat-square&labelColor=141313" alt="Media3 1.11.0">
-<img src="https://img.shields.io/badge/release-v1.1.0--1-FF1D58?style=flat-square&labelColor=141313" alt="Release v1.1.0-1">
+<img src="https://img.shields.io/badge/release-v1.2.0--2-FF1D58?style=flat-square&labelColor=141313" alt="Release v1.2.0-2">
+<img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-E5E2E1?style=flat-square&labelColor=141313" alt="License: PolyForm Noncommercial 1.0.0">
 </p>
 
 **A local audio player for Android that keeps its metadata in sync.**<br>
@@ -116,26 +117,26 @@ Details in [`docs/architecture.md`](docs/architecture.md); the view tree is mapp
 | Layer        | Choice                                      | Version         |
 |--------------|---------------------------------------------|-----------------|
 | Language     | Kotlin (bundled by AGP 9)                   | 2.4.10          |
-| UI           | Jetpack Compose + Material 3                | BOM 2026.09.00  |
+| UI           | Jetpack Compose + Material 3                | BOM 2026.12.00  |
 | Playback     | Media3 — ExoPlayer, Session, MediaLibrary   | 1.11.0          |
-| DI           | Hilt                                        | 2.60.1          |
-| Database     | Room (KSP 2.3.11)                           | 2.8.5           |
-| Navigation   | Navigation Compose                          | 2.10.1          |
-| Images       | Coil                                        | 3.6.0           |
-| Sync         | Firebase Auth + Firestore                   | BOM 34.18.0     |
-| Background   | WorkManager                                 | 2.11.2          |
+| DI           | Hilt                                        | 2.61            |
+| Database     | Room (KSP 2.3.15)                           | 2.8.5           |
+| Navigation   | Navigation Compose                          | 2.10.2          |
+| Images       | Coil                                        | 3.7.0           |
+| Sync         | Firebase Auth + Firestore                   | BOM 35.3.0      |
+| Background   | WorkManager                                 | 2.12.0          |
 | Widget       | Glance                                      | 1.1.1           |
 | Startup      | Baseline Profile + Macrobenchmark           | 1.5.0           |
-| Lint         | ktlint Gradle plugin                        | 14.2.0          |
-| Tests        | JUnit 5 · Turbine · MockK                   | 5.11.4 · 1.2.1 · 1.14.9 |
+| Lint         | ktlint Gradle plugin                        | 15.0.1          |
+| Tests        | JUnit Jupiter · Turbine · MockK             | 6.1.3 · 1.2.1 · 1.14.13 |
 | Build        | AGP · Gradle · Kotlin DSL + version catalog | 9.3.2 · 9.5.0   |
 
-**SDK**: min 34 · target 36 · compile 37. Compatibility notes — especially the AGP 9 cascade — are in
+**SDK**: min 34 · target 36 · compile 37.1. Compatibility notes — especially the AGP 9 cascade — are in
 [`docs/dependencies.md`](docs/dependencies.md).
 
 ## Building
 
-Windows shell: always `.\gradlew.bat`, never `./gradlew`.
+Commands are shown for Windows (`.\gradlew.bat`); on macOS or Linux use `./gradlew` with the same tasks.
 
 ```bash
 .\gradlew.bat assembleDebug              # Debug APK
@@ -164,7 +165,7 @@ suite on an AVD and builds a release APK.
 
 ## Status
 
-Shipped and merged unless noted. Current version `v1.1.0-1`; roughly 500 unit tests and 262
+Shipped and merged unless noted. Current version `v1.2.0-2`; over 650 unit tests and 300
 instrumented tests, green on CI.
 
 | Phase | Scope                                                       | State                            |
@@ -184,14 +185,13 @@ instrumented tests, green on CI.
 | —     | Baseline profile, startup benchmark, CI/CD                   | ✅ Shipped                        |
 | 8     | External integrations — MusicBee, YouTube Music              | 🔜 Planned                        |
 
-**Now**: screen refinement — draw the canvas, decide, spike in a worktree, compare on a device.
-Settings is the next screen. Phase 8 designs a `SyncProvider` plugin interface so other players
+**Now**: hardening the sync layer for daily use, refined component by component, with any visible
+change still drawn on a canvas and compared on a device. Phase 8 designs a `SyncProvider` plugin interface so other players
 (MusicBee, YouTube Music, later Last.fm or Jellyfin) can be added without touching the core sync
 logic.
 
 The live record — open gates, known defects, per-phase detail — is
-[`docs/status.md`](docs/status.md); the snapshot lives at the bottom of
-[`CLAUDE.md`](CLAUDE.md).
+[`docs/status.md`](docs/status.md).
 
 ## Documentation
 
@@ -207,3 +207,8 @@ The live record — open gates, known defects, per-phase detail — is
 | [`docs/dependencies.md`](docs/dependencies.md)                   | Tech stack and compatibility notes              |
 | [`docs/features/`](docs/features/)                               | Per-feature plan and design docs                |
 | [`CLAUDE.md`](CLAUDE.md)                                         | Conventions and instructions for Claude Code    |
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may read, run, modify and share the code for any
+noncommercial purpose, such as personal use, study or research. Commercial use is not permitted.
