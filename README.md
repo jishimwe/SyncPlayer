@@ -15,6 +15,12 @@
 Play counts, ratings, playlists and listening history follow you between devices — and, from Phase 8,
 between players.
 
+<p>
+<img src="docs/assets/screenshots/albums.png" alt="Albums tab: a two-column grid of album covers under large lowercase tab titles" width="30%">&nbsp;
+<img src="docs/assets/screenshots/album.png" alt="Album page: full-bleed cover art over the album title, artist, year and track list" width="30%">&nbsp;
+<img src="docs/assets/screenshots/now-playing.png" alt="Now Playing: large cover art, track title, a five-star rating row and transport controls" width="30%">
+</p>
+
 </div>
 
 ---
