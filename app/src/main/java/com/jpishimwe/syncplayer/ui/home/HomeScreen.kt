@@ -37,7 +37,6 @@ import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 @Composable
 fun HomeScreen(
     tabPagerState: PagerState,
-    onNavigateToNowPlaying: () -> Unit,
     onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
@@ -149,14 +148,7 @@ fun HomeScreenContent(
         verticalArrangement = Arrangement.Center,
     ) {
         when {
-            libraryUiState is LibraryUiState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+            libraryUiState is LibraryUiState.Loading -> HomeLoadingIndicator()
 
             libraryUiState is LibraryUiState.Error -> {
                 LoadErrorState(libraryUiState.message, onEvent)
@@ -185,15 +177,18 @@ fun HomeScreenContent(
 
             // Library is Loaded but metadata is still Loading -- the normal first frames after a
             // scan. Without this branch nothing matched and the screen rendered blank (#69).
-            else -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+            else -> HomeLoadingIndicator()
         }
+    }
+}
+
+@Composable
+private fun HomeLoadingIndicator() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator()
     }
 }
 

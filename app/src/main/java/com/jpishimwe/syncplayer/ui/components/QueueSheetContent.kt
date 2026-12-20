@@ -36,7 +36,6 @@ fun QueueSheetContent(
     modifier: Modifier = Modifier,
     selection: SelectionState<String>? = null,
     onMoveNext: (Set<String>) -> Unit = {},
-    onRemoveItems: (Set<String>) -> Unit = {},
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
 ) {
     val selecting = selection?.isActive == true

@@ -114,7 +114,6 @@ fun QueueSheet(
                 onClearQueue = onClearQueue,
                 selection = selection,
                 onMoveNext = onMoveNext,
-                onRemoveItems = onRemoveItems,
                 onAddToPlaylist = onAddToPlaylist,
             )
             if (selection.isActive) {

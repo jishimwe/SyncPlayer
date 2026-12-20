@@ -227,7 +227,8 @@ fun NavGraph(
             LaunchedEffect(sheetState.isExpanded) {
                 val window = activity?.window ?: return@LaunchedEffect
                 WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars =
-                    if (sheetState.isExpanded) false else !darkTheme
+                    !sheetState.isExpanded &&
+                    !darkTheme
             }
 
             // Expand helper used by all screens that have a "go to now playing" action.
