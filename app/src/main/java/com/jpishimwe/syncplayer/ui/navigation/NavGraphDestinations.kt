@@ -38,7 +38,6 @@ internal fun NavGraphBuilder.appDestinations(
     composable(Screen.Home.route) {
         HomeScreen(
             tabPagerState = tabPagerState,
-            onNavigateToNowPlaying = onNavigateToNowPlaying,
             onNavigateToAlbumDetail = { key ->
                 navController.navigate(Screen.AlbumDetail.createRoute(key))
             },

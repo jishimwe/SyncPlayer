@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,7 +22,7 @@ open class ArtistImageService
                     val encoded = URLEncoder.encode(artistName, "UTF-8")
                     val requestUrl = "https://api.deezer.com/search/artist?q=$encoded&limit=1"
                     logD("Fetching image for '$artistName': $requestUrl")
-                    val url = URL(requestUrl)
+                    val url = URI(requestUrl).toURL()
                     val connection = url.openConnection() as HttpURLConnection
                     connection.connectTimeout = 10_000
                     connection.readTimeout = 10_000

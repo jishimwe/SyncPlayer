@@ -152,7 +152,6 @@ internal fun HomeScreenPager(
                         onShufflePlay = onShuffle,
                         totalCount = totalCounts.albumCount,
                         onAlbumClick = onAlbum,
-                        onPlaySongs = onSongs,
                         onAlbumPlayPause = onAlbumPlayPause,
                         onAlbumAddToQueue = onAlbumAddToQueue,
                         onAlbumAddToPlaylist = onAlbumAddToPlaylist,

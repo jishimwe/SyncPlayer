@@ -54,7 +54,6 @@ class AlbumsTabScreenContentTest {
                     onShufflePlay = {},
                     totalCount = albums.size,
                     onAlbumClick = {},
-                    onPlaySongs = { _, _ -> },
                     onAlbumPlayPause = {},
                     onAlbumAddToQueue = {},
                     onAlbumAddToPlaylist = {},
