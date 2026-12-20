@@ -1,6 +1,9 @@
 package com.jpishimwe.syncplayer.ui.widget
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
@@ -43,19 +46,17 @@ object NowPlayingWidgetUpdater {
             // composition thread -- the exact path A9 (#128) exists to keep clear. So the old
             // cover stays up for one frame longer than the title, which is what every media widget
             // does anyway.
-            var artChanged = false
-            for (glanceId in glanceIds) {
-                updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-                    if (prefs[WidgetStateKeys.ALBUM_ART_URI] != albumArtUri) artChanged = true
-                    prefs.toMutablePreferences().apply {
-                        setOrRemove(WidgetStateKeys.TITLE, title)
-                        setOrRemove(WidgetStateKeys.ARTIST, artist)
-                        setOrRemove(WidgetStateKeys.ALBUM, album)
-                        setOrRemove(WidgetStateKeys.NEXT_TITLE, nextTitle)
-                        this[WidgetStateKeys.IS_PLAYING] = isPlaying
-                    }
-                }
-            }
+            val artChanged =
+                writeTextState(
+                    context,
+                    glanceIds,
+                    title,
+                    artist,
+                    album,
+                    nextTitle,
+                    isPlaying,
+                    albumArtUri,
+                )
             NowPlayingWidget().updateAll(context)
 
             // Phase 2 is SKIPPED ENTIRELY when the cover has not changed, which is most updates:
@@ -63,40 +64,8 @@ object NowPlayingWidgetUpdater {
             // cost one cheap pass instead of a decode they never needed.
             if (!artChanged) return
 
-            val swatch: Int? =
-                if (albumArtUri == null) {
-                    null
-                } else {
-                    withContext(Dispatchers.IO) {
-                        // Both declared sizes are warmed here for the reason above: Glance composes
-                        // every one of them, so a size left cold decodes during composition.
-                        val standard =
-                            WidgetArtCache.getOrDecode(
-                                context,
-                                albumArtUri,
-                                widgetArtTargetPx(context, StandardArtSize),
-                            )
-                        WidgetArtCache.getOrDecode(
-                            context,
-                            albumArtUri,
-                            widgetArtTargetPx(context, TallArtSize),
-                        )
-                        standard?.let { WidgetArtCache.swatchOf(albumArtUri, it) }
-                    }
-                }
-
-            for (glanceId in glanceIds) {
-                updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-                    prefs.toMutablePreferences().apply {
-                        setOrRemove(WidgetStateKeys.ALBUM_ART_URI, albumArtUri)
-                        if (swatch != null) {
-                            this[WidgetStateKeys.SWATCH] = swatch
-                        } else {
-                            remove(WidgetStateKeys.SWATCH)
-                        }
-                    }
-                }
-            }
+            val swatch = decodeSwatch(context, albumArtUri)
+            writeArtState(context, glanceIds, albumArtUri, swatch)
             NowPlayingWidget().updateAll(context)
         } catch (e: CancellationException) {
             // Rethrown explicitly, and first: java.util.concurrent.CancellationException is a
@@ -116,9 +85,78 @@ object NowPlayingWidgetUpdater {
         }
     }
 
-    private fun androidx.datastore.preferences.core.MutablePreferences.setOrRemove(
-        key: androidx.datastore.preferences.core.Preferences.Key<String>,
-        value: String?,
+    /** Phase 1: writes the text and play state to every widget; returns whether the cover changed. */
+    @Suppress("LongParameterList")
+    private suspend fun writeTextState(
+        context: Context,
+        glanceIds: List<GlanceId>,
+        title: String?,
+        artist: String?,
+        album: String?,
+        nextTitle: String?,
+        isPlaying: Boolean,
+        albumArtUri: String?,
+    ): Boolean {
+        var artChanged = false
+        for (glanceId in glanceIds) {
+            updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                if (prefs[WidgetStateKeys.ALBUM_ART_URI] != albumArtUri) artChanged = true
+                prefs.toMutablePreferences().apply {
+                    setOrRemove(WidgetStateKeys.TITLE, title)
+                    setOrRemove(WidgetStateKeys.ARTIST, artist)
+                    setOrRemove(WidgetStateKeys.ALBUM, album)
+                    setOrRemove(WidgetStateKeys.NEXT_TITLE, nextTitle)
+                    this[WidgetStateKeys.IS_PLAYING] = isPlaying
+                }
+            }
+        }
+        return artChanged
+    }
+
+    /** Phase 2 decode: warms both declared art sizes off the main thread, returns the swatch. */
+    private suspend fun decodeSwatch(
+        context: Context,
+        albumArtUri: String?,
+    ): Int? {
+        if (albumArtUri == null) return null
+        return withContext(Dispatchers.IO) {
+            // Both declared sizes are warmed here for the reason above: Glance composes
+            // every one of them, so a size left cold decodes during composition.
+            val standard =
+                WidgetArtCache.getOrDecode(
+                    context,
+                    albumArtUri,
+                    widgetArtTargetPx(context, StandardArtSize),
+                )
+            WidgetArtCache.getOrDecode(
+                context,
+                albumArtUri,
+                widgetArtTargetPx(context, TallArtSize),
+            )
+            standard?.let { WidgetArtCache.swatchOf(albumArtUri, it) }
+        }
+    }
+
+    /** Phase 2 write: the new cover URI and its swatch, once the bitmap is decoded and cached. */
+    private suspend fun writeArtState(
+        context: Context,
+        glanceIds: List<GlanceId>,
+        albumArtUri: String?,
+        swatch: Int?,
+    ) {
+        for (glanceId in glanceIds) {
+            updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                prefs.toMutablePreferences().apply {
+                    setOrRemove(WidgetStateKeys.ALBUM_ART_URI, albumArtUri)
+                    setOrRemove(WidgetStateKeys.SWATCH, swatch)
+                }
+            }
+        }
+    }
+
+    private fun <T> MutablePreferences.setOrRemove(
+        key: Preferences.Key<T>,
+        value: T?,
     ) {
         if (value != null) this[key] = value else remove(key)
     }
