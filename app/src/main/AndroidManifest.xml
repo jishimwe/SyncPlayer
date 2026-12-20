@@ -18,7 +18,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/launcher_v1_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SyncPlayer">
+        android:theme="@style/Theme.SyncPlayer"
+        android:usesCleartextTraffic="false">
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -66,6 +67,10 @@
           reached this app at all. Media3 requires MediaSession.Callback.onPlaybackResumption from
           any app that declares this receiver; PlaybackLibrarySessionCallback implements it, and
           since 2026-09-15 it resumes at the saved track and position rather than at item 0.
+
+          Exported with no android:permission on purpose (Sonar xml:S5322 accepted): the system,
+          headsets and Bluetooth devices send MEDIA_BUTTON and cannot hold an app-defined
+          permission, so a lock would stop button presses reaching the app.
         -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
@@ -74,6 +79,11 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+        <!--
+          Exported with no android:permission on purpose (Sonar xml:S5322 accepted): the launcher
+          and the system deliver APPWIDGET_UPDATE and must be able to reach this receiver. The
+          worst a stray sender can do is trigger a widget redraw.
+        -->
         <receiver
             android:name=".ui.widget.NowPlayingWidgetReceiver"
             android:label="@string/widget_label"
