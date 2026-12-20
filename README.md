@@ -19,6 +19,26 @@ between players.
 
 ---
 
+## Highlights
+
+- **Offline-first sync.** Room is the source of truth. Firestore sync matches tracks across devices
+  by a content fingerprint and resolves conflicts per field: play counts take the max, ratings and
+  playlists take the last write, and history is merged as a union.
+- **Full playback stack.** A Media3 `MediaLibraryService` drives background playback, lock-screen
+  controls, an Android Auto browse tree and a Glance home-screen widget, and restores the queue
+  after process death.
+- **Release engineering.** CI produces signed releases. Two R8 gates parse the release
+  `mapping.txt` to prove the Firestore models and widget callbacks survive minification. Startup
+  is covered by a baseline profile and a Macrobenchmark.
+- **Tested.** Over 650 unit tests (JUnit 5, Turbine, MockK) and 300 instrumented tests, including
+  Room schema migration tests.
+
+## Install
+
+Signed APKs for Android 14+ are on the
+[Releases](https://github.com/jishimwe/SyncPlayer/releases) page. SyncPlayer plays music already
+on the device. Sync is optional and needs a Google account.
+
 ## Scope
 
 SyncPlayer plays audio from on-device storage. It syncs the *listening data*, never the files, and
@@ -31,7 +51,7 @@ its streaming and discovery role. Adding a streaming path is explicitly out of s
 **Library** — a `MediaStore` scan reconciled into Room, so the library survives cold starts and
 flight mode, refreshed by a background job rather than on every screen entry. Six-tab pivot:
 History · Faves · Songs · Albums · Artists · Playlists.
-Sticky A–Z letter headers, full-text search over songs, albums and artists, sort orders, album and
+Sticky A–Z letter headers, search across songs, albums and artists, sort orders, album and
 artist detail screens with parallax hero art and shared-element transitions, artist portraits
 fetched from Deezer.
 
@@ -175,7 +195,7 @@ instrumented tests, green on CI.
 | 3     | Album and artist detail screens                              | ✅ Shipped                        |
 | 4     | Playlists                                                    | ✅ Shipped                        |
 | 5     | Play counts, star ratings, listening history                 | ✅ Shipped                        |
-| 6     | Cross-device sync via Firebase                               | ✅ Shipped                        |
+| 6     | Cross-device sync via Firebase                               | ✅ Shipped, hardening ongoing     |
 | 7     | Polish, then the 7.5 UI redesign                             | ✅ Shipped                        |
 | —     | M3U import / export                                          | ✅ Shipped                        |
 | —     | Background scan + sync (WorkManager)                         | ✅ Shipped                        |
@@ -185,8 +205,9 @@ instrumented tests, green on CI.
 | —     | Baseline profile, startup benchmark, CI/CD                   | ✅ Shipped                        |
 | 8     | External integrations — MusicBee, YouTube Music              | 🔜 Planned                        |
 
-**Now**: hardening the sync layer for daily use, refined component by component, with any visible
-change still drawn on a canvas and compared on a device. Phase 8 designs a `SyncProvider` plugin interface so other players
+**Now**: hardening cross-device sync. v1.2.0 made a fresh device pull before it pushes, applies
+each pull in one transaction and removes duplicate history and playlists. The remaining edge cases
+are tracked as issues. Next, Phase 8 designs a `SyncProvider` plugin interface so other players
 (MusicBee, YouTube Music, later Last.fm or Jellyfin) can be added without touching the core sync
 logic.
 
