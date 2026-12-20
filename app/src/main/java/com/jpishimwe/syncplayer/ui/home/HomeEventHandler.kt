@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.home
 
 import com.jpishimwe.syncplayer.model.AlbumKey
+import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.inAlbumOrder
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
@@ -45,12 +46,7 @@ internal fun handleHomeEvent(
         HomeEvent.Retry -> libraryViewModel.refreshLibrary()
 
         is HomeEvent.SortOrderChanged ->
-            when (event.tab) {
-                LibraryTab.ALBUMS -> libraryViewModel.onAlbumSortOrder(event.order)
-                LibraryTab.ARTISTS -> libraryViewModel.onArtistSortOrder(event.order)
-                LibraryTab.FAVORITES -> metadataViewModel.onFavoriteSortOrder(event.order)
-                else -> libraryViewModel.onSortOrder(event.order)
-            }
+            changeSortOrder(event, libraryViewModel, metadataViewModel)
 
         is HomeEvent.SearchQueryChanged ->
             libraryViewModel.onSearchQueryChanged(event.tab, event.query)
@@ -83,50 +79,28 @@ internal fun handleHomeEvent(
             onNavigateToPlaylistDetail(event.playlistId, event.playlistName)
 
         is HomeEvent.PlayPlaylist ->
-            if (event.playlistId == playerUiState.currentPlaylistId) {
-                playerViewModel.onEvent(PlayerEvent.PlayPause)
-            } else {
-                scope.launch {
-                    val songs = playlistViewModel.getSongsForPlaylist(event.playlistId).first()
-                    if (songs.isNotEmpty()) {
-                        playerViewModel.onEvent(
-                            PlayerEvent.PlayPlaylist(songs, event.playlistId),
-                        )
-                    }
-                }
-            }
+            playPlaylist(event.playlistId, scope, playerUiState, playerViewModel, playlistViewModel)
 
         is HomeEvent.ArtistPlayPause ->
-            if (playerUiState.currentSong?.artist == event.artistName) {
-                playerViewModel.onEvent(PlayerEvent.PlayPause)
-            } else {
-                val songs = loaded?.songs?.filter { it.artist == event.artistName }.orEmpty()
-                if (songs.isNotEmpty()) {
-                    playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
-                }
+            playerViewModel.toggleOrPlay(playerUiState.currentSong?.artist == event.artistName) {
+                loaded?.songs?.filter { it.artist == event.artistName }.orEmpty()
             }
 
         is HomeEvent.AlbumPlayPause ->
-            if (playerUiState.currentSong?.albumKey == event.key) {
-                playerViewModel.onEvent(PlayerEvent.PlayPause)
-            } else {
-                val songs = albumSongs(loaded, event.key)
-                if (songs.isNotEmpty()) {
-                    playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, 0))
-                }
+            playerViewModel.toggleOrPlay(playerUiState.currentSong?.albumKey == event.key) {
+                albumSongs(loaded, event.key)
             }
 
-        is HomeEvent.AlbumAddToQueue -> {
-            val songs = albumSongs(loaded, event.key)
-            if (songs.isNotEmpty()) {
-                playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(songs))
-            }
-        }
+        is HomeEvent.AlbumAddToQueue ->
+            albumSongs(loaded, event.key)
+                .takeIf { it.isNotEmpty() }
+                ?.let { playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(it)) }
 
-        is HomeEvent.AlbumAddToPlaylist -> {
-            val songIds = albumSongs(loaded, event.key).map { it.id }
-            if (songIds.isNotEmpty()) onAddToPlaylist(songIds)
-        }
+        is HomeEvent.AlbumAddToPlaylist ->
+            albumSongs(loaded, event.key)
+                .map { it.id }
+                .takeIf { it.isNotEmpty() }
+                ?.let(onAddToPlaylist)
     }
 }
 
@@ -143,3 +117,49 @@ internal fun albumSongs(
     ?.filter { it.albumKey == key }
     ?.inAlbumOrder()
     .orEmpty()
+
+private fun changeSortOrder(
+    event: HomeEvent.SortOrderChanged,
+    libraryViewModel: LibraryViewModel,
+    metadataViewModel: MetadataViewModel,
+) {
+    when (event.tab) {
+        LibraryTab.ALBUMS -> libraryViewModel.onAlbumSortOrder(event.order)
+        LibraryTab.ARTISTS -> libraryViewModel.onArtistSortOrder(event.order)
+        LibraryTab.FAVORITES -> metadataViewModel.onFavoriteSortOrder(event.order)
+        else -> libraryViewModel.onSortOrder(event.order)
+    }
+}
+
+/** The playlist tile's play button: pause/resume when it is the playing playlist, else load it. */
+private fun playPlaylist(
+    playlistId: Long,
+    scope: CoroutineScope,
+    playerUiState: PlayerUiState,
+    playerViewModel: PlayerViewModel,
+    playlistViewModel: PlaylistViewModel,
+) {
+    if (playlistId == playerUiState.currentPlaylistId) {
+        playerViewModel.onEvent(PlayerEvent.PlayPause)
+        return
+    }
+    scope.launch {
+        val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
+        if (songs.isNotEmpty()) {
+            playerViewModel.onEvent(PlayerEvent.PlayPlaylist(songs, playlistId))
+        }
+    }
+}
+
+/** Play/pause when [isCurrent], otherwise start [songs] from the top (nothing if it is empty). */
+private inline fun PlayerViewModel.toggleOrPlay(
+    isCurrent: Boolean,
+    songs: () -> List<Song>,
+) {
+    if (isCurrent) {
+        onEvent(PlayerEvent.PlayPause)
+        return
+    }
+    val list = songs()
+    if (list.isNotEmpty()) onEvent(PlayerEvent.PlaySongs(list, 0))
+}
