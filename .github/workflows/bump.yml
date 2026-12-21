@@ -8,6 +8,10 @@ on:
         required: true
         type: choice
         options: [major, feature, bugfix, hotfix]
+      skip_instrumented:
+        description: 'Urgent hotfix only: tag without a green Instrumented Tests run'
+        type: boolean
+        default: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -23,6 +27,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: read # the release gate below reads this repo's workflow runs
 
     steps:
       # A push made with the default GITHUB_TOKEN does not trigger workflows -- GitHub blocks that
@@ -57,6 +62,35 @@ jobs:
           # Persisted for the push below, so main and the tag both land as the app: the tag
           # triggers Release, and the version commit gets its CI Main run like any other push.
           token: ${{ steps.app-token.outputs.token }}
+
+      # The commit being released must have been tested: Release builds and signs, but runs no
+      # tests. Any successful run on this exact commit counts, not just the newest -- a re-dispatch
+      # cancels the run before it, and a cancelled run says nothing about the commit. Docs-only
+      # pushes get no CI Main run (paths-ignore), so on those both have to be dispatched. See #187.
+      - name: Require tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIP_INSTRUMENTED: ${{ inputs.skip_instrumented }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+
+          required=(ci-main.yml)
+          if [[ "$SKIP_INSTRUMENTED" == "true" ]]; then
+            echo "::warning::Releasing $sha without requiring an Instrumented Tests run (skip_instrumented)."
+          else
+            required+=(instrumented.yml)
+          fi
+
+          missing=0
+          for wf in "${required[@]}"; do
+            green=$(gh run list --workflow "$wf" --commit "$sha" --status success --json databaseId --jq length)
+            if [[ "$green" -eq 0 ]]; then
+              echo "::error::No successful $wf run on $sha. Run 'gh workflow run $wf --ref main', wait for it to pass, then bump again."
+              missing=1
+            fi
+          done
+          exit "$missing"
 
       - name: Bump version
         id: bump

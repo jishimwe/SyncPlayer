@@ -1,8 +1,9 @@
 name: Instrumented Tests
 
 # On demand only, on any ref: ~12 min on the emulator (more when it hangs), and the suite is
-# device-run locally as a matter of course. Dispatch it once on main before every release, and
-# whenever a change needs CI's AVD rather than the phone. It used to run on every push to main.
+# device-run locally as a matter of course. Dispatch it on main before every release -- bump.yml
+# refuses to tag a commit without a green run -- and whenever a change needs CI's AVD.
+# It used to run on every push to main.
 # See D2 in docs/features/ci-cd/ci-minutes-plan.md.
 #   gh workflow run instrumented.yml --ref main
 on:
