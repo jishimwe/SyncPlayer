@@ -16,17 +16,15 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 - **Phase**: post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Programme**: [[daily-driver-roadmap]] (#99), making SyncPlayer the phone's only music app.
 - **Workflow**: the back half of the process is being automated: #192, [[orchestrator-plan]].
-- **Release**: v1.2.0-2 (2026-12-15) is the latest. Cutting one needs a green CI Main **and** a green
+- **Release**: v1.2.1-1 (2026-12-23) is the latest. Cutting one needs a green CI Main **and** a green
   `instrumented.yml` run on the same commit.
 - **Devices**: the phone is the daily driver and runs releases only. The tablet takes debug builds
   and all device tests.
 
 ## Next
 
-1. **The two-device sync session** (#188). Runbook: [[two-device-runbook]]. It needs a release
-   newer than v1.2.0-2 (#181) and is **planned for 2026-12-23**. #93 is left out until a screen can make those
-   edits (#154). A two-device session is the only way to close #127,
-   #94 (box 1), #131 and #93's sync.
+1. **#207**, a play counted twice after the app restarts. The one failure of the two-device session
+   (#188), run on 2026-12-23: results in [[two-device-runbook]]. It keeps #131 open.
 2. **Watched trials of `/orchestrate`** on #122, #171 and #180: [[orchestrator-plan]] task 5.
 3. **#165**, opening the app from the widget: [[widget-open-app-plan]].
 
@@ -36,8 +34,9 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 
 | Item | What is owed |
 |------|--------------|
-| #127, #94, #93 | The two-device round trip. A single device cannot show the bug or the fix |
-| #131, play counts | Device acceptance: app swiped away, Bluetooth, widget and Auto starts, resume after a kill, repeat-one |
+| #127, #94 | Passed the two-device session of 2026-12-23. Owed: your review and closing them |
+| #93, sync half | The two-device round trip, once a screen can make those edits (#154) |
+| #131, play counts | Resume after a kill counts twice (#207). Bluetooth and Android Auto starts were not tried; the other starts passed |
 | #93, library hygiene | Also: release-build timing of the album and artist grid queries |
 | #122, `MiniPlayerBarTest` | Passed in the full tablet run of 2026-12-23. Needs a few clean runs on CI |
 | #125, track-change stalls | A Perfetto trace. Work in progress in the `perf/125-trace` worktree, uncommitted |
