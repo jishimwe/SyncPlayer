@@ -76,8 +76,9 @@ diff. Work that needs the tablet is never tier 1 while the tablet is unavailable
 
 ## 5. Tier 3: ask on the Decisions page
 
-The page's slug is `git config syncplayer.decisionsPage`. It is one private artifact holding every
-decision; `decision-page.html` beside this file is its source.
+`git config --get syncplayer.decisionsPage` prints the page's slug; the guard denies it without
+`--get`. The page is one private artifact holding every decision; `decision-page.html` beside this file
+is its source.
 
 **Ask.** Investigate until you could defend each option. Then write one JSON file in the scratchpad:
 
@@ -133,8 +134,16 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
    the maintainer can judge without reading code, and what was not tested. **[W]**
 3. Comment on the PR as the bot: `<!-- code-review: pass <full commit> -->` with one line on what the
    review checked. Write `fail` if problems remain. Repeat it after every new commit.
-4. Wait with `gh pr checks <pr> --watch` in the background, then run
-   `node scripts/orchestrator/land.mjs <pr>`. **[W]**
+4. Wait for CI in the background. A new PR has no checks for a while, and `--watch` then ends at once, so
+   wait for the build to be listed first. A docs-only PR has no build: skip the loop.
+
+   ```bash
+   for _ in $(seq 40); do gh pr checks <pr> 2>/dev/null | grep -q build-and-test && break; sleep 15; done
+   gh pr checks <pr> --watch
+   ```
+
+   If the build is still not listed after those ten minutes, look for a conflict with `main` or a fault in
+   Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
    - Exit 0: merged.
    - Exit 2: it is waiting. Fix what is yours, such as merging `origin/main` into the branch. If it
      waits for the maintainer, label the issue `needs-approval` and move on.
