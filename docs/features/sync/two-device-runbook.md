@@ -1,10 +1,10 @@
 ---
 type: guide
 feature: sync
-status: planned
+status: complete
 tags:
   - type/guide
-  - status/planned
+  - status/complete
   - feature/sync
 ---
 
@@ -14,8 +14,8 @@ Sync is the product's core promise and the biggest
 risk in [[audit-2026-10-07]]. This runbook turns the per-issue acceptance lists into one ordered
 checklist that one person can run with two physical devices. Issue: #188.
 
-> **Session date: 2026-12-23.** The choices behind this runbook are under [[#Decisions]].
-> A release newer than v1.2.0-2 is needed first (step 0.1).
+> **Run on 2026-12-23** with v1.2.1-1. Every step that was run passed except 4.4, a play counted twice
+> after a restart (#207). See [[#Results]]. The choices behind this runbook are under [[#Decisions]].
 
 ## What this covers
 
@@ -115,8 +115,8 @@ the server's values.
   `lastPlayed` are non-zero (from 0.5). Keep that console tab open.
 - [ ] **1.2 Make B genuinely fresh.** After 0.4 and the B half of 0.5: uninstall the debug build
   from B (the signatures differ), install the release build, then
-  `adb -s <B> shell pm clear com.jpishimwe.syncplayer`, re-grant `READ_MEDIA_AUDIO` and
-  `POST_NOTIFICATIONS` (`pm grant`), launch. **Expect**: the library status reads `NOT SIGNED IN`,
+  `adb -s <B> shell pm clear com.jpishimwe.syncplayer`, re-grant `READ_MEDIA_AUDIO`
+  (`pm grant`; the app declares no `POST_NOTIFICATIONS`), launch. **Expect**: the library status reads `NOT SIGNED IN`,
   and after sign-in `NEVER SYNCED` before the first sync. *Fail looks like*: it reads as already
   synced, or shows plays you did not make. That is a restored `last_sync_time` / database from
   Android auto-backup (#180, G5), not a fresh device, and the test below would pass for the wrong
@@ -128,8 +128,11 @@ the server's values.
 - [ ] **1.4 The cloud was not zeroed (the SY-1 check).** In the console, reload R1-R3. **Expect**:
   `playCount`, `rating` and `lastPlayed` are **unchanged** from 1.1. Also **expect** the `songs`
   collection has no new documents for songs B never touched (an all-zero row is not pushed).
-  *Fail looks like*: any R1-R3 value is 0, or the `songs` document count jumped by roughly B's
-  library size. #173's defect, and the session's most important result.
+  The console shows no collection total, so use its query builder on `users/<uid>/songs`: `rating > 0`
+  must return the same rows, and `playCount == 0` must end each page at the same document id. All-zero
+  documents left by the old first push are expected.
+  *Fail looks like*: any R1-R3 value is 0, a page ends at an earlier id, or the `songs` document count
+  jumped by roughly B's library size. #173's defect, and the session's most important result.
 - [ ] **1.5 B received the cloud's values.** On B, R1-R3 show the cloud's play counts and ratings.
   **Expect** equal to the console. *Fail looks like*: B shows 0 while the console is right, with
   status `SYNCED` — the silent #127 signature (a defaults-deserialised pull is a no-op that
@@ -246,7 +249,9 @@ undoing both brings the library back. The fields are in [[firestore-schema]].
   Record the read count delta from 0.7 as the #174 baseline.
 - [ ] **6.3 Put the tablet back.** Unplug the phone, then
   `bash scripts/device-test.sh restore <folder from 0.4>`. It removes the release build and brings back
-  the debug APK, its data and permissions. **Expect** `tablet restored and checked.` The next sync pulls
+  the debug APK, its data and permissions. **Expect** `tablet restored and checked.` The app comes back
+  **signed out** and without its widget: reinstalling deletes the key that protects the saved sign-in.
+  Sign in again. The next sync pulls
   in what the session added. Leave the test plays and ratings: they are real plays in the real cloud,
   accepted on 2026-12-23, and there is no UI to undo them.
 
@@ -258,39 +263,50 @@ note · ⏭ skipped (say why).
 | Step | Issue | Status | Observed (value, not a tick) | Notes / link |
 |------|-------|--------|------------------------------|--------------|
 | Session date | | | 2026-12-23 | |
-| Build A / B (version, commit) | | | | |
-| 0.1 minified, not debuggable | #127 | | | |
-| 0.2 keep-rule gate green | #127 | | | |
-| 0.4 tablet backup (folder) | | | | |
-| 0.5 before-snapshot | | | | |
-| 0.6 same account, rules match | #175 | | | |
-| 1.2 B really fresh | #173 | | | |
-| 1.3 first sync (duration) | #173, #174 | | | |
-| 1.4 cloud not zeroed | #173 | | | |
-| 1.5 B received cloud values | #127 | | | |
-| 1.6 playlists intact | #127 | | | |
-| 1.7 history matches | #173 | | | |
-| 1.8 atomic pull | #173 | | | |
-| 2.1-2.2 count A → B | #127 | | | |
-| 2.3 count B → A | #127 | | | |
-| 2.4 rating both ways | #127 | | | |
-| 2.5 playlist A → B, positions (SY-7) | #127, #174 | | | |
-| 2.6 playlist edit and delete | #127 | | | |
-| 2.7 simultaneous plays (info) | | | | |
-| 2.8 rating vs play clock (info) | #174 | | | |
-| 3.1 history exact deltas | #173 | | | |
-| 3.2 idempotent syncs | #173 | | | |
-| 3.3 old duplicate docs (info) | | | | |
-| 4.1 once, app open | #131 | | | |
-| 4.2 Activity swiped | #131 | | | |
-| 4.3 no Activity | #131 | | | |
-| 4.4 process death | #131 | | | |
-| 4.5 loops and skip-back | #131 | | | |
-| 4.6 closed-app transport | #94 | | | |
+| Build A / B (version, commit) |  | ✅ | v1.2.1-1, `af2666c`, on both | `f3bd3f7` is included |
+| 0.1 minified, not debuggable | #127 | ✅ | B: `flags` has no `DEBUGGABLE` | Not read on A, which only ever gets signed releases |
+| 0.2 keep-rule gate green | #127 | ✅ | CI Main 51325606678 and the release run are green |  |
+| 0.4 tablet backup (folder) |  | ✅ | `2026-12-23-130956-two-device-1539` | 18 files checked; 1,331 songs, 5 playlists, 988 history rows |
+| 0.5 before-snapshot |  | ⚠ | B: 606 songs with plays, 947 plays, 3 rated, 988 history rows. Cloud: 4 rated songs, 26 history documents since 13:00 | No totals for A or the cloud |
+| 0.6 same account, rules match | #175 | ⚠ | Same account on both | The live rules were not compared; still owed on #175 |
+| 1.2 B really fresh | #173 | ✅ | `NOT SIGNED IN` after install and clear | `NEVER SYNCED` was not reported |
+| 1.3 first sync (duration) | #173, #174 | ✅ | Ended `SYNCED`, too quick to notice | Not timed. The old first push took about 106 s |
+| 1.4 cloud not zeroed | #173 | ✅ | All 4 rated songs unchanged to the millisecond (plays 2, 2, 2, 1; ratings 4, 4, 5, 5); the zero-play pages unchanged |  |
+| 1.5 B received cloud values | #127 | ✅ | All 4 songs equal to the console, including a rating B had never held |  |
+| 1.6 playlists intact | #127 | ✅ | Same on both devices |  |
+| 1.7 history matches | #173 | ✅ | History matched, no doubling | By comparing the devices, not by a cloud count |
+| 1.8 atomic pull | #173 | ⏭ |  | Optional and timing-dependent |
+| 2.1-2.2 count A → B | #127 | ✅ | X: 1 play on both, one history row each |  |
+| 2.3 count B → A | #127 | ✅ | Y: 1 play on both |  |
+| 2.4 rating both ways | #127 | ✅ | Z: 4 stars from A, then 5 from B |  |
+| 2.5 playlist A → B, positions (SY-7) | #127, #174 | ⚠ | Non-ASCII name, tracks and order intact | The app does not let a song be added twice, so SY-7 was not exercised |
+| 2.6 playlist edit and delete | #127 | ✅ | Rename and move reached A; the delete reached B and survived another sync |  |
+| 2.7 simultaneous plays (info) |  | ⏭ |  | Known behaviour |
+| 2.8 rating vs play clock (info) | #174 | ⏭ |  | Known behaviour, #174 |
+| 3.1 history exact deltas | #173 | ✅ | 3 plays: +3 on A, on B and in the console |  |
+| 3.2 idempotent syncs | #173 | ✅ | No change after 3 more syncs of each |  |
+| 3.3 old duplicate docs (info) |  | ⏭ |  | Only the documents since 13:00 were listed; none was a duplicate |
+| 4.1 once, app open | #131 | ✅ | +1 | Same run as 2.1 |
+| 4.2 Activity swiped | #131 | ✅ | +1 on A |  |
+| 4.3 no Activity | #131 | ✅ | +1 on B, started from the widget | Run on B so the process could be killed over adb. The event log shows no Activity was created |
+| 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207 |
+| 4.5 loops and skip-back | #131 | ✅ | Two loops +2; going back to the start +0 |  |
+| 4.6 closed-app transport | #94 | ✅ | Z: 1 play in the console and on A, with B's app never opened | The upload job ran on pause and took about 1.4 s |
 | 5 hygiene | #93 | ⏭ | | Skipped until #154 |
-| 6.1 final sync stable | all | | | |
-| 6.2 stray documents | all | | | |
-| 6.3 tablet restored | | | | |
+| 6.1 final sync stable | all | ✅ | Counts agree, nothing else moved |  |
+| 6.2 stray documents | all | ✅ | No stray playlists. 18K reads and 711 writes in 24 hours | Writes: see below |
+| 6.3 tablet restored |  | ⚠ | Data matches the backup | Signed out, widget gone |
+
+### Found along the way
+
+- **#207, a play counted twice after a restart.** The restored item is treated as "seen below the
+  threshold" while its duration is still unknown. The likely cause comes from reading the code.
+- **A first sync uploads what it just downloaded.** Pulled rows carry a `lastModified` newer than a
+  `lastSync` of 0, so every played song is pushed back: over 600 of the 711 writes, by estimate. The
+  values are the same, but a play uploaded by another device in between could be overwritten. Noted on #174.
+- **Every sync reads the whole library**, about 1,340 reads, so the free 50K a day is about 37 syncs (SY-4, #174).
+- **A play is judged by position, not by time listened** (decided 2026-09-26), so skipping ahead past the
+  threshold counts.
 
 ## After the session
 
@@ -317,7 +333,8 @@ Things the runbook rests on that were not checked on a device. If any is wrong, 
    is un-minified, so it proves nothing about #127 on B. If you pick that anyway, mark 1.5 and
    2.3 as "B unminified" in the results table.
 2. **`device-test.sh restore` can replace a release build with the backed-up debug one.** The script
-   has that path (it uninstalls when the signatures differ), but it was only ever run debug to debug.
+   has that path (it uninstalls when the signatures differ). **Confirmed 2026-12-23**, except that the
+   sign-in and the widget are lost.
 3. **The UI that shows a play count** is the `Plays` sort order / row figure `N×`, the Now Playing
    `N PLAYS` label and the History tab. The step text names them from `strings.xml`; the exact
    place to read a count on the day may differ.

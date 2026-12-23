@@ -284,10 +284,10 @@ time (586 written, 625 real). The current state is [[status]], and the history i
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is next. Focus since 2026-09-20 is
   **component-by-component**; screen refinement's loop still governs any visible surface.
-- **Biggest risk is the sync layer**, never exercised across two devices. The
-  [[audit-2026-10-07]] found a fresh device's first sync zeroes the cloud's counts and ratings, and
-  history doubling (S2) still unfixed. **One two-device session covers #127, #94 box 1, #131 and
-  #93's sync.** Read [[daily-driver-roadmap]] before picking anything up.
+- **Sync passed its first two-device session** on 2026-12-23 (v1.2.1-1, [[two-device-runbook]]): a
+  fresh device no longer zeroes the cloud, and history does not double. One failure is open: a play is
+  counted twice after a restart (#207). #93's sync waits for #154. Read [[daily-driver-roadmap]]
+  before picking anything up.
 - **Release**: `bash scripts/facts.sh` names the latest. `bump.yml` only tags a commit with a green
   CI Main **and** a green `instrumented.yml` run, so dispatch the latter on `main` first; its
   `skip_instrumented` input is for urgent hotfixes (#187).
