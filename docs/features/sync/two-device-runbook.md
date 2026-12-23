@@ -268,7 +268,7 @@ note · ⏭ skipped (say why).
 | 0.2 keep-rule gate green | #127 | ✅ | CI Main 51325606678 and the release run are green |  |
 | 0.4 tablet backup (folder) |  | ✅ | `2026-12-23-130956-two-device-1539` | 18 files checked; 1,331 songs, 5 playlists, 988 history rows |
 | 0.5 before-snapshot |  | ⚠ | B: 606 songs with plays, 947 plays, 3 rated, 988 history rows. Cloud: 4 rated songs, 26 history documents since 13:00 | No totals for A or the cloud |
-| 0.6 same account, rules match | #175 | ⚠ | Same account on both | The live rules were not compared; still owed on #175 |
+| 0.6 same account, rules match | #175 | ✅ | Same account on both; the live rules match `firestore.rules` | |
 | 1.2 B really fresh | #173 | ✅ | `NOT SIGNED IN` after install and clear | `NEVER SYNCED` was not reported |
 | 1.3 first sync (duration) | #173, #174 | ✅ | Ended `SYNCED`, too quick to notice | Not timed. The old first push took about 106 s |
 | 1.4 cloud not zeroed | #173 | ✅ | All 4 rated songs unchanged to the millisecond (plays 2, 2, 2, 1; ratings 4, 4, 5, 5); the zero-play pages unchanged |  |
