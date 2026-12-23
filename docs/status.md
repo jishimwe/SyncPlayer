@@ -23,7 +23,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 
 ## Next
 
-1. **Watched trials of `/orchestrate`** on #122, #171 and #180: [[orchestrator-plan]] task 5.
+1. **Watched trials of `/orchestrate`** on #171 and #180: [[orchestrator-plan]] task 5.
 2. **#165**, opening the app from the widget: [[widget-open-app-plan]].
 
 ## Open gates
@@ -36,7 +36,6 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | #93, sync half | The two-device round trip, once a screen can make those edits (#154) |
 | #131, play counts | Bluetooth and Android Auto starts were not tried; the other starts passed. Resume after a kill was fixed by #207 |
 | #93, library hygiene | Also: release-build timing of the album and artist grid queries |
-| #122, `MiniPlayerBarTest` | Passed in the full tablet run of 2026-12-23. Needs a few clean runs on CI |
 | #125, track-change stalls | A Perfetto trace. Work in progress in the `perf/125-trace` worktree, uncommitted |
 | #163, shuffle | A listen for a hitch when shuffle turns back on |
 | History tab | Its COMPARE. **Blocked**: the artboard `Synthesis.dc.html` was never committed; export it by hand from canvas artifact `eae2940e` |
