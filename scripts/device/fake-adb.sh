@@ -19,6 +19,7 @@ case $verb in
             'dumpsys window') echo "    isKeyguardShowing=$(cat "$FAKE/locked")" ;;
             'dumpsys package '*) printf '    User 0: x\n      runtime permissions:\n        android.permission.READ_MEDIA_AUDIO: granted=true, flags=[]\n        android.permission.READ_PHONE_STATE: granted=false\n    User 150: x\n' ;;
             'df -k /data') printf 'Filesystem 1K-blocks Used Available Use%% Mounted\n/dev/x 1 1 9000000 1%% /data\n' ;;
+            'pm path'*.test) [ -f "$FAKE/test.apk" ] && echo "package:$FAKE/test.apk" ;;
             'pm path'*) [ -f "$FAKE/installed.apk" ] && echo "package:$FAKE/installed.apk" ;;
             'ip route'*) [ "$(cat "$FAKE/wifi")" = 1 ] && echo "default via 192.0.2.1 dev wlan0" ;;
             'settings get global wifi_on') cat "$FAKE/wifi" ;;
@@ -43,5 +44,6 @@ case $verb in
     pull) cp "$1" "$2" ;;
     push) [ -f "$FAKE/unplugged" ] && exit 1; cp "$1" "$FAKE/tmp/${2##*/}" ;;
     install-multiple) [ -f "$FAKE/unplugged" ] && exit 1; cp "${@: -1}" "$FAKE/installed.apk" ;;
-    uninstall) rm -rf "$FAKE/installed.apk" "$FAKE/app"/* ;;
+    uninstall) [[ "${!#}" == *.test ]] && { rm -f "$FAKE/test.apk"; exit; }
+        rm -rf "$FAKE/installed.apk" "$FAKE/app"/* ;;
 esac

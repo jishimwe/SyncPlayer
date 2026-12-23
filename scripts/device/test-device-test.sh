@@ -56,6 +56,7 @@ echo "wifi=$(cat "$FAKE/wifi") serial=$ANDROID_SERIAL" >"$FAKE/seen"
 rm "$FAKE/app/databases/syncplayer.db"
 echo junk >"$FAKE/app/shared_prefs/new.xml"
 echo branch-apk >"$FAKE/installed.apk"
+touch "$FAKE/test.apk"
 exit "${1:-0}"
 JOB
 refuses() { # name, expected message, args...
@@ -88,6 +89,7 @@ group_restores() {
     check "good job: ran offline on the tablet" "wifi=0 serial=TAB1" "$(cat "$FAKE/seen")"
     check "good job: everything back" yes "$(intact)"
     check "good job: only granted permissions" android.permission.READ_MEDIA_AUDIO "$(cat "$FAKE/grants")"
+    check "good job: test APK removed" no "$([ -e "$FAKE/test.apk" ] && echo yes || echo no)"
     check "good job: lock freed" no "$([ -e "$state/device.lock" ] && echo yes || echo no)"
     reset
     check "failed job" 1 "$(dt run job -- bash "$tmp/wreck.sh" 7)"

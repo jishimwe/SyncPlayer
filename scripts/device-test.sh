@@ -133,6 +133,8 @@ restore() { # folder; returns non-zero if anything is not as it was
         dev uninstall --user 0 "$pkg" >/dev/null 2>&1
         dev install-multiple -t --user 0 "$from"/apk/*.apk >/dev/null || { say "cannot reinstall the app." >&2; return 1; }
     fi
+    # The instrumented run leaves its test APK behind, because the app is kept installed.
+    installed "$pkg.test" && dev uninstall --user 0 "$pkg.test" >/dev/null 2>&1
     dev push "$from/data.tar" /data/local/tmp/syncplayer-restore.tar >/dev/null || return 1
     sh_ am force-stop "$pkg"
     sh_ "run-as $pkg rm -rf $dirs"
@@ -148,7 +150,7 @@ restore() { # folder; returns non-zero if anything is not as it was
     data=$(sed -n 's/^data=//p' "$from/settings")
     awake=$(sed -n 's/^awake=//p' "$from/settings")
     [ "$wifi" = 0 ] || sh_ svc wifi enable
-    [ "$data" = 1 ] && sh_ svc data enable
+    [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
     say "tablet restored and checked."
 }
@@ -179,7 +181,7 @@ settle_pending() {
 
 offline() {
     sh_ svc wifi disable
-    sh_ svc data disable
+    sh_ svc data disable 2>/dev/null # a Wi-Fi tablet has no phone service
     local i
     for i in 1 2 3 4 5 6 7 8 9 10; do
         # No default route means nothing can reach Firestore.
