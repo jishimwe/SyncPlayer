@@ -160,7 +160,9 @@ internal class PlaybackLibrarySessionCallback(
     }
 
     // When Android Auto taps a single song from the browse tree, load the full album so
-    // next/prev have something to skip through.
+    // next/prev have something to skip through. Never for the app's own controller: its one-song
+    // queue (a filtered list, a one-song playlist) is the queue it asked for and has saved to
+    // Room, and an expanded one would no longer match those rows on the next restore.
     @OptIn(UnstableApi::class)
     override fun onSetMediaItems(
         mediaSession: MediaSession,
@@ -169,8 +171,9 @@ internal class PlaybackLibrarySessionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val fromThisApp = controller.packageName == mediaSession.token.packageName
         val songId = mediaItems.singleOrNull()?.mediaId?.toLongOrNull()
-        if (songId == null) {
+        if (fromThisApp || songId == null) {
             return Futures.immediateFuture(
                 MediaSession.MediaItemsWithStartPosition(
                     mediaItems,
