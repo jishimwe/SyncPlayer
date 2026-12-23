@@ -64,7 +64,8 @@ handling, run reports, and the scripts, hook and skill that carry them.
 | `.github/**`, `CLAUDE.md`, `AGENTS.md`, `docs/process.md` | 2 |
 | `data/sync/**`, `firestore.rules` | 3 |
 | Anything that deletes or rewrites user data; a scope change; a screen redesign | 3 |
-| `.claude/**`, `scripts/orchestrator/**` (the agent's own limits) | Not unattended |
+| `.claude/**`, `scripts/orchestrator/**`, hooks, gates and device scripts (the agent's own limits) | Not unattended |
+| A path no rule covers | 2 |
 | Release workflows (`bump.yml`, `release.yml`, `recover-keystore.yml`), tags, signing | Never |
 
 A script can check the path rows. The "deletes user data", "scope change" and "redesign" rows need
@@ -112,8 +113,9 @@ after screenshots from the tablet.
 - **Request changes**: the agent revises and asks again.
 - **Close**: the option is rejected; the agent records that on the issue.
 
-An approval counts only if it is the maintainer's latest review and is on the PR's current commit.
-Any later push, including an update from `main`, needs a fresh Approve.
+An approval counts only if it is the maintainer's latest review and the PR has not changed since.
+Updating the branch from `main` keeps the approval **if git merged it without help**: `land.mjs`
+repeats the merge and compares the result. Anything else pushed later needs a fresh Approve.
 
 ### The GitHub App
 
@@ -231,16 +233,23 @@ One pinned issue, one comment per run, plus one notification at the end:
 | Piece | Job |
 |-------|-----|
 | `.claude/skills/orchestrate/SKILL.md` | The loop: pick, triage, delegate to one fresh worker, land, report |
-| `scripts/orchestrator/tier-floor.sh` | Minimum tier from a diff |
-| `scripts/orchestrator/worktree.sh` | Create and remove an issue's worktree |
+| `scripts/orchestrator/tiers.mjs` | Minimum tier from a diff. The enforced version of the table above |
+| `scripts/orchestrator/worktree.mjs` | Create and remove an issue's worktree |
+| `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off |
 | `scripts/orchestrator/app-token.mjs` | Short-lived App token |
-| `scripts/orchestrator/land.sh` | The only way to merge: checks tier, review, CI and freshness |
+| `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI and freshness |
 | `scripts/device-test.sh` | The tablet job above |
-| `scripts/hooks/orchestrator-guard.sh` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
+| `scripts/orchestrator/guard.mjs` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
 | Decision page template | The tier 3 page |
 | PR template | The Decision block |
 
-The guard applies to orchestrator sessions only, so normal sessions keep working as they do now.
+The guard applies to orchestrator sessions only, so normal sessions keep working as they do now. The
+hook is loaded from the project folder the session was opened in, so that checkout must be on an
+up-to-date `main`. Every run starts by trying a forbidden command and stops if it is not denied.
+
+`land.mjs` reads two markers. The PR description carries a `Tier: 1`, `Tier: 2` or `Tier: 3` line.
+The bot comments the code review's result as `<!-- code-review: pass <full commit> -->`, or `fail`.
+A branch that is behind `main` may still merge when either side only changes docs.
 
 ## Changes to existing rules
 
@@ -268,7 +277,7 @@ The guard applies to orchestrator sessions only, so normal sessions keep working
 
 Before the first unattended run, each of these must be shown to happen:
 
-- [ ] `land.sh` refuses: red CI, no approval, an approval on an older commit, a branch behind
+- [ ] `land.mjs` refuses: red CI, no approval, an approval on an older commit, a branch behind
       `main`, and a tier 1 claim on a tier 2 path
 - [ ] The guard blocks a direct merge, a push to `main` and an approving review during a run, and
       blocks nothing in a normal session
