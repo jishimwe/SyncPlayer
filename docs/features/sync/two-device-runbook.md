@@ -268,7 +268,7 @@ note · ⏭ skipped (say why).
 | 0.2 keep-rule gate green | #127 | ✅ | CI Main 51325606678 and the release run are green |  |
 | 0.4 tablet backup (folder) |  | ✅ | `2026-12-23-130956-two-device-1539` | 18 files checked; 1,331 songs, 5 playlists, 988 history rows |
 | 0.5 before-snapshot |  | ⚠ | B: 606 songs with plays, 947 plays, 3 rated, 988 history rows. Cloud: 4 rated songs, 26 history documents since 13:00 | No totals for A or the cloud |
-| 0.6 same account, rules match | #175 | ⚠ | Same account on both | The live rules were not compared; still owed on #175 |
+| 0.6 same account, rules match | #175 | ✅ | Same account on both; the live rules match `firestore.rules` | |
 | 1.2 B really fresh | #173 | ✅ | `NOT SIGNED IN` after install and clear | `NEVER SYNCED` was not reported |
 | 1.3 first sync (duration) | #173, #174 | ✅ | Ended `SYNCED`, too quick to notice | Not timed. The old first push took about 106 s |
 | 1.4 cloud not zeroed | #173 | ✅ | All 4 rated songs unchanged to the millisecond (plays 2, 2, 2, 1; ratings 4, 4, 5, 5); the zero-play pages unchanged |  |
@@ -289,7 +289,7 @@ note · ⏭ skipped (say why).
 | 4.1 once, app open | #131 | ✅ | +1 | Same run as 2.1 |
 | 4.2 Activity swiped | #131 | ✅ | +1 on A |  |
 | 4.3 no Activity | #131 | ✅ | +1 on B, started from the widget | Run on B so the process could be killed over adb. The event log shows no Activity was created |
-| 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207 |
+| 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207, fixed the same day and rechecked on the tablet |
 | 4.5 loops and skip-back | #131 | ✅ | Two loops +2; going back to the start +0 |  |
 | 4.6 closed-app transport | #94 | ✅ | Z: 1 play in the console and on A, with B's app never opened | The upload job ran on pause and took about 1.4 s |
 | 5 hygiene | #93 | ⏭ | | Skipped until #154 |

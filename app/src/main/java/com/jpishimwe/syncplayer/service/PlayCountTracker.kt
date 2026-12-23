@@ -45,13 +45,17 @@ object PlayCountPolicy {
      * (not off whether the media id changed) is what makes repeat-one count every loop and a
      * duplicate queue row count on its own turn, instead of being silently ignored because the id
      * looks unchanged.
+     *
+     * An unknown duration leaves the item un-armed: a restored item transitions before the player
+     * has loaded it, possibly already past its threshold (#207). [step] arms it on the first tick
+     * that sees it below the threshold, so an ordinary start loses nothing.
      */
     fun onTransition(
         position: Long,
         durationMs: Long,
     ): State {
         val threshold = threshold(durationMs)
-        val armed = threshold == null || position < threshold
+        val armed = threshold != null && position < threshold
         return State(armed = armed, counted = false)
     }
 

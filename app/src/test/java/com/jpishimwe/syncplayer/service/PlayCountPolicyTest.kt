@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.service
 
+import androidx.media3.common.C
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -72,6 +73,37 @@ class PlayCountPolicyTest {
                 durationMs = threeMinuteSong,
             )
         assertFalse(counted)
+    }
+
+    @Test
+    fun `a restore past the threshold does not count when the duration arrives late`() {
+        // #207: a restored item transitions before the player has loaded it, so its duration is
+        // still unset. Not knowing the threshold is not the same as being below it.
+        val state = PlayCountPolicy.onTransition(position = 130_000L, durationMs = C.TIME_UNSET)
+        assertFalse(state.armed)
+
+        val (_, counted) =
+            PlayCountPolicy.step(
+                state,
+                position = 130_500L,
+                durationMs = threeMinuteSong,
+            )
+        assertFalse(counted)
+    }
+
+    @Test
+    fun `an ordinary start still counts when the duration arrives late`() {
+        var state = PlayCountPolicy.onTransition(position = 0L, durationMs = C.TIME_UNSET)
+        state = PlayCountPolicy.step(state, position = 500L, durationMs = threeMinuteSong).first
+        assertTrue(state.armed)
+
+        val (_, counted) =
+            PlayCountPolicy.step(
+                state,
+                position = 126_000L,
+                durationMs = threeMinuteSong,
+            )
+        assertTrue(counted)
     }
 
     @Test

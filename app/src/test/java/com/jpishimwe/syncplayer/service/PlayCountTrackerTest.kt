@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.service
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.SongRepository
@@ -134,6 +135,35 @@ class PlayCountTrackerTest {
 
             coVerify(exactly = 1) { songRepository.incrementPlayCount(1L) }
             coVerify(exactly = 1) { songRepository.incrementPlayCount(2L) }
+        }
+
+    @Test
+    fun `resuming a restored song past the threshold does not count it again`() =
+        runTest {
+            val songRepository = mockk<SongRepository>(relaxed = true)
+            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            // A new process: the tracker attaches to an empty player, and the restored queue
+            // transitions before the player knows the song's length (#207).
+            val player = mockPlayer(durationMs = C.TIME_UNSET, positionMs = 0L, isPlaying = false)
+            every { player.currentMediaItem } returns null
+            val listener = captureListener(player)
+            tracker.attach(player, backgroundScope)
+
+            every { player.currentMediaItem } returns mediaItem("42")
+            every { player.currentPosition } returns 328_000L
+            listener.captured.onMediaItemTransition(
+                mediaItem("42"),
+                Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
+            )
+
+            every { player.duration } returns 723_000L
+            every { player.isPlaying } returns true
+            listener.captured.onIsPlayingChanged(true)
+            advanceTimeBy(1_500)
+            runCurrent()
+
+            coVerify(exactly = 0) { songRepository.incrementPlayCount(any()) }
+            coVerify(exactly = 0) { songRepository.recordListeningEvent(any()) }
         }
 
     @Test
