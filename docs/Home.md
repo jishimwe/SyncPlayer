@@ -84,6 +84,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[animation-improvements-plan]] ✅ *Motion system polish*
 - [[logger-plan]] / [[logger-design]] ✅ *Zero-boilerplate caller-aware logger*
 - [[ci-cd-plan]] ✅ *GitHub Actions CI/CD pipeline*
+- [[orchestrator-plan]] 🔨 *in progress — unattended issue work: decision tiers, approvals, device queue*
 
 ### Library Restyle ✅
 - [[library-restyle-plan]] / [[library-restyle-design]] ✅ *Direction E — square flat library on a 16dp spine, seven waves*
