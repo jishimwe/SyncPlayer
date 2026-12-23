@@ -169,7 +169,7 @@ Commands are shown for Windows (`.\gradlew.bat`); on macOS or Linux use `./gradl
 .\gradlew.bat testDebugUnitTest          # Unit tests
 .\gradlew.bat ktlintCheck                # Lint
 .\gradlew.bat assembleDebugAndroidTest   # Compile instrumented tests
-.\gradlew.bat connectedAndroidTest       # Run them (needs an unlocked device)
+bash scripts/device-test.sh run          # Run them on the test tablet, then restore it
 .\gradlew.bat --stop                     # Kill daemons (file locks)
 ```
 

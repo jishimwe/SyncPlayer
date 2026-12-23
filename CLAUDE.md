@@ -59,7 +59,7 @@ Windows shell — always `.\gradlew.bat`, never `./gradlew`.
 .\gradlew.bat testDebugUnitTest          # Unit tests
 .\gradlew.bat ktlintCheck                # Lint
 .\gradlew.bat assembleDebugAndroidTest   # Compile instrumented tests
-.\gradlew.bat connectedAndroidTest       # Run instrumented tests (needs an unlocked device)
+bash scripts/device-test.sh run          # Run instrumented tests on the tablet, then restore it
 .\gradlew.bat :app:generateReleaseBaselineProfile  # Regenerate the baseline profile (needs a device)
 .\gradlew.bat --stop                     # Kill daemons (file locks)
 ```
@@ -290,7 +290,9 @@ time (586 written, 625 real). The full record is [[status]]; the last long snaps
 Standing rules that outlive any snapshot:
 
 - **Run `/gates`** (`scripts/gates.sh`) before calling work done, and quote counts from its run.
-- **`connectedAndroidTest` uninstalls the app, and the test phone is the daily driver** — back up
-  its data first (`C:\Users\ishim\SyncPlayer-backups\`).
+- **Device jobs go through `bash scripts/device-test.sh run`** (#189), never `connectedAndroidTest`
+  directly, which uninstalls the app. The script uses the **tablet** only, backs its data up to
+  `C:\Users\ishim\SyncPlayer-backups\`, keeps it offline during the job, and restores it. The
+  phone is the daily driver and only gets release builds.
 - **Judge motion on a release build** — debug measures 26.6% janky frames against 7.6% on release.
 - **Almost no test can see a restyle** — a device COMPARE is the gate for any visible change.

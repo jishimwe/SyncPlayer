@@ -22,7 +22,7 @@ Builds on [[process]] and the workflow review (issue #192). Needs #187, #189, #1
 | Question | Decision |
 |----------|----------|
 | Which device stays plugged in | The **tablet**. Agents refuse any other device |
-| How tier 2 is approved | Agents open PRs as the GitHub App; the maintainer uses GitHub's **Approve** |
+| How tier 2 is approved | Agents open PRs as the GitHub App; the maintainer either **merges** it or clicks **Approve** |
 | When it runs | The maintainer starts it. No schedule yet |
 | How tier 1 reaches `main` | A PR, merged by the agent once CI and the code review pass |
 
@@ -45,7 +45,7 @@ handling, run reports, and the scripts, hook and skill that carry them.
 | Tier | Who decides | How it lands | Where the decision is recorded |
 |------|-------------|--------------|--------------------------------|
 | **1** | The agent; no input needed and no repo rule broken | Agent merges its own PR when green | Comment closing the issue |
-| **2** | The agent takes its recommended option; the maintainer confirms | Merges only after **Approve** | PR description, then the closing comment |
+| **2** | The agent takes its recommended option; the maintainer confirms | Maintainer merges it, or clicks **Approve** and the agent does | PR description, then the closing comment |
 | **3** | The maintainer | No code until the decision page is answered | Decision page, copied to the issue |
 
 ### Choosing the tier
@@ -107,7 +107,8 @@ The PR description opens with a **Decision** block: the choice in plain words, w
 recommended, the alternatives, and how to undo it. Visible changes link a page with before and
 after screenshots from the tablet.
 
-- **Approve**: the agent merges it on its next pass.
+- **Merge it**: that is the approval. The agent sees it on its next pass and does the follow-up.
+- **Approve**: the agent merges it on its next pass, once CI is green.
 - **Request changes**: the agent revises and asks again.
 - **Close**: the option is rejected; the agent records that on the issue.
 

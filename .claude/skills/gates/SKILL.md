@@ -30,7 +30,8 @@ description: Run SyncPlayer's four offline gates (assembleDebug, assembleDebugAn
 
 ## What the gates do not cover
 
-- **Instrumented tests do not run** — `assembleDebugAndroidTest` only compiles them. Running them
-  (`connectedAndroidTest`) **uninstalls the app from the daily-driver phone**: back up its data first.
+- **Instrumented tests do not run** — `assembleDebugAndroidTest` only compiles them. Run them with
+  `bash scripts/device-test.sh run`, which uses the tablet only and backs up and restores its data.
+  Never call `connectedAndroidTest` directly: it uninstalls the app.
 - **No test can see a restyle.** For UI or motion changes, green gates are necessary, not
   sufficient: a device COMPARE is the real gate, and motion is judged on a release build.
