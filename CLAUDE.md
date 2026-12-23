@@ -77,6 +77,12 @@ Prefer **`/gates`** (`bash scripts/gates.sh`): the same four in one invocation w
 then a short verdict — failing tasks, failing tests, the unit count read from this run's XML and
 its delta since the last green run. The full log lands in `build/gates.log`.
 
+**Local guards** (#190). Enable the git hook once per clone:
+`git config core.hooksPath scripts/git-hooks`. It refuses to push `main` unless a green gates run
+covers the same code, docs aside; run the gates on a **committed** tree or the run does not count.
+A Claude Code hook also asks before a commit puts code directly on `main`.
+`bash scripts/hooks/test-hooks.sh` tests both.
+
 Gotchas:
 
 - The `--tests` filter flag does not work in this setup. Run the whole unit suite.
@@ -110,7 +116,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 └── di/               # Hilt modules
 
 baselineprofile/      # :baselineprofile — Macrobenchmark module: profile generator + StartupBenchmark
-scripts/              # facts.sh (computed project facts), gates.sh (the four gates + verdict)
+scripts/              # facts.sh, gates.sh, git-hooks/ (pre-push), hooks/ (Claude Code), orchestrator/
 ```
 
 ## Conventions

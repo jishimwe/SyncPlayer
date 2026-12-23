@@ -17,13 +17,17 @@ results=app/build/test-results/testDebugUnitTest
 gates=(assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest)
 
 touch "$marker"
+# Recorded before the run: HEAD can move while Gradle works.
+commit=$(git rev-parse --short HEAD)
+dirty=$(git -c core.quotepath=off status --porcelain --no-renames -uall | cut -c4- | tr -d '"' |
+    grep -qvE '(\.md$|^docs/|^\.obsidian/|^\.idea/)' && echo "-dirty")
 start=$(date +%s)
 # --continue so one failing gate does not hide the others.
 ./gradlew.bat "${gates[@]}" --continue --console=plain >"$log" 2>&1
 status=$?
 secs=$(($(date +%s) - start))
 
-echo "## Gates — $(git branch --show-current) @ $(git rev-parse --short HEAD), ${secs}s"
+echo "## Gates — $(git branch --show-current) @ $commit$dirty, ${secs}s"
 
 failed=$(grep -E '^> Task :[^ ]+ FAILED' "$log" | sed -E 's/^> Task (:[^ ]+) FAILED/\1/' | paste -sd ' ' -)
 if [ "$status" -eq 0 ]; then
@@ -53,7 +57,9 @@ if [ -n "$fresh" ]; then
     fi
     echo "- Unit: $line"
     # Only a green run becomes the baseline, so the delta always reads against a known-good count.
-    [ "$status" -eq 0 ] && echo "$t $(git rev-parse --short HEAD) $(date '+%F %H:%M')" >"$last"
+    # "-dirty" marks a run over uncommitted code: the pre-push hook must not take it as proof
+    # that the commit itself passed.
+    [ "$status" -eq 0 ] && echo "$t $commit$dirty $(date '+%F %H:%M')" >"$last"
     if [ "$bad" -gt 0 ]; then
         echo "- Failing tests:"
         printf '%s\n' "$fresh" | xargs grep -l -E '<(failure|error) ' | while read -r x; do
