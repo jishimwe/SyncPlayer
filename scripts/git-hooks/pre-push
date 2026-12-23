@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Refuses to push main unless the four gates passed on the same code (docs aside), and refuses to
+# delete main or rewrite its history. Other branches are not checked: their PR runs CI.
+#
+# Enable once per clone:  git config core.hooksPath scripts/git-hooks
+# Skip on purpose:        git push --no-verify
+set -u
+
+# The same paths CI ignores (paths-ignore in ci-main.yml).
+docs='(\.md$|^docs/|^\.obsidian/|^\.idea/)'
+
+refuse() {
+    echo "pre-push: refusing to push main: $1" >&2
+    echo "pre-push: to push anyway, on purpose: git push --no-verify" >&2
+    exit 1
+}
+
+# Succeeds if some worktree's last green gates run covers commit $1. Compares content, so a merge
+# commit passes when the branch it merged was up to date and green.
+gates_cover() {
+    local tree green changed
+    while IFS= read -r tree; do
+        [ -f "$tree/build/gates-last-green.txt" ] || continue
+        # "<tests> <commit>[-dirty] <date> <time>"; a dirty run tested code no commit holds.
+        green=$(cut -d' ' -f2 "$tree/build/gates-last-green.txt")
+        git rev-parse -q --verify "$green^{commit}" >/dev/null 2>&1 || continue
+        changed=$(git -c core.quotepath=off diff --name-only --no-renames "$green" "$1") || continue
+        printf '%s\n' "$changed" | grep -v '^$' | grep -qvE "$docs" || return 0
+    done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+    return 1
+}
+
+while read -r _ local_sha remote_ref remote_sha; do
+    [ "$remote_ref" = refs/heads/main ] || continue
+    [[ "$local_sha" =~ ^0+$ ]] && refuse "this would delete it."
+    if ! [[ "$remote_sha" =~ ^0+$ ]]; then
+        git cat-file -e "$remote_sha^{commit}" 2>/dev/null || refuse "it has commits you do not have. Fetch first."
+        git merge-base --is-ancestor "$remote_sha" "$local_sha" || refuse "this would rewrite its history."
+        # Nothing but docs since what is already on main: CI skips these too.
+        git -c core.quotepath=off diff --name-only --no-renames "$remote_sha" "$local_sha" | grep -qvE "$docs" || continue
+    fi
+    gates_cover "$local_sha" ||
+        refuse "no green gates run covers $(git rev-parse --short "$local_sha"). Commit, then run: bash scripts/gates.sh"
+done
+exit 0
