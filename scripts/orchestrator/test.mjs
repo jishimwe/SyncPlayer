@@ -52,6 +52,10 @@ describe("tiers", () => {
     [2, `${main}/ui/player/NowPlaying.kt`],
     [2, "app/src/main/res/values/strings.xml"],
     [2, "app/src/main/AndroidManifest.xml"],
+    [2, `${main}/data/local/PlaylistDao.kt`],
+    [3, `${main}/data/local/SongSyncDao.kt`],
+    [3, `${main}/di/SyncModule.kt`],
+    [1, `${main}/SyncPlayerApplication.kt`],
     [2, "gradle/libs.versions.toml"],
     [2, "app/build.gradle.kts"],
     [2, `${main}/data/local/Migration13To14.kt`],
@@ -83,7 +87,9 @@ describe("tiers", () => {
 
 describe("land", () => {
   const head = "a".repeat(40);
+  const marker = (verdict = "pass", login = "syncplayer-bot[bot]") => ({ login, body: `<!-- code-review: ${verdict} ${head} -->` });
   const facts = (change = {}, prChange = {}) => ({
+    comments: [marker()],
     floor: 1,
     covered: [head],
     behind: [],
@@ -99,7 +105,6 @@ describe("land", () => {
       author: { login: "app/syncplayer-bot" },
       body: "**Tier:** 1\n",
       reviews: [],
-      comments: [{ author: { login: "syncplayer-bot" }, body: `<!-- code-review: pass ${head} -->` }],
       statusCheckRollup: [{ __typename: "CheckRun", name: "build-and-test / build-and-test", status: "COMPLETED", conclusion: "SUCCESS" }],
       mergeable: "MERGEABLE",
       ...prChange,
@@ -107,6 +112,7 @@ describe("land", () => {
   });
   const review = (state, oid = head, by = "jishimwe") => ({ author: { login: by }, state, commit: { oid } });
   const check = (status, conclusion, name = "build-and-test / build-and-test") => [{ __typename: "CheckRun", name, status, conclusion }];
+  const at = (minute, ...rest) => check(...rest).map((entry) => ({ ...entry, workflowName: "CI", startedAt: `2026-12-23T09:0${minute}:00Z` }));
   const outcome = (given) => {
     const { refuse, wait } = judge(given);
     return refuse.length ? "refuse" : wait.length ? "wait" : "merge";
@@ -136,10 +142,16 @@ describe("land", () => {
     ["CI skipped on code", "wait", facts({}, { statusCheckRollup: check("COMPLETED", "SKIPPED") })],
     ["docs need no CI", "merge", facts({ files: ["docs/a.md"] }, { statusCheckRollup: [] })],
     ["another check failed", "refuse", facts({}, { statusCheckRollup: [...check("COMPLETED", "SUCCESS"), ...check("COMPLETED", "FAILURE", "SonarCloud")] })],
-    ["not reviewed", "wait", facts({}, { comments: [] })],
+    ["not reviewed", "wait", facts({ comments: [] })],
     ["review of an older commit", "wait", facts({ covered: ["c".repeat(40)] })],
-    ["review failed after passing", "refuse", facts({}, { comments: ["pass", "fail"].map((v) => ({ author: { login: "syncplayer-bot" }, body: `<!-- code-review: ${v} ${head} -->` })) })],
-    ["review marker from someone else", "wait", facts({}, { comments: [{ author: { login: "stranger" }, body: `<!-- code-review: pass ${head} -->` }] })],
+    ["review failed after passing", "refuse", facts({ comments: [marker("pass"), marker("fail")] })],
+    ["review marker from someone else", "wait", facts({ comments: [marker("pass", "stranger")] })],
+    ["review marker from a user who took the bot's name", "wait", facts({ comments: [marker("pass", "syncplayer-bot")] })],
+    ["a PR by a user who took the bot's name", "refuse", facts({}, { author: { login: "syncplayer-bot" } })],
+    ["tier 1 with changes requested", "refuse", facts({}, { reviews: [review("CHANGES_REQUESTED")] })],
+    ["cancelled, then run again", "merge", facts({}, { statusCheckRollup: [...at(2, "COMPLETED", "SUCCESS"), ...at(1, "COMPLETED", "CANCELLED")] })],
+    ["passed, then failed when run again", "refuse", facts({}, { statusCheckRollup: [...at(1, "COMPLETED", "SUCCESS"), ...at(2, "COMPLETED", "FAILURE")] })],
+    ["passed, and queued again", "wait", facts({}, { statusCheckRollup: [{ ...check("QUEUED", "")[0], startedAt: "0001-01-01T00:00:00Z" }, ...at(1, "COMPLETED", "SUCCESS")] })],
     ["main has newer code", "wait", facts({ behind: [`${main}/util/B.kt`] })],
     ["main has newer docs only", "merge", facts({ behind: ["docs/b.md"] })],
     ["a docs PR behind on code", "merge", facts({ files: ["docs/a.md"], behind: ["app/x.kt"] })],
@@ -195,6 +207,8 @@ describe("guard", () => {
   const root = project("guard");
   const tree = `${root}/.claude/worktrees/issue-7`;
   git(root, "worktree", "add", "-q", "-b", "fix/7-thing", tree);
+  const other = `${root}/.claude/worktrees/perf`;
+  git(root, "worktree", "add", "-q", "-b", "perf/1-trace", other);
   const blocked = (command, cwd = tree) => (commandProblem(command, cwd, root) ? "blocked" : "allowed");
   const cases = {
     blocked: [
@@ -232,6 +246,26 @@ describe("guard", () => {
       '"$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" shell ls',
       "cd x && C:/sdk/adb.exe uninstall y",
       "cat ~/.syncplayer-bot/private-key.pem",
+      '& "C:\\sdk\\platform-tools\\adb.exe" uninstall x',
+      'bash -c "adb uninstall x"',
+      "timeout 10 adb devices",
+      "sleep 1 & adb devices",
+      "adb devices; echo device-test.sh run",
+      "echo $(adb devices)",
+      '"$ADB" shell ls',
+      `git -C ${root} reset --hard; git -C ${tree} status`,
+      `cd ${root} && git reset --hard; cd ${tree}`,
+      `(cd ${tree}; git status); cd ${root}; git clean -fd`,
+      `cd ${root}; (cd ${tree} && git status); git clean -fd`,
+      `git -C "${other}" reset --hard`,
+      `cd ${other} && git push origin HEAD`,
+      `git --git-dir=${root}/.git --work-tree=${root} checkout .`,
+      `bash -c "cd ${root} && git reset --hard"`,
+      "git --no-pager push origin main",
+      "git --no-pager -c x.y=z push origin main",
+      "git status 2>&1 && git push origin main",
+      "cat <<'EOF' | bash\ngh pr merge 5\nEOF",
+      "echo don't; git push origin main",
     ],
     allowed: [
       "git push -u origin HEAD",
@@ -256,6 +290,13 @@ describe("guard", () => {
       "token=$(node scripts/orchestrator/app-token.mjs) || exit 1",
       "node scripts/orchestrator/land.mjs 5",
       "grep -rn adb scripts",
+      "timeout 600 bash scripts/device-test.sh run x -- bash -c 'adb shell a; adb shell b'",
+      `cd ${root} && git log -1 && cd ${tree} && git commit -m x`,
+      `git -C ${tree} add -A && git -C ${tree} commit -qm 'use adb; carefully'`,
+      `(cd ${tree} && git add -A); git status`,
+      `bash -c "cd ${tree} && git add -A"`,
+      "git --no-pager log --oneline",
+      "node scripts/orchestrator/run.mjs stop",
     ],
   };
   for (const [expected, commands] of Object.entries(cases)) {
@@ -280,9 +321,18 @@ describe("guard", () => {
     test(`edit ${expected}: ${path.replace(temp, "")}`, () => assert.equal(fileProblem(path, tree, root) ? "blocked" : "allowed", expected));
   }
   test("agents cannot write answers to a decision", () => {
-    const call = (collection) => ({ tool_name: "mcp__claude-artifacts__db_write", tool_input: { collection } });
-    assert.ok(problem(call("answers"), root));
-    assert.equal(problem(call("decisions"), root), null);
+    const call = (tool, input) => problem({ tool_name: `mcp__claude-artifacts__${tool}`, tool_input: input }, root);
+    const data = { text: "Who answers when both change? See answers/1." };
+    assert.ok(call("db_write", { ops: [{ op: "set", path: "decisions/1", data }, { op: "set", path: "answers/1", data }] }));
+    assert.ok(call("db_write_files", { files: [{ op: "set", path: "answers/1" }] }));
+    assert.ok(call("db_str_replace", { path: "answers/1", field: "text" }));
+    assert.equal(call("db_write", { ops: [{ op: "set", path: "decisions/1", data }] }), null);
+  });
+  test("worker agents cannot end the run, and nobody inside it can force that", () => {
+    const call = (command, more) => problem({ tool_name: "Bash", tool_input: { command }, cwd: tree, ...more }, root);
+    assert.ok(call("node scripts/orchestrator/run.mjs stop", { agent_id: "a1" }));
+    assert.ok(call("node scripts/orchestrator/run.mjs stop --force"));
+    assert.equal(call("node scripts/orchestrator/run.mjs stop"), null);
   });
 
   test("as a hook, it only applies to the session that started the run", () => {
@@ -293,17 +343,25 @@ describe("guard", () => {
         input: JSON.stringify({ session_id: session, tool_name: "Bash", tool_input: { command }, cwd: tree }),
         encoding: "utf8",
       }).stdout;
-    const runs = (action, session) =>
-      spawnSync("node", [join(here, "run.mjs"), action], { cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: session }, encoding: "utf8" }).status;
+    const runs = (action, session, ...more) =>
+      spawnSync("node", [join(here, "run.mjs"), action, ...more], { cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: session }, encoding: "utf8" }).status;
     assert.equal(hook("me", "gh pr merge 5"), "", "no run yet");
     assert.equal(runs("start", "me"), 0);
     assert.equal(runs("start", "you"), 1, "a second run is refused");
     assert.match(hook("me", "gh pr merge 5"), /"deny"/);
     assert.equal(hook("me", "git status"), "");
     assert.equal(hook("you", "gh pr merge 5"), "", "another session is left alone");
+    assert.equal(runs("stop", "you"), 1, "another session cannot stop it");
+    assert.match(hook("me", "gh pr merge 5"), /"deny"/);
     writeFileSync(`${root}/.git/orchestrator/run.json`, "broken");
+    assert.match(hook("me", "gh pr merge 5"), /"deny"/, "a damaged run file does not switch the guard off");
+    writeFileSync(`${root}/.git/orchestrator/run.json`, "null");
+    assert.match(hook("me", "gh pr merge 5"), /"deny"/);
     assert.equal(runs("start", "me"), 1, "a damaged run file is not overwritten");
-    assert.equal(runs("stop", "me"), 0);
+    assert.equal(runs("stop", "me"), 1);
+    assert.equal(runs("stop", "me", "--force"), 0);
+    assert.equal(runs("start", "me"), 0);
+    assert.equal(runs("stop", "me"), 0, "its own run needs no force");
     assert.ok(!existsSync(`${root}/.git/orchestrator/run.json`), "stop clears a damaged run file");
     assert.equal(hook("me", "gh pr merge 5"), "");
   });
@@ -341,6 +399,36 @@ describe("worktree", () => {
     assert.equal(git(root, "branch", "--list", "fix/12-some-thing"), "");
     assert.equal(git(root, "ls-remote", "origin", "fix/12-some-thing"), "");
     assert.equal(git(root, "status", "--porcelain", "--branch").split("\n")[0].split(" [")[0], before.split("\n")[0]);
+  });
+  test("copes with a branch GitHub already deleted, and keeps commits only GitHub has", () => {
+    const folder = tool("create", "13", "fix", "gone").text;
+    commit(folder, "app/gone.kt");
+    git(folder, "push", "-q", "origin", "HEAD", "HEAD:main");
+    const merged = git(folder, "rev-parse", "HEAD");
+    commit(folder, "app/late.kt");
+    git(folder, "push", "-q", "origin", "HEAD");
+    git(folder, "reset", "-q", "--hard", merged);
+    assert.match(tool("remove", "13").text, /commits on GitHub/);
+    assert.ok(existsSync(folder));
+    git(`${root}.git`, "branch", "-qD", "fix/13-gone");
+    const gone = tool("remove", "13");
+    assert.ok(gone.ok, gone.text);
+    assert.equal(tool("list").text, "");
+  });
+  test("cleans up after an interrupted create", () => {
+    const folder = tool("create", "14", "fix", "half").text;
+    // As if it stopped during the checkout: files missing, git's lock still there.
+    const record = `${root}/.git/orchestrator/worktrees/14`;
+    writeFileSync(record, JSON.stringify({ branch: "fix/14-half", folder, ready: false }));
+    rmSync(`${folder}/app/a.kt`);
+    git(root, "worktree", "lock", folder);
+    assert.ok(!tool("create", "14", "fix", "half").ok);
+    const gone = tool("remove", "14");
+    assert.ok(gone.ok, gone.text);
+    // As if it stopped before git did anything.
+    writeFileSync(record, JSON.stringify({ branch: "fix/14-half", folder, ready: false }));
+    assert.ok(tool("remove", "14").ok);
+    assert.ok(tool("create", "14", "fix", "half").ok);
   });
   test("refuses what it did not create", () => {
     git(root, "worktree", "add", "-q", "-b", "mine", `${root}/.claude/worktrees/issue-99`);

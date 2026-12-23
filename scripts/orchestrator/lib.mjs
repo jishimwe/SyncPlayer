@@ -29,11 +29,14 @@ export function mainCheckout(cwd = process.cwd()) {
   return git(cwd, "worktree", "list", "--porcelain").split("\n")[0].replace(/^worktree /, "");
 }
 
+/** The run in progress, or null. `damaged` means there is a run file but not whose it is. */
 export function activeRun(cwd = process.cwd()) {
+  const file = join(stateDir(cwd), "run.json");
   try {
-    return JSON.parse(readFileSync(join(stateDir(cwd), "run.json"), "utf8"));
+    const { session, started } = JSON.parse(readFileSync(file, "utf8"));
+    if (typeof session === "string" && session) return { session, started };
   } catch (error) {
     if (error.code === "ENOENT") return null;
-    throw error;
   }
+  return { session: "unknown (run.json is damaged)", started: "an unknown time", damaged: true };
 }

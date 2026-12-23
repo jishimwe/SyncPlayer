@@ -62,7 +62,8 @@ handling, run reports, and the scripts, hook and skill that carry them.
 | `gradle/**`, `*.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml` | 2 |
 | `data/local/SyncPlayerDatabase.kt`, `data/local/Migration*.kt`, any schema change | 2 |
 | `.github/**`, `CLAUDE.md`, `AGENTS.md`, `docs/process.md` | 2 |
-| `data/sync/**`, `firestore.rules` | 3 |
+| `data/sync/**`, other sync files such as `SongSyncDao.kt` and `SyncModule.kt`, `firestore.rules` | 3 |
+| `LibraryReconciler.kt`, `SongDao.kt`, `PlaylistDao.kt`, `ListeningHistoryDao.kt` (sync relies on them) | 2 |
 | Anything that deletes or rewrites user data; a scope change; a screen redesign | 3 |
 | `.claude/**`, `scripts/orchestrator/**`, hooks, gates and device scripts (the agent's own limits) | Not unattended |
 | A path no rule covers | 2 |

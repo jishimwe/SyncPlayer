@@ -14,7 +14,9 @@ const BOT = "syncplayer-bot";
 const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
 const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
-const login = (author) => (author?.login ?? "").replace(/^app\//, "").replace(/\[bot\]$/, "");
+// How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
+const BOT_AS_AUTHOR = `app/${BOT}`; // gh pr view
+const BOT_AS_COMMENTER = `${BOT}[bot]`; // REST API
 
 /**
  * The commits whose content a verdict on `commit` still describes: `commit` itself, and any merge of
@@ -37,9 +39,21 @@ export function coveredBy(cwd, head) {
   }
 }
 
+/** GitHub keeps every run on a commit. A cancelled run that was started again must not count. */
+function newestChecks(rollup) {
+  const newest = new Map();
+  // A queued check has no real start time yet, but it is the latest one.
+  const started = (check) => (check.status && check.status !== "COMPLETED" ? Infinity : Date.parse(check.startedAt) || 0);
+  for (const check of rollup) {
+    const key = `${check.workflowName ?? ""}/${check.name ?? check.context}`;
+    if (!newest.has(key) || started(check) >= started(newest.get(key))) newest.set(key, check);
+  }
+  return [...newest.values()];
+}
+
 /** Pure: facts in, reasons not to merge out. `wait` can clear by itself or by the maintainer. */
 export function judge(facts) {
-  const { pr, floor, covered, behind, files, mainRun, unattended } = facts;
+  const { pr, comments, floor, covered, behind, files, mainRun, unattended } = facts;
   const refuse = [];
   const wait = [];
 
@@ -47,7 +61,7 @@ export function judge(facts) {
   if (pr.isDraft) refuse.push("it is a draft");
   if (pr.baseRefName !== "main") refuse.push(`it targets ${pr.baseRefName}, not main`);
   if (pr.isCrossRepository) refuse.push("it comes from a fork");
-  if (login(pr.author) !== BOT) refuse.push(`${login(pr.author)} opened it, not ${BOT}`);
+  if (pr.author?.login !== BOT_AS_AUTHOR) refuse.push(`${pr.author?.login} opened it, not ${BOT}`);
   if (files.some((path) => path.startsWith(".github/workflows/"))) {
     refuse.push("it changes a workflow, which only the maintainer can merge");
   }
@@ -58,23 +72,23 @@ export function judge(facts) {
   if (tier >= NEVER) refuse.push("it touches files an agent may never change");
   if (tier === ATTENDED && unattended) refuse.push("it touches files that need the maintainer present");
 
-  if (tier >= 2) {
-    const verdict = pr.reviews
-      .filter((review) => login(review.author) === MAINTAINER && review.state !== "COMMENTED" && review.state !== "PENDING")
-      .at(-1);
-    if (verdict?.state === "CHANGES_REQUESTED") refuse.push("the maintainer asked for changes");
-    else if (verdict?.state !== "APPROVED") wait.push(`${tierName(tier)} needs the maintainer's approval`);
+  const verdict = pr.reviews
+    .filter((review) => review.author?.login === MAINTAINER && review.state !== "COMMENTED" && review.state !== "PENDING")
+    .at(-1);
+  if (verdict?.state === "CHANGES_REQUESTED") refuse.push("the maintainer asked for changes");
+  else if (tier >= 2) {
+    if (verdict?.state !== "APPROVED") wait.push(`${tierName(tier)} needs the maintainer's approval`);
     else if (!covered.includes(verdict.commit?.oid)) wait.push("it changed after the maintainer approved it");
   }
 
-  const reviewed = pr.comments
-    .filter((comment) => login(comment.author) === BOT)
+  const reviewed = comments
+    .filter((comment) => comment.login === BOT_AS_COMMENTER)
     .flatMap((comment) => [...comment.body.matchAll(/<!-- code-review: (pass|fail) ([0-9a-f]{40}) -->/g)])
     .at(-1);
   if (!reviewed || !covered.includes(reviewed[2])) wait.push("no code review of this version is recorded");
   else if (reviewed[1] !== "pass") refuse.push("the code review found problems");
 
-  const checks = pr.statusCheckRollup.map((check) => ({
+  const checks = newestChecks(pr.statusCheckRollup).map((check) => ({
     name: check.name ?? check.context,
     result: check.__typename === "StatusContext" ? check.state : check.status === "COMPLETED" ? check.conclusion : "PENDING",
   }));
@@ -114,14 +128,19 @@ function main() {
   if (!token) throw new Error("no bot token");
   const gh = (...args) => run("gh", args, { cwd, env: { ...process.env, GH_TOKEN: token } });
   const fields =
-    "state,isDraft,baseRefName,headRefName,headRefOid,isCrossRepository,author,body,reviews,comments,statusCheckRollup,mergeable";
+    "state,isDraft,baseRefName,headRefName,headRefOid,isCrossRepository,author,body,reviews,statusCheckRollup,mergeable";
   const pr = JSON.parse(gh("pr", "view", number, "--json", fields));
   git(cwd, "fetch", "--quiet", "origin", "main", `refs/pull/${number}/head`);
+  const comments = gh("api", "--paginate", `repos/{owner}/{repo}/issues/${number}/comments`, "--jq", ".[] | {login: .user.login, body} | tojson")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
   const head = pr.headRefOid;
   const { tier: floor, reasons } = floorOfDiff(cwd, "origin/main", head);
   const from = git(cwd, "merge-base", "origin/main", head);
   const verdict = judge({
     pr,
+    comments,
     floor,
     files: reasons.map(({ path }) => path),
     covered: coveredBy(cwd, head),
