@@ -98,6 +98,12 @@ jobs:
         timeout-minutes: 10
         run: ./gradlew assembleDebug
 
+      # Compiles the instrumented tests without running them (that is instrumented.yml). Without
+      # this, a source change can break them and nothing notices until a device run. See #190.
+      - name: Compile instrumented tests
+        timeout-minutes: 10
+        run: ./gradlew assembleDebugAndroidTest
+
       # :baselineprofile has no debug variant, so assembleDebug skips it, and its
       # benchmarks are device-only (never run in CI). Without this the module can
       # silently stop compiling. Self-instrumenting, so it pulls in no :app tasks.
