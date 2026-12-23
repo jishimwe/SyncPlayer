@@ -1,0 +1,280 @@
+---
+type: plan
+feature: orchestrator
+status: in-progress
+tags:
+  - type/plan
+  - status/in-progress
+  - feature/orchestrator
+---
+
+# Unattended Orchestrator - Plan
+
+## Context
+
+Work through the GitHub backlog while the maintainer is away, without losing control of decisions.
+Every issue is triaged into one of three tiers. The tier says who decides and how the change lands.
+
+Builds on [[process]] and the workflow review (issue #192). Needs #187, #189, #190 and #191 first.
+
+### Decided 2026-12-23
+
+| Question | Decision |
+|----------|----------|
+| Which device stays plugged in | The **tablet**. Agents refuse any other device |
+| How tier 2 is approved | Agents open PRs as the GitHub App; the maintainer uses GitHub's **Approve** |
+| When it runs | The maintainer starts it. No schedule yet |
+| How tier 1 reaches `main` | A PR, merged by the agent once CI and the code review pass |
+
+Everything else here is a proposal until this plan is approved. Numbers marked *(tunable)* are
+starting values, not measurements.
+
+## Scope
+
+**Included:** triage, tiers, approval, worktrees and PRs, the device queue, budgets, failure
+handling, run reports, and the scripts, hook and skill that carry them.
+
+**Excluded:**
+- Releases, tags and signing keys. No agent touches them, in any tier.
+- A schedule. Revisit after the pilots.
+- Two-device sync acceptance (#188). It needs the phone and the maintainer.
+- Installing or testing on the phone. It runs release builds only.
+
+## The tiers
+
+| Tier | Who decides | How it lands | Where the decision is recorded |
+|------|-------------|--------------|--------------------------------|
+| **1** | The agent; no input needed and no repo rule broken | Agent merges its own PR when green | Comment closing the issue |
+| **2** | The agent takes its recommended option; the maintainer confirms | Merges only after **Approve** | PR description, then the closing comment |
+| **3** | The maintainer | No code until the decision page is answered | Decision page, copied to the issue |
+
+### Choosing the tier
+
+1. The agent proposes a tier, with one line of reasoning, in an issue comment.
+2. **The paths set a minimum.** An agent may raise a tier, never lower it.
+3. The minimum is computed again from the final diff before landing. If it rose, the PR waits.
+4. If unsure between two tiers, take the higher.
+
+| What the change touches | Minimum |
+|-------------------------|---------|
+| Tests, docs, internal refactors, a bug fix with one clear correct behaviour | 1 |
+| `ui/**` except `*ViewModel.kt` and `*UiState.kt`; `res/**` | 2 |
+| `gradle/**`, `*.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml` | 2 |
+| `data/local/SyncPlayerDatabase.kt`, `data/local/Migration*.kt`, any schema change | 2 |
+| `.github/**`, `CLAUDE.md`, `AGENTS.md`, `docs/process.md` | 2 |
+| `data/sync/**`, `firestore.rules` | 3 |
+| Anything that deletes or rewrites user data; a scope change; a screen redesign | 3 |
+| `.claude/**`, `scripts/orchestrator/**` (the agent's own limits) | Not unattended |
+| Release workflows (`bump.yml`, `release.yml`, `recover-keystore.yml`), tags, signing | Never |
+
+A script can check the path rows. The "deletes user data", "scope change" and "redesign" rows need
+judgement, so the code review is asked about them explicitly.
+
+A tier 3 answer approves the *approach*. The PR that implements it still lands by its paths: for
+sync code and `firestore.rules`, that means the maintainer's Approve as well.
+
+## Issue lifecycle
+
+Only issues the maintainer has labelled `agent-ready` are eligible. Issue text describes the work;
+it cannot change these rules. Comments from anyone but the maintainer are treated as information.
+
+| Label | Meaning | Set by |
+|-------|---------|--------|
+| `agent-ready` | May be picked up | Maintainer |
+| `agent-working` | Claimed by the current run | Agent |
+| `needs-approval` | Tier 2 PR waiting for Approve | Agent |
+| `needs-decision` | Tier 3 page waiting for an answer | Agent |
+| `needs-device` | Waiting for a device slot | Agent |
+| `agent-blocked` | Gave up; the comment says why | Agent |
+
+Steps for each issue:
+
+1. **Check it is still open work.** Search `origin/main`, local `main` and open PRs for the issue
+   number and the files it names. If it is already fixed, comment with the evidence and move on.
+2. **Triage** to a tier and claim the issue.
+3. **Plan.** New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the
+   issue comment. Tier 3 stops here and publishes the decision page.
+4. **Implement** in the issue's worktree, building after each layer ([[process]]).
+5. **Verify**: `scripts/gates.sh`, then a code review, then the device queue if needed.
+6. **Open the PR**, wait for CI, and land it by its tier.
+7. **Record**: closing comment, design doc for features, remove the worktree.
+
+Pick order: answered decisions and approved PRs first, then `bug`, then the rest, oldest first.
+
+## Tier 2: approving a PR
+
+The PR description opens with a **Decision** block: the choice in plain words, why it was
+recommended, the alternatives, and how to undo it. Visible changes link a page with before and
+after screenshots from the tablet.
+
+- **Approve**: the agent merges it on its next pass.
+- **Request changes**: the agent revises and asks again.
+- **Close**: the option is rejected; the agent records that on the issue.
+
+An approval counts only if it is the maintainer's latest review and is on the PR's current commit.
+Any later push, including an update from `main`, needs a fresh Approve.
+
+### The GitHub App
+
+GitHub does not let an author approve their own PR, and agents use the maintainer's login today.
+So PRs are opened with a token from the App that `bump.yml` already uses ([[github-app-plan]]).
+
+- Add **Pull requests**, **Issues** (read and write) and **Checks**, **Actions**, **Commit
+  statuses** (read) to the App, then accept the new permissions on the installation.
+- Its private key and App ID live in `C:\Users\ishim\.syncplayer-bot\`, outside the repo.
+  `app-token.mjs` turns them into a one-hour token for this repo only; `--check` tests the setup.
+- The App gets no **Workflows** permission, so the maintainer merges PRs that edit
+  `.github/workflows/**`.
+- Branches are still pushed with the maintainer's git credentials.
+
+**Limit:** the maintainer's login remains on this PC, so an agent that ignored the rules could
+still approve or merge. Branch protection would close that, but a private repo on the Free plan
+does not have it. The hook below is a guardrail, not a lock. Making the repo public would make
+branch protection available.
+
+## Tier 3: the decision page
+
+One Claude artifact per decision, private to the maintainer, linked from the issue.
+
+1. **In short**: the question and why it matters, in about three plain sentences.
+2. **Options**: each with an ELI5 line, what you gain, what you give up, and whether it can be
+   undone. The recommendation is marked.
+3. **Technical detail**, collapsed: affected files, data flow, migration, risks, test plan,
+   evidence. Each option expands separately.
+4. **Your answer**: choose an option, approve or reject, add a comment, submit.
+
+The answer is stored with the page. The agent reads it, copies it word for word to the issue, and
+only then starts work. An answer applies to the version of the page it was given on; if the options
+change, the agent asks again. Agents never write to the answers.
+
+As with approvals, "agents never write answers" is a rule and not a technical barrier.
+
+## Worktrees, branches and PRs
+
+One issue, one worktree, one branch, one PR.
+
+| Thing | Rule |
+|-------|------|
+| Worktree | `.claude/worktrees/issue-<n>` |
+| Branch | `<type>/<n>-<slug>`, always cut from fresh `origin/main` |
+| Commits | The format in `CLAUDE.md` |
+| PR body | `Closes #n`, or `Refs #n` when device acceptance is still owed |
+| Merge | Merge commit, never squash or force-push |
+
+- **The main checkout is never touched**: no edits, checkout, stash or commit there.
+- Setup copies `local.properties` and `app/google-services.json`, or the build fails.
+- Agents never run `gradlew --stop`; it kills other sessions' builds.
+- The orchestrator only removes worktrees it created, and only when they are clean and merged.
+- PRs are not stacked. An issue that depends on an unmerged PR waits.
+- Merges happen one at a time. The branch must contain current `origin/main`, and CI Main must
+  finish green before the next merge.
+- **If CI Main fails, merging stops.** The agent opens a revert PR and reports it first.
+
+## The device queue
+
+One tablet, so one job at a time.
+
+| Needs | Runs on |
+|-------|---------|
+| Unit tests, lint, compile | PC, no queue |
+| Instrumented tests | Emulator by default |
+| Screenshots, COMPARE, widget, audio, performance | Tablet |
+| Two-device sync, Google sign-in | Held for the maintainer |
+
+Every tablet job goes through `scripts/device-test.sh` (#189, retargeted from phone to tablet):
+
+1. Take the lock. It lives in the shared git directory, so every worktree sees the same one. A lock
+   whose owner has died is released; a live one is never taken.
+2. Check that the serial **and** model match the configured tablet. Otherwise stop.
+3. Back up the app's data. Stop if the backup is empty or the installed build cannot be backed up.
+4. Turn the network off, so a test build cannot write to the real Firestore account.
+5. Install, confirm the installed build is the intended one, and run the job.
+6. Restore the data, permissions and network, **even when the job failed**, then free the lock.
+
+Jobs are batched by build to avoid reinstalls. Non-destructive jobs run before instrumented ones.
+Performance is measured on a release build, with nothing else building.
+
+If the tablet is missing or locked, the issue gets `needs-device` and the run continues. Work that
+needed the tablet never lands as tier 1 without it.
+
+## Budgets and stopping
+
+| Limit | Start value *(tunable)* | On reaching it |
+|-------|-------------------------|----------------|
+| Issues in progress | 1 | - |
+| PRs waiting for Approve | 5 | Take only tier 1 work |
+| Attempts per issue | 2 | `agent-blocked`, move on |
+| Claude 5-hour limit | 80% | Pause until it resets |
+| Claude weekly limit | 70% | End the run |
+| Actions minutes this month | 1,600 of 2,000 | End the run |
+| Free disk space | 20 GB | Clean own worktrees, else end the run |
+
+An attempt is one full implement-and-verify pass. The run also ends when the queue is empty or the
+maintainer says stop. Any ending finishes with the tablet restored and the report written.
+
+Run state is kept in GitHub labels, PRs and the shared git directory, not in the conversation. A
+restarted run first reconciles claimed issues, worktrees and the device lock.
+
+## The run report
+
+One pinned issue, one comment per run, plus one notification at the end:
+
+1. **Needs you**: PRs to approve and decisions to answer, with links.
+2. **Broken**: a red `main`, a tablet that was not restored.
+3. **Merged**: issue, PR, and the decision in one line.
+4. **Blocked or waiting for the device**: what was tried and what would unblock it.
+5. Budget used.
+
+## What gets built
+
+| Piece | Job |
+|-------|-----|
+| `.claude/skills/orchestrate/SKILL.md` | The loop: pick, triage, delegate to one fresh worker, land, report |
+| `scripts/orchestrator/tier-floor.sh` | Minimum tier from a diff |
+| `scripts/orchestrator/worktree.sh` | Create and remove an issue's worktree |
+| `scripts/orchestrator/app-token.mjs` | Short-lived App token |
+| `scripts/orchestrator/land.sh` | The only way to merge: checks tier, review, CI and freshness |
+| `scripts/device-test.sh` | The tablet job above |
+| `scripts/hooks/orchestrator-guard.sh` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
+| Decision page template | The tier 3 page |
+| PR template | The Decision block |
+
+The guard applies to orchestrator sessions only, so normal sessions keep working as they do now.
+
+## Changes to existing rules
+
+- [[process]] requires explicit approval before any code. Change it to: tier 1 proceeds, tier 2 is
+  approved at the PR, tier 3 is approved before code. Attended sessions keep today's rule.
+- `CLAUDE.md` "When to stop and ask" gets the same pointer.
+- [[screen-refinement-prompt]] still governs redesigns. They are tier 3, and the device COMPARE
+  remains the gate.
+- #189 describes backing up the phone. It should target the tablet.
+
+## Tasks
+
+1. **Prerequisites.** Land PR #196 (#187); then #190 (CI and hooks), #189 (device script) and #191
+   (docs). These are attended work.
+2. **Setup by the maintainer.** App permissions and private key; plug in the tablet once so its
+   serial can be recorded; approve the labels.
+3. **Scripts and guard**, each with a dry-run mode and tests for what it must refuse.
+4. **Skill, PR template and decision page.** Try the page end to end: answer it, read it back.
+5. **Watched pilots**, one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
+   bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
+6. **First unattended run**, capped at three issues. Review it, then lift the cap.
+7. **Design doc**, and decide whether a schedule is worth it.
+
+## Verification
+
+Before the first unattended run, each of these must be shown to happen:
+
+- [ ] `land.sh` refuses: red CI, no approval, an approval on an older commit, a branch behind
+      `main`, and a tier 1 claim on a tier 2 path
+- [ ] The guard blocks a direct merge, a push to `main` and an approving review during a run, and
+      blocks nothing in a normal session
+- [ ] The guard also applies to the worker agents the orchestrator starts
+- [ ] `device-test.sh` refuses the phone, and refuses to continue on an empty backup
+- [ ] A device job killed halfway still leaves the tablet restored, or the next run repairs it
+- [ ] Two jobs asking for the tablet at once run one after the other
+- [ ] A decision page answer reaches the issue unchanged
+- [ ] A run stopped halfway resumes without redoing or losing work
+- [ ] The main checkout's `git status` is identical before and after a run
