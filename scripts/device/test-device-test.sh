@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Tests scripts/device-test.sh against a fake tablet: what it must refuse, and that it always puts
+# the app back. Touches no real device.
+#
+#   bash scripts/device/test-device-test.sh
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(cd "$(mktemp -d)" && (pwd -W 2>/dev/null || pwd))
+trap 'rm -rf "$tmp"' EXIT
+pass=0
+fail=0
+check() { # name, expected, actual
+    if [ "$2" = "$3" ]; then pass=$((pass + 1)); else
+        fail=$((fail + 1))
+        echo "FAIL $1: expected '$2', got '$3'"
+        sed 's/^/     | /' "$tmp/out" 2>/dev/null | tail -5
+    fi
+}
+
+git init -q "$tmp/repo" && cd "$tmp/repo" || exit 1
+git config syncplayer.testDevice TAB1
+git config syncplayer.testDeviceModel SM-TAB
+export ADB="$here/fake-adb.sh" DEVICE_BACKUPS="$tmp/backups" FAKE="$tmp/tablet"
+state="$tmp/repo/.git/orchestrator"
+
+library() { # song count
+    python - "$FAKE/app/databases/syncplayer.db" "$1" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+for table in ("songs", "playlists", "listening_history"):
+    db.execute(f"CREATE TABLE {table} (id INTEGER)")
+db.executemany("INSERT INTO songs VALUES (?)", [(n,) for n in range(int(sys.argv[2]))])
+db.commit()
+PY
+}
+reset() {
+    rm -rf "$FAKE" "$state" "$tmp/backups"
+    mkdir -p "$FAKE/app/databases" "$FAKE/app/shared_prefs" "$FAKE/app/files/datastore" "$FAKE/tmp"
+    printf 'TAB1\tdevice\n' >"$FAKE/devices"
+    echo SM-TAB >"$FAKE/model"
+    echo 80 >"$FAKE/battery"
+    echo false >"$FAKE/locked"
+    echo 1 >"$FAKE/wifi"
+    echo original-apk >"$FAKE/installed.apk"
+    library 5
+    printf 'a\r\nb\0c' >"$FAKE/app/shared_prefs/auth%5B1%5D.xml"
+    echo settings >"$FAKE/app/files/datastore/app_state.pb"
+    before=$(snapshot)
+}
+snapshot() { (cd "$FAKE" && find app -type f -exec sha256sum {} + | sort -k2; cat installed.apk wifi); }
+dt() { bash "$here/../device-test.sh" "$@" >"$tmp/out" 2>&1; echo $?; }
+intact() { [ "$(snapshot)" = "$before" ] && echo yes || echo no; }
+said() { grep -q "$1" "$tmp/out" && echo yes || echo no; }
+cat >"$tmp/wreck.sh" <<'JOB'
+echo "wifi=$(cat "$FAKE/wifi") serial=$ANDROID_SERIAL" >"$FAKE/seen"
+rm "$FAKE/app/databases/syncplayer.db"
+echo junk >"$FAKE/app/shared_prefs/new.xml"
+echo branch-apk >"$FAKE/installed.apk"
+exit "${1:-0}"
+JOB
+refuses() { # name, expected message, args...
+    local name=$1 message=$2
+    shift 2
+    check "$name: exit code" 1 "$(dt "$@")"
+    check "$name: reason" yes "$(said "$message")"
+    check "$name: job never ran" no "$([ -f "$FAKE/seen" ] && echo yes || echo no)"
+    check "$name: tablet untouched" yes "$(intact)"
+}
+job=(run job -- bash "$tmp/wreck.sh")
+
+group_refusals() {
+    reset; printf 'PHONE\tdevice\n' >"$FAKE/devices"; refuses "only the phone" "not connected" "${job[@]}"
+    reset; printf 'PHONE\tdevice\n' >>"$FAKE/devices"; refuses "phone and tablet" "another device" "${job[@]}"
+    reset; printf 'TAB1\tunauthorized\n' >"$FAKE/devices"; refuses "unauthorised" "not connected" "${job[@]}"
+    reset; echo SM-PHONE >"$FAKE/model"; refuses "wrong model" "not the configured" "${job[@]}"
+    reset; echo 9 >"$FAKE/battery"; refuses "low battery" "battery is at 9" "${job[@]}"
+    reset; echo true >"$FAKE/locked"; refuses "locked screen" "tablet is locked" "${job[@]}"
+    reset; touch "$FAKE/release-build"; refuses "release build" "not debuggable" "${job[@]}"
+    reset; rm "$FAKE/installed.apk"; before=$(snapshot 2>/dev/null); refuses "app missing" "not installed" "${job[@]}"
+    reset; rm "$FAKE/app/databases/syncplayer.db"; library 0; before=$(snapshot); refuses "empty library" "no songs" "${job[@]}"
+    reset; rm -r "$FAKE/app"/*; before=$(snapshot); refuses "no data" "backup is empty" "${job[@]}"
+    reset; echo garbage >"$FAKE/app/databases/syncplayer.db"; before=$(snapshot); refuses "damaged database" "unreadable\|damaged" "${job[@]}"
+    reset; touch "$FAKE/wifi-stuck"; refuses "network will not go off" "still online" "${job[@]}"
+}
+group_restores() {
+    reset
+    check "good job" 0 "$(dt "${job[@]}")"
+    check "good job: ran offline on the tablet" "wifi=0 serial=TAB1" "$(cat "$FAKE/seen")"
+    check "good job: everything back" yes "$(intact)"
+    check "good job: only granted permissions" android.permission.READ_MEDIA_AUDIO "$(cat "$FAKE/grants")"
+    check "good job: lock freed" no "$([ -e "$state/device.lock" ] && echo yes || echo no)"
+    reset
+    check "failed job" 1 "$(dt run job -- bash "$tmp/wreck.sh" 7)"
+    check "failed job: everything back" yes "$(intact)"
+    reset
+    check "job uninstalls the app" 0 "$(dt run job -- bash "$ADB" -s TAB1 uninstall x)"
+    check "job uninstalls the app: everything back" yes "$(intact)"
+    reset
+    check "tablet unplugged mid-job" 3 "$(dt run job -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/unplugged'")"
+    check "tablet unplugged: says so" yes "$(said 'TABLET NOT RESTORED')"
+    rm "$FAKE/unplugged"
+    check "recover after replugging" 0 "$(dt recover)"
+    check "recover: everything back" yes "$(intact)"
+    reset
+    touch "$FAKE/restore-fails-silently"
+    check "restore fails silently" 3 "$(dt "${job[@]}")"
+    check "restore fails silently: noticed" yes "$(said 'does not match the backup')"
+    check "restore fails silently: stays offline" 0 "$(cat "$FAKE/wifi")"
+    reset
+    dt backup manual >/dev/null
+    bash "$tmp/wreck.sh"
+    check "manual restore" 0 "$(dt restore "$tmp"/backups/*)"
+    check "manual restore: everything back" yes "$(intact)"
+    printf x >>"$(echo "$tmp"/backups/*/manifest.sha256)"
+    before=$(snapshot)
+    check "tampered backup" 3 "$(dt restore "$tmp"/backups/*)"
+    check "tampered backup: tablet untouched" yes "$(intact)"
+}
+group_locks() {
+    reset
+    # Killed outright mid-job: no cleanup runs, so the next job must do it.
+    bash "$here/../device-test.sh" run killed -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/started'; sleep 30" >/dev/null 2>&1 &
+    pid=$!
+    for _ in $(seq 100); do [ -f "$FAKE/started" ] && break; sleep 0.2; done
+    check "second job while one runs" 75 "$(dt run other -- true)"
+    check "second job: names the owner" yes "$(said 'busy: killed')"
+    kill -9 "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+    check "killed job left a mess" no "$(intact)"
+    check "next job after a kill" 0 "$(dt run after -- bash -c "sha256sum '$FAKE/app/databases/syncplayer.db' >'$FAKE/db-seen'")"
+    check "next job saw the real data" yes "$(grep -qF "$(cut -d' ' -f1 "$FAKE/db-seen")" <<<"$before" && echo yes || echo no)"
+    check "after a kill: everything back" yes "$(intact)"
+    reset
+    for n in 1 2 3; do
+        DEVICE_WAIT=60 bash "$here/../device-test.sh" run "q$n" -- bash -c "echo in >>'$FAKE/order'; sleep 1; echo out >>'$FAKE/order'" >"$tmp/q$n" 2>&1 &
+    done
+    wait
+    check "three queued jobs never overlap" "in out in out in out" "$(paste -sd' ' "$FAKE/order")"
+    check "queued jobs: everything back" yes "$(intact)"
+}
+
+if [ $# -gt 0 ]; then
+    "group_$1"
+    echo "$1: $pass passed, $fail failed"
+    [ "$fail" -eq 0 ]
+    exit
+fi
+# Each group has its own fake tablet and repository, so they can run side by side.
+status=0
+for group in refusals restores locks; do bash "$here/test-device-test.sh" "$group" & pids="${pids:-} $!"; done
+for pid in $pids; do wait "$pid" || status=1; done
+exit "$status"
