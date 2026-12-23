@@ -3,7 +3,7 @@
 //   node --test scripts/orchestrator/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -130,6 +130,7 @@ describe("land", () => {
     ["approval withdrawn", "wait", facts({}, { body: tier2, reviews: [review("DISMISSED")] })],
     ["someone else's approval", "wait", facts({}, { body: tier2, reviews: [review("APPROVED", head, "stranger")] })],
     ["the bot's own approval", "wait", facts({}, { body: tier2, reviews: [review("APPROVED", head, "syncplayer-bot")] })],
+    ["the untouched PR template", "refuse", facts({}, { body: readFileSync(join(here, "../../.github/pull_request_template.md"), "utf8") })],
     ["no tier line", "refuse", facts({}, { body: "hello" })],
     ["guard files in an unattended run", "refuse", facts({ floor: ATTENDED }, { reviews: [review("APPROVED")] })],
     ["guard files, attended and approved", "merge", facts({ floor: ATTENDED, unattended: false }, { reviews: [review("APPROVED")] })],
