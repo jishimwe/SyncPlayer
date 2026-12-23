@@ -297,6 +297,15 @@ describe("guard", () => {
       `bash -c "cd ${tree} && git add -A"`,
       "git --no-pager log --oneline",
       "node scripts/orchestrator/run.mjs stop",
+      // What the /orchestrate skill tells agents to run.
+      "DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-7 -- bash -c 'adb shell screencap'",
+      "git fetch --prune origin && git diff --stat origin/main -- scripts .claude",
+      `git -C ${root} status --porcelain`,
+      "token=$(node scripts/orchestrator/app-token.mjs) || exit 1\nGH_TOKEN=$token gh issue comment 7 --body-file x.md",
+      "GH_TOKEN=$token gh issue edit 7 --add-label agent-working",
+      "gh pr checks 5 --watch",
+      "gh run list --workflow ci-main.yml --branch main --limit 3",
+      "node scripts/orchestrator/prune-backups.mjs",
     ],
   };
   for (const [expected, commands] of Object.entries(cases)) {

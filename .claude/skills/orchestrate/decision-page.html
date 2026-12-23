@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SyncPlayer decisions</title>
+<meta name="claude:search" content="A decision inbox for SyncPlayer issues. Each entry explains a question in plain words, compares the options with a recommendation, and expands into the full technical detail. The maintainer picks an option, adds a comment and sends the answer. White or black with a pink-red accent.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f10);--side:light-dark(#1c1c1e,#1c1c1e);--ink:light-dark(#1c1c1e,#f3f3f5);--soft:light-dark(#5b5b63,#b0b0b8);--line:light-dark(#dcdce1,#37373c);--fill:light-dark(#f4f4f6,#1c1c1e);--hot:light-dark(#d30f45,#ff5c85);--pick:light-dark(#fff0f4,#33131d);--btn:#d30f45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+#app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:#f3f3f5;padding:20px 16px}
+nav h1{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:800}
+nav h2{font-size:14px;margin:16px 0 4px;color:#b0b0b8;font-weight:700}
+nav a{display:block;color:inherit;text-decoration:none;padding:10px 12px;border-radius:10px;line-height:1.35}
+nav a small{display:block;color:#b0b0b8;font-size:13px}
+nav a[aria-current]{background:#3a3a3f}nav a:hover{background:#2c2c30}
+main{padding:clamp(24px,4vw,48px) max(5vw,16px) 64px;width:100%;max-width:1000px}
+main h2{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:4px 0 14px;font-weight:800;text-wrap:balance}
+h3{font-size:23px;line-height:1.25;margin:36px 0 6px;font-weight:800}
+h4{font-size:16px;margin:18px 0 2px}
+p{margin:0 0 10px;max-width:68ch}ul{margin:0 0 10px;padding-left:20px;max-width:68ch}
+a{color:var(--hot)}.soft{color:var(--soft)}.lead{font-size:19px;line-height:1.5}
+.opt{display:block;border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--hot);background:var(--pick)}
+.opt:has(input:focus-visible){outline:3px solid var(--hot);outline-offset:2px}
+.top{display:flex;gap:12px;align-items:flex-start}.top input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--btn);flex:none}
+.top b{font-size:18px;line-height:1.35}.rec{background:var(--btn);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.trade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px 22px;margin-top:10px}
+.trade div{font-size:15px;line-height:1.45}.trade strong{display:block;font-size:14px;color:var(--soft)}
+details{margin:12px 0;border-top:1px solid var(--line);padding-top:4px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+summary::before{content:"+";font-size:20px;color:var(--hot);width:14px}details[open]>summary::before{content:"–"}summary::-webkit-details-marker{display:none}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--fill);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.answer{background:var(--fill);margin-top:36px;padding:20px;border-radius:18px}.answer h3{margin-top:0}
+textarea{width:100%;min-height:92px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px 12px;margin:6px 0 12px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px}button{font:inherit;font-weight:700;min-height:46px;padding:8px 20px;border-radius:99px;border:2px solid var(--btn);background:var(--btn);color:#fff;cursor:pointer}
+button.alt{background:none;color:var(--ink);border-color:var(--soft)}button:disabled{opacity:.5;cursor:default}
+:is(button,textarea,a,summary):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.note{background:var(--pick);padding:12px 16px;border-radius:12px;margin:0 0 16px;max-width:none}[role=alert]:empty{display:none}[role=alert]{color:var(--hot);font-weight:700}
+@media(min-width:900px){#app{grid-template-columns:300px minmax(0,1fr)}nav>div{position:sticky;top:20px}}
+</style></head><body>
+<div id="app"><nav><div><h1>SyncPlayer decisions</h1><div id="list"></div></div></nav><main id="main"><p class="lead">Loading your decisions…</p></main></div>
+<script>
+{
+const $=i=>document.getElementById(i),REPO='https://github.com/jishimwe/SyncPlayer/issues/';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inline=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>');
+// Plain text with blank lines between blocks, "- " lists and `code`. Never markup from the data.
+const text=t=>String(t??'').trim().split(/\n\s*\n/).filter(Boolean).map(b=>{const l=b.split('\n');return l.every(x=>/^- /.test(x))?'<ul>'+l.map(x=>`<li>${inline(x.slice(2))}</li>`).join('')+'</ul>':`<p>${inline(l.join(' '))}</p>`}).join('');
+let db=null,ready=false,failed='',sending=false,problem='',editing='',shown=''; // shown: stays put when an answer or a new question arrives
+let decisions={},answers={},drafts={};
+try{drafts=JSON.parse(localStorage.getItem('drafts')||'{}')}catch{}
+const keep=()=>{try{localStorage.setItem('drafts',JSON.stringify(drafts))}catch{}window.claude?.hot?.snapshot?.(()=>({drafts,editing}))};
+const key=(id,d)=>id+'@'+d.rev;
+const draft=(id,d)=>drafts[key(id,d)]??={choices:{},comment:''};
+const state=(id,d)=>{const a=answers[id];if(d.status==='done')return'done';if(a&&a.rev===d.rev)return'answered';return d.status==='closed'?'done':'open'};
+const order=()=>Object.keys(decisions).sort((a,b)=>(decisions[b].askedAt||'').localeCompare(decisions[a].askedAt||'')||a.localeCompare(b));
+const current=()=>{const h=location.hash.slice(1);if(h)return decisions[h]?h:'';if(!decisions[shown]){const o=order();shown=o.find(i=>state(i,decisions[i])==='open')||o[0]||''}return shown};
+
+function list(){
+  const groups=[['open','Needs your answer'],['answered','Answered'],['done','Done']],now=current();
+  $('list').innerHTML=groups.map(([s,name])=>{const ids=order().filter(i=>state(i,decisions[i])===s);
+    return ids.length?`<h2>${name} (${ids.length})</h2>`+ids.map(i=>`<a href="#${esc(i)}"${i===now?' aria-current="page"':''}>${esc(decisions[i].title)}<small>Issue ${esc(decisions[i].issue)}${s==='open'&&answers[i]?' · changed since you answered':''}</small></a>`).join(''):''}).join('');
+}
+function option(q,o,d,pick,locked){return `<label class="opt"><span class="top"><input type="radio" id="q-${esc(q.id)}-${esc(o.id)}" name="q-${esc(q.id)}" value="${esc(o.id)}"${pick===o.id?' checked':''}${locked?' disabled':''}><b>${esc(o.name)} ${o.recommended?'<span class="rec">Recommended</span>':''}</b></span>
+<p style="margin-top:8px">${inline(o.plain)}</p><span class="trade"><div><strong>You gain</strong>${inline(o.gain)}</div><div><strong>You give up</strong>${inline(o.lose)}</div><div><strong>Can it be undone?</strong>${inline(o.undo)}</div></span></label>
+<details id="t-${esc(q.id)}-${esc(o.id)}"><summary>Technical detail: ${esc(o.name)}</summary>${text(o.technical)}</details>`}
+function sent(a){return `<h3>${a.verdict==='approved'?'You approved this':'You turned these options down'}</h3>${(a.choices||[]).map(c=>`<p><strong>${esc(c.question)}</strong><br>${esc(c.option)}</p>`).join('')}${a.comment?`<p>“${esc(a.comment)}”</p>`:''}<p class="soft">Sent ${esc(new Date(a.answeredAt).toLocaleString())}.`}
+function show(){
+  list();const id=current(),d=decisions[id],m=$('main');
+  if(failed){m.innerHTML=`<h2>Decisions could not be loaded</h2><p>${esc(failed)}</p>`;return}
+  if(!ready)return;
+  if(!d){m.innerHTML=location.hash.length>1?'<h2>That decision is not here</h2><p>It may have been removed. Pick another one from the list.</p>':'<h2>Nothing needs you</h2><p class="lead">When an agent cannot decide something alone, the question appears here with the options explained.</p>';return}
+  const a=answers[id],s=state(id,d),mine=s==='answered',locked=s==='done'||(mine&&(editing!==id||d.status!=='open')),w=draft(id,d);
+  const open=[...m.querySelectorAll('details[open]')].map(e=>e.id);
+  const pickOf=q=>locked&&a?(a.choices||[]).find(c=>c.questionId===q.id)?.optionId:w.choices[q.id];
+  m.innerHTML=`<a href="${REPO}${encodeURIComponent(d.issue)}">Issue ${esc(d.issue)}</a><h2>${esc(d.title)}</h2>
+${a&&a.rev!==d.rev?'<p class="note">The options changed after you answered, so this needs a new answer.</p>':''}
+<div class="lead">${text(d.inShort)}</div>
+${d.questions.map(q=>`<fieldset style="border:0;padding:0;margin:0"><legend style="padding:0"><h3>${esc(q.title)}</h3></legend>${text(q.eli5)}${q.options.map(o=>option(q,o,d,pickOf(q),locked)).join('')}</fieldset>`).join('')}
+${d.alsoDoing?`<h3>What the agent will do either way</h3>${text(d.alsoDoing)}`:''}
+<details id="tech"><summary>Full technical explanation</summary>${(d.technical||[]).map(t=>`<h4>${esc(t.heading)}</h4>${text(t.text)}`).join('')}</details>
+<section class="answer">${locked?(a&&a.rev===d.rev?sent(a)+(d.status==='open'?' Work has not started, so you can still change it.</p><button class="alt" id="change">Change my answer</button>':d.status==='done'?' This is finished.</p>':' Work has started, so comment on the issue if you change your mind.</p>'):'<h3>Closed</h3><p>This was settled without an answer here.</p>'):`<h3>Your answer</h3><label for="comment">Comment (optional, unless you turn the options down)</label><textarea id="comment" maxlength="4000">${esc(w.comment)}</textarea><div class="row"><button id="yes"${sending?' disabled':''}>Approve my choice${d.questions.length>1?'s':''}</button><button class="alt" id="no"${sending?' disabled':''}>None of these</button></div><p role="alert" id="problem" style="margin-top:12px">${esc(problem)}</p>`}</section>`;
+  for(const i of open)if($(i))$(i).open=true;
+}
+async function send(verdict){
+  const id=current(),d=decisions[id],w=draft(id,d);if(sending)return;
+  const say=t=>{problem=t;$('problem').textContent=t};
+  const missing=d.questions.filter(q=>!w.choices[q.id]);
+  if(verdict==='approved'&&missing.length)return say('Choose an option for: '+missing.map(q=>q.title).join('; '));
+  if(verdict==='rejected'&&!w.comment.trim())return say('Say in the comment what is wrong with these options, so the agent can propose better ones.');
+  sending=true;problem='';show();
+  const answer={issue:d.issue,rev:d.rev,verdict,comment:w.comment.trim(),answeredAt:new Date().toISOString(),
+    choices:verdict==='approved'?d.questions.map(q=>({questionId:q.id,question:q.title,optionId:w.choices[q.id],option:q.options.find(o=>o.id===w.choices[q.id]).name})):[]};
+  try{await db.doc('answers/'+id).set(answer);answers[id]=answer;delete drafts[key(id,d)];editing='';keep()}
+  catch(e){problem='Your answer was not saved. Nothing was lost; try again.'}
+  sending=false;show();
+}
+function boot(saved){
+  if(saved?.drafts){drafts={...drafts,...saved.drafts};editing=saved.editing||''}
+  $('main').addEventListener('change',e=>{if(e.target.type!=='radio')return;const id=current(),d=decisions[id];draft(id,d).choices[e.target.name.slice(2)]=e.target.value;problem='';if($('problem'))$('problem').textContent='';keep()});
+  $('main').addEventListener('input',e=>{if(e.target.id!=='comment')return;const id=current();draft(id,decisions[id]).comment=e.target.value;keep()});
+  $('main').addEventListener('click',e=>{if(e.target.id==='yes')send('approved');if(e.target.id==='no')send('rejected');if(e.target.id==='change'){const id=current(),d=decisions[id],a=answers[id];editing=id;drafts[key(id,d)]={comment:a.comment||'',choices:Object.fromEntries((a.choices||[]).map(c=>[c.questionId,c.optionId]))};keep();show()}});
+  addEventListener('hashchange',()=>{problem='';show();scrollTo(0,0)});
+  load();
+}
+async function load(){
+  const slow=setTimeout(()=>{if(!ready){failed='The page could not reach its data. Check your connection and reload.';show()}},15000);
+  db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(slow);failed='Open this page on claude.ai while signed in to the account that owns it.';return show()}
+  const seen={};
+  const watch=(name,put)=>db.collection(name).onSnapshot(s=>{
+    const next=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));
+    if(ready&&JSON.stringify(seen[name])===JSON.stringify(next))return;
+    seen[name]=next;put(next);
+    if(!seen.decisions||!seen.answers)return;
+    ready=true;failed='';clearTimeout(slow);
+    // Typing must not be interrupted. Drafts are kept, so the caret is all there is to restore.
+    const c=document.activeElement?.id==='comment'?[$('comment').selectionStart,$('comment').selectionEnd]:null;
+    show();if(c&&$('comment')){$('comment').focus();$('comment').setSelectionRange(...c)}
+  },()=>{clearTimeout(slow);if(!ready){failed='You may not have access to these decisions.';show()}});
+  watch('decisions',v=>decisions=Object.fromEntries(Object.entries(v).filter(([i,d])=>/^issue-\d+$/.test(i)&&Array.isArray(d.questions)&&Number.isInteger(d.rev))));watch('answers',v=>answers=v);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script></body></html>

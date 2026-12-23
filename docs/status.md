@@ -26,7 +26,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 1. **The two-device sync session** (#188). It has a runbook on the local branch
    `docs/two-device-sync-runbook`, not merged, and **no date yet**. It is the only way to close #127,
    #94 (box 1), #131 and #93's sync.
-2. **The orchestrator's scripts and skill**: [[orchestrator-plan]] task 3 onward.
+2. **Watched trials of `/orchestrate`** on #122, #171 and #180: [[orchestrator-plan]] task 5.
 3. **#165**, opening the app from the widget: [[widget-open-app-plan]].
 
 ## Open gates
