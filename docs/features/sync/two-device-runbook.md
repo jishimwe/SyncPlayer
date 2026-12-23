@@ -10,11 +10,11 @@ tags:
 
 # Two-device sync runbook
 
-The one session that has never had a date. Sync is the product's core promise and the biggest
+Sync is the product's core promise and the biggest
 risk in [[audit-2026-10-07]]. This runbook turns the per-issue acceptance lists into one ordered
 checklist that one person can run with two physical devices. Issue: #188.
 
-> **Session date: `DATE-TBD`** — not chosen. It is the only decision still open, see [[#Decisions]].
+> **Session date: 2026-12-23.** The choices behind this runbook are under [[#Decisions]].
 > A release newer than v1.2.0-2 is needed first (step 0.1).
 
 ## What this covers
@@ -257,7 +257,7 @@ note · ⏭ skipped (say why).
 
 | Step | Issue | Status | Observed (value, not a tick) | Notes / link |
 |------|-------|--------|------------------------------|--------------|
-| Session date | | | `DATE-TBD` | |
+| Session date | | | 2026-12-23 | |
 | Build A / B (version, commit) | | | | |
 | 0.1 minified, not debuggable | #127 | | | |
 | 0.2 keep-rule gate green | #127 | | | |
@@ -333,9 +333,7 @@ Things the runbook rests on that were not checked on a device. If any is wrong, 
 
 ## Decisions
 
-**Still open: the date.** Pick a day with about two hours free, both devices to hand and no release in
-flight. Replace `DATE-TBD` at the top and in the results table, and put the date on [[status]]'s Next
-line.
+If the session moves, change the date at the top, in the results table and on [[status]]'s Next line.
 
 Decided on 2026-12-23:
 

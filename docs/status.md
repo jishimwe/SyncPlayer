@@ -24,7 +24,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 ## Next
 
 1. **The two-device sync session** (#188). Runbook: [[two-device-runbook]]. It needs a release
-   newer than v1.2.0-2 (#181) and has **no date yet**. #93 is left out until a screen can make those
+   newer than v1.2.0-2 (#181) and is **planned for 2026-12-23**. #93 is left out until a screen can make those
    edits (#154). A two-device session is the only way to close #127,
    #94 (box 1), #131 and #93's sync.
 2. **The orchestrator's scripts and skill**: [[orchestrator-plan]] task 3 onward.
