@@ -58,6 +58,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 ### Phase 6 — Sync ✅
 - [[sync-plan]] / [[sync-design]]
 - [[fix-firestore-sync-plan]] *(sub-plan: Firestore write fix)*
+- [[two-device-runbook]] 🔲 *the two-device sync session checklist (#188)*
 
 ### Phase 7 — Polish ✅
 - [[phase7-plan]] / [[phase7-design]]

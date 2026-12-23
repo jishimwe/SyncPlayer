@@ -43,8 +43,8 @@ whole (`set` without merge).
 | `deletedAt` | int64 | always written: 0 for live, a timestamp for a tombstone |
 | `songs` | array of map | `{ fingerprint: string, position: int }` |
 
-Known issue SY-7: `position` comes from `indexOf`, so a track that appears twice in a playlist
-gets the same position twice.
+`position` is the index in the list. Playlists last written before `f3bd3f7` can still repeat a position
+for a track that appears twice (SY-7).
 
 ## `users/{uid}/artistAliases/{sha1Hex(variant)}`
 
