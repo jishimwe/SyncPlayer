@@ -132,13 +132,16 @@ So PRs are opened with a token from the App that `bump.yml` already uses ([[gith
 - Branches are still pushed with the maintainer's git credentials.
 
 **Limit:** the maintainer's login remains on this PC, so an agent that ignored the rules could
-still approve or merge. Branch protection would close that, but a private repo on the Free plan
-does not have it. The hook below is a guardrail, not a lock. Making the repo public would make
-branch protection available.
+still approve or merge. The hook below is a guardrail, not a lock. The repository is public since
+December 2026, so branch protection is available and should be set up before the first unattended
+run. The existing `main` ruleset is disabled and only covers deletion.
 
 ## Tier 3: the decision page
 
-One Claude artifact per decision, private to the maintainer, linked from the issue.
+One private Claude artifact, **SyncPlayer decisions**, holds every decision. Each issue links to its own
+entry (`#issue-<n>`), so there is one place to look and nothing to publish again per decision. Its slug
+is in `git config syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
+For each decision it shows:
 
 1. **In short**: the question and why it matters, in about three plain sentences.
 2. **Options**: each with an ELI5 line, what you gain, what you give up, and whether it can be
@@ -210,7 +213,7 @@ needed the tablet never lands as tier 1 without it.
 | Attempts per issue | 2 | `agent-blocked`, move on |
 | Claude 5-hour limit | 80% | Pause until it resets |
 | Claude weekly limit | 70% | End the run |
-| Actions minutes this month | 1,600 of 2,000 | End the run |
+| Repository is private again | - | Ask first: Actions minutes are free only while it is public |
 | Free disk space | 20 GB | Clean own worktrees, else end the run |
 
 An attempt is one full implement-and-verify pass. The run also ends when the queue is empty or the
@@ -241,8 +244,10 @@ One pinned issue, one comment per run, plus one notification at the end:
 | `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI and freshness |
 | `scripts/device-test.sh` | The tablet job above |
 | `scripts/orchestrator/guard.mjs` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
-| Decision page template | The tier 3 page |
-| PR template | The Decision block |
+| `.claude/skills/orchestrate/decision-page.html` | The tier 3 page |
+| `scripts/orchestrator/decision.mjs` | Checks a decision before it is asked, and turns the answer into the issue comment |
+| `scripts/orchestrator/prune-backups.mjs` | Keeps the newest three of the orchestrator's own tablet backups |
+| `.github/pull_request_template.md` | The Tier line and the Decision block |
 
 The guard applies to orchestrator sessions only, so normal sessions keep working as they do now. The
 hook is loaded from the project folder the session was opened in, so that checkout must be on an

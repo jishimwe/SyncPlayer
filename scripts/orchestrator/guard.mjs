@@ -51,7 +51,7 @@ const ARG = `(?:"[^"]*"|'[^']*'|[^\\s;&|"']+)`;
 /** "git", its options, then the verb. Group 1 is the options, group 2 the verb, group 3 the rest. */
 const GIT = `\\bgit(?:\\.exe)?["']?((?:\\s+(?:-[cC]\\s+${ARG}|--(?:git-dir|work-tree|namespace|exec-path)\\s+${ARG}|--?[a-zA-Z][\\w-]*(?:=${ARG})?))*)\\s+`;
 const WRITES = "add|am|apply|checkout|cherry-pick|clean|commit|merge|mv|pull|rebase|reset|restore|revert|rm|switch";
-const DEVICE = /^\s*(?:timeout\s+\S+\s+)?(?:bash\s+)?["']?[^\s"']*\bdevice-test\.sh["']?\s+run\b/;
+const DEVICE = /^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?(?:bash\s+)?["']?[^\s"']*\bdevice-test\.sh["']?\s+run\b/;
 const ADB = /(?:^|[\s"'`\\/${(=:])adb(?:\.exe)?(?=$|[\s"'`})])/i;
 const ONLY_READS = /^\s*(?:grep|rg|echo|printf|ls|cat|head|tail|which|where|type|gh|git|command\s+-v|Get-Command|Test-Path|Select-String|Write-Output)\s/i;
 const unquote = (text) => text.replace(/^(["'])(.*)\1$/s, "$2");
