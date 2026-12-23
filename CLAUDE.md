@@ -15,7 +15,7 @@ a backlog item — reopening it needs its own phase plan.
 
 | If you are… | Read first |
 |-------------|------------|
-| Building a new feature | [[process]] — the implementation workflow |
+| Building or fixing anything | [[process]] — the eight stages, and who decides what |
 | Refining a screen's visual design | [[screen-refinement-prompt]] — **mandatory**, not optional |
 | Adding a dependency | [[dependencies]], and use the version catalog |
 | Writing code | [[style-guide]] (project) and [[coding-guidelines]] (official Android/Compose) |
@@ -166,6 +166,8 @@ fix(playback): prevent crash on missing audio file
 docs(library): add album view feature plan
 ```
 
+Use `Closes #n` when the change finishes an issue, and `Refs #n` when device acceptance is still owed.
+
 ## Documentation
 
 ```
@@ -173,7 +175,8 @@ CLAUDE.md                 # This file — conventions and the status snapshot
 docs/
 ├── Home.md               # Obsidian entry point: doc index + feature tracker
 ├── PLAN.md               # Phase-by-phase project overview
-├── status.md             # Full current-status record (the detail behind the snapshot below)
+├── status.md             # What is true now, open gates, what is next (under 150 lines)
+├── log/YYYY-MM.md        # What landed, month by month
 ├── process.md            # Implementation workflow
 ├── architecture.md       # MVVM pattern details
 ├── dependencies.md       # Tech stack & compatibility
@@ -233,7 +236,8 @@ Cross-references:
 
 1. **Clarify first** — if the request is ambiguous, ask before proceeding.
 2. **Read the relevant docs** — see the routing table at the top.
-3. **Follow the process** — [[process]] for features, [[screen-refinement-prompt]] for screens.
+3. **Follow the process** — [[process]] for everything, plus [[screen-refinement-prompt]] for
+   screens. `/land` covers the PR, the merge and the clean-up.
 
 ### Key principles
 
@@ -244,6 +248,9 @@ Cross-references:
 - **Use the version catalog** — never hardcode dependency versions.
 
 ### When to stop and ask
+
+With the maintainer present, ask in these cases. In an unattended run, the tiers in [[process]] say
+what may go ahead and what must wait.
 
 - The request is ambiguous or has multiple valid interpretations.
 - Multiple approaches exist — present the options with trade-offs.
@@ -272,8 +279,8 @@ Before marking any work complete:
 `scripts/facts.sh --offline` (branch, worktrees, schema version, test counts, files over the line
 cap) into every session; `bash scripts/facts.sh` adds GitHub (last CI Main, latest release, open
 issues a code commit already names). Never hand-copy a count into this file — it drifted every
-time (586 written, 625 real). The full record is [[status]]; the last long snapshot that lived here
-(as of 2026-09-27) is archived at its end.
+time (586 written, 625 real). The current state is [[status]], and the history is in
+`docs/log/`; the last long snapshot that lived here is at the end of [[2026-09]].
 
 - **Phase**: Post-Phase 7. Phase 8 (external integrations) is next. Focus since 2026-09-20 is
   **component-by-component**; screen refinement's loop still governs any visible surface.
