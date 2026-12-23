@@ -289,7 +289,7 @@ note · ⏭ skipped (say why).
 | 4.1 once, app open | #131 | ✅ | +1 | Same run as 2.1 |
 | 4.2 Activity swiped | #131 | ✅ | +1 on A |  |
 | 4.3 no Activity | #131 | ✅ | +1 on B, started from the widget | Run on B so the process could be killed over adb. The event log shows no Activity was created |
-| 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207 |
+| 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207, fixed the same day and rechecked on the tablet |
 | 4.5 loops and skip-back | #131 | ✅ | Two loops +2; going back to the start +0 |  |
 | 4.6 closed-app transport | #94 | ✅ | Z: 1 play in the console and on A, with B's app never opened | The upload job ran on pause and took about 1.4 s |
 | 5 hygiene | #93 | ⏭ | | Skipped until #154 |

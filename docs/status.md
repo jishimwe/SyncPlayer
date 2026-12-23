@@ -23,10 +23,8 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 
 ## Next
 
-1. **#207**, a play counted twice after the app restarts. The one failure of the two-device session
-   (#188), run on 2026-12-23: results in [[two-device-runbook]]. It keeps #131 open.
-2. **Watched trials of `/orchestrate`** on #122, #171 and #180: [[orchestrator-plan]] task 5.
-3. **#165**, opening the app from the widget: [[widget-open-app-plan]].
+1. **Watched trials of `/orchestrate`** on #122, #171 and #180: [[orchestrator-plan]] task 5.
+2. **#165**, opening the app from the widget: [[widget-open-app-plan]].
 
 ## Open gates
 
@@ -36,7 +34,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 |------|--------------|
 | #127, #94 | Passed the two-device session of 2026-12-23. Owed: your review and closing them |
 | #93, sync half | The two-device round trip, once a screen can make those edits (#154) |
-| #131, play counts | Resume after a kill counts twice (#207). Bluetooth and Android Auto starts were not tried; the other starts passed |
+| #131, play counts | Bluetooth and Android Auto starts were not tried; the other starts passed. Resume after a kill was fixed by #207 |
 | #93, library hygiene | Also: release-build timing of the album and artist grid queries |
 | #122, `MiniPlayerBarTest` | Passed in the full tablet run of 2026-12-23. Needs a few clean runs on CI |
 | #125, track-change stalls | A Perfetto trace. Work in progress in the `perf/125-trace` worktree, uncommitted |
