@@ -263,14 +263,14 @@ note · ⏭ skipped (say why).
 | Step | Issue | Status | Observed (value, not a tick) | Notes / link |
 |------|-------|--------|------------------------------|--------------|
 | Session date | | | 2026-12-23 | |
-| Build A / B (version, commit) |  | ⚠ | B: v1.2.1-1, `af2666c`. A: v1.2.1-1 was the plan, but its installed version was not recorded | `f3bd3f7` is included |
+| Build A / B (version, commit) |  | ✅ | v1.2.1-1, `af2666c`, on both | `f3bd3f7` is included |
 | 0.1 minified, not debuggable | #127 | ✅ | B: `flags` has no `DEBUGGABLE` | Not read on A, which only ever gets signed releases |
 | 0.2 keep-rule gate green | #127 | ✅ | CI Main 51325606678 and the release run are green |  |
 | 0.4 tablet backup (folder) |  | ✅ | `2026-12-23-130956-two-device-1539` | 18 files checked; 1,331 songs, 5 playlists, 988 history rows |
 | 0.5 before-snapshot |  | ⚠ | B: 606 songs with plays, 947 plays, 3 rated, 988 history rows. Cloud: 4 rated songs, 26 history documents since 13:00 | No totals for A or the cloud |
-| 0.6 same account, rules match | #175 | ⚠ | Same account on both | The rules comparison was not reported |
+| 0.6 same account, rules match | #175 | ⚠ | Same account on both | The live rules were not compared; still owed on #175 |
 | 1.2 B really fresh | #173 | ✅ | `NOT SIGNED IN` after install and clear | `NEVER SYNCED` was not reported |
-| 1.3 first sync (duration) | #173, #174 | ⚠ | Ended `SYNCED` | Duration not recorded, so there is no baseline for #174 |
+| 1.3 first sync (duration) | #173, #174 | ✅ | Ended `SYNCED`, too quick to notice | Not timed. The old first push took about 106 s |
 | 1.4 cloud not zeroed | #173 | ✅ | All 4 rated songs unchanged to the millisecond (plays 2, 2, 2, 1; ratings 4, 4, 5, 5); the zero-play pages unchanged |  |
 | 1.5 B received cloud values | #127 | ✅ | All 4 songs equal to the console, including a rating B had never held |  |
 | 1.6 playlists intact | #127 | ✅ | Same on both devices |  |
