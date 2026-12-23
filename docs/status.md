@@ -33,7 +33,8 @@ NBSP·NBSP; a second assertion in the same class passed vacuously for the same r
 `972d979` (`SongItemTest` 11/11 on the phone, so 308/308). CI Main green on `972d979`
 (run 43581123989). Phone data backed up and restored (`SyncPlayer-backups\2026-11-14-pre-list-row`).
 `refactor/list-row` and the `spike/list-row-step2` worktree deleted. **No release from `main` until
-#165 lands** (C9, [[list-row-merge-plan]] Q5). Next: #165 ([[widget-open-app-plan]]).
+#165 lands** (C9, [[list-row-merge-plan]] Q5) — overtaken: v1.2.0-1 and v1.2.0-2 shipped in
+December with #165 still open. Next: #165 ([[widget-open-app-plan]]).
 
 **2026-10-14 — list-row merge pass (local, unpushed).** `refactor/list-row` carries select mode
 and the shared row frame, plus a queue-sheet Back fix (`77bf3ba`), the select bar at the board's

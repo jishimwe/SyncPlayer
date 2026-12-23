@@ -275,9 +275,9 @@ time (586 written, 625 real). The full record is [[status]]; the last long snaps
   [[audit-2026-10-07]] found a fresh device's first sync zeroes the cloud's counts and ratings, and
   history doubling (S2) still unfixed. **One two-device session covers #127, #94 box 1, #131 and
   #93's sync.** Read [[daily-driver-roadmap]] before picking anything up.
-- **Release**: not cut since `v1.1.0-1`, which has dead widget transports under R8 (fixed on
-  `main` since 2026-09-17). CI runs again after the ci-minutes merge (#169); Dependabot PR CI fails
-  on a missing Dependabot secret, not on code.
+- **Release**: `bash scripts/facts.sh` names the latest. `bump.yml` only tags a commit with a green
+  CI Main **and** a green `instrumented.yml` run, so dispatch the latter on `main` first; its
+  `skip_instrumented` input is for urgent hotfixes (#187).
 - **Next screen**: parked — Settings is #155, an open question of what it should hold.
 - **Known defect**: a track change costs ~460ms of frames (#125). Others are filed; see [[status]].
 

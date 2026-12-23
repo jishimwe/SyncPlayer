@@ -357,7 +357,7 @@ All on one branch, `build/ci-minutes`.
     | 2 | Push the branch; open the PR **as a draft** | 0 |
     | 3 | Mark it ready once rung 1 is green on the final commit | ~7 / ~18 |
     | 4 | Merge, batching where you can: one push to `main` = one run | ~21 |
-    | 5 | Before a release: dispatch `instrumented.yml` on `main`, then `bump.yml` | ~12 + 9 |
+    | 5 | Before a release: dispatch `instrumented.yml` on `main`, then `bump.yml`, which refuses a commit without a green CI Main and instrumented run (#187) | ~12 + 9 |
 
     **Docs-only commits are not free at rung 3.** For `pull_request` events, `paths-ignore` (and
     the R8 step's risky-path check) is evaluated against the **whole PR diff** against its base,
