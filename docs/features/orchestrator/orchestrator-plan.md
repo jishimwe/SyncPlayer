@@ -315,7 +315,7 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
 6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The cap
-   stays for one more run, which should include a tier 1 issue: nothing has yet merged without the maintainer's approval.
+   stays for one more run, which should include a tier 1 issue: none has gone through an unattended run yet.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification

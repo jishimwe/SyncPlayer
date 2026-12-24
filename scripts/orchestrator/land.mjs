@@ -53,7 +53,7 @@ function newestChecks(rollup) {
   return [...newest.values()];
 }
 
-/** The covered commits whose emulator result still holds: main brought in nothing those tests exercise. */
+/** The covered commits whose emulator result still holds: main brought in no ON_DEVICE file. */
 export function testedAs(cwd, head, covered) {
   return covered.filter((commit) => !git(cwd, "diff", "--name-only", "--no-renames", commit, head).split("\n").some((path) => ON_DEVICE.test(path)));
 }

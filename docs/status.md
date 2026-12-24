@@ -24,7 +24,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 ## Next
 
 1. **Next `/orchestrate` run**: the first that waits for your answers, still capped at three issues.
-   Include a tier 1 issue, because nothing has yet merged without your approval: [[orchestrator-plan]] task 6.
+   Include a tier 1 issue, because none has gone through an unattended run yet: [[orchestrator-plan]] task 6.
 
 ## Open gates
 
@@ -33,6 +33,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | Item | What is owed |
 |------|--------------|
 | #179, phone calls | A real call on the phone with v1.3.0-1, ideally also over car Bluetooth: music pauses, then comes back |
+| #171, song picker | On the phone with v1.3.0-1: tap **+** on a playlist; Confirm is visible without dragging the sheet |
 | #127, #94 | Passed the two-device session of 2026-12-23. Owed: your review and closing them |
 | #93, sync half | The two-device round trip, once a screen can make those edits (#154) |
 | #131, play counts | Bluetooth and Android Auto starts were not tried; the other starts passed. Resume after a kill was fixed by #207 |
