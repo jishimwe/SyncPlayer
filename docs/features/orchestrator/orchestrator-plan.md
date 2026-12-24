@@ -23,7 +23,7 @@ Builds on [[process]] and the workflow review (issue #192). Needs #187, #189, #1
 |----------|----------|
 | Which device stays plugged in | The **tablet**. Agents refuse any other device |
 | How tier 2 is approved | Agents open PRs as the GitHub App; the maintainer either **merges** it or clicks **Approve** |
-| When it runs | The maintainer starts it. No schedule yet |
+| When it runs | The maintainer starts it. No schedule yet. It then waits for their answers (2026-12-24) |
 | How tier 1 reaches `main` | A PR, merged by the agent once CI and the code review pass |
 
 Everything else here is a proposal until this plan is approved. Numbers marked *(tunable)* are
@@ -222,9 +222,28 @@ maintainer says stop. Any ending finishes with the tablet restored and the repor
 Run state is kept in GitHub labels, PRs and the shared git directory, not in the conversation. A
 restarted run first reconciles claimed issues, worktrees and the device lock.
 
+## Waiting for the maintainer
+
+Added after the first unattended run, where each approval and answer also had to be announced in the
+chat. A run that is out of work but needs the maintainer posts its report, notifies, and waits.
+
+| What the maintainer does | How the run notices | Within |
+|--------------------------|---------------------|--------|
+| Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
+| Answers on the Decisions page | Claude looks at the page, only while a decision is open | About 30 minutes |
+
+- It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
+- The app must stay open and the PC awake. If the session is closed while waiting, the run is still
+  recorded, and the maintainer clears it (`run.mjs stop --force`) before starting another.
+- It finishes work it already took. New `agent-ready` issues are for the next run.
+- The guard stays on while it waits.
+- **Not known:** whether a comment on the Decisions page wakes the run. On 2026-12-24 one woke the
+  session that had published the page. The timed look does not depend on it.
+
 ## The run report
 
-One pinned issue, one comment per run, plus one notification at the end:
+One pinned issue, one comment when the work runs out and another if waiting brought more, plus a
+notification when something new needs the maintainer:
 
 1. **Needs you**: PRs to approve and decisions to answer, with links.
 2. **Broken**: a red `main`, a tablet that was not restored.
@@ -240,6 +259,7 @@ One pinned issue, one comment per run, plus one notification at the end:
 | `scripts/orchestrator/tiers.mjs` | Minimum tier from a diff. The enforced version of the table above |
 | `scripts/orchestrator/worktree.mjs` | Create and remove an issue's worktree |
 | `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off |
+| `scripts/orchestrator/wait.mjs` | Waits for the maintainer without using Claude, and wakes the run |
 | `scripts/orchestrator/app-token.mjs` | Short-lived App token |
 | `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI and freshness |
 | `scripts/device-test.sh` | The tablet job above |
@@ -276,7 +296,8 @@ A branch that is behind `main` may still merge when either side only changes doc
 4. **Skill, PR template and decision page.** Try the page end to end: answer it, read it back.
 5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
-6. **First unattended run**, capped at three issues. Review it, then lift the cap.
+6. **First unattended run**, capped at three issues (ran 2026-12-24: #183, #179, #216). Review it, then
+   lift the cap.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification

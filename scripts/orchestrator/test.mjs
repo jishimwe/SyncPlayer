@@ -11,6 +11,7 @@ import { commandProblem, fileProblem, problem } from "./guard.mjs";
 import { coveredBy, judge, mainState } from "./land.mjs";
 import { git, here } from "./lib.mjs";
 import { ATTENDED, NEVER, floorFor, floorOfDiff } from "./tiers.mjs";
+import { PAGE_EVERY, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
 
 const temp = realpathSync.native(mkdtempSync(join(tmpdir(), "orchestrator-"))).replace(/\\/g, "/");
 after(() => rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
@@ -448,4 +449,89 @@ describe("worktree", () => {
   for (const args of [["x", "fix", "a"], ["1", "oops", "a"], ["1", "fix", "Bad Slug"], ["1", "fix", "../up"]]) {
     test(`rejects ${args.join(" ")}`, () => assert.ok(!tool("create", ...args).ok));
   }
+});
+
+describe("wait", () => {
+  const started = "2026-12-24T08:00:00.000Z";
+  const T = Date.parse(started);
+  const before = "2026-12-24T07:59:59Z";
+  const later = "2026-12-24T09:00:00Z";
+  const me = { login: "jishimwe" };
+  const bot = { login: "syncplayer-bot" };
+  const pr = (more = {}) => ({ number: 5, title: "x", state: "OPEN", mergedAt: null, mergedBy: null, closedAt: null, reviews: [], comments: [], ...more });
+  const issue = (label, comments = []) => ({ number: 7, title: "y", labels: [{ name: label }], comments });
+  const review = (state, more = {}) => ({ id: "R1", author: me, state, submittedAt: later, ...more });
+  const said = (author, createdAt = later) => ({ author, createdAt, url: "https://x/1" });
+  const state = { started, seen: [], until: T + WAIT_AT_MOST };
+  const texts = (prs, issues = []) => maintainerActions({ prs, issues }, started).map(({ text }) => text);
+
+  const cases = [
+    ["an approval", [pr({ reviews: [review("APPROVED")] })], /^approved PR 5/],
+    ["requested changes", [pr({ reviews: [review("CHANGES_REQUESTED")] })], /^changes requested on PR 5/],
+    ["the maintainer's merge", [pr({ state: "MERGED", mergedAt: later, mergedBy: me })], /^merged PR 5/],
+    ["a closed PR", [pr({ state: "CLOSED", closedAt: later })], /^closed without merging PR 5/],
+    ["a comment on a PR", [pr({ comments: [said(me)] })], /^comment on PR 5/],
+  ];
+  for (const [name, prs, expected] of cases) {
+    test(`hears ${name}`, () => {
+      assert.equal(texts(prs).length, 1);
+      assert.match(texts(prs)[0], expected);
+    });
+  }
+  for (const label of ["needs-decision", "needs-approval", "agent-blocked"]) {
+    test(`hears a comment on a ${label} issue`, () => assert.equal(texts([], [issue(label, [said(me)])]).length, 1));
+  }
+  test("ignores the bot, others, unfinished reviews, other issues and anything before the run", () => {
+    assert.deepEqual(
+      texts(
+        [
+          pr({ comments: [said(bot), said({ login: "stranger" }), said(null), said(me, before)] }),
+          pr({ reviews: [review("PENDING", { submittedAt: null }), review("APPROVED", { author: bot }), review("APPROVED", { submittedAt: before })] }),
+          pr({ state: "MERGED", mergedAt: later, mergedBy: { login: "app/syncplayer-bot" }, reviews: [review("APPROVED")] }),
+          pr({ state: "MERGED", mergedAt: before, mergedBy: me }),
+        ],
+        [issue("bug", [said(me)])],
+      ),
+      [],
+    );
+  });
+  test("reports each thing once, but a second review again", () => {
+    const facts = { prs: [pr({ reviews: [review("CHANGES_REQUESTED")] })], issues: [] };
+    const first = outcome(facts, state, T, T);
+    assert.equal(first.kind, "changed");
+    const told = { ...state, seen: first.keys };
+    assert.equal(outcome(facts, told, T, T), null);
+    facts.prs[0].reviews.push(review("APPROVED", { id: "R2" }));
+    assert.deepEqual(outcome(facts, told, T, T).lines, ["approved PR 5 (x)"]);
+  });
+  test("asks for a look at the page only while a decision is open", () => {
+    const decision = { prs: [], issues: [issue("needs-decision")] };
+    assert.equal(outcome(decision, state, T, T + PAGE_EVERY - 1), null);
+    assert.equal(outcome(decision, state, T, T + PAGE_EVERY).kind, "page");
+    assert.equal(outcome({ prs: [pr()], issues: [] }, state, T, T + PAGE_EVERY), null);
+  });
+  test("finishes when nothing waits or the time is up, but not before saying what changed", () => {
+    assert.equal(outcome({ prs: [], issues: [issue("agent-ready")] }, state, T, T).kind, "finish");
+    assert.match(outcome({ prs: [pr()], issues: [issue("needs-decision")] }, state, T, state.until).lines[0], /PRs 5; decisions 7/);
+    assert.equal(outcome({ prs: [pr({ reviews: [review("APPROVED")] })], issues: [] }, state, T, state.until).kind, "changed");
+  });
+  test("remembers what this run was told, and nothing from another run", () => {
+    const file = `${temp}/wait.json`;
+    const run1 = { session: "me", started };
+    assert.deepEqual(loadState(file, run1, T), { ...run1, seen: [], until: T + WAIT_AT_MOST });
+    writeFileSync(file, JSON.stringify({ ...run1, seen: ["a"], until: T + 5 }));
+    assert.deepEqual(loadState(file, run1, T + 1), { ...run1, seen: ["a"], until: T + 5 });
+    assert.deepEqual(loadState(file, { session: "me", started: later }, T).seen, []);
+    writeFileSync(file, "broken");
+    assert.deepEqual(loadState(file, run1, T).seen, []);
+  });
+  test("refuses to wait without a run of its own", () => {
+    const root = project("wait");
+    const wait = () => spawnSync("node", [join(here, "wait.mjs")], { cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: "me" }, encoding: "utf8", timeout: 20_000 });
+    assert.match(wait().stderr, /no run in progress/);
+    write(root, ".git/orchestrator/run.json", JSON.stringify({ session: "you", started }));
+    const other = wait();
+    assert.equal(other.status, 1);
+    assert.match(other.stderr, /no run in progress/);
+  });
 });
