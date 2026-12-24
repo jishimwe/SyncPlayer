@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +66,8 @@ class RateSelectionTest {
     @Test
     fun playlist_ratesTheTickedSongs_andLeavesSelectMode() {
         setPlaylist()
+        // On a small screen the second row starts out where select mode puts its bar.
+        composeTestRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
 
         composeTestRule.onNodeWithText("Song 1").performTouchInput { longClick() }
         composeTestRule.onNodeWithText("Song 2").performClick()
