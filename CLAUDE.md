@@ -146,6 +146,17 @@ scripts/              # facts.sh, gates.sh, git-hooks/ (pre-push), hooks/ (Claud
     `MediaController` (listener callbacks, position ticking, queue mutation, state
     restore). No natural split seam the way a UI screen has; splitting it would add
     collaborator classes to the most bug-sensitive path in the app for line count alone.
+  - `ui/components/PlayerControls.kt` — one composable drawing one transport row. Its four
+    private helpers (`ToggleControl`, `FlatControl`, `ControlIcon`, `PlayPauseBlock`) each draw a
+    piece of that row and are called from nowhere else, so there is no second component to split
+    toward.
+  - `ui/navigation/NavGraph.kt` — what is left after the destinations, the player sheet panel, the
+    status line, the tab row and the Now Playing intent effect were carved out. It wires them
+    together through shared local state (tab pager, sheet and its drag channel, overlay inset,
+    select mode, playlist picker); splitting the wiring means passing that state across files.
+  - `ui/components/MiniPlayerSections.kt` — already the sections half of the mini player's
+    composable / sections / helpers split, with one composable per part of the bar (cover, now
+    band, seam, next band). The only cut left is a file per part.
 
 See [[style-guide]] for the complete standards.
 
