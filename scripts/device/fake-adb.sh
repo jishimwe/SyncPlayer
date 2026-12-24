@@ -21,8 +21,8 @@ case $verb in
             'df -k /data') printf 'Filesystem 1K-blocks Used Available Use%% Mounted\n/dev/x 1 1 9000000 1%% /data\n' ;;
             'pm path'*.test) [ -f "$FAKE/test.apk" ] && echo "package:$FAKE/test.apk" ;;
             'pm path'*) [ -f "$FAKE/installed.apk" ] && echo "package:$FAKE/installed.apk" ;;
-            'ip route'*) [ "$(cat "$FAKE/wifi")" = 1 ] && echo "default via 192.0.2.1 dev wlan0" ;;
-            'settings get global wifi_on') cat "$FAKE/wifi" ;;
+            'ip route'*) { [ "$(cat "$FAKE/wifi")" = 1 ] || [ -f "$FAKE/vpn" ]; } && echo "default via 192.0.2.1 dev wlan0" ;;
+            'settings get global wifi_on') [ -f "$FAKE/wifi-unreadable" ] || cat "$FAKE/wifi" ;;
             'settings get global mobile_data') echo 0 ;;
             'settings get global stay_on'*) echo 15 ;;
             'wm size' | 'wm density')

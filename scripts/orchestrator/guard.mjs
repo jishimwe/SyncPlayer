@@ -78,7 +78,13 @@ function segments(command) {
 }
 
 export function commandProblem(fullCommand, cwd, root) {
-  const command = withoutProse(fullCommand).replace(/(?<!\\)\\\r?\n|\s`\r?\n/g, " "); // one command split over lines
+  const command = withoutProse(fullCommand);
+  // Also as one line where a line end is escaped. Not only so: some of these the shell does not join.
+  const joined = command.replace(/(?<!\\)\\\r?\n|\s`\r?\n/g, " ");
+  return problemIn(command, cwd, root) ?? problemIn(joined, cwd, root);
+}
+
+function problemIn(command, cwd, root) {
   for (const [pattern, why] of BLOCKED) if (pattern.test(command)) return why;
   return segmentsProblem(command, cwd, root);
 }

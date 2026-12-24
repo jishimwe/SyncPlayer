@@ -126,6 +126,16 @@ take_lock() {
     holding=1
 }
 
+save_settings() { # file
+    {
+        echo "wifi=$(sh_ settings get global wifi_on)"
+        echo "data=$(sh_ settings get global mobile_data)"
+        echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
+        screen
+    } >"$1" || die "cannot write $1."
+    grep -qE "$screen_keys\$|^wifi=\$" "$1" && die "could not read the screen settings or Wi-Fi; not continuing."
+}
+
 backup() { # label; sets $dest
     local tries=0 path n=0
     dest=$backups/$(date +%F-%H%M%S)-$1-$$
@@ -144,13 +154,7 @@ backup() { # label; sets $dest
     done < <(sh_ pm path --user 0 "$pkg")
     [ -s "$dest/apk/0.apk" ] || die "could not copy the installed APK."
     sh_ dumpsys package "$pkg" | awk '/^    User /{u = /User 0:/} u && /runtime permissions:/{r = 1; next} u && r && /granted=/{if (/granted=true/) {sub(/:.*/, ""); gsub(/ /, ""); print} next} {r = 0}' >"$dest/permissions"
-    {
-        echo "wifi=$(sh_ settings get global wifi_on)"
-        echo "data=$(sh_ settings get global mobile_data)"
-        echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
-        screen
-    } >"$dest/settings"
-    grep -qE "$screen_keys\$" "$dest/settings" && die "could not read the screen settings; not continuing."
+    save_settings "$dest/settings"
     say "backed up to $dest"
 }
 
@@ -198,7 +202,7 @@ restore_settings() {
     [ "$wifi" = 0 ] || sh_ svc wifi enable
     [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
-    until [ "$wifi" = 0 ] || [ "$(sh_ settings get global wifi_on)" != 0 ]; do
+    until [ "$wifi" = 0 ] || [[ "$(sh_ settings get global wifi_on)" =~ ^[1-9] ]]; do
         if [ $((tries += 1)) -gt 5 ]; then
             say "the app and its data are back, but Wi-Fi does not come on." >&2
             say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
@@ -227,6 +231,8 @@ finish() {
             fi
             code=3
         fi
+    elif [ -f "$owed" ]; then
+        restore_settings || code=3
     fi
     rm -rf "$lock"
     exit "$code"
@@ -293,9 +299,16 @@ case $cmd in
         take_lock "restore $1"
         folder=$(cd "$1" && (pwd -W 2>/dev/null || pwd))
         usable "$folder" || exit 3
+        # Owed from before the first change, so a failure or a kill is reported by check and ended by recover.
+        if [ ! -f "$owed" ]; then
+            if [ -f "$pending" ]; then
+                cp "$(cat "$pending")/settings" "$owed.new" || die "cannot read the owed backup's settings."
+            else
+                save_settings "$owed.new"
+            fi
+            mv -f "$owed.new" "$owed" || die "cannot write $owed."
+        fi
         offline
-        # From here a failure or a kill leaves this restore owed, so check reports it and recover ends it.
-        [ -f "$pending" ] && [ ! -f "$owed" ] && cp "$(cat "$pending")/settings" "$owed"
         echo "$folder" >"$pending" || die "cannot write $pending."
         restore "$folder" || exit 3
         ;;

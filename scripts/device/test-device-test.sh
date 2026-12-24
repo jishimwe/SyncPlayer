@@ -117,6 +117,8 @@ group_restores() {
     check "restore fails silently" 3 "$(dt "${job[@]}")"
     check "restore fails silently: noticed" yes "$(said 'does not match the backup')"
     check "restore fails silently: stays offline" 0 "$(cat "$FAKE/wifi")"
+}
+group_settings() {
     reset
     check "screen stays changed" 3 "$(dt run job -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/screen-stuck'")"
     check "screen stays changed: says so" yes "$(said 'the screen size, text size or rotation')"
@@ -150,6 +152,9 @@ group_restores() {
     check "Wi-Fi stays off" 3 "$(dt "${job[@]}")"
     check "Wi-Fi stays off: says so" yes "$(said 'Wi-Fi does not come on')"
     rm "$FAKE/wifi-stays-off"
+    touch "$FAKE/wifi-unreadable"
+    check "Wi-Fi cannot be read" 3 "$(dt recover)"
+    rm "$FAKE/wifi-unreadable"
     check "Wi-Fi stays off: recover" 0 "$(dt recover)"
     check "Wi-Fi stays off: everything back" yes "$(intact)"
     reset
@@ -160,11 +165,26 @@ group_restores() {
     unset -f rm
     check "owed backup cannot be cleared: recover" 0 "$(dt recover)"
     check "owed backup cannot be cleared: everything back" yes "$(intact)"
+}
+group_manual() {
     reset
     dt backup manual >/dev/null
     bash "$tmp/wreck.sh"
     check "manual restore" 0 "$(dt restore "$tmp"/backups/*)"
     check "manual restore: everything back" yes "$(intact)"
+    touch "$FAKE/vpn"
+    check "manual restore cannot go offline" 1 "$(dt restore "$tmp"/backups/*)"
+    check "manual restore cannot go offline: everything back" yes "$(intact)"
+    bash "$here/../device-test.sh" restore "$tmp"/backups/* >/dev/null 2>&1 &
+    pid=$!
+    for _ in $(seq 100); do [ "$(cat "$FAKE/wifi")" = 0 ] && break; sleep 0.1; done
+    kill -9 "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+    rm "$FAKE/vpn"
+    check "manual restore killed while going offline: Wi-Fi is off" 0 "$(cat "$FAKE/wifi")"
+    check "manual restore killed while going offline: check says so" 1 "$(dt check)"
+    check "manual restore killed while going offline: recover" 0 "$(dt recover)"
+    check "manual restore killed while going offline: everything back" yes "$(intact)"
     touch "$FAKE/restore-fails-silently"
     check "manual restore fails" 3 "$(dt restore "$tmp"/backups/*)"
     check "manual restore fails: stays offline" 0 "$(cat "$FAKE/wifi")"
@@ -211,6 +231,6 @@ if [ $# -gt 0 ]; then
 fi
 # Each group has its own fake tablet and repository, so they can run side by side.
 status=0
-for group in refusals restores locks; do bash "$here/test-device-test.sh" "$group" & pids="${pids:-} $!"; done
+for group in refusals restores settings manual locks; do bash "$here/test-device-test.sh" "$group" & pids="${pids:-} $!"; done
 for pid in $pids; do wait "$pid" || status=1; done
 exit "$status"
