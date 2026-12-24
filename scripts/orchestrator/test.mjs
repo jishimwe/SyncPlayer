@@ -2,7 +2,7 @@
 //
 //   node --test scripts/orchestrator/test.mjs
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -11,7 +11,7 @@ import { commandProblem, fileProblem, problem } from "./guard.mjs";
 import { coveredBy, emulatorState, judge, mainState, testedAs } from "./land.mjs";
 import { git, here } from "./lib.mjs";
 import { ATTENDED, NEVER, floorFor, floorOfDiff } from "./tiers.mjs";
-import { PAGE_EVERY, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
+import { AT_FIRST, PAGE_EVERY, PAGE_EVERY_AT_FIRST, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
 
 const temp = realpathSync.native(mkdtempSync(join(tmpdir(), "orchestrator-"))).replace(/\\/g, "/");
 after(() => rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
@@ -262,6 +262,15 @@ describe("guard", () => {
       "gh release create v1",
       "gh workflow run bump.yml",
       "gh secret set X",
+      "gh issue edit 7 --add-label agent-ready",
+      'GH_TOKEN=$token gh issue edit 7 --add-label "bug,agent-ready"',
+      "gh issue create --title x --body y --label agent-ready",
+      "gh issue new --title x --body y -lAgent-Ready",
+      "gh issue edit 7 \\\n  --add-label agent-ready",
+      "gh pr \\\n  merge 5",
+      "gh pr `\n  merge 5",
+      "ls C:\\sdk\\\nadb uninstall x",
+      `x=\`ls \`\ncd ${root}\ngit reset --hard`,
       "gh auth token",
       "git push",
       "git push origin main",
@@ -345,6 +354,8 @@ describe("guard", () => {
       `git -C ${root} status --porcelain`,
       "token=$(node scripts/orchestrator/app-token.mjs) || exit 1\nGH_TOKEN=$token gh issue comment 7 --body-file x.md",
       "GH_TOKEN=$token gh issue edit 7 --add-label agent-working",
+      "GH_TOKEN=$token gh issue edit 7 --add-label agent-working --remove-label agent-ready",
+      "gh issue list --state open --label agent-ready",
       "gh pr checks 5 --watch",
       "gh run list --workflow ci-main.yml --branch main --limit 3",
       "node scripts/orchestrator/prune-backups.mjs",
@@ -466,6 +477,30 @@ describe("worktree", () => {
     assert.ok(gone.ok, gone.text);
     assert.equal(tool("list").text, "");
   });
+  test("does not start deleting a folder it is run from, and says what to do about one in use", () => {
+    const folder = tool("create", "15", "fix", "busy").text;
+    commit(folder, ".claude/x/a.md"); // sorts before .git, which must go first all the same
+    git(folder, "push", "-q", "origin", "HEAD", "HEAD:main");
+    const inside = spawnSync("node", [join(here, "worktree.mjs"), "remove", "15"], { cwd: `${folder}/app`, encoding: "utf8" });
+    assert.match(inside.stderr, /you are inside/);
+    assert.ok(existsSync(`${folder}/app/a.kt`));
+    if (process.platform === "win32") {
+      const holder = spawn("node", ["-e", "console.log(1); setTimeout(() => {}, 60000)"], { cwd: `${folder}/.claude/x` });
+      return new Promise((resolve) => holder.stdout.once("data", resolve))
+        .then(() => {
+          const busy = tool("remove", "15");
+          assert.ok(!busy.ok);
+          assert.match(busy.text, /is in use/);
+          assert.doesNotMatch(busy.text, /node:fs/);
+        })
+        .finally(() => new Promise((resolve) => (holder.once("exit", resolve), holder.kill())))
+        .then(() => {
+          const gone = tool("remove", "15");
+          assert.ok(gone.ok, gone.text);
+          assert.ok(!existsSync(folder));
+        });
+    }
+  });
   test("cleans up after an interrupted create", () => {
     const folder = tool("create", "14", "fix", "half").text;
     // As if it stopped during the checkout: files missing, git's lock still there.
@@ -549,6 +584,14 @@ describe("wait", () => {
     assert.equal(outcome(decision, state, T, T + PAGE_EVERY - 1), null);
     assert.equal(outcome(decision, state, T, T + PAGE_EVERY).kind, "page");
     assert.equal(outcome({ prs: [pr()], issues: [] }, state, T, T + PAGE_EVERY), null);
+  });
+  test("looks more often in the first hour after a question", () => {
+    const asked = { prs: [], issues: [issue("needs-decision", [said(bot, before), said(bot, started)]), issue("needs-decision")] };
+    assert.equal(outcome(asked, state, T, T + PAGE_EVERY_AT_FIRST - 1), null);
+    assert.equal(outcome(asked, state, T, T + PAGE_EVERY_AT_FIRST).kind, "page");
+    const late = T + AT_FIRST;
+    assert.equal(outcome(asked, state, late, late + PAGE_EVERY - 1), null);
+    assert.equal(outcome(asked, state, late, late + PAGE_EVERY).kind, "page");
   });
   test("finishes when nothing waits or the time is up, but not before saying what changed", () => {
     assert.equal(outcome({ prs: [], issues: [issue("agent-ready")] }, state, T, T).kind, "finish");

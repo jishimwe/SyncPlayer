@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a job on the test tablet and puts the app back exactly as it was: same APK, data,
-# permissions and network. Refuses any other device. See docs/features/orchestrator/orchestrator-plan.md.
+# permissions, network and screen settings. Refuses any other device. See docs/features/orchestrator/orchestrator-plan.md.
 #
 #   bash scripts/device-test.sh check                  # is the tablet usable? changes nothing
 #   bash scripts/device-test.sh backup [label]         # verified backup only (stops the app)
@@ -28,13 +28,44 @@ state=$(cd "$(git rev-parse --git-common-dir)" && (pwd -W 2>/dev/null || pwd))/o
 lock=$state/device.lock
 # The backup still owed to the tablet. Outside the lock, so freeing a dead lock cannot lose it.
 pending=$state/device.pending
+# The network and screen settings still owed once the data is back. Separate, so that finishing them
+# later never puts old data over what the app has saved since.
+owed=$state/device.settings
 holding=0
+asked= # the folder a manual restore still has to put back
+screen_keys='^(size|density|font|rotation|autorotate)='
 
 say() { echo "device-test: $*"; }
 die() { say "$*" >&2; exit 1; }
 dev() { "$adb" -s "$serial" "$@" </dev/null; }
 sh_() { dev shell "$@" | tr -d '\r'; }
 installed() { sh_ pm path --user 0 "$1" | grep -q '^package:'; }
+override() { # size or density; "reset" when there is none, nothing when it could not be read
+    sh_ wm "$1" | awk -F': ' '/^Physical/ {seen = 1} /^Override/ {value = $2} END {if (seen) print value ? value : "reset"}'
+}
+screen() { # what a job may change to imitate another device
+    echo "size=$(override size)"
+    echo "density=$(override density)"
+    echo "font=$(sh_ settings get system font_scale)"
+    echo "rotation=$(sh_ settings get system user_rotation)"
+    echo "autorotate=$(sh_ settings get system accelerometer_rotation)"
+}
+put_system() { # name, value; "null" means it was never set
+    if [ "$2" = null ]; then sh_ settings delete system "$1" >/dev/null; else sh_ settings put system "$1" "$2"; fi
+}
+restore_screen() { # settings file
+    local key value
+    grep -q '^size=' "$1" || return 0 # a backup from before this was recorded
+    while IFS='=' read -r key value; do
+        case $key in
+            size | density) sh_ wm "$key" "$value" ;;
+            font) put_system font_scale "$value" ;;
+            rotation) put_system user_rotation "$value" ;;
+            autorotate) put_system accelerometer_rotation "$value" ;;
+        esac
+    done <"$1"
+    diff <(screen) <(grep -E "$screen_keys" "$1") >/dev/null
+}
 hashes() { # only the folders that exist
     local d present=
     for d in $dirs; do sh_ "run-as $pkg ls -d $d" 2>/dev/null | grep -qx "$d" && present="$present $d"; done
@@ -96,6 +127,16 @@ take_lock() {
     holding=1
 }
 
+save_settings() { # file
+    {
+        echo "wifi=$(sh_ settings get global wifi_on)"
+        echo "data=$(sh_ settings get global mobile_data)"
+        echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
+        screen
+    } >"$1" || die "cannot write $1."
+    grep -qE "$screen_keys\$|^wifi=\$" "$1" && die "could not read the screen settings or Wi-Fi; not continuing."
+}
+
 backup() { # label; sets $dest
     local tries=0 path n=0
     dest=$backups/$(date +%F-%H%M%S)-$1-$$
@@ -114,18 +155,18 @@ backup() { # label; sets $dest
     done < <(sh_ pm path --user 0 "$pkg")
     [ -s "$dest/apk/0.apk" ] || die "could not copy the installed APK."
     sh_ dumpsys package "$pkg" | awk '/^    User /{u = /User 0:/} u && /runtime permissions:/{r = 1; next} u && r && /granted=/{if (/granted=true/) {sub(/:.*/, ""); gsub(/ /, ""); print} next} {r = 0}' >"$dest/permissions"
-    {
-        echo "wifi=$(sh_ settings get global wifi_on)"
-        echo "data=$(sh_ settings get global mobile_data)"
-        echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
-    } >"$dest/settings"
+    save_settings "$dest/settings"
     say "backed up to $dest"
 }
 
+usable() { # is this folder a complete, undamaged backup?
+    [ -f "$1/data.tar" ] && [ -s "$1/apk/0.apk" ] || { say "$1 is not a complete backup." >&2; return 1; }
+    python "$here/device/check_backup.py" "$1"
+}
+
 restore() { # folder; returns non-zero if anything is not as it was
-    local from=$1 perm wifi data awake
-    [ -f "$from/data.tar" ] && [ -s "$from/apk/0.apk" ] || { say "$from is not a complete backup." >&2; return 1; }
-    python "$here/device/check_backup.py" "$from" || return 1
+    local from=$1 perm
+    usable "$from" || return 1
     sh_ am force-stop "$pkg"
     # The original APK, not a rebuild: another branch may have a different database version.
     if ! dev install-multiple -r -d -t --user 0 "$from"/apk/*.apk >/dev/null 2>&1; then
@@ -145,14 +186,40 @@ restore() { # folder; returns non-zero if anything is not as it was
         say "the data on the tablet does not match the backup." >&2
         return 1
     fi
-    # Network last: nothing may sync until the real data is back.
-    wifi=$(sed -n 's/^wifi=//p' "$from/settings")
-    data=$(sed -n 's/^data=//p' "$from/settings")
-    awake=$(sed -n 's/^awake=//p' "$from/settings")
+    # An older backup does not know the screen settings, so keep the ones already owed.
+    { cat "$from/settings" && { grep -q '^size=' "$from/settings" || grep -sE "$screen_keys" "$owed" || true; }; } >"$owed.new" || return 1
+    mv -f "$owed.new" "$owed" || return 1
+    # If this fails the backup would be put back again later, over newer data. Stay offline instead.
+    rm -f "$pending" || { say "cannot delete $pending." >&2; return 1; }
+    asked=
+    restore_settings || return 1
+    say "tablet restored and checked."
+}
+
+# Only after the data: nothing may sync until the real data is back.
+restore_settings() {
+    local wifi data awake tries=0
+    wifi=$(sed -n 's/^wifi=//p' "$owed")
+    data=$(sed -n 's/^data=//p' "$owed")
+    awake=$(sed -n 's/^awake=//p' "$owed")
     [ "$wifi" = 0 ] || sh_ svc wifi enable
     [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
-    say "tablet restored and checked."
+    until [ "$wifi" = 0 ] || [[ "$(sh_ settings get global wifi_on)" =~ ^[1-9] ]]; do
+        if [ $((tries += 1)) -gt 5 ]; then
+            say "the app and its data are back, but Wi-Fi does not come on." >&2
+            say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
+            return 1
+        fi
+        sleep 1
+    done
+    if ! restore_screen "$owed"; then
+        say "the app and its data are back, but the screen size, text size or rotation is not as it was." >&2
+        say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
+        return 1
+    fi
+    rm -f "$owed"
+    say "the network and screen settings are back."
 }
 
 finish() {
@@ -160,23 +227,29 @@ finish() {
     trap - EXIT INT TERM HUP
     [ "$holding" -eq 1 ] || exit "$code"
     if [ -f "$pending" ]; then
-        if restore "$(cat "$pending")"; then
-            rm -f "$pending"
-        else
-            say "TABLET NOT RESTORED. Backup: $(cat "$pending")" >&2
-            say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
-            exit 3
+        if ! restore "$(cat "$pending")"; then
+            if [ -f "$pending" ]; then
+                say "TABLET NOT RESTORED. Backup: $(cat "$pending")" >&2
+                say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
+            fi
+            code=3
         fi
+    elif [ -f "$owed" ]; then
+        restore_settings || code=3
+        [ -z "$asked" ] || say "$asked was NOT put back." >&2
     fi
     rm -rf "$lock"
     exit "$code"
 }
 
 settle_pending() {
-    [ -f "$pending" ] || return 0
-    say "finishing the restore of $(cat "$pending")"
-    restore "$(cat "$pending")" || exit 3
-    rm -f "$pending"
+    if [ -f "$pending" ]; then
+        say "finishing the restore of $(cat "$pending")"
+        restore "$(cat "$pending")" || exit 3
+    elif [ -f "$owed" ]; then
+        say "putting the network and screen settings back"
+        restore_settings || exit 3
+    fi
 }
 
 offline() {
@@ -213,7 +286,7 @@ case $cmd in
     check)
         check_device
         # A running job also owes a restore, but it will do that itself.
-        [ -f "$pending" ] && ! lock_alive && die "a killed job left the tablet unrestored. Run: bash scripts/device-test.sh recover"
+        { [ -f "$pending" ] || [ -f "$owed" ]; } && ! lock_alive && die "a killed job left the tablet unrestored. Run: bash scripts/device-test.sh recover"
         check_app
         say "$model ($serial) is ready."
         ;;
@@ -228,8 +301,22 @@ case $cmd in
         [ -d "${1:-}" ] || die "which backup folder?"
         check_device
         take_lock "restore $1"
-        restore "$1" || exit 3
-        rm -f "$pending"
+        folder=$(cd "$1" && (pwd -W 2>/dev/null || pwd))
+        asked=$folder
+        usable "$folder" || exit 3
+        # Owed from before the first change, so a failure or a kill is reported by check and ended by recover.
+        if [ ! -f "$owed" ]; then
+            if [ -f "$pending" ]; then
+                # That backup may be gone, and this restore is then the only way out.
+                cp "$(cat "$pending")/settings" "$owed.new" 2>/dev/null || cp "$folder/settings" "$owed.new" || die "cannot read the backup's settings."
+            else
+                save_settings "$owed.new"
+            fi
+            mv -f "$owed.new" "$owed" || die "cannot write $owed."
+        fi
+        offline
+        echo "$folder" >"$pending" || die "cannot write $pending."
+        restore "$folder" || exit 3
         ;;
     recover)
         check_device
@@ -255,7 +342,7 @@ case $cmd in
         check_app
         sh_ dumpsys window | grep -q 'isKeyguardShowing=true' && die "the tablet is locked. Unlock it first."
         backup "$label"
-        echo "$dest" >"$pending"
+        echo "$dest" >"$pending" || die "cannot write $pending."
         sh_ svc power stayon usb
         sh_ input keyevent KEYCODE_WAKEUP
         offline

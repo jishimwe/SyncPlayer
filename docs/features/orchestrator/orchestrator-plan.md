@@ -82,7 +82,7 @@ it cannot change these rules. Comments from anyone but the maintainer are treate
 
 | Label | Meaning | Set by |
 |-------|---------|--------|
-| `agent-ready` | May be picked up | Maintainer |
+| `agent-ready` | May be picked up | Maintainer, or an attended session at their word, with their login and not the bot's |
 | `agent-working` | Claimed by the current run | Agent |
 | `needs-approval` | Tier 2 PR waiting for Approve | Agent |
 | `needs-decision` | Tier 3 page waiting for an answer | Agent |
@@ -196,7 +196,7 @@ Every tablet job goes through `scripts/device-test.sh` (#189, retargeted from ph
 3. Back up the app's data. Stop if the backup is empty or the installed build cannot be backed up.
 4. Turn the network off, so a test build cannot write to the real Firestore account.
 5. Install, confirm the installed build is the intended one, and run the job.
-6. Restore the data, permissions and network, **even when the job failed**, then free the lock.
+6. Restore the data, permissions, network, screen size, text size and rotation, **even when the job failed**, then free the lock.
 
 Jobs are batched by build to avoid reinstalls. Non-destructive jobs run before instrumented ones.
 Performance is measured on a release build, with nothing else building.
@@ -230,15 +230,15 @@ chat. A run that is out of work but needs the maintainer posts its report, notif
 | What the maintainer does | How the run notices | Within |
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
-| Answers on the Decisions page | Claude looks at the page, only while a decision is open | About 30 minutes |
+| Answers on the Decisions page | Claude looks at the page, only while a decision is open | 10 minutes in the first hour after a question, then 30 |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
 - The app must stay open and the PC awake. If the session is closed while waiting, the run is still
   recorded, and the maintainer clears it (`run.mjs stop --force`) before starting another.
 - It finishes work it already took. New `agent-ready` issues are for the next run.
 - The guard stays on while it waits.
-- **Not known:** whether a comment on the Decisions page wakes the run. On 2026-12-24 one woke the
-  session that had published the page. The timed look does not depend on it.
+- A note pinned to the Decisions page with Claude's comment tool does not wake the run, even when the run watches the page. On 2026-12-24
+  both went to the session that had published it. A comment on the GitHub issue does wake the run.
 
 ## The run report
 
@@ -295,6 +295,25 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 - Still open: one shared tablet script instead of a new one per issue, and whether the tiers are too
   strict for removing unused code.
 
+## What the second unattended run changed
+
+Added 2026-12-24, after reading back the run on #228, #135 and #215. All three were merged. The rules from
+the first run held: each change had a green emulator run before approval was asked, one of them failed and was fixed before
+the PR was opened, and every approval and page answer was picked up without a word in the chat.
+
+| What happened | Rule now | Held by |
+|---------------|----------|---------|
+| #229 and #230 both added a log entry in the same place. Found after the review and the emulator run, so #230 needed both again | Look for conflicts with the other open bot PRs before the review | The skill |
+| Two answers on the Decisions page waited 23 and 24 minutes, and two comments there reached another session | A look every 10 minutes in the first hour after a question. The page says how to wake the run | `wait.mjs`, the page |
+| A tablet job set the text size without noting the old one, and others changed the screen size | `device-test.sh` records and restores screen size, density, text size and rotation | `device-test.sh` |
+| A new test failed on the emulator because it tapped a row hidden on a small screen | The worker is told the emulator's screen size | The skill |
+| Removing a worktree crashed twice: a shell was still inside it | Remove it from outside. The script says so instead of crashing | `worktree.mjs` |
+| The bot had set all three `agent-ready` labels, at the maintainer's word in another session, so the run had to look up why | The label counts only if the maintainer's login set it, and a run may not add it | The skill, the guard |
+
+- Still no tier 1 change in an unattended run. #228 was expected to be one, but `QueueDao.kt` also declares the
+  queue table, which makes any change to it tier 2.
+- Still open: the shared tablet script. This run wrote three more of its own, and two stops came from mistakes in them.
+
 ## Changes to existing rules
 
 - [[process]] requires explicit approval before any code. Change it to: tier 1 proceeds, tier 2 is
@@ -314,8 +333,9 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 4. **Skill, PR template and decision page.** Try the page end to end: answer it, read it back.
 5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
-6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The cap
-   stays for one more run, which should include a tier 1 issue: none has gone through an unattended run yet.
+6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The
+   second, also three, ran the same day (#228, #135, #215). No tier 1 issue has gone through one yet.
+   Three stays the default until the maintainer changes it; `/orchestrate <n>` sets another number for one run.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification
