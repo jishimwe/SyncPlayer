@@ -118,9 +118,9 @@ the server's values.
   `adb -s <B> shell pm clear com.jpishimwe.syncplayer`, re-grant `READ_MEDIA_AUDIO`
   (`pm grant`; the app declares no `POST_NOTIFICATIONS`), launch. **Expect**: the library status reads `NOT SIGNED IN`,
   and after sign-in `NEVER SYNCED` before the first sync. *Fail looks like*: it reads as already
-  synced, or shows plays you did not make. That is a restored `last_sync_time` / database from
-  Android auto-backup (#180, G5), not a fresh device, and the test below would pass for the wrong
-  reason. Clear again, or note it as a finding against #180.
+  synced, or shows plays you did not make. Then B is not a fresh device, and the test below would
+  pass for the wrong reason. Backup is off since #180, so clear again, or note it as a finding
+  against #180.
 - [ ] **1.3 First sync.** Sign in on B, let the library scan finish (song count equals A's), press
   **Sync now** in Settings. Time it. **Expect**: status ends `SYNCED …`, no error text.
   Baseline for #174: record the duration. The old first push took ~106 s for 1,330 songs, one write

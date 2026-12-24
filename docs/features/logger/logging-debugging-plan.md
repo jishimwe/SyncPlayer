@@ -241,8 +241,8 @@ Desktop Head Unit.
 ### Phase 4 - Diagnostic log, crash capture, export (M)
 
 - `util/DiagnosticLog.kt` *(new)*: `I`/`W`/`E` to `noBackupFilesDir/diagnostics/`, two files of 512 KB,
-  one writer thread. That directory is excluded from Auto Backup, which matters because today's rules
-  back up everything (#180). The full stack is written with `stackTraceToString()`: Android's own
+  one writer thread. That directory is never part of Auto Backup, whatever the backup rules say
+  (#180 turned backup off altogether). The full stack is written with `stackTraceToString()`: Android's own
   formatter returns nothing when an `UnknownHostException` is in the cause chain, which is what being offline produces.
 - `util/CrashRecorder.kt` *(new)*: writes the crash with version and build type, waits briefly for the
   writer, then **always calls the previous handler** so the system still records it. Installed in

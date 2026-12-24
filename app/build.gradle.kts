@@ -67,6 +67,11 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.useJUnitPlatform()
+            // BackupRulesTest reads these from source, so a change to them must rerun the tests.
+            it.inputs.files(
+                "src/main/AndroidManifest.xml",
+                "src/main/res/xml/data_extraction_rules.xml",
+            )
         }
     }
 

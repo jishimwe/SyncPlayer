@@ -1,19 +1,38 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nothing is backed up or transferred (#180). A reinstall or a new phone starts empty: the app scans
+  the music on the device, and signing in brings counts, ratings and playlists back from the cloud.
+  Whatever was never synced is gone after an uninstall. That is the accepted cost.
+
+  A restore is harmful here: the library, the saved queue and the player position are keyed by this
+  device's MediaStore ids, and a restored last_sync_time makes a new install believe it has synced.
+
+  allowBackup="false" in the manifest is not enough on its own, because some manufacturers still
+  run device-to-device transfer with it. These rules cover that. An <exclude> only matches its own
+  domain's directory, and a section that is left out allows everything, so both sections list every
+  domain. BackupRulesTest checks this.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>
