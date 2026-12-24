@@ -17,10 +17,8 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
-import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -32,8 +30,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -143,79 +139,29 @@ class LibraryViewModel
         private fun queryFor(tab: LibraryTab) =
             _searchQueries.map { it[tab].orEmpty() }.distinctUntilChanged()
 
-        @OptIn(ExperimentalCoroutinesApi::class)
         private val songsFlow =
-            combine(queryFor(LibraryTab.SONGS), _sortOrder) { query, sortOrder ->
-                Pair(query, sortOrder)
-            }.flatMapLatest { (query, sortOrder) ->
-                val flow =
-                    if (query.isBlank()) {
-                        songRepository.getAllSongs()
-                    } else {
-                        songRepository.searchSongs(query)
-                    }
-                flow
-                    .map { songs ->
-                        when (sortOrder) {
-                            SortOrder.BY_TITLE -> songs.sortedByLocale { it.title }
-                            SortOrder.BY_ARTIST -> songs.sortedByLocale { it.artist }
-                            SortOrder.BY_ALBUM -> songs.sortedByLocale { it.album }
-                            SortOrder.BY_DURATION -> songs.sortedBy { it.duration }
-                            SortOrder.BY_DATE_ADDED -> songs.sortedByDescending { it.dateAdded }
-                            SortOrder.BY_PLAY_COUNT -> songs.sortedByDescending { it.playCount }
-                        }
-                        // Collator-based sort above must not run on the Main.immediate dispatcher
-                        // that stateIn(viewModelScope) collects on (issue #87).
-                    }.flowOn(defaultDispatcher)
-            }
+            librarySongsFlow(
+                songRepository = songRepository,
+                queryFlow = queryFor(LibraryTab.SONGS),
+                sortOrderFlow = _sortOrder,
+                defaultDispatcher = defaultDispatcher,
+            )
 
-        @OptIn(ExperimentalCoroutinesApi::class)
         private val albumsFlow =
-            combine(queryFor(LibraryTab.ALBUMS), _albumSortOrder) { query, sortOrder ->
-                Pair(query, sortOrder)
-            }.flatMapLatest { (query, sortOrder) ->
-                val flow =
-                    if (query.isBlank()) {
-                        songRepository.getAllAlbums()
-                    } else {
-                        songRepository
-                            .searchAlbums(
-                                query,
-                            )
-                    }
-                flow
-                    .map { albums ->
-                        when (sortOrder) {
-                            SortOrder.BY_ALBUM -> albums.sortedByLocale { it.name }
-                            SortOrder.BY_ARTIST -> albums.sortedByLocale { it.artist }
-                            else -> albums
-                        }
-                    }.flowOn(defaultDispatcher)
-            }
+            libraryAlbumsFlow(
+                songRepository = songRepository,
+                queryFlow = queryFor(LibraryTab.ALBUMS),
+                sortOrderFlow = _albumSortOrder,
+                defaultDispatcher = defaultDispatcher,
+            )
 
-        @OptIn(ExperimentalCoroutinesApi::class)
         private val artistsFlow =
-            combine(queryFor(LibraryTab.ARTISTS), _artistSortOrder) { query, sortOrder ->
-                Pair(query, sortOrder)
-            }.flatMapLatest { (query, sortOrder) ->
-                val flow =
-                    if (query.isBlank()) {
-                        songRepository.getAllArtists()
-                    } else {
-                        songRepository
-                            .searchArtists(
-                                query,
-                            )
-                    }
-                flow
-                    .map { artists ->
-                        when (sortOrder) {
-                            SortOrder.BY_ARTIST -> artists.sortedByLocale { it.name }
-                            SortOrder.BY_PLAY_COUNT -> artists.sortedByDescending { it.songCount }
-                            else -> artists
-                        }
-                    }.flowOn(defaultDispatcher)
-            }
+            libraryArtistsFlow(
+                songRepository = songRepository,
+                queryFlow = queryFor(LibraryTab.ARTISTS),
+                sortOrderFlow = _artistSortOrder,
+                defaultDispatcher = defaultDispatcher,
+            )
 
         val uiState: StateFlow<LibraryUiState> =
             combine(

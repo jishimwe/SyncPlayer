@@ -194,6 +194,44 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `search query for the Artists tab drives searchArtists only`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.ARTISTS, "abba")
+            viewModel.uiState.test {
+                awaitLoaded()
+                assertTrue(repository.searchArtistsCallCount > 0)
+                assertEquals(0, repository.searchSongsCallCount)
+                assertEquals(0, repository.searchAlbumsCallCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `library queries start on subscription, not on construction`() =
+        runTest {
+            advanceUntilIdle()
+            assertEquals(0, repository.getAllSongsCallCount)
+            viewModel.uiState.test {
+                awaitLoaded()
+                assertEquals(1, repository.getAllSongsCallCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `typing on another tab does not restart the Songs query`() =
+        runTest {
+            viewModel.uiState.test {
+                awaitLoaded()
+                viewModel.onSearchQueryChanged(LibraryTab.ALBUMS, "road")
+                advanceUntilIdle()
+                assertEquals(1, repository.searchAlbumsCallCount)
+                assertEquals(1, repository.getAllSongsCallCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `searchQueries exposes each tab's own query independently`() =
         runTest {
             viewModel.onSearchQueryChanged(LibraryTab.SONGS, "abc")
@@ -370,6 +408,25 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `album sort by an order albums do not support keeps the repository order`() =
+        runTest {
+            repository.albumsFlow.value =
+                listOf(
+                    testAlbum(1).copy(name = "Thriller"),
+                    testAlbum(2).copy(name = "Abbey Road"),
+                    testAlbum(3).copy(name = "Kind of Blue"),
+                )
+            viewModel.onAlbumSortOrder(SortOrder.BY_DURATION)
+            viewModel.uiState.test {
+                val state = awaitLoaded()
+                assertEquals(
+                    listOf("Thriller", "Abbey Road", "Kind of Blue"),
+                    state.albums.map { it.name },
+                )
+            }
+        }
+
+    @Test
     fun `albumSortOrder StateFlow updates when changed`() =
         runTest {
             assertEquals(SortOrder.BY_ALBUM, viewModel.albumSortOrder.value)
@@ -408,6 +465,22 @@ class LibraryViewModelTest {
             viewModel.uiState.test {
                 val state = awaitLoaded()
                 assertEquals(listOf("High", "Mid", "Low"), state.artists.map { it.name })
+            }
+        }
+
+    @Test
+    fun `artist sort by an order artists do not support keeps the repository order`() =
+        runTest {
+            repository.artistsFlow.value =
+                listOf(
+                    testArtist("ZZ Top"),
+                    testArtist("ABBA"),
+                    testArtist("Migos"),
+                )
+            viewModel.onArtistSortOrder(SortOrder.BY_DURATION)
+            viewModel.uiState.test {
+                val state = awaitLoaded()
+                assertEquals(listOf("ZZ Top", "ABBA", "Migos"), state.artists.map { it.name })
             }
         }
 
