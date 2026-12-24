@@ -143,7 +143,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── home/ player/ albumdetail/ artistdetail/ playlists/ settings/
 │   ├── navigation/   # NavGraph and routes
 │   └── widget/       # Glance home screen widget
-├── service/       # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── service/       # PlaybackService, MediaBrowseTree
 ├── util/          # Non-UI utilities
 ├── data/          # Repositories, local/ (Room), m3u/, remote/, sync/
 ├── model/         # Song, Album, Artist, PlaybackState

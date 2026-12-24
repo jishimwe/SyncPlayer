@@ -124,7 +124,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 ├── ui/          # Screens, composables, ViewModels (theme, components, shared,
 │                #   home, player, albumdetail, artistdetail, playlists,
 │                #   settings, navigation, widget)
-├── service/     # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── service/     # PlaybackService, MediaBrowseTree
 ├── data/        # Repositories; local/ (Room), m3u/, remote/, sync/
 ├── model/       # Song, Album, Artist, PlaybackState
 ├── util/        # DurationFormatter, PermissionHandler, LetterKey
