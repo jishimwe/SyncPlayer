@@ -23,8 +23,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 
 ## Next
 
-1. **Watched trials of `/orchestrate`** on #171 and #180: [[orchestrator-plan]] task 5.
-2. **#165**, opening the app from the widget: [[widget-open-app-plan]].
+1. **Watched trials of `/orchestrate`** on #180: [[orchestrator-plan]] task 5.
 
 ## Open gates
 
@@ -37,6 +36,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | #131, play counts | Bluetooth and Android Auto starts were not tried; the other starts passed. Resume after a kill was fixed by #207 |
 | #93, library hygiene | Also: release-build timing of the album and artist grid queries |
 | #125, track-change stalls | A Perfetto trace. Work in progress in the `perf/125-trace` worktree, uncommitted |
+| #165, opening from the widget | Cold-start sheet motion on a release build; matrix rows R2, R10, R12, R13 |
 | #163, shuffle | A listen for a hitch when shuffle turns back on |
 | History tab | Its COMPARE. **Blocked**: the artboard `Synthesis.dc.html` was never committed; export it by hand from canvas artifact `eae2940e` |
 | List rows, step 2 | Playlist Remove, real play counts, History select mode, and queue Remove were never checked on a device ([[list-row-plan]]) |
