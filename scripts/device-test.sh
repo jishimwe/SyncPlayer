@@ -32,6 +32,7 @@ pending=$state/device.pending
 # later never puts old data over what the app has saved since.
 owed=$state/device.settings
 holding=0
+screen_keys='^(size|density|font|rotation|autorotate)='
 
 say() { echo "device-test: $*"; }
 die() { say "$*" >&2; exit 1; }
@@ -62,7 +63,7 @@ restore_screen() { # settings file
             autorotate) put_system accelerometer_rotation "$value" ;;
         esac
     done <"$1"
-    diff <(screen) <(grep -E '^(size|density|font|rotation|autorotate)=' "$1") >/dev/null
+    diff <(screen) <(grep -E "$screen_keys" "$1") >/dev/null
 }
 hashes() { # only the folders that exist
     local d present=
@@ -149,14 +150,18 @@ backup() { # label; sets $dest
         echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
         screen
     } >"$dest/settings"
-    grep -qE '^(size|density|font|rotation|autorotate)=$' "$dest/settings" && die "could not read the screen settings; not continuing."
+    grep -qE "$screen_keys\$" "$dest/settings" && die "could not read the screen settings; not continuing."
     say "backed up to $dest"
+}
+
+usable() { # is this folder a complete, undamaged backup?
+    [ -f "$1/data.tar" ] && [ -s "$1/apk/0.apk" ] || { say "$1 is not a complete backup." >&2; return 1; }
+    python "$here/device/check_backup.py" "$1"
 }
 
 restore() { # folder; returns non-zero if anything is not as it was
     local from=$1 perm
-    [ -f "$from/data.tar" ] && [ -s "$from/apk/0.apk" ] || { say "$from is not a complete backup." >&2; return 1; }
-    python "$here/device/check_backup.py" "$from" || return 1
+    usable "$from" || return 1
     sh_ am force-stop "$pkg"
     # The original APK, not a rebuild: another branch may have a different database version.
     if ! dev install-multiple -r -d -t --user 0 "$from"/apk/*.apk >/dev/null 2>&1; then
@@ -176,20 +181,31 @@ restore() { # folder; returns non-zero if anything is not as it was
         say "the data on the tablet does not match the backup." >&2
         return 1
     fi
-    cp "$from/settings" "$owed" || return 1
-    rm -f "$pending"
+    # An older backup does not know the screen settings, so keep the ones already owed.
+    { cat "$from/settings" && { grep -q '^size=' "$from/settings" || grep -sE "$screen_keys" "$owed" || true; }; } >"$owed.new" || return 1
+    mv -f "$owed.new" "$owed" || return 1
+    # If this fails the backup would be put back again later, over newer data. Stay offline instead.
+    rm -f "$pending" || { say "cannot delete $pending." >&2; return 1; }
     restore_settings
 }
 
 # Only after the data: nothing may sync until the real data is back.
 restore_settings() {
-    local wifi data awake
+    local wifi data awake tries=0
     wifi=$(sed -n 's/^wifi=//p' "$owed")
     data=$(sed -n 's/^data=//p' "$owed")
     awake=$(sed -n 's/^awake=//p' "$owed")
     [ "$wifi" = 0 ] || sh_ svc wifi enable
     [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
+    until [ "$wifi" = 0 ] || [ "$(sh_ settings get global wifi_on)" != 0 ]; do
+        if [ $((tries += 1)) -gt 5 ]; then
+            say "the app and its data are back, but Wi-Fi does not come on." >&2
+            say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
+            return 1
+        fi
+        sleep 1
+    done
     if ! restore_screen "$owed"; then
         say "the app and its data are back, but the screen size, text size or rotation is not as it was." >&2
         say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
@@ -275,7 +291,13 @@ case $cmd in
         [ -d "${1:-}" ] || die "which backup folder?"
         check_device
         take_lock "restore $1"
-        restore "$1" || exit 3
+        folder=$(cd "$1" && (pwd -W 2>/dev/null || pwd))
+        usable "$folder" || exit 3
+        offline
+        # From here a failure or a kill leaves this restore owed, so check reports it and recover ends it.
+        [ -f "$pending" ] && [ ! -f "$owed" ] && cp "$(cat "$pending")/settings" "$owed"
+        echo "$folder" >"$pending" || die "cannot write $pending."
+        restore "$folder" || exit 3
         ;;
     recover)
         check_device
@@ -301,7 +323,7 @@ case $cmd in
         check_app
         sh_ dumpsys window | grep -q 'isKeyguardShowing=true' && die "the tablet is locked. Unlock it first."
         backup "$label"
-        echo "$dest" >"$pending"
+        echo "$dest" >"$pending" || die "cannot write $pending."
         sh_ svc power stayon usb
         sh_ input keyevent KEYCODE_WAKEUP
         offline

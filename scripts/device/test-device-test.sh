@@ -138,10 +138,40 @@ group_restores() {
     check "backup without screen settings" 0 "$(dt restore "$tmp"/backups/*)"
     check "backup without screen settings: nothing changed" yes "$(intact)"
     reset
+    dt backup old >/dev/null
+    old=$(echo "$tmp"/backups/*)
+    sed -i -E '/^(size|density|font|rotation|autorotate)=/d' "$old/settings"
+    check "old backup after a killed job: job" 3 "$(dt run job -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/unplugged'")"
+    rm "$FAKE/unplugged"
+    check "old backup after a killed job: restore" 0 "$(dt restore "$old")"
+    check "old backup after a killed job: screen back too" yes "$(intact)"
+    reset
+    touch "$FAKE/wifi-stays-off"
+    check "Wi-Fi stays off" 3 "$(dt "${job[@]}")"
+    check "Wi-Fi stays off: says so" yes "$(said 'Wi-Fi does not come on')"
+    rm "$FAKE/wifi-stays-off"
+    check "Wi-Fi stays off: recover" 0 "$(dt recover)"
+    check "Wi-Fi stays off: everything back" yes "$(intact)"
+    reset
+    rm() { [[ "$*" != *device.pending ]] && command rm "$@"; } # as when another program holds the file open
+    export -f rm
+    check "owed backup cannot be cleared" 3 "$(dt "${job[@]}")"
+    check "owed backup cannot be cleared: stays offline" 0 "$(cat "$FAKE/wifi")"
+    unset -f rm
+    check "owed backup cannot be cleared: recover" 0 "$(dt recover)"
+    check "owed backup cannot be cleared: everything back" yes "$(intact)"
+    reset
     dt backup manual >/dev/null
     bash "$tmp/wreck.sh"
     check "manual restore" 0 "$(dt restore "$tmp"/backups/*)"
     check "manual restore: everything back" yes "$(intact)"
+    touch "$FAKE/restore-fails-silently"
+    check "manual restore fails" 3 "$(dt restore "$tmp"/backups/*)"
+    check "manual restore fails: stays offline" 0 "$(cat "$FAKE/wifi")"
+    check "manual restore fails: check says so" 1 "$(dt check)"
+    rm "$FAKE/restore-fails-silently"
+    check "manual restore fails: recover" 0 "$(dt recover)"
+    check "manual restore fails: everything back" yes "$(intact)"
     printf x >>"$(echo "$tmp"/backups/*/manifest.sha256)"
     before=$(snapshot)
     check "tampered backup" 3 "$(dt restore "$tmp"/backups/*)"

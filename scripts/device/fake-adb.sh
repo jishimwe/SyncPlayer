@@ -35,7 +35,7 @@ case $verb in
             'settings put system '*) set -- $line; echo "$5" >"$FAKE/$4" ;;
             'settings delete system '*) rm -f "$FAKE/${line##* }"; echo "Deleted 1 rows" ;;
             'svc wifi disable') [ -f "$FAKE/wifi-stuck" ] || echo 0 >"$FAKE/wifi" ;;
-            'svc wifi enable') echo 1 >"$FAKE/wifi" ;;
+            'svc wifi enable') [ -f "$FAKE/wifi-stays-off" ] || echo 1 >"$FAKE/wifi" ;;
             'pm grant'*) echo "${line##* }" >>"$FAKE/grants" ;;
             'run-as '*)
                 [ -f "$FAKE/release-build" ] && { echo "run-as: package not debuggable"; exit 1; }
