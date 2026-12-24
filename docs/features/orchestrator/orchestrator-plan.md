@@ -237,7 +237,7 @@ chat. A run that is out of work but needs the maintainer posts its report, notif
   recorded, and the maintainer clears it (`run.mjs stop --force`) before starting another.
 - It finishes work it already took. New `agent-ready` issues are for the next run.
 - The guard stays on while it waits.
-- A comment on the Decisions page does not wake the run, even when the run watches the page. On 2026-12-24
+- A note pinned to the Decisions page with Claude's comment tool does not wake the run, even when the run watches the page. On 2026-12-24
   both went to the session that had published it. A comment on the GitHub issue does wake the run.
 
 ## The run report
@@ -307,8 +307,8 @@ the PR was opened, and every approval and page answer was picked up without a wo
 | Two answers on the Decisions page waited 23 and 24 minutes, and two comments there reached another session | A look every 10 minutes in the first hour after a question. The page says how to wake the run | `wait.mjs`, the page |
 | A tablet job set the text size without noting the old one, and others changed the screen size | `device-test.sh` records and restores screen size, density, text size and rotation | `device-test.sh` |
 | A new test failed on the emulator because it tapped a row hidden on a small screen | The worker is told the emulator's screen size | The skill |
-| Removing a worktree crashed twice: a shell was still inside it | Remove it from the main checkout. The script says so instead of crashing | `worktree.mjs` |
-| The bot had set all three `agent-ready` labels, at the maintainer's word in another session, so the run had to look up why | The label counts only if the maintainer's login set it. A run cannot fill its own queue | The skill |
+| Removing a worktree crashed twice: a shell was still inside it | Remove it from outside. The script says so instead of crashing | `worktree.mjs` |
+| The bot had set all three `agent-ready` labels, at the maintainer's word in another session, so the run had to look up why | The label counts only if the maintainer's login set it, and a run may not add it | The skill, the guard |
 
 - Still no tier 1 change in an unattended run. #228 was expected to be one, but `QueueDao.kt` also declares the
   queue table, which makes any change to it tier 2.
@@ -335,6 +335,7 @@ the PR was opened, and every approval and page answer was picked up without a wo
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
 6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The
    second, also three, ran the same day (#228, #135, #215). No tier 1 issue has gone through one yet.
+   Three stays the default until the maintainer changes it; `/orchestrate <n>` sets another number for one run.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification

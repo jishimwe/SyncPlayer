@@ -74,6 +74,8 @@ function remove(issue) {
   if (has(remoteRef) && !merged(remoteRef)) fail(`${branch} has commits on GitHub that are not merged into origin/main`);
   // git cannot delete Gradle's long paths on Windows; Node can. The checks above make this safe.
   try {
+    // First, so that a removal cut short is not taken for uncommitted work the next time.
+    rmSync(join(folder, ".git"), { force: true });
     rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 500 });
   } catch (error) {
     if (!["EPERM", "EBUSY", "EACCES", "ENOTEMPTY"].includes(error.code)) throw error;

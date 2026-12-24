@@ -262,6 +262,9 @@ describe("guard", () => {
       "gh release create v1",
       "gh workflow run bump.yml",
       "gh secret set X",
+      "gh issue edit 7 --add-label agent-ready",
+      'GH_TOKEN=$token gh issue edit 7 --add-label "bug,agent-ready"',
+      "gh issue create --title x --body y --label agent-ready",
       "gh auth token",
       "git push",
       "git push origin main",
@@ -345,6 +348,8 @@ describe("guard", () => {
       `git -C ${root} status --porcelain`,
       "token=$(node scripts/orchestrator/app-token.mjs) || exit 1\nGH_TOKEN=$token gh issue comment 7 --body-file x.md",
       "GH_TOKEN=$token gh issue edit 7 --add-label agent-working",
+      "GH_TOKEN=$token gh issue edit 7 --add-label agent-working --remove-label agent-ready",
+      "gh issue list --state open --label agent-ready",
       "gh pr checks 5 --watch",
       "gh run list --workflow ci-main.yml --branch main --limit 3",
       "node scripts/orchestrator/prune-backups.mjs",
@@ -468,11 +473,13 @@ describe("worktree", () => {
   });
   test("does not start deleting a folder it is run from, and says what to do about one in use", () => {
     const folder = tool("create", "15", "fix", "busy").text;
+    commit(folder, ".claude/x/a.md"); // sorts before .git, which must go first all the same
+    git(folder, "push", "-q", "origin", "HEAD", "HEAD:main");
     const inside = spawnSync("node", [join(here, "worktree.mjs"), "remove", "15"], { cwd: `${folder}/app`, encoding: "utf8" });
     assert.match(inside.stderr, /you are inside/);
     assert.ok(existsSync(`${folder}/app/a.kt`));
     if (process.platform === "win32") {
-      const holder = spawn("node", ["-e", "console.log(1); setTimeout(() => {}, 60000)"], { cwd: folder });
+      const holder = spawn("node", ["-e", "console.log(1); setTimeout(() => {}, 60000)"], { cwd: `${folder}/.claude/x` });
       return new Promise((resolve) => holder.stdout.once("data", resolve))
         .then(() => {
           const busy = tool("remove", "15");

@@ -28,6 +28,9 @@ state=$(cd "$(git rev-parse --git-common-dir)" && (pwd -W 2>/dev/null || pwd))/o
 lock=$state/device.lock
 # The backup still owed to the tablet. Outside the lock, so freeing a dead lock cannot lose it.
 pending=$state/device.pending
+# The network and screen settings still owed once the data is back. Separate, so that finishing them
+# later never puts old data over what the app has saved since.
+owed=$state/device.settings
 holding=0
 
 say() { echo "device-test: $*"; }
@@ -35,9 +38,12 @@ die() { say "$*" >&2; exit 1; }
 dev() { "$adb" -s "$serial" "$@" </dev/null; }
 sh_() { dev shell "$@" | tr -d '\r'; }
 installed() { sh_ pm path --user 0 "$1" | grep -q '^package:'; }
-screen() { # what a job may change to imitate another device; an empty size or density means no override
-    echo "size=$(sh_ wm size | sed -n 's/^Override size: //p')"
-    echo "density=$(sh_ wm density | sed -n 's/^Override density: //p')"
+override() { # size or density; "reset" when there is none, nothing when it could not be read
+    sh_ wm "$1" | awk -F': ' '/^Physical/ {seen = 1} /^Override/ {value = $2} END {if (seen) print value ? value : "reset"}'
+}
+screen() { # what a job may change to imitate another device
+    echo "size=$(override size)"
+    echo "density=$(override density)"
     echo "font=$(sh_ settings get system font_scale)"
     echo "rotation=$(sh_ settings get system user_rotation)"
     echo "autorotate=$(sh_ settings get system accelerometer_rotation)"
@@ -50,7 +56,7 @@ restore_screen() { # settings file
     grep -q '^size=' "$1" || return 0 # a backup from before this was recorded
     while IFS='=' read -r key value; do
         case $key in
-            size | density) sh_ wm "$key" "${value:-reset}" ;;
+            size | density) sh_ wm "$key" "$value" ;;
             font) put_system font_scale "$value" ;;
             rotation) put_system user_rotation "$value" ;;
             autorotate) put_system accelerometer_rotation "$value" ;;
@@ -143,11 +149,12 @@ backup() { # label; sets $dest
         echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
         screen
     } >"$dest/settings"
+    grep -qE '^(size|density|font|rotation|autorotate)=$' "$dest/settings" && die "could not read the screen settings; not continuing."
     say "backed up to $dest"
 }
 
 restore() { # folder; returns non-zero if anything is not as it was
-    local from=$1 perm wifi data awake
+    local from=$1 perm
     [ -f "$from/data.tar" ] && [ -s "$from/apk/0.apk" ] || { say "$from is not a complete backup." >&2; return 1; }
     python "$here/device/check_backup.py" "$from" || return 1
     sh_ am force-stop "$pkg"
@@ -169,17 +176,26 @@ restore() { # folder; returns non-zero if anything is not as it was
         say "the data on the tablet does not match the backup." >&2
         return 1
     fi
-    # Network last: nothing may sync until the real data is back.
-    wifi=$(sed -n 's/^wifi=//p' "$from/settings")
-    data=$(sed -n 's/^data=//p' "$from/settings")
-    awake=$(sed -n 's/^awake=//p' "$from/settings")
+    cp "$from/settings" "$owed" || return 1
+    rm -f "$pending"
+    restore_settings
+}
+
+# Only after the data: nothing may sync until the real data is back.
+restore_settings() {
+    local wifi data awake
+    wifi=$(sed -n 's/^wifi=//p' "$owed")
+    data=$(sed -n 's/^data=//p' "$owed")
+    awake=$(sed -n 's/^awake=//p' "$owed")
     [ "$wifi" = 0 ] || sh_ svc wifi enable
     [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
-    if ! restore_screen "$from/settings"; then
-        say "the data is back, but the screen size, text size or rotation is not as it was." >&2
+    if ! restore_screen "$owed"; then
+        say "the app and its data are back, but the screen size, text size or rotation is not as it was." >&2
+        say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
         return 1
     fi
+    rm -f "$owed"
     say "tablet restored and checked."
 }
 
@@ -188,12 +204,12 @@ finish() {
     trap - EXIT INT TERM HUP
     [ "$holding" -eq 1 ] || exit "$code"
     if [ -f "$pending" ]; then
-        if restore "$(cat "$pending")"; then
-            rm -f "$pending"
-        else
-            say "TABLET NOT RESTORED. Backup: $(cat "$pending")" >&2
-            say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
-            exit 3
+        if ! restore "$(cat "$pending")"; then
+            if [ -f "$pending" ]; then
+                say "TABLET NOT RESTORED. Backup: $(cat "$pending")" >&2
+                say "Fix the cause, then run: bash scripts/device-test.sh recover" >&2
+            fi
+            code=3
         fi
     fi
     rm -rf "$lock"
@@ -201,10 +217,13 @@ finish() {
 }
 
 settle_pending() {
-    [ -f "$pending" ] || return 0
-    say "finishing the restore of $(cat "$pending")"
-    restore "$(cat "$pending")" || exit 3
-    rm -f "$pending"
+    if [ -f "$pending" ]; then
+        say "finishing the restore of $(cat "$pending")"
+        restore "$(cat "$pending")" || exit 3
+    elif [ -f "$owed" ]; then
+        say "putting the network and screen settings back"
+        restore_settings || exit 3
+    fi
 }
 
 offline() {
@@ -241,7 +260,7 @@ case $cmd in
     check)
         check_device
         # A running job also owes a restore, but it will do that itself.
-        [ -f "$pending" ] && ! lock_alive && die "a killed job left the tablet unrestored. Run: bash scripts/device-test.sh recover"
+        { [ -f "$pending" ] || [ -f "$owed" ]; } && ! lock_alive && die "a killed job left the tablet unrestored. Run: bash scripts/device-test.sh recover"
         check_app
         say "$model ($serial) is ready."
         ;;
@@ -257,7 +276,6 @@ case $cmd in
         check_device
         take_lock "restore $1"
         restore "$1" || exit 3
-        rm -f "$pending"
         ;;
     recover)
         check_device

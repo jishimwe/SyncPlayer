@@ -146,7 +146,7 @@ An approved approach does not approve the PR. That still lands by its own tier.
 3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
    `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
    **If another bot PR is open, look for a conflict now**: `git fetch origin`, then
-   `git merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict, usually two
+   `git -C <worktree> merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict, usually two
    log entries in the same place: put yours below an older entry. Found after the review, it costs a second
    review and emulator run.
 4. Tablet work: `DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-<issue>`, or with `-- <command>`.
@@ -203,7 +203,7 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
 2. Comment on the issue: what landed, the decision taken and why, and anything still owed. Check that
    it closed, or stayed open if a device check is owed, and that each owed check has its row in "Open gates".
    Remove the run's labels.
-3. Move your shell to the main checkout, then `node scripts/orchestrator/worktree.mjs remove <issue>`. Windows
+3. From the folder the session was opened in, never from the worktree: `node scripts/orchestrator/worktree.mjs remove <issue>`. Windows
    does not delete a folder that a shell or `wait.mjs` was started in.
 
 ## 9. When to stop
@@ -229,9 +229,9 @@ should not have to come and say so.
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting. If a decision
    is open, say that you look at the page every 10 minutes for the first hour after a question and every 30
-   after that, and that a comment on the GitHub issue wakes you within a minute. A comment on the page does not
-   reach you.
-4. From the main checkout, start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
+   after that, and that a comment on the GitHub issue wakes you within a minute. You read the
+   comment in their answer, but notes pinned to the page with Claude's comment tool do not reach you.
+4. From the folder the session was opened in, never an issue's worktree, start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
    you; waiting costs nothing. Never run two at once, and never poll as well. If the maintainer writes in
    the chat meanwhile, act on that; the wait keeps running.
 5. Read its output, and check the facts yourself before acting:

@@ -26,6 +26,7 @@ case $verb in
             'settings get global mobile_data') echo 0 ;;
             'settings get global stay_on'*) echo 15 ;;
             'wm size' | 'wm density')
+                [ -f "$FAKE/wm-unreadable" ] && exit 1
                 echo "Physical ${line#wm }: 1"
                 [ -s "$FAKE/${line#wm }" ] && echo "Override ${line#wm }: $(cat "$FAKE/${line#wm }")" ;;
             'wm size reset' | 'wm density reset') set -- $line; : >"$FAKE/$2" ;;

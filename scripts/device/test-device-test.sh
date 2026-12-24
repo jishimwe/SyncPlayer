@@ -90,6 +90,7 @@ group_refusals() {
     reset; rm -r "$FAKE/app"/*; before=$(snapshot); refuses "no data" "backup is empty" "${job[@]}"
     reset; echo garbage >"$FAKE/app/databases/syncplayer.db"; before=$(snapshot); refuses "damaged database" "unreadable\|damaged" "${job[@]}"
     reset; touch "$FAKE/wifi-stuck"; refuses "network will not go off" "still online" "${job[@]}"
+    reset; touch "$FAKE/wm-unreadable"; refuses "screen cannot be read" "could not read the screen" "${job[@]}"
 }
 group_restores() {
     reset
@@ -120,8 +121,16 @@ group_restores() {
     check "screen stays changed" 3 "$(dt run job -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/screen-stuck'")"
     check "screen stays changed: says so" yes "$(said 'the screen size, text size or rotation')"
     check "screen stays changed: back online" 1 "$(cat "$FAKE/wifi")"
+    check "screen stays changed: data is not called lost" no "$(said 'TABLET NOT RESTORED')"
+    echo "a later play" >"$FAKE/app/files/later"
+    check "screen still stuck: next job refused" 3 "$(dt run other -- touch "$FAKE/ran")"
+    check "screen still stuck: check says so" 1 "$(dt check)"
+    check "screen still stuck: job never ran" no "$([ -e "$FAKE/ran" ] && echo yes || echo no)"
+    check "screen still stuck: newer data kept" "a later play" "$(cat "$FAKE/app/files/later" 2>&1)"
     rm "$FAKE/screen-stuck"
     check "screen: recover" 0 "$(dt recover)"
+    check "screen: newer data still kept" "a later play" "$(cat "$FAKE/app/files/later" 2>&1)"
+    rm "$FAKE/app/files/later"
     check "screen: everything back" yes "$(intact)"
     reset
     dt backup old >/dev/null

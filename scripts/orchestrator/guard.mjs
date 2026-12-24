@@ -15,6 +15,7 @@ const BLOCKED = [
   [/\bgh\b[^;&|\n]*?\brepo\s+(edit|delete|rename|archive|deploy-key)\b/, "Repository settings are the maintainer's."],
   [/\bgh\b[^;&|\n]*?\bworkflow\s+(run|enable|disable)\s+(?!["']?instrumented\.yml\b)/, "Only instrumented.yml may be started during a run."],
   [/\bgh\s+api\b[^;&|\n]*(\s-X\s*["']?(?!GET\b)\w|--method[\s=]+["']?(?!GET\b)\w|\s-[fF]\b|--(raw-)?field\b|--input\b|\bgraphql\b)/, "gh api is read-only during a run. Use the gh commands instead."],
+  [/\bgh\b[^;&|\n]*?\bissue\s+(edit|create)\b[^;&|\n]*(--add-label|--label|\s-l)[\s=]*("[^"]*|'[^']*|[^\s"']*)\bagent-ready\b/, "Only the maintainer adds work to the queue."],
   [/\bgit\b[^;&|\n]*?\stag\s+(?!-l\b|--list\b|--points-at\b|--contains\b)\S/, "Tags belong to releases, which are the maintainer's."],
   [/\bgit\b[^;&|\n]*?\b(commit|merge)\b[^;&|\n]*--no-verify\b/, "Hooks stay on."],
   [/\bgit\b[^;&|\n]*?\sconfig\s+(?!--get|--list|-l\b|get\b|list\b)/, "Git settings are shared by every worktree."],
