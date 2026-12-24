@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.delay
 
@@ -63,16 +62,17 @@ private const val FLIP_INITIAL_HOLD_MS = 4_000L
  * pinned only the top tile keeps moving. With two or three covers every cell is anchored and the
  * flip loop never starts.
  *
- * The caller gates the whole ground on [hasEnoughCoversForCollage], and hands a single cover to the
- * shared `DetailGround`, which can fall back to the name if that cover fails to load. The mosaic
- * costs no extra IO -- every cover belongs to a song in the list below, so Coil has already cached
- * that bitmap for the row.
+ * [covers] are the playlist's covers from [usableCovers], best first; the caller only composes this
+ * for two or more. [onCoverFailed] reports one that did not load, so the caller can lay the hero
+ * out again without it. The mosaic costs no extra IO -- every cover belongs to a song in the list
+ * below, so Coil has already cached that bitmap for the row.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun PlaylistCollageGround(
     playlistId: Long,
-    songs: List<Song>,
+    covers: List<String>,
+    onCoverFailed: (String) -> Unit,
     height: Dp,
     collapseFraction: () -> Float,
     collageAtRest: () -> Boolean,
@@ -80,9 +80,8 @@ internal fun PlaylistCollageGround(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val ranked = remember(songs) { rankCoversForCollage(songs) }
-    val cells = remember(ranked.size) { collageCells(ranked.size) }
-    val initialCovers = remember(ranked) { assignCoversToCells(ranked, cells) }
+    val cells = remember(covers.size) { collageCells(covers.size) }
+    val initialCovers = remember(covers) { assignCoversToCells(covers, cells) }
 
     // Per-cell cover, mutable because the flippers swap theirs. Keyed on initialCovers so a
     // changed playlist reseeds the mosaic, always with one entry per cell.
@@ -91,8 +90,8 @@ internal fun PlaylistCollageGround(
 
     // Keyed like the flip loop below: a changed playlist cancels a flip part-way, and fresh state
     // lands every tile flat instead of leaving one frozen mid-rotation.
-    val rotation = remember(playlistId, ranked) { Animatable(0f) }
-    var flippingCell by remember(playlistId, ranked) { mutableIntStateOf(-1) }
+    val rotation = remember(playlistId, covers) { Animatable(0f) }
+    var flippingCell by remember(playlistId, covers) { mutableIntStateOf(-1) }
 
     // Android has no prefers-reduced-motion; the platform equivalent is a zero animator duration
     // scale. Compose's own MotionDurationScale would already collapse the flip tween to an instant
@@ -108,7 +107,7 @@ internal fun PlaylistCollageGround(
             ) == 0f
         }
 
-    LaunchedEffect(playlistId, ranked, reduceMotion) {
+    LaunchedEffect(playlistId, covers, reduceMotion) {
         if (reduceMotion || cells.all { it.anchored }) return@LaunchedEffect
         val scheduler = CollageFlipScheduler(playlistId)
         delay(FLIP_INITIAL_HOLD_MS)
@@ -120,7 +119,7 @@ internal fun PlaylistCollageGround(
                 continue
             }
             val onScreen = cellCovers.filterNotNull().toSet()
-            val pool = ranked.filter { it !in onScreen }
+            val pool = covers.filter { it !in onScreen }
             val plan = scheduler.next(eligibleCells(cells, collapseFraction()), pool)
             if (plan == null) {
                 delay(FLIP_STALL_MS)
@@ -192,9 +191,12 @@ internal fun PlaylistCollageGround(
                                 },
                             ),
                 ) {
+                    val cover = cellCovers[index]
                     AsyncImage(
-                        model = cellCovers[index],
+                        model = cover,
                         contentDescription = null,
+                        // Runs when the request ends in an error; a cancelled one never does.
+                        onError = { cover?.let(onCoverFailed) },
                         contentScale = ContentScale.Crop,
                         modifier =
                             if (index == flippingCell) {

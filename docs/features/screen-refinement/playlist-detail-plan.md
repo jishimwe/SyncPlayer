@@ -328,8 +328,10 @@ deletes it. Part of the collage's budget is paid for before it is spent.
 
 > **Changed 2026-12-24 (#216).** The four-cover minimum, here and wherever else this plan states it,
 > is gone. Three covers get three tiles, two get two and one fills the ground alone, all still and
-> none repeated; only a playlist with no covers falls back to name-ground. Four covers or more are
-> unchanged, and four tiles is still the cap. See `collageCells(coverCount)`.
+> none repeated; only a playlist with no usable cover falls back to name-ground. Four covers or more are
+> unchanged, and four tiles is still the cap. Below four, a cover that fails to load does not count
+> and the rest fill the space; at four or more it still leaves its tile blank. See
+> `collageCells(coverCount)` and `usableCovers`, which replaces `hasEnoughCoversForCollage`.
 
 **The cap.** Exactly **four tiles**, always. Not "up to N": fewer than four distinct covers falls
 back to name-ground, and more than four never appear at once — extra covers live in the flip pool,

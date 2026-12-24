@@ -29,7 +29,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -61,6 +64,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
  * A playlist has no cover in the data, so the ground is invented: a mosaic of the covers of the
  * songs in it ([PlaylistCollageGround]), a lone cover filling it like an album page
  * ([DetailGround]), or the playlist name as texture ([EmptyNameGround]) when there are no covers.
+ * Below four covers, one that fails to load is dropped and the rest fill the space.
  */
 @Composable
 internal fun PlaylistDetailGround(
@@ -73,14 +77,16 @@ internal fun PlaylistDetailGround(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    val showCollage = remember(playlistSongs) { hasEnoughCoversForCollage(playlistSongs) }
-    val onlyCover =
-        remember(playlistSongs) { rankCoversForCollage(playlistSongs).singleOrNull() }
-    if (onlyCover != null) {
-        // Not a one-cell mosaic: if the only cover fails to load, the whole ground would be blank,
-        // and DetailGround already falls back to the name.
+    val ranked = remember(playlistSongs) { rankCoversForCollage(playlistSongs) }
+    // Only ever grows for one cover list, so the layout can step down but never flip back and
+    // forth; a changed list starts empty and tries every cover again.
+    var failedCovers by remember(ranked) { mutableStateOf(emptySet<String>()) }
+    val covers = usableCovers(ranked, failedCovers)
+    if (covers.size == 1) {
+        // Not a one-cell mosaic: if this last cover fails too, DetailGround already falls back to
+        // the name.
         DetailGround(
-            artUri = onlyCover,
+            artUri = covers.single(),
             contentDescription = null,
             name = playlistName,
             height = height,
@@ -88,10 +94,11 @@ internal fun PlaylistDetailGround(
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
         )
-    } else if (showCollage) {
+    } else if (covers.isNotEmpty()) {
         PlaylistCollageGround(
             playlistId = playlistId,
-            songs = playlistSongs,
+            covers = covers,
+            onCoverFailed = { failedCovers = failedCovers + it },
             height = height,
             collapseFraction = collapseFraction,
             sharedTransitionScope = sharedTransitionScope,
@@ -99,7 +106,7 @@ internal fun PlaylistDetailGround(
             collageAtRest = isAtRest,
         )
     } else {
-        // No covers at all, and `Playlist` has no art field of its own, so the ground is the
+        // No usable cover, and `Playlist` has no art field of its own, so the ground is the
         // playlist name as texture, inside the surviving band. See `EmptyNameGround`.
         EmptyNameGround(
             name = playlistName,

@@ -217,9 +217,20 @@ internal fun assignCoversToCells(
     return cells.map { assignment[it.id] }
 }
 
-/** One cover is enough; a playlist with none falls back to the name-ground field. */
-internal fun hasEnoughCoversForCollage(songs: List<Song>): Boolean =
-    rankCoversForCollage(songs).size >= 1
+/** From this many covers up, the hero is the full four-cell mosaic. */
+private const val FULL_COLLAGE_COVERS = 4
+
+/**
+ * The covers the hero is laid out for: [ranked] without those in [failed], in the same order. A
+ * song's art address is set even when its album has no artwork, so only a load can tell (#216).
+ *
+ * [FULL_COLLAGE_COVERS] or more are returned untouched, whatever failed: the full mosaic never
+ * drops into a smaller layout because of a load.
+ */
+internal fun usableCovers(
+    ranked: List<String>,
+    failed: Set<String>,
+): List<String> = if (ranked.size >= FULL_COLLAGE_COVERS) ranked else ranked - failed
 
 /** A flipper needs at least this much of its own height inside the visible band to keep flipping. */
 internal const val MIN_VISIBLE_FRACTION = 0.15f

@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.playlists
 
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -275,13 +274,36 @@ class PlaylistCollageTest {
         assertEquals("only", assigned.first())
     }
 
-    // ── hasEnoughCoversForCollage ──────────────────────────────────────────
+    // ── usableCovers ───────────────────────────────────────────────────────
 
     @Test
-    fun `one cover is enough, none is not`() {
-        assertTrue(hasEnoughCoversForCollage(listOf(song(1, null), song(2, "cover"))))
-        assertFalse(hasEnoughCoversForCollage(listOf(song(1, null), song(2, null))))
-        assertFalse(hasEnoughCoversForCollage(emptyList()))
+    fun `below four covers, the ones that failed are dropped and the order is kept`() {
+        val three = listOf("a", "b", "c")
+        assertEquals(three, usableCovers(three, emptySet()))
+        assertEquals(listOf("b", "c"), usableCovers(three, setOf("a")))
+        assertEquals(listOf("a", "c"), usableCovers(three, setOf("b")))
+        assertEquals(listOf("c"), usableCovers(three, setOf("a", "b")))
+        assertEquals(listOf("b"), usableCovers(listOf("a", "b"), setOf("a")))
+    }
+
+    @Test
+    fun `no usable cover leaves nothing to lay out`() {
+        assertEquals(emptyList<String>(), usableCovers(listOf("a", "b"), setOf("a", "b")))
+        assertEquals(emptyList<String>(), usableCovers(emptyList(), emptySet()))
+    }
+
+    @Test
+    fun `four or more covers are untouched however many failed`() {
+        val four = listOf("a", "b", "c", "d")
+        val five = four + "e"
+        assertEquals(four, usableCovers(four, setOf("a")))
+        assertEquals(four, usableCovers(four, four.toSet()))
+        assertEquals(five, usableCovers(five, setOf("a", "e")))
+    }
+
+    @Test
+    fun `a failure that is not one of the covers changes nothing`() {
+        assertEquals(listOf("a", "b"), usableCovers(listOf("a", "b"), setOf("z")))
     }
 
     // ── visibleGroundFraction / eligibleCells ─────────────────────────────
