@@ -41,7 +41,8 @@ List rows stay without stars ([[list-row-plan]] section 1).
 - **A rating names its song.** The event carries the id of the song on screen, never "the current
   song".
 - **Missing values are left out.** Only an unknown artist and a song never played are put in words.
-- **Undo writes a newer `lastModified`** than the rating it reverts, so it also wins in sync.
+- **Undo writes a newer `lastModified`** than the rating it reverts, so it also wins in sync. It
+  skips a song that was rated again after the batch.
 - **The message lives in the window on top.** The queue sheet covers the app's snackbar, so it shows
   the message itself while open (`QueueSongActions`).
 - **"Fits" means a verb's longest word fits.** Labels take two lines before anything moves behind

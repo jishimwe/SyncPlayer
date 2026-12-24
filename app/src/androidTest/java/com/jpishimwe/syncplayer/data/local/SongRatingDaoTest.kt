@@ -68,7 +68,7 @@ class SongRatingDaoTest {
             assertEquals(ids.size, previous.size)
             assertTrue(rows().values.all { it.rating == 3 && it.lastModified == NOW })
 
-            ratingDao.restoreAll(previous, modifiedAt = NOW + 1)
+            ratingDao.restoreAll(previous, batchRating = 3, modifiedAt = NOW + 1)
 
             assertTrue(
                 rows().values.all {
@@ -101,12 +101,29 @@ class SongRatingDaoTest {
         failWhenUpdating(songId = 3)
 
         assertThrows(SQLiteException::class.java) {
-            runBlocking { ratingDao.restoreAll(previous, modifiedAt = NOW + 1) }
+            runBlocking { ratingDao.restoreAll(previous, batchRating = 5, modifiedAt = NOW + 1) }
         }
 
         val rows = runBlocking { rows() }
         assertTrue(rows.values.all { it.rating == 5 && it.lastModified == NOW })
     }
+
+    @Test
+    fun restoreAll_keepsARatingGivenAfterTheBatch() =
+        runBlocking {
+            songDao.insertAll(listOf(song(1, 1), song(2, 2)))
+            val previous = ratingDao.rateAll(listOf(1L, 2L), 5, modifiedAt = NOW)
+            songDao.setRating(2L, 3, modifiedAt = NOW + 1)
+
+            ratingDao.restoreAll(previous, batchRating = 5, modifiedAt = NOW + 2)
+
+            val rows = rows()
+            assertEquals(listOf(1, 3), listOf(1L, 2L).map { rows.getValue(it).rating })
+            assertEquals(
+                listOf(NOW + 2, NOW + 1),
+                listOf(1L, 2L).map { rows.getValue(it).lastModified },
+            )
+        }
 
     private fun failWhenUpdating(songId: Long) {
         database.openHelper.writableDatabase.execSQL(

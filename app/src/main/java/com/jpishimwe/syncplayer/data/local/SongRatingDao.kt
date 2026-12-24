@@ -30,6 +30,21 @@ interface SongRatingDao {
     )
 
     /**
+     * Puts [rating] back on the songs that still have [batchRating]. Callers chunk `ids` to stay
+     * under SQLite's bound-variable limit.
+     */
+    @Query(
+        "UPDATE songs SET rating = :rating, lastModified = :modifiedAt " +
+            "WHERE id IN (:ids) AND rating = :batchRating",
+    )
+    suspend fun restoreRatings(
+        ids: List<Long>,
+        rating: Int,
+        batchRating: Int,
+        modifiedAt: Long,
+    )
+
+    /**
      * Gives every song in [ids] the same [rating] and returns the ratings they had, read inside
      * the same transaction so no other write can slip in between. Ids without a row are left out.
      */
@@ -49,14 +64,18 @@ interface SongRatingDao {
         return previous
     }
 
-    /** Writes each song in [ratings] its own rating back, all under one [modifiedAt]. */
+    /**
+     * Writes each song in [ratings] its own rating back, all under one [modifiedAt]. A song that no
+     * longer has [batchRating] was rated again since, here or by sync, and keeps that newer rating.
+     */
     @Transaction
     suspend fun restoreAll(
         ratings: Map<Long, Int>,
+        batchRating: Int,
         modifiedAt: Long,
     ) {
         ratings.entries.groupBy({ it.value }, { it.key }).forEach { (rating, ids) ->
-            ids.chunked(ID_CHUNK).forEach { updateRatings(it, rating, modifiedAt) }
+            ids.chunked(ID_CHUNK).forEach { restoreRatings(it, rating, batchRating, modifiedAt) }
         }
     }
 

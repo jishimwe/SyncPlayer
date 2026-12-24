@@ -35,6 +35,7 @@ class SongRepositoryRatingTest {
             val batch = repository.setRatings(listOf(1L, 2L), Rating.GREAT)
 
             assertEquals(mapOf(1L to Rating.NONE, 2L to Rating.EXCELLENT), batch.previous)
+            assertEquals(Rating.GREAT, batch.rating)
             assertEquals(writtenAt.captured, batch.ratedAt)
         }
 
@@ -42,10 +43,11 @@ class SongRepositoryRatingTest {
     fun `restoreRatings is newer than the batch even when the clock has stepped back`() =
         runTest {
             val ratedAt = Long.MAX_VALUE / 2
-            val batch = RatingBatch(mapOf(1L to Rating.FAIR, 2L to Rating.NONE), ratedAt)
+            val old = mapOf(1L to Rating.FAIR, 2L to Rating.NONE)
+            val batch = RatingBatch(old, Rating.GREAT, ratedAt)
 
             repository.restoreRatings(batch)
 
-            coVerify { ratingDao.restoreAll(mapOf(1L to 2, 2L to 0), ratedAt + 1) }
+            coVerify { ratingDao.restoreAll(mapOf(1L to 2, 2L to 0), 4, ratedAt + 1) }
         }
 }

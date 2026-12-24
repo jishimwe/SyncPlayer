@@ -88,14 +88,18 @@ class SongRepositoryImpl
         ): RatingBatch {
             val now = System.currentTimeMillis()
             val previous = songRatingDao.rateAll(songIds, rating.value, modifiedAt = now)
-            return RatingBatch(previous.mapValues { Rating.fromInt(it.value) }, ratedAt = now)
+            return RatingBatch(previous.mapValues { Rating.fromInt(it.value) }, rating, now)
         }
 
         override suspend fun restoreRatings(batch: RatingBatch) {
             // Strictly later than the batch, even if the wall clock stood still or stepped back:
             // on another device the restored rating has to win over the one it undoes.
             val now = maxOf(System.currentTimeMillis(), batch.ratedAt + 1)
-            songRatingDao.restoreAll(batch.previous.mapValues { it.value.value }, modifiedAt = now)
+            songRatingDao.restoreAll(
+                ratings = batch.previous.mapValues { it.value.value },
+                batchRating = batch.rating.value,
+                modifiedAt = now,
+            )
         }
 
         // Faves is a rating threshold, not a stored flag (#97) -- the constant is the one place

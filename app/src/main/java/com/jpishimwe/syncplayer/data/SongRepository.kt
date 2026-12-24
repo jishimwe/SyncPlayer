@@ -60,7 +60,10 @@ interface SongRepository {
         rating: Rating,
     ): RatingBatch
 
-    /** Undoes [setRatings]: each song gets its own old rating back, as a newer edit for sync. */
+    /**
+     * Undoes [setRatings]: each song gets its own old rating back, as a newer edit for sync. A song
+     * that was rated again since keeps its newer rating.
+     */
     suspend fun restoreRatings(batch: RatingBatch)
 
     fun getFavoriteSongs(): Flow<List<Song>>

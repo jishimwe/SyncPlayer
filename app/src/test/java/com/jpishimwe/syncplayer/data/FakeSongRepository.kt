@@ -125,7 +125,7 @@ class FakeSongRepository : SongRepository {
         setRatingsGate?.await()
         val previous = ratingsMap.value.filterKeys { it in songIds }
         ratingsMap.value = ratingsMap.value + previous.mapValues { rating }
-        return RatingBatch(previous, ratedAt = setRatingsCalls.size.toLong())
+        return RatingBatch(previous, rating, ratedAt = setRatingsCalls.size.toLong())
     }
 
     override suspend fun restoreRatings(batch: RatingBatch) {
