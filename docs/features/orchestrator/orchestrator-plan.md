@@ -97,8 +97,8 @@ Steps for each issue:
 3. **Plan.** New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the
    issue comment. Tier 3 stops here and publishes the decision page.
 4. **Implement** in the issue's worktree, building after each layer ([[process]]).
-5. **Verify**: `scripts/gates.sh`, then a code review, then the device queue if needed.
-6. **Open the PR**, wait for CI, and land it by its tier.
+5. **Verify**: `scripts/gates.sh`, then the device queue if needed, then a review by a fresh agent.
+6. **Open the PR**, wait for CI and, where needed, the emulator tests, and land it by its tier.
 7. **Record**: closing comment, design doc for features, remove the worktree.
 
 Pick order: answered decisions and approved PRs first, then `bug`, then the rest, oldest first.
@@ -184,7 +184,7 @@ One tablet, so one job at a time.
 | Needs | Runs on |
 |-------|---------|
 | Unit tests, lint, compile | PC, no queue |
-| Instrumented tests | Emulator by default |
+| Instrumented tests | GitHub's emulator (`instrumented.yml`), before the merge; the tablet as well if useful |
 | Screenshots, COMPARE, widget, audio, performance | Tablet |
 | Two-device sync, Google sign-in | Held for the maintainer |
 
@@ -261,7 +261,7 @@ notification when something new needs the maintainer:
 | `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off |
 | `scripts/orchestrator/wait.mjs` | Waits for the maintainer without using Claude, and wakes the run |
 | `scripts/orchestrator/app-token.mjs` | Short-lived App token |
-| `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI and freshness |
+| `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI, emulator tests and freshness |
 | `scripts/device-test.sh` | The tablet job above |
 | `scripts/orchestrator/guard.mjs` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
 | `.claude/skills/orchestrate/decision-page.html` | The tier 3 page |
@@ -276,6 +276,24 @@ up-to-date `main`. Every run starts by trying a forbidden command and stops if i
 `land.mjs` reads two markers. The PR description carries a `Tier: 1`, `Tier: 2` or `Tier: 3` line.
 The bot comments the code review's result as `<!-- code-review: pass <full commit> -->`, or `fail`.
 A branch that is behind `main` may still merge when either side only changes docs.
+
+## What the first unattended run changed
+
+Added 2026-12-24, after reading back the run on #183, #179 and #216.
+
+| What happened | Rule now | Held by |
+|---------------|----------|---------|
+| Two new tests passed on the wide tablet, failed on the emulator, and were found two hours after the merge | A change to `ui/`, `model/`, `data/local/`, `LibraryReconciler.kt`, `res/` or `androidTest/` needs a green `instrumented.yml` run on the branch | `land.mjs` |
+| The reviews of #222 to #225, by the session that wrote the briefs, found nothing; three ran at the lowest level | A fresh `code-reviewer` agent, at medium effort for tier 1 and high above | The skill |
+| #216 met cases its decision did not cover, and changed something the answer said would stay | Gaps are listed in the PR. What goes against the answer is asked again | The skill, the reviewer and the PR template |
+| The phone call owed for #179 was only in the issue and the log | Every owed check gets a row in "Open gates" of [[status]], in the same PR | The skill and the PR template |
+
+- The emulator rule holds only for merges through `land.mjs`. The maintainer's own merge is not checked, so
+  the agent asks for approval only after the run is green.
+- An emulator result survives a clean merge of `main` only if `main` brought in none of those files.
+- The review's independence and effort are not checked by a script.
+- Still open: one shared tablet script instead of a new one per issue, and whether the tiers are too
+  strict for removing unused code.
 
 ## Changes to existing rules
 
@@ -296,8 +314,8 @@ A branch that is behind `main` may still merge when either side only changes doc
 4. **Skill, PR template and decision page.** Try the page end to end: answer it, read it back.
 5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
-6. **First unattended run**, capped at three issues (ran 2026-12-24: #183, #179, #216). Review it, then
-   lift the cap.
+6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The cap
+   stays for one more run, which should include a tier 1 issue: none has gone through an unattended run yet.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification
