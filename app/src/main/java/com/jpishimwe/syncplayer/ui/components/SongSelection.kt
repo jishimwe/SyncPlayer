@@ -110,7 +110,7 @@ fun SongSelectionScaffold(
     content: @Composable () -> Unit,
 ) {
     val selecting = selection.isActive
-    ReportSelecting(selecting)
+    ReportSelecting(selecting, onExit = selection::clear)
     BackHandler(enabled = selecting) { selection.clear() }
 
     Box(modifier) {
