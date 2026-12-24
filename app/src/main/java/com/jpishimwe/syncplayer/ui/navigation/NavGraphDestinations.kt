@@ -32,6 +32,8 @@ internal fun NavGraphBuilder.appDestinations(
     tabPagerState: PagerState,
     onNavigateToNowPlaying: () -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
+    onRateSongs: (songIds: List<Long>) -> Unit,
     playerViewModel: PlayerViewModel,
     libraryViewModel: LibraryViewModel,
 ) {
@@ -48,6 +50,8 @@ internal fun NavGraphBuilder.appDestinations(
                 navController.navigate(Screen.PlaylistDetail.createRoute(id, name))
             },
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
+            onRateSongs = onRateSongs,
             playerViewModel = playerViewModel,
             libraryViewModel = libraryViewModel,
             sharedTransitionScope = sharedTransitionScope,
@@ -82,6 +86,8 @@ internal fun NavGraphBuilder.appDestinations(
                 navController.navigate(Screen.ArtistDetail.createRoute(name))
             },
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
+            onRateSongs = onRateSongs,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = this@composable,
         )
@@ -102,6 +108,8 @@ internal fun NavGraphBuilder.appDestinations(
                 navController.navigate(Screen.AlbumDetail.createRoute(key))
             },
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
+            onRateSongs = onRateSongs,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = this@composable,
         )
@@ -128,6 +136,8 @@ internal fun NavGraphBuilder.appDestinations(
                 navController.navigate(Screen.ArtistDetail.createRoute(name))
             },
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
+            onRateSongs = onRateSongs,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = this@composable,
         )

@@ -51,6 +51,7 @@ class SongMenuTest {
                 onAddToPlaylist = { calls += "playlist:$it" },
                 onGoToAlbum = { calls += "album:${it.album}/${it.albumArtist}" },
                 onGoToArtist = { calls += "artist:$it" },
+                onShowDetails = { calls += "details:$it" },
             )
 
         menu.actions.forEach { menu.dispatch(song, it) }
@@ -62,6 +63,7 @@ class SongMenuTest {
                 "playlist:[7]",
                 "album:Album/Album Artist",
                 "artist:Artist",
+                "details:7",
             ),
             calls,
         )
@@ -78,18 +80,24 @@ class SongMenuTest {
     }
 
     @Test
-    fun `a list with a removal offers it last, under that list's own label`() {
+    fun `a list with a removal offers it last, after Details, under that list's own label`() {
         val removed = mutableListOf<Long>()
         val menu =
             SongMenu(
                 onPlayNext = {},
                 onGoToArtist = {},
+                onShowDetails = {},
                 onRemove = { removed += it.id },
                 removeLabel = 42,
             )
 
         assertEquals(
-            listOf(SongMenuAction.PlayNext, SongMenuAction.GoToArtist, SongMenuAction.Remove(42)),
+            listOf(
+                SongMenuAction.PlayNext,
+                SongMenuAction.GoToArtist,
+                SongMenuAction.Details,
+                SongMenuAction.Remove(42),
+            ),
             menu.actions,
         )
 

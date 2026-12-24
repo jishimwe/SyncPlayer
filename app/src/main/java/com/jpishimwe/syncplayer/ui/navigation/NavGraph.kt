@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
@@ -53,10 +54,17 @@ import com.jpishimwe.syncplayer.ui.player.rememberPlayerSheetState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
+import com.jpishimwe.syncplayer.ui.rating.RateSongsSheet
+import com.jpishimwe.syncplayer.ui.rating.RatedSnackbarEffect
+import com.jpishimwe.syncplayer.ui.rating.SelectionRatingEvent
+import com.jpishimwe.syncplayer.ui.rating.SelectionRatingViewModel
 import com.jpishimwe.syncplayer.ui.selection.LocalSelectionModeHost
 import com.jpishimwe.syncplayer.ui.selection.SelectionModeHost
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
+import com.jpishimwe.syncplayer.ui.songdetails.SongDetailsEvent
+import com.jpishimwe.syncplayer.ui.songdetails.SongDetailsSheet
+import com.jpishimwe.syncplayer.ui.songdetails.SongDetailsViewModel
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -126,6 +134,9 @@ fun NavGraph(
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     var pendingSongIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
 
+    val songDetailsViewModel: SongDetailsViewModel = activityViewModel()
+    val selectionRatingViewModel: SelectionRatingViewModel = activityViewModel()
+
     // --- Undo snackbars (IX-04, #68) ---
     // The playlist-detail screen has no window of its own, so its Undo snackbar is hosted here at
     // the NavGraph scaffold level. (The queue sheet is a ModalBottomSheet and hosts its own -- a
@@ -148,6 +159,7 @@ fun NavGraph(
         }
         playlistViewModel.consumeSongRemovalSignal()
     }
+    RatedSnackbarEffect(playlistSnackbarHostState)
 
     // --- Queue sheet, opened from the mini player's NEXT band ---
     // NowPlayingScreenContent keeps its own `showQueue` for the expanded player's up-next strip.
@@ -266,6 +278,12 @@ fun NavGraph(
                         tabPagerState = tabPagerState,
                         onNavigateToNowPlaying = expandNowPlaying,
                         onAddToPlaylist = { songIds -> pendingSongIds = songIds },
+                        onShowDetails = {
+                            songDetailsViewModel.onEvent(SongDetailsEvent.Show(it))
+                        },
+                        onRateSongs = {
+                            selectionRatingViewModel.onEvent(SelectionRatingEvent.PickRating(it))
+                        },
                         playerViewModel = playerViewModel,
                         libraryViewModel = libraryViewModel,
                     )
@@ -348,9 +366,15 @@ fun NavGraph(
                 )
             }
 
+            // After the panel above on purpose: opened from the queue sheet, these must be the later
+            // window, on top of it, and still be so when both are rebuilt by a rotation.
+            SongDetailsSheet()
+            RateSongsSheet()
+
             SnackbarHost(
                 hostState = playlistSnackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                // Clear of a three-button navigation bar, which would otherwise cover Undo.
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
             )
         }
     }

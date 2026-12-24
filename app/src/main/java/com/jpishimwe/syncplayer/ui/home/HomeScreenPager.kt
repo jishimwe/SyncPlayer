@@ -69,6 +69,7 @@ internal fun HomeScreenPager(
     val onPlayNext: (Song) -> Unit = { onEvent(HomeEvent.PlayNext(it)) }
     val onAddToQueue: (Song) -> Unit = { onEvent(HomeEvent.AddToQueue(it)) }
     val onAddToPlaylist: (List<Long>) -> Unit = { onEvent(HomeEvent.AddToPlaylist(it)) }
+    val onShowDetails: (Long) -> Unit = { onEvent(HomeEvent.ShowDetails(it)) }
     val onAlbumPlayPause: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumPlayPause(it)) }
     val onAlbumAddToQueue: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumAddToQueue(it)) }
     val onAlbumAddToPlaylist: (AlbumKey) -> Unit = { onEvent(HomeEvent.AlbumAddToPlaylist(it)) }
@@ -135,6 +136,7 @@ internal fun HomeScreenPager(
                         onPlayNext = onPlayNext,
                         onAddToQueue = onAddToQueue,
                         onAddToPlaylist = onAddToPlaylist,
+                        onShowDetails = onShowDetails,
                         selection = selection,
                     )
                 }
@@ -195,6 +197,7 @@ internal fun HomeScreenPager(
                         onPlayNext = onPlayNext,
                         onAddToQueue = onAddToQueue,
                         onAddToPlaylist = onAddToPlaylist,
+                        onShowDetails = onShowDetails,
                         onNavigateToArtist = onArtist,
                         onNavigateToAlbum = onAlbum,
                         selection = selection,
@@ -232,6 +235,7 @@ internal fun HomeScreenPager(
                         onPlayNext = onPlayNext,
                         onAddToQueue = onAddToQueue,
                         onAddToPlaylist = onAddToPlaylist,
+                        onShowDetails = onShowDetails,
                         // The hero's cover-flip must never animate while another library tab is on
                         // screen -- settledPage (not currentPage, which passes through intermediate
                         // pages mid-swipe, see HomeScreenContent's own comment) is the pager's own
@@ -250,6 +254,7 @@ internal fun HomeScreenPager(
                         onPlayNext = { onEvent(HomeEvent.PlayNextSongs(it)) },
                         onAddToQueue = { onEvent(HomeEvent.AddSongsToQueue(it)) },
                         onAddToPlaylist = onAddToPlaylist,
+                        onRate = { onEvent(HomeEvent.RateSongs(it)) },
                     ),
                 selected = ::selectedSongs,
                 onDone = selection::clear,

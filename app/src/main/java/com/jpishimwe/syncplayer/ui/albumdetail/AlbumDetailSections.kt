@@ -80,6 +80,7 @@ internal fun AlbumTrackList(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     lazyListState: LazyListState,
     isPlayerVisible: Boolean,
@@ -103,6 +104,7 @@ internal fun AlbumTrackList(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onNavigateToArtist = onNavigateToArtist,
             selection = selection,
         )
@@ -125,6 +127,7 @@ private fun LazyListScope.trackRows(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     selection: SelectionState<Long>?,
 ) {
@@ -134,6 +137,7 @@ private fun LazyListScope.trackRows(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onGoToArtist = onNavigateToArtist,
         )
     // Both branches address songs by position, so the row itself is written once.

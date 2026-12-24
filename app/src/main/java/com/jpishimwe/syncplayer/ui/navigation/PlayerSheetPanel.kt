@@ -25,6 +25,7 @@ import com.jpishimwe.syncplayer.ui.player.PlayerSheetState
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.player.QueueRemovalSignal
+import com.jpishimwe.syncplayer.ui.songdetails.rememberQueueSongActions
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -285,5 +286,6 @@ private fun PlayerQueueSheet(
         onMoveNext = { playerViewModel.onEvent(PlayerEvent.MoveQueueItemsNext(it)) },
         onRemoveItems = { playerViewModel.onEvent(PlayerEvent.RemoveQueueItems(it)) },
         onAddToPlaylist = onAddToPlaylist,
+        songActions = rememberQueueSongActions(),
     )
 }

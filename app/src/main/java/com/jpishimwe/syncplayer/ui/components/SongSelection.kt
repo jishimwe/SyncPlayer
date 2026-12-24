@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ class SongBatchActions(
     val onPlayNext: (List<Song>) -> Unit = {},
     val onAddToQueue: (List<Song>) -> Unit = {},
     val onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
+    val onRate: (songIds: List<Long>) -> Unit = {},
     val onRemove: ((List<Song>) -> Unit)? = null,
 )
 
@@ -56,6 +58,7 @@ fun SongSelectionBar(
                     SelectionAction(
                         Icons.Default.PlayArrow,
                         stringResource(R.string.selection_action_play),
+                        SelectionPriority.PLAY,
                         then(actions.onPlay),
                     ),
                 )
@@ -63,6 +66,7 @@ fun SongSelectionBar(
                     SelectionAction(
                         Icons.AutoMirrored.Filled.PlaylistPlay,
                         stringResource(R.string.menu_play_next),
+                        SelectionPriority.PLAY_NEXT,
                         then(actions.onPlayNext),
                     ),
                 )
@@ -70,6 +74,7 @@ fun SongSelectionBar(
                     SelectionAction(
                         Icons.AutoMirrored.Filled.QueueMusic,
                         stringResource(R.string.menu_add_to_queue),
+                        SelectionPriority.ADD_TO_QUEUE,
                         then(actions.onAddToQueue),
                     ),
                 )
@@ -77,7 +82,16 @@ fun SongSelectionBar(
                     SelectionAction(
                         Icons.AutoMirrored.Filled.PlaylistAdd,
                         stringResource(R.string.menu_add_to_playlist),
+                        SelectionPriority.ADD_TO_PLAYLIST,
                         then { songs -> actions.onAddToPlaylist(songs.map { it.id }) },
+                    ),
+                )
+                add(
+                    SelectionAction(
+                        Icons.Default.Star,
+                        stringResource(R.string.selection_action_rate),
+                        SelectionPriority.RATE,
+                        then { songs -> actions.onRate(songs.map { it.id }) },
                     ),
                 )
                 if (removeAction != null) {
@@ -85,6 +99,7 @@ fun SongSelectionBar(
                         SelectionAction(
                             Icons.Default.RemoveCircleOutline,
                             stringResource(R.string.selection_action_remove),
+                            SelectionPriority.REMOVE,
                             then(removeAction),
                         ),
                     )

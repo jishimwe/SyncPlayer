@@ -33,6 +33,7 @@ import com.jpishimwe.syncplayer.ui.components.PlayerControls
 import com.jpishimwe.syncplayer.ui.components.QueueSheet
 import com.jpishimwe.syncplayer.ui.components.SeekBar
 import com.jpishimwe.syncplayer.ui.components.progressFraction
+import com.jpishimwe.syncplayer.ui.songdetails.QueueSongActions
 
 // Gaps measured off the 2A artboards, panel-relative: seam block to title 8, title block to
 // rating 20, rating to transport 40, transport to state label 8, state label to strip 12.
@@ -88,6 +89,7 @@ fun NowPlayingScreenContent(
     queueRemovalSignal: QueueRemovalSignal? = null,
     onUndoQueueRemoval: () -> Unit = {},
     onQueueRemovalSignalConsumed: () -> Unit = {},
+    queueSongActions: QueueSongActions = QueueSongActions(),
 ) {
     var showQueue by rememberSaveable { mutableStateOf(false) }
 
@@ -136,6 +138,7 @@ fun NowPlayingScreenContent(
             removalSignal = queueRemovalSignal,
             onUndoRemoval = onUndoQueueRemoval,
             onRemovalSignalConsumed = onQueueRemovalSignalConsumed,
+            songActions = queueSongActions,
         )
     }
 

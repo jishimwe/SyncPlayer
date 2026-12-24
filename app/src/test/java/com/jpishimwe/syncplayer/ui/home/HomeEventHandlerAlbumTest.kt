@@ -84,6 +84,8 @@ class HomeEventHandlerAlbumTest {
         onNavigateToArtistDetail = {},
         onNavigateToPlaylistDetail = { _, _ -> },
         onAddToPlaylist = {},
+        onShowDetails = {},
+        onRateSongs = {},
     )
 
     private fun song(

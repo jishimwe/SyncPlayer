@@ -39,6 +39,8 @@ internal fun handleHomeEvent(
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
+    onRateSongs: (songIds: List<Long>) -> Unit,
 ) {
     val loaded = libraryUiState as? LibraryUiState.Loaded
 
@@ -70,6 +72,10 @@ internal fun handleHomeEvent(
             playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(event.songs))
 
         is HomeEvent.AddToPlaylist -> onAddToPlaylist(event.songIds)
+
+        is HomeEvent.ShowDetails -> onShowDetails(event.songId)
+
+        is HomeEvent.RateSongs -> onRateSongs(event.songIds)
 
         is HomeEvent.OpenAlbum -> onNavigateToAlbumDetail(event.key)
 

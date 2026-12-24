@@ -3,11 +3,9 @@ package com.jpishimwe.syncplayer.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,12 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.theme.IconSize
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -106,64 +101,6 @@ fun SelectionHeader(
         }
     }
 }
-
-/** One verb on the [SelectionActionBar]. */
-data class SelectionAction(
-    val icon: ImageVector,
-    val label: String,
-    val onClick: () -> Unit,
-)
-
-/**
- * The bottom bar of select mode: labelled icons at thumb reach, in the mini player's place. The
- * caller decides where it sits -- the bottom of the screen, or pinned to the queue sheet's foot.
- */
-@Composable
-fun SelectionActionBar(
-    actions: List<SelectionAction>,
-    modifier: Modifier = Modifier,
-    colors: SelectionColors = selectionColors(),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    // False inside a sheet, which pins the bar to its own foot.
-    insetNavigationBar: Boolean = true,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(containerColor)
-                .then(if (insetNavigationBar) Modifier.navigationBarsPadding() else Modifier),
-    ) {
-        actions.forEach { action ->
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .height(SelectionBarHeight)
-                        .clickable(role = Role.Button, onClick = action.onClick),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = action.icon,
-                    contentDescription = null,
-                    tint = colors.content,
-                    modifier = Modifier.size(IconSize.md),
-                )
-                Text(
-                    text = action.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.muted,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-/** The bar height above the navigation inset -- what a snackbar or a list must clear. */
-val SelectionBarHeight = 72.dp
 
 /**
  * The checkbox that replaces a row's ⋮ (and drag handle) in select mode. Filled in `onSurface`,

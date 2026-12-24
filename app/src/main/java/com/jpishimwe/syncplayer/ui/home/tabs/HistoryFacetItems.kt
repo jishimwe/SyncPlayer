@@ -36,6 +36,7 @@ internal fun LazyListScope.historySongsItems(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
     onArtistClick: (artistName: String) -> Unit,
     onAlbumClick: (AlbumKey) -> Unit,
     selection: SelectionState<Long>? = null,
@@ -45,6 +46,7 @@ internal fun LazyListScope.historySongsItems(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onGoToArtist = onArtistClick,
             onGoToAlbum = onAlbumClick,
         )

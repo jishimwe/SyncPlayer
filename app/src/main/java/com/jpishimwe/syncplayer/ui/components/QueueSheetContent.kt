@@ -37,6 +37,7 @@ fun QueueSheetContent(
     selection: SelectionState<String>? = null,
     onMoveNext: (Set<String>) -> Unit = {},
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
+    onShowDetails: (songId: Long) -> Unit = {},
 ) {
     val selecting = selection?.isActive == true
     val hasCurrent = currentIndex in queue.indices
@@ -157,12 +158,13 @@ fun QueueSheetContent(
                         // Move this one up to follow the current track, not a second copy.
                         onPlayNext = { onMoveNext(setOf(item.id)) },
                         onAddToPlaylist = onAddToPlaylist,
+                        onShowDetails = onShowDetails,
                         onRemove = { onRemove(item.id) },
                         removeLabel = R.string.menu_remove_from_queue,
                     )
                 },
                 // Last rows must clear the select bar pinned to the sheet's foot.
-                bottomPadding = if (selecting) SelectionBarHeight else 0.dp,
+                bottomPadding = if (selecting) selectionBarHeight() else 0.dp,
             )
         }
     }

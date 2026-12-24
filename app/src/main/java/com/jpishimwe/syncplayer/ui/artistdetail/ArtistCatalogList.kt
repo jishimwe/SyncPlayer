@@ -56,6 +56,7 @@ internal fun ArtistCatalogList(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
     lazyListState: LazyListState,
     isPlayerVisible: Boolean,
     modifier: Modifier = Modifier,
@@ -67,6 +68,7 @@ internal fun ArtistCatalogList(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onGoToAlbum = onAlbumClick,
         )
     // Year is the albums' figure, but only while some album has one: a list whose rows switch
