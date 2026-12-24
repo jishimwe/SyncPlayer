@@ -40,7 +40,7 @@ widget, R8 output, the manifest and the DI graph** — and that is where everyth
 | **D** — the streaming question | ✅ **Decided** 2026-09-06 — stay local-only, #98 closed. |
 | **E** — polish | ✅ **Empty.** All eight issues listed here have closed, #78 and #67 included. |
 | **S** — the sync layer *(new)* | 🔨 **S1 is code-complete**: keep rules (`531a651`), the minified-build gate (`7d8d434`), and its hardening (`12afba1`, 2026-09-22) so the gate discovers its own subjects. #127 stays open only for the **two-device round-trip**. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
-| **G** — release engineering *(new)* | 🔲 Not started. Lint has never gated anything; there is no crash reporting; backup is unspecified. |
+| **G** — release engineering *(new)* | 🔲 Not started. Lint has never gated anything; there is no crash reporting. Backup is decided (#180, G5). |
 
 **The three things that should happen next, in order:**
 
@@ -1305,6 +1305,10 @@ the only thing standing between #94's box 1 and a two-device verification.**
 
 ### G5 · Backup and restore have never been specified
 
+**Decided for #180: back up nothing and rely on sync.** `allowBackup="false"`, and
+`data_extraction_rules.xml` excludes every domain from cloud backup and device transfer;
+`backup_rules.xml` is gone (minSdk 34). The text below is the finding as it stood before.
+
 `AndroidManifest.xml:14-16` sets `allowBackup="true"` and points at `backup_rules.xml` and
 `data_extraction_rules.xml` — both of which are the **stock Android Studio templates with every
 rule commented out**. So the default applies: the Room database, the DataStore preferences and
@@ -1406,7 +1410,7 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
 15. **G1, G2** — lint gate and crash reporting, at whatever point you want to start believing the
     absence of bug reports.
 
-Everything after that is Phase C's larger features (C4–C7), G5's backup decision, and the Settings
+Everything after that is Phase C's larger features (C4–C7) and the Settings
 refinement — which, per Phase E, should be designed against what B/C/G are all going to want to
 put in it.
 

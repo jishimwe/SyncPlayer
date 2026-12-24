@@ -65,6 +65,9 @@ Found in passing and never filed. File one before working on it.
 3. **The mini player's NEXT band is about 29dp tall.** It reaches 48dp through the navigation-bar
    inset, and falls a few dp short with 3-button navigation (#32).
 4. Proportions are checked on one 450dp phone.
+5. **Nothing is backed up or transferred** (#180). A reinstall or new phone starts empty; a scan
+   finds the music and signing in brings back synced counts, ratings and playlists. Anything never
+   synced is lost on uninstall.
 
 ## Where the detail went
 

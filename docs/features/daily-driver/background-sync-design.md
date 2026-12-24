@@ -177,7 +177,7 @@ change exists to solve.
 - **G5's cheapest backup fix is gone.** `last_sync_time` used to be one
   `domain="sharedpref" path="sync_prefs.xml"` line to exclude from cloud backup; it now shares
   `datastore/app_state.preferences_pb` with `library_selected_tab` and `library_last_scan`, which
-  file-granular backup rules cannot separate.
+  file-granular backup rules cannot separate. No longer matters: #180 backs up nothing.
 - **Two files are over the 300-line cap** and need a decision (a seam, or an exception entry in
   CLAUDE.md alongside the existing two): `SyncOrchestrator.kt` at **319** — proposed seam: extract
   `push()`/`pull()` into a `SyncTransfer` collaborator; and `LibraryViewModel.kt` at **349**, which
