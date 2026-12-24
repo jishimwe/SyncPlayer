@@ -61,7 +61,13 @@ GH_TOKEN=$token gh issue comment <n> --body-file <file>
 ## 3. Choose an issue
 
 Order: answered decisions, then changes requested on a PR, then `agent-ready` bugs, then other
-`agent-ready` issues, oldest first. Never take an issue without `agent-ready`.
+`agent-ready` issues, oldest first. Never take an issue without `agent-ready`, and only if the maintainer's
+own login set it. This must print `jishimwe`; if not, leave the issue and name it in the report:
+
+```bash
+gh api "repos/{owner}/{repo}/issues/<n>/timeline" --paginate \
+  --jq '.[] | select(.event == "labeled" and .label.name == "agent-ready") | .actor.login' | tail -1
+```
 
 Check that it is still open work: search `git log origin/main`, open PRs and the files it names. If it
 is already fixed, comment with the evidence, remove `agent-ready` and choose again.
@@ -135,9 +141,14 @@ An approved approach does not approve the PR. That still lands by its own tier.
 2. Start one fresh worker agent. Tell it: the issue and any decision, word for word; the folder, and
    that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to commit but not push;
    and to report what it changed, what it tested, what it doubts, and any choice it made for you. If the
-   decision leaves a case open, it reports that; it does not go against the decision.
+   decision leaves a case open, it reports that; it does not go against the decision. If it writes device
+   tests: the emulator's screen is only 320x640 dp, so a test must scroll to a row before it taps it.
 3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
    `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
+   **If another bot PR is open, look for a conflict now**: `git fetch origin`, then
+   `git merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict, usually two
+   log entries in the same place: put yours below an older entry. Found after the review, it costs a second
+   review and emulator run.
 4. Tablet work: `DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-<issue>`, or with `-- <command>`.
    Exit 3 means the tablet was **not** restored: run `recover`, and if that fails, stop all tablet work
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
@@ -192,7 +203,8 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
 2. Comment on the issue: what landed, the decision taken and why, and anything still owed. Check that
    it closed, or stayed open if a device check is owed, and that each owed check has its row in "Open gates".
    Remove the run's labels.
-3. `node scripts/orchestrator/worktree.mjs remove <issue>`.
+3. Move your shell to the main checkout, then `node scripts/orchestrator/worktree.mjs remove <issue>`. Windows
+   does not delete a folder that a shell or `wait.mjs` was started in.
 
 ## 9. When to stop
 
@@ -216,8 +228,10 @@ should not have to come and say so.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting. If a decision
-   is open, also call `watch` on the page: a comment sent there may then wake you sooner.
-4. Start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
+   is open, say that you look at the page every 10 minutes for the first hour after a question and every 30
+   after that, and that a comment on the GitHub issue wakes you within a minute. A comment on the page does not
+   reach you.
+4. From the main checkout, start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
    you; waiting costs nothing. Never run two at once, and never poll as well. If the maintainer writes in
    the chat meanwhile, act on that; the wait keeps running.
 5. Read its output, and check the facts yourself before acting:

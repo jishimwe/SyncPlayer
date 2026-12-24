@@ -41,13 +41,17 @@ reset() {
     echo 80 >"$FAKE/battery"
     echo false >"$FAKE/locked"
     echo 1 >"$FAKE/wifi"
+    : >"$FAKE/size"
+    echo 300 >"$FAKE/density"
+    echo 1.15 >"$FAKE/font_scale"
+    echo 1 >"$FAKE/accelerometer_rotation" # user_rotation was never set
     echo original-apk >"$FAKE/installed.apk"
     library 5
     printf 'a\r\nb\0c' >"$FAKE/app/shared_prefs/auth%5B1%5D.xml"
     echo settings >"$FAKE/app/files/datastore/app_state.pb"
     before=$(snapshot)
 }
-snapshot() { (cd "$FAKE" && find app -type f -exec sha256sum {} + | sort -k2; cat installed.apk wifi); }
+snapshot() { (cd "$FAKE" && find app -type f -exec sha256sum {} + | sort -k2; cat installed.apk wifi size density font_scale accelerometer_rotation; ls user_rotation 2>/dev/null); }
 dt() { bash "$here/../device-test.sh" "$@" >"$tmp/out" 2>&1; echo $?; }
 intact() { [ "$(snapshot)" = "$before" ] && echo yes || echo no; }
 said() { grep -q "$1" "$tmp/out" && echo yes || echo no; }
@@ -57,6 +61,10 @@ rm "$FAKE/app/databases/syncplayer.db"
 echo junk >"$FAKE/app/shared_prefs/new.xml"
 echo branch-apk >"$FAKE/installed.apk"
 touch "$FAKE/test.apk"
+for change in "wm size 320x640" "wm density 160" "settings put system font_scale 2.0" \
+    "settings put system user_rotation 1" "settings put system accelerometer_rotation 0"; do
+    bash "$ADB" -s TAB1 shell "$change"
+done
 exit "${1:-0}"
 JOB
 refuses() { # name, expected message, args...
@@ -108,6 +116,18 @@ group_restores() {
     check "restore fails silently" 3 "$(dt "${job[@]}")"
     check "restore fails silently: noticed" yes "$(said 'does not match the backup')"
     check "restore fails silently: stays offline" 0 "$(cat "$FAKE/wifi")"
+    reset
+    check "screen stays changed" 3 "$(dt run job -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/screen-stuck'")"
+    check "screen stays changed: says so" yes "$(said 'the screen size, text size or rotation')"
+    check "screen stays changed: back online" 1 "$(cat "$FAKE/wifi")"
+    rm "$FAKE/screen-stuck"
+    check "screen: recover" 0 "$(dt recover)"
+    check "screen: everything back" yes "$(intact)"
+    reset
+    dt backup old >/dev/null
+    sed -i -E '/^(size|density|font|rotation|autorotate)=/d' "$tmp"/backups/*/settings
+    check "backup without screen settings" 0 "$(dt restore "$tmp"/backups/*)"
+    check "backup without screen settings: nothing changed" yes "$(intact)"
     reset
     dt backup manual >/dev/null
     bash "$tmp/wreck.sh"

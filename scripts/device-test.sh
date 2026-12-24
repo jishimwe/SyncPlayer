@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a job on the test tablet and puts the app back exactly as it was: same APK, data,
-# permissions and network. Refuses any other device. See docs/features/orchestrator/orchestrator-plan.md.
+# permissions, network and screen settings. Refuses any other device. See docs/features/orchestrator/orchestrator-plan.md.
 #
 #   bash scripts/device-test.sh check                  # is the tablet usable? changes nothing
 #   bash scripts/device-test.sh backup [label]         # verified backup only (stops the app)
@@ -35,6 +35,29 @@ die() { say "$*" >&2; exit 1; }
 dev() { "$adb" -s "$serial" "$@" </dev/null; }
 sh_() { dev shell "$@" | tr -d '\r'; }
 installed() { sh_ pm path --user 0 "$1" | grep -q '^package:'; }
+screen() { # what a job may change to imitate another device; an empty size or density means no override
+    echo "size=$(sh_ wm size | sed -n 's/^Override size: //p')"
+    echo "density=$(sh_ wm density | sed -n 's/^Override density: //p')"
+    echo "font=$(sh_ settings get system font_scale)"
+    echo "rotation=$(sh_ settings get system user_rotation)"
+    echo "autorotate=$(sh_ settings get system accelerometer_rotation)"
+}
+put_system() { # name, value; "null" means it was never set
+    if [ "$2" = null ]; then sh_ settings delete system "$1" >/dev/null; else sh_ settings put system "$1" "$2"; fi
+}
+restore_screen() { # settings file
+    local key value
+    grep -q '^size=' "$1" || return 0 # a backup from before this was recorded
+    while IFS='=' read -r key value; do
+        case $key in
+            size | density) sh_ wm "$key" "${value:-reset}" ;;
+            font) put_system font_scale "$value" ;;
+            rotation) put_system user_rotation "$value" ;;
+            autorotate) put_system accelerometer_rotation "$value" ;;
+        esac
+    done <"$1"
+    diff <(screen) <(grep -E '^(size|density|font|rotation|autorotate)=' "$1") >/dev/null
+}
 hashes() { # only the folders that exist
     local d present=
     for d in $dirs; do sh_ "run-as $pkg ls -d $d" 2>/dev/null | grep -qx "$d" && present="$present $d"; done
@@ -118,6 +141,7 @@ backup() { # label; sets $dest
         echo "wifi=$(sh_ settings get global wifi_on)"
         echo "data=$(sh_ settings get global mobile_data)"
         echo "awake=$(sh_ settings get global stay_on_while_plugged_in)"
+        screen
     } >"$dest/settings"
     say "backed up to $dest"
 }
@@ -152,6 +176,10 @@ restore() { # folder; returns non-zero if anything is not as it was
     [ "$wifi" = 0 ] || sh_ svc wifi enable
     [ "$data" = 1 ] && sh_ svc data enable 2>/dev/null
     case $awake in '' | null) ;; *) sh_ settings put global stay_on_while_plugged_in "$awake" ;; esac
+    if ! restore_screen "$from/settings"; then
+        say "the data is back, but the screen size, text size or rotation is not as it was." >&2
+        return 1
+    fi
     say "tablet restored and checked."
 }
 

@@ -4,7 +4,7 @@
 //   node scripts/orchestrator/worktree.mjs remove <issue>                 # only if clean and merged
 //   node scripts/orchestrator/worktree.mjs list
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { git, mainCheckout, stateDir } from "./lib.mjs";
 
 const cwd = process.cwd();
@@ -57,6 +57,7 @@ function remove(issue) {
   if (!/^\d+$/.test(issue ?? "") || !existsSync(record)) fail(`no worktree of mine for issue ${issue}`);
   const { branch, folder, ready } = JSON.parse(readFileSync(record, "utf8"));
   if (folder !== `${root}/.claude/worktrees/issue-${issue}`) fail(`refusing to delete ${folder}`);
+  if (!/^(\.\.|[A-Za-z]:)/.test(relative(folder, cwd))) fail(`you are inside ${folder}. Run this from ${root}`);
   const remoteRef = `refs/remotes/origin/${branch}`;
   const has = (ref) => succeeds(() => git(cwd, "rev-parse", "--verify", "--quiet", ref));
   const merged = (ref) => succeeds(() => git(cwd, "merge-base", "--is-ancestor", ref, "origin/main"));
@@ -72,7 +73,12 @@ function remove(issue) {
   if (exists && !merged(`refs/heads/${branch}`)) fail(`${branch} is not merged into origin/main`);
   if (has(remoteRef) && !merged(remoteRef)) fail(`${branch} has commits on GitHub that are not merged into origin/main`);
   // git cannot delete Gradle's long paths on Windows; Node can. The checks above make this safe.
-  if (existsSync(folder)) rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 500 });
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 500 });
+  } catch (error) {
+    if (!["EPERM", "EBUSY", "EACCES", "ENOTEMPTY"].includes(error.code)) throw error;
+    fail(`${folder} is in use (${error.code}), usually by a shell or wait.mjs started in it. Everything in it is merged. Move your shell to ${root}, then run remove again.`);
+  }
   succeeds(() => git(cwd, "worktree", "unlock", folder)); // git locks it while creating it
   git(cwd, "worktree", "prune");
   if (exists) git(cwd, "branch", "--quiet", "-D", branch);

@@ -25,6 +25,14 @@ case $verb in
             'settings get global wifi_on') cat "$FAKE/wifi" ;;
             'settings get global mobile_data') echo 0 ;;
             'settings get global stay_on'*) echo 15 ;;
+            'wm size' | 'wm density')
+                echo "Physical ${line#wm }: 1"
+                [ -s "$FAKE/${line#wm }" ] && echo "Override ${line#wm }: $(cat "$FAKE/${line#wm }")" ;;
+            'wm size reset' | 'wm density reset') set -- $line; : >"$FAKE/$2" ;;
+            'wm '*) [ -f "$FAKE/screen-stuck" ] || { set -- $line; echo "$3" >"$FAKE/$2"; } ;;
+            'settings get system '*) cat "$FAKE/${line##* }" 2>/dev/null || echo null ;;
+            'settings put system '*) set -- $line; echo "$5" >"$FAKE/$4" ;;
+            'settings delete system '*) rm -f "$FAKE/${line##* }"; echo "Deleted 1 rows" ;;
             'svc wifi disable') [ -f "$FAKE/wifi-stuck" ] || echo 0 >"$FAKE/wifi" ;;
             'svc wifi enable') echo 1 >"$FAKE/wifi" ;;
             'pm grant'*) echo "${line##* }" >>"$FAKE/grants" ;;
