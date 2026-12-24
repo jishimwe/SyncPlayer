@@ -1,6 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.jpishimwe.syncplayer.model.Playlist
@@ -40,7 +43,7 @@ import org.junit.Test
  * at the default scale the 60 / 44 / 14 geometry is exactly what it was.
  *
  * Clipping is read from the text layout, not from `assertIsDisplayed`, which passes on a line that
- * is cut in half. Strings are short on purpose, so only the row can cut them, never an ellipsis.
+ * is cut in half. A line that ends in an ellipsis because the screen is narrow is not clipped.
  */
 class ListRowFontScaleTest {
     @get:Rule
@@ -153,7 +156,9 @@ class ListRowFontScaleTest {
         composeTestRule.setContent {
             val density = Density(LocalDensity.current.density, fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
-                SyncPlayerTheme(darkTheme = true) { content() }
+                SyncPlayerTheme(darkTheme = true) {
+                    Box(Modifier.width(SCREEN_WIDTH)) { content() }
+                }
             }
         }
     }
@@ -265,8 +270,9 @@ class ListRowFontScaleTest {
 
     /**
      * True for a line squeezed below its own height, and for one that wrapped or lost characters
-     * because its column was too narrow ("20:46" drawn as "20:"). Not `hasVisualOverflow`: its
-     * width half also reports text that merely has spare room beside it.
+     * because its column was too narrow ("20:46" drawn as "20:"). Not `didOverflowHeight`, which
+     * also reports an ellipsis, nor `hasVisualOverflow`, whose width half also reports text that
+     * merely has spare room beside it.
      */
     private fun assertNotClipped(node: SemanticsNodeInteraction) {
         val results = mutableListOf<TextLayoutResult>()
@@ -276,7 +282,10 @@ class ListRowFontScaleTest {
             .action
             ?.invoke(results)
         val layout = results.single()
-        assertFalse("\"${layout.layoutInput.text}\" is clipped", layout.didOverflowHeight)
+        val squeezed = layout.size.height < layout.multiParagraph.height
+        val ellipsized = layout.isLineEllipsized(layout.lineCount - 1)
+        val lostText = layout.multiParagraph.didExceedMaxLines && !ellipsized
+        assertFalse("\"${layout.layoutInput.text}\" is clipped", squeezed || lostText)
     }
 
     private fun assertHeightHoldsInSelectMode(
@@ -296,6 +305,9 @@ class ListRowFontScaleTest {
 
     private companion object {
         const val ROW = "row"
+
+        /** A narrow phone, and CI's emulator: a wide screen hides what a narrow one does to rows. */
+        val SCREEN_WIDTH = 320.dp
 
         /** Half a dp absorbs pixel rounding and still tells 46dp from 48dp. */
         const val HEIGHT_TOLERANCE = 0.5f
