@@ -24,6 +24,9 @@ data class PlayerUiState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val playbackError: PlaybackError? = null,
     val currentPlaylistId: Long? = null,
+    // False until the repository has adopted or restored a session. Tells "no song yet" from
+    // "no song".
+    val isSessionReady: Boolean = false,
 )
 
 /**

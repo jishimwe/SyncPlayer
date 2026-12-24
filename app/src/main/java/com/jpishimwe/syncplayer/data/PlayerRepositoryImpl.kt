@@ -115,26 +115,7 @@ class PlayerRepositoryImpl
                     val queueChanged =
                         reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
                     persistCurrentState(includeQueueIds = queueChanged)
-                    // Replace the placeholder with the live Room row so that
-                    // playCount and rating are always up to date.
-                    currentSongJob?.cancel()
-                    val songId = mediaItem?.mediaId?.toLongOrNull()
-                    currentSongJob =
-                        if (songId != null) {
-                            repositoryScope.launch {
-                                songRepository.getSongById(songId).collect { song ->
-                                    _playbackState.update { state ->
-                                        if (state.currentSong?.id == songId) {
-                                            state.copy(currentSong = song)
-                                        } else {
-                                            state
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            null
-                        }
+                    bindCurrentSong(mediaItem)
                     if (queueChanged) {
                         // The queue itself changed -- rebuild the full list.
                         syncQueueState()
@@ -210,6 +191,29 @@ class PlayerRepositoryImpl
                     persistCurrentState()
                 }
             }
+
+        // Replaces the placeholder `currentSong` with the live Room row, so that playCount and rating
+        // are always up to date.
+        private fun bindCurrentSong(mediaItem: MediaItem?) {
+            currentSongJob?.cancel()
+            val songId = mediaItem?.mediaId?.toLongOrNull()
+            currentSongJob =
+                if (songId != null) {
+                    repositoryScope.launch {
+                        songRepository.getSongById(songId).collect { song ->
+                            _playbackState.update { state ->
+                                if (state.currentSong?.id == songId) {
+                                    state.copy(currentSong = song)
+                                } else {
+                                    state
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    null
+                }
+        }
 
         // A var, not a val: release() cancels this scope's Job, and a cancelled Job can never
         // launch again, so a later initialize() (this @Singleton reused by a new Activity, #134 /
@@ -299,12 +303,6 @@ class PlayerRepositoryImpl
         }
 
         override suspend fun initialize() {
-            // release() cancels repositoryScope; a reused singleton needs a fresh one before
-            // anything below launches into it.
-            if (!repositoryScope.isActive) {
-                repositoryScope = newRepositoryScope()
-            }
-
             val sessionToken =
                 SessionToken(
                     context,
@@ -314,16 +312,79 @@ class PlayerRepositoryImpl
                     ),
                 )
 
-            mediaController =
+            onControllerConnected(
                 MediaController
                     .Builder(context, sessionToken)
                     .buildAsync()
-                    .await()
+                    .await(),
+            )
+        }
 
-            mediaController?.addListener(playerListener)
+        /**
+         * A service that already holds a queue is the truth -- playback started from the widget,
+         * the notification or a headset with no UI alive, or outlived the last Activity -- so its
+         * state is adopted and nothing is seeked. Only an empty one is restored from disk (#165).
+         */
+        internal suspend fun onControllerConnected(controller: MediaController) {
+            // release() cancels repositoryScope; a reused singleton needs a fresh one before
+            // anything below launches into it.
+            if (!repositoryScope.isActive) {
+                repositoryScope = newRepositoryScope()
+            }
+            mediaController = controller
+            controller.addListener(playerListener)
 
-            restoreQueue()
-            restorePlayerState()
+            if (controller.mediaItemCount > 0) {
+                adoptLiveSession(controller)
+            } else {
+                restoreQueue()
+                restorePlayerState()
+            }
+
+            // Published here because no callback will: a listener added after connecting gets no
+            // initial state, and the position tick only runs while playing (a paused restore read
+            // 0:00).
+            _playbackState.update {
+                it.copy(
+                    currentSong = it.currentSong ?: controller.currentMediaItem?.toSong(),
+                    currentPosition = controller.currentPosition.coerceAtLeast(0L),
+                    duration = controller.duration.coerceAtLeast(0L),
+                    isSessionReady = true,
+                )
+            }
+        }
+
+        private fun adoptLiveSession(controller: MediaController) {
+            // A singleton reused by a new Activity may still hold an order dealt for the old one.
+            dealtOrder = null
+            val mediaItem = controller.currentMediaItem
+            val error = controller.playerError
+            _playbackState.update {
+                it.copy(
+                    currentSong = mediaItem?.toSong(),
+                    playbackState =
+                        when {
+                            error != null -> PlaybackState.ERROR
+                            controller.isPlaying -> PlaybackState.PLAYING
+                            controller.playbackState == Player.STATE_BUFFERING ->
+                                PlaybackState.BUFFERING
+                            controller.playbackState == Player.STATE_ENDED -> PlaybackState.ENDED
+                            controller.playbackState == Player.STATE_IDLE -> PlaybackState.IDLE
+                            else -> PlaybackState.PAUSED
+                        },
+                    playbackError = error?.let { e -> playbackErrorFor(e.errorCode) },
+                    isShuffleEnabled = controller.shuffleModeEnabled,
+                    repeatMode =
+                        when (controller.repeatMode) {
+                            Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                            Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                            else -> RepeatMode.OFF
+                        },
+                )
+            }
+            bindCurrentSong(mediaItem)
+            syncQueueState()
+            if (controller.isPlaying) startPositionUpdates()
         }
 
         // #134 / G4: nothing used to release the MediaController or cancel repositoryScope, so
@@ -340,6 +401,7 @@ class PlayerRepositoryImpl
             mediaController?.release()
             mediaController = null
             repositoryScope.cancel()
+            _playbackState.update { it.copy(isSessionReady = false) }
         }
 
         override fun play() {
