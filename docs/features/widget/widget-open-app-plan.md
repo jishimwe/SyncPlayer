@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: widget
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/widget
 ---
 
@@ -516,4 +516,26 @@ on the phone only after the backup/restore procedure in the memory note.
 
 ## Repro results
 
-*(Filled in by Layer 0.)*
+**Run 2026-12-24** on the tablet (SM-X930), installed debug build 1.2.2-1, offline, through
+`scripts/device-test.sh` (data restored and checked afterwards). Bluetooth was off: a connected
+headset was sending `MEDIA_PAUSE` half a second after every play.
+
+| Row | Result | Observed |
+|-----|--------|----------|
+| R1 | Works, one new defect | `kill -9` restarted the service with an empty player, so the app restored the queue. Now Playing opened on the right song, but showed **0:00 while the player was at 0:30** |
+| R3 | **Reproduced** (C1a, C1c, C2) | No mini player, Now Playing, tab row or status line while audio played. Position jumped from about 0:59 back to 0:30. The first Back only brought the tabs back |
+| R3b | **Reproduced** | Same screen; the new track jumped from about 0:30 back to 0:00 |
+| R3c | Reproduced | Same screen; paused, no jump |
+| R4 | **Reproduced** (C1b, C1c) | Activity removed by swiping it from Recents (not `always_finish_activities`). Reopened showing the **previous song as PLAYING** while the next one was audible, which jumped back to 0:00 |
+| R5 | Works | Control |
+| R6 | Works, except 0:00 | Control; same paused-position defect as R1 |
+| R7 | Works | Album detail survives (C5 negative) |
+| R8 | **Reproduced** (C3) | A collapsed Now Playing re-opened on rotation |
+| R9 | **Reproduced** (C3) | Widget-started task, collapsed, process killed, reopened from Recents: Now Playing re-opened |
+| R11 | **Reproduced** (C8) | Now Playing expanded under the queue sheet |
+| R14 | **Reproduced** (C9) | The widget tap changed nothing visible. The first Back left select mode and showed Now Playing already expanded |
+| R2, R10, R12, R13 | Not run | |
+
+The reports of 2026-12-24 on #165 match R3, R3b and R4. A stutter, as opposed to a skip back, was not
+observed. The 0:00 on a paused restore is not one of C1–C9: the position tick only runs while
+playing, so nothing publishes the restored position.
