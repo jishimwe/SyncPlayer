@@ -27,7 +27,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (intent.wantsNowPlaying()) openNowPlayingSignal++
+        if (shouldOpenNowPlaying(intent, isRestoring = savedInstanceState != null)) {
+            openNowPlayingSignal++
+        }
         setContent {
             SyncPlayerApp(openNowPlayingSignal = openNowPlayingSignal)
         }
@@ -36,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.wantsNowPlaying()) openNowPlayingSignal++
+        if (shouldOpenNowPlaying(intent, isRestoring = false)) openNowPlayingSignal++
     }
 
     override fun onResume() {
@@ -46,9 +48,6 @@ class MainActivity : ComponentActivity() {
             syncScheduler.syncNow(force = false)
         }
     }
-
-    private fun Intent?.wantsNowPlaying(): Boolean =
-        this?.getBooleanExtra(EXTRA_OPEN_NOW_PLAYING, false) == true
 
     companion object {
         /** Set by the widget / media notification to open Now Playing on arrival. */

@@ -209,7 +209,8 @@ fun NavGraph(
             // top inset is held at the measured overlay height until the fade-out completes rather
             // than dropping to 0 the moment the route flag flips (NAV-02, #66).
             // Select mode replaces the overlay with its own header (list-row plan section 7).
-            val overlayVisible = isOnHomeScreen && !sheetState.isExpanded && !selectionMode.active
+            val sheetShown = sheetState.isShown(playerState, selectionMode)
+            val overlayVisible = isOnHomeScreen && !sheetShown && !selectionMode.active
             val overlayTransition = remember { MutableTransitionState(overlayVisible) }
             overlayTransition.targetState = overlayVisible
             val reserveOverlaySpace =
@@ -237,11 +238,13 @@ fun NavGraph(
                     { scope.launch { sheetState.expand() } }
                 }
 
-            // Intent-driven entry: the widget body and the media notification tap send an
-            // EXTRA_OPEN_NOW_PLAYING intent, which MainActivity turns into a bumped signal.
-            LaunchedEffect(openNowPlayingSignal) {
-                if (openNowPlayingSignal > 0) sheetState.expand()
-            }
+            NowPlayingIntentEffect(
+                signal = openNowPlayingSignal,
+                playerState = playerState,
+                sheetState = sheetState,
+                selectionMode = selectionMode,
+                onBeforeExpand = { showMiniQueue = false },
+            )
 
             SharedTransitionLayout {
                 NavHost(
@@ -303,7 +306,7 @@ fun NavGraph(
             }
 
             // System back while sheet is expanded → collapse instead of nav pop
-            BackHandler(enabled = sheetState.isExpanded) {
+            BackHandler(enabled = sheetShown) {
                 scope.launch { sheetState.collapse() }
             }
 

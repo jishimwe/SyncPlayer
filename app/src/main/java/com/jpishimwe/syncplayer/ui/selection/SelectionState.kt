@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -78,16 +79,35 @@ fun <K : Any> rememberSelectionState(): SelectionState<K> =
 @Stable
 class SelectionModeHost {
     var active: Boolean by mutableStateOf(false)
+
+    /** Set by the screen that is selecting. */
+    var onExitRequest: (() -> Unit)? = null
+
+    /** Ends select mode from outside the screen that owns the selection (#165). */
+    fun requestExit() {
+        onExitRequest?.invoke()
+    }
 }
 
 val LocalSelectionModeHost = staticCompositionLocalOf { SelectionModeHost() }
 
-/** Reports [selecting] up to the [SelectionModeHost] for as long as this is composed. */
+/**
+ * Reports [selecting] up to the [SelectionModeHost] for as long as this is composed, with [onExit]
+ * as the way for the host to end it.
+ */
 @Composable
-fun ReportSelecting(selecting: Boolean) {
+fun ReportSelecting(
+    selecting: Boolean,
+    onExit: () -> Unit,
+) {
     val host = LocalSelectionModeHost.current
+    val currentOnExit by rememberUpdatedState(onExit)
     DisposableEffect(host, selecting) {
         host.active = selecting
-        onDispose { host.active = false }
+        if (selecting) host.onExitRequest = { currentOnExit() }
+        onDispose {
+            host.active = false
+            host.onExitRequest = null
+        }
     }
 }

@@ -86,7 +86,7 @@ internal fun HomeScreenPager(
     // can hold ticks (plan: implementation sketch).
     val selection = rememberSelectionState<Long>()
     val selecting = selection.isActive
-    ReportSelecting(selecting)
+    ReportSelecting(selecting, onExit = selection::clear)
     BackHandler(enabled = selecting) { selection.clear() }
 
     val activeTab = tab[pagerState.currentPage]

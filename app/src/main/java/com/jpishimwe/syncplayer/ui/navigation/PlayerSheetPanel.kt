@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -62,7 +63,9 @@ internal fun PlayerSheetPanel(
 ) {
     AnimatedVisibility(
         visible = playerState.currentSong != null,
-        enter = MotionTokens.MiniPlayerEnter,
+        // Already open when the panel first appears means an intent opened it on a cold start: the
+        // app launch is the transition (#165).
+        enter = if (sheetState.isExpanded) EnterTransition.None else MotionTokens.MiniPlayerEnter,
         exit = MotionTokens.MiniPlayerExit,
     ) {
         // Wrapper restores BoxScope inside the AnimatedVisibility content lambda so the
