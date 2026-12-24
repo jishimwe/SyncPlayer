@@ -1,6 +1,12 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,11 +19,11 @@ import org.junit.Test
 
 /**
  * There is no other test of playlist detail -- neither unit nor instrumented -- so every case here
- * is pure addition; no floor is at risk from a changed assertion. Songs carry no album art, so the
- * ground stays the name-as-ground field and the collage never composes: nothing here can see the
- * mosaic, which is deliberate (its ground is cleared from the semantics tree and its motion is
- * invisible by construction). The pure collage layer is what gets tested exhaustively, in
- * PlaylistCollageTest.
+ * is pure addition; no floor is at risk from a changed assertion. Nothing here can see the mosaic,
+ * which is deliberate (its ground is cleared from the semantics tree and its motion is invisible by
+ * construction). Most songs carry no album art, so the ground is the name-as-ground field; the
+ * cover-count tests only prove that the screen survives the count changing under it. The pure
+ * collage layer is what gets tested exhaustively, in PlaylistCollageTest.
  */
 class PlaylistDetailScreenContentTest {
     @get:Rule
@@ -206,9 +212,77 @@ class PlaylistDetailScreenContentTest {
         assert(navigatedBack)
     }
 
+    // The cover count can change while the screen is open; every layout must hand over to every
+    // other, the shared element included.
+    @Test
+    fun coverCountChanging_keepsTheScreenAlive() {
+        var coverCount by mutableIntStateOf(4)
+        setContentWithCovers { coverCount }
+
+        listOf(3, 1, 0, 1, 2, 3, 4, 1, 4, 0).forEach { count ->
+            composeTestRule.runOnIdle { coverCount = count }
+            composeTestRule.onNodeWithText("Song 1").assertIsDisplayed()
+        }
+    }
+
+    // Five covers leave one spare, so a flip is running shortly after the 4s hold. Shrinking the
+    // cells under it must not write to a missing cell.
+    @Test
+    fun shrinkingToThreeCoversDuringAFlip_keepsTheScreenAlive() = shrinkDuringAFlip(to = 3)
+
+    @Test
+    fun shrinkingToOneCoverDuringAFlip_keepsTheScreenAlive() = shrinkDuringAFlip(to = 1)
+
+    private fun shrinkDuringAFlip(to: Int) {
+        var coverCount by mutableIntStateOf(5)
+        composeTestRule.mainClock.autoAdvance = false
+        setContentWithCovers { coverCount }
+
+        composeTestRule.mainClock.advanceTimeBy(4_300)
+        composeTestRule.runOnUiThread { coverCount = to }
+        composeTestRule.mainClock.advanceTimeBy(6_000)
+        composeTestRule.onNodeWithText("Song 1").assertIsDisplayed()
+    }
+
+    /** Five songs, the first [coverCount] of which have a cover of their own (none of them loads). */
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    private fun setContentWithCovers(coverCount: () -> Int) {
+        composeTestRule.setContent {
+            val covers = coverCount()
+            SharedTransitionLayout {
+                AnimatedVisibility(visible = true) {
+                    PlaylistDetailScreenContent(
+                        playlistId = 1L,
+                        playlistName = "Road Trip",
+                        playlistSongs =
+                            (1..5).map { i ->
+                                testSong(
+                                    id = i.toLong(),
+                                    title = "Song $i",
+                                    albumArtUri = if (i <= covers) "content://missing/$i" else null,
+                                )
+                            },
+                        allSongs = emptyList(),
+                        onSongClick = {},
+                        onShuffleClick = {},
+                        onPlayAllClick = {},
+                        onRemoveSong = {},
+                        onRemoveSongs = {},
+                        onReorderSongs = {},
+                        onAddSongs = {},
+                        onNavigateBack = {},
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this@AnimatedVisibility,
+                    )
+                }
+            }
+        }
+    }
+
     private fun testSong(
         id: Long,
         title: String,
+        albumArtUri: String? = null,
     ) = Song(
         id = id,
         title = title,
@@ -221,6 +295,6 @@ class PlaylistDetailScreenContentTest {
         year = 2024,
         dateAdded = 1000L,
         contentUri = null,
-        albumArtUri = null,
+        albumArtUri = albumArtUri,
     )
 }

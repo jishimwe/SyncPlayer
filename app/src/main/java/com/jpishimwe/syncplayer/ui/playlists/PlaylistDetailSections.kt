@@ -44,6 +44,7 @@ import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
 import com.jpishimwe.syncplayer.ui.selection.SelectionState
 import com.jpishimwe.syncplayer.ui.shared.BlockWidth
 import com.jpishimwe.syncplayer.ui.shared.CornerBlock
+import com.jpishimwe.syncplayer.ui.shared.DetailGround
 import com.jpishimwe.syncplayer.ui.shared.EmptyNameGround
 import com.jpishimwe.syncplayer.ui.shared.GROUND_SURVIVING_BAND_FRACTION
 import com.jpishimwe.syncplayer.ui.shared.HardBlock
@@ -58,8 +59,8 @@ import sh.calvin.reorderable.ReorderableLazyListState
 
 /**
  * A playlist has no cover in the data, so the ground is invented: a mosaic of the covers of the
- * songs in it when there are four or more distinct ones ([PlaylistCollageGround]), and the
- * playlist name as texture ([EmptyNameGround]) when there are not.
+ * songs in it ([PlaylistCollageGround]), a lone cover filling it like an album page
+ * ([DetailGround]), or the playlist name as texture ([EmptyNameGround]) when there are no covers.
  */
 @Composable
 internal fun PlaylistDetailGround(
@@ -73,7 +74,21 @@ internal fun PlaylistDetailGround(
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
     val showCollage = remember(playlistSongs) { hasEnoughCoversForCollage(playlistSongs) }
-    if (showCollage) {
+    val onlyCover =
+        remember(playlistSongs) { rankCoversForCollage(playlistSongs).singleOrNull() }
+    if (onlyCover != null) {
+        // Not a one-cell mosaic: if the only cover fails to load, the whole ground would be blank,
+        // and DetailGround already falls back to the name.
+        DetailGround(
+            artUri = onlyCover,
+            contentDescription = null,
+            name = playlistName,
+            height = height,
+            sharedElementKey = "playlist_collage_$playlistId",
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+        )
+    } else if (showCollage) {
         PlaylistCollageGround(
             playlistId = playlistId,
             songs = playlistSongs,
@@ -84,8 +99,8 @@ internal fun PlaylistDetailGround(
             collageAtRest = isAtRest,
         )
     } else {
-        // Fewer than four distinct covers: `Playlist` has no art field at all, so the ground
-        // is the playlist name as texture, inside the surviving band. See `EmptyNameGround`.
+        // No covers at all, and `Playlist` has no art field of its own, so the ground is the
+        // playlist name as texture, inside the surviving band. See `EmptyNameGround`.
         EmptyNameGround(
             name = playlistName,
             modifier = Modifier.fillMaxWidth().height(height),
