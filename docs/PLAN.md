@@ -53,7 +53,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── remote/       # Remote data sources (artist images)
 │   └── sync/         # Firebase Auth, Firestore, conflict resolution, orchestrator, worker
 ├── model/            # Data classes (Song, Album, Artist, Playlist, QueueItem)
-├── service/          # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── service/          # PlaybackService, MediaBrowseTree
 └── di/               # Hilt modules
 
 baselineprofile/      # :baselineprofile — Macrobenchmark: profile generator + StartupBenchmark

@@ -105,7 +105,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── settings/     # Settings screen
 │   ├── navigation/   # NavGraph and routes
 │   └── widget/       # Glance home screen widget
-├── service/          # PlaybackService, AudioFocusHandler, MediaBrowseTree
+├── service/          # PlaybackService, MediaBrowseTree
 ├── util/             # Non-UI utilities (DurationFormatter, PermissionHandler)
 ├── data/             # Repositories, local DB, sync
 │   ├── local/        # Room database, DAOs, entities
