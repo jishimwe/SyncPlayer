@@ -155,13 +155,13 @@ private fun QueueHistoryRow(
     checked: Boolean,
     onLongClick: (() -> Unit)?,
 ) {
-    // A compact row: 46dp, 28dp art, no vertical padding -- under the 48dp target the other rows
+    // A compact row: at least 46dp, 28dp art, no vertical padding -- under the 48dp target the other rows
     // keep, which is left for the queue's own refinement pass.
     ListRow(
         onClick = onClick,
         onLongClick = if (selectMode) null else onLongClick,
         background = if (selectMode && checked) selectedRowGround() else Color.Unspecified,
-        height = 46.dp,
+        minHeight = HistoryRowHeight,
         leading = {
             AsyncImage(
                 model = song.albumArtUri,
@@ -186,7 +186,11 @@ private fun QueueHistoryRow(
             style = MonoTabularNumerals,
             color = skin.dim,
         )
-        if (selectMode) SelectionCheckbox(checked = checked)
+        if (selectMode) {
+            // Held to the row's own height: the checkbox's 48dp box would make the row jump 2dp
+            // when select mode starts.
+            SelectionCheckbox(checked = checked, modifier = Modifier.height(HistoryRowHeight))
+        }
     }
 }
 
@@ -238,3 +242,5 @@ internal fun NothingQueued(
 }
 
 private const val MAX_HISTORY_ROWS = 20
+
+private val HistoryRowHeight = 46.dp
