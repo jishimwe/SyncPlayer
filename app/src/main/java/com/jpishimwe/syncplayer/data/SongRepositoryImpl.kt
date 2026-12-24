@@ -6,6 +6,7 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
+import com.jpishimwe.syncplayer.data.local.SongRatingDao
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
@@ -30,6 +31,7 @@ class SongRepositoryImpl
         private val reconciler: LibraryReconciler,
         private val artistAliasDao: ArtistAliasDao,
         private val songOverrideDao: SongOverrideDao,
+        private val songRatingDao: SongRatingDao,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
@@ -78,6 +80,26 @@ class SongRepositoryImpl
         ) {
             val now = System.currentTimeMillis()
             songDao.setRating(songId, rating.value, modifiedAt = now)
+        }
+
+        override suspend fun setRatings(
+            songIds: List<Long>,
+            rating: Rating,
+        ): RatingBatch {
+            val now = System.currentTimeMillis()
+            val previous = songRatingDao.rateAll(songIds, rating.value, modifiedAt = now)
+            return RatingBatch(previous.mapValues { Rating.fromInt(it.value) }, rating, now)
+        }
+
+        override suspend fun restoreRatings(batch: RatingBatch) {
+            // Strictly later than the batch, even if the wall clock stood still or stepped back:
+            // on another device the restored rating has to win over the one it undoes.
+            val now = maxOf(System.currentTimeMillis(), batch.ratedAt + 1)
+            songRatingDao.restoreAll(
+                ratings = batch.previous.mapValues { it.value.value },
+                batchRating = batch.rating.value,
+                modifiedAt = now,
+            )
         }
 
         // Faves is a rating threshold, not a stored flag (#97) -- the constant is the one place

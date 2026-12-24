@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
+import com.jpishimwe.syncplayer.ui.songdetails.rememberQueueSongActions
 import com.jpishimwe.syncplayer.util.formatDuration
 
 @Composable
@@ -32,5 +33,6 @@ fun NowPlayingScreen(
         queueRemovalSignal = queueRemovalSignal.value,
         onUndoQueueRemoval = { viewModel.onEvent(PlayerEvent.UndoQueueRemoval) },
         onQueueRemovalSignalConsumed = viewModel::consumeQueueRemovalSignal,
+        queueSongActions = rememberQueueSongActions(),
     )
 }

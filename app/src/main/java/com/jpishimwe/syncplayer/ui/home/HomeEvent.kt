@@ -58,6 +58,15 @@ sealed interface HomeEvent {
         val songIds: List<Long>,
     ) : HomeEvent
 
+    data class ShowDetails(
+        val songId: Long,
+    ) : HomeEvent
+
+    /** Select mode's "Rate": opens the star picker for these songs. */
+    data class RateSongs(
+        val songIds: List<Long>,
+    ) : HomeEvent
+
     // --- Navigation ---
 
     data class OpenAlbum(

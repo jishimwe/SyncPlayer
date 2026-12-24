@@ -1,11 +1,8 @@
 package com.jpishimwe.syncplayer.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
@@ -14,8 +11,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -24,12 +24,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.QueueItem
-import com.jpishimwe.syncplayer.ui.player.NowPlayingSkin
 import com.jpishimwe.syncplayer.ui.player.QueueRemovalSignal
 import com.jpishimwe.syncplayer.ui.player.rememberCoverSwatch
 import com.jpishimwe.syncplayer.ui.player.rememberNowPlayingSkin
+import com.jpishimwe.syncplayer.ui.rating.RatedSnackbarEffect
 import com.jpishimwe.syncplayer.ui.selection.rememberSelectionState
-import com.jpishimwe.syncplayer.ui.theme.Spacing
+import com.jpishimwe.syncplayer.ui.songdetails.QueueSongActions
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 
 /**
@@ -68,6 +68,8 @@ fun QueueSheet(
     onMoveNext: (Set<String>) -> Unit = {},
     onRemoveItems: (Set<String>) -> Unit = {},
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
+    // Details and rating, by song id: neither touches the queue or what is playing (#215).
+    songActions: QueueSongActions = QueueSongActions(),
 ) {
     val skin = rememberNowPlayingSkin(rememberCoverSwatch(albumArtUri))
     // Keyed on the queue-item id, not the song id: the queue can hold one song twice.
@@ -89,13 +91,24 @@ fun QueueSheet(
         if (result == SnackbarResult.ActionPerformed) onUndoRemoval()
         onRemovalSignalConsumed()
     }
+    RatedSnackbarEffect(
+        signal = songActions.ratedSignal,
+        hostState = snackbarHostState,
+        onUndo = songActions.onUndoRating,
+        onMessageGone = songActions.onRatedMessageGone,
+    )
+    val onOpenChanged by rememberUpdatedState(songActions.onOpenChanged)
+    DisposableEffect(Unit) {
+        onOpenChanged(true)
+        onDispose { onOpenChanged(false) }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
         containerColor = skin.panel,
         shape = RectangleShape,
-        dragHandle = { QueueGrabber(skin) },
+        dragHandle = { SheetGrabber(skin.muted) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         // Inside the content lambda on purpose: the sheet is its own dialog window with its own
@@ -115,6 +128,7 @@ fun QueueSheet(
                 selection = selection,
                 onMoveNext = onMoveNext,
                 onAddToPlaylist = onAddToPlaylist,
+                onShowDetails = songActions.onShowDetails,
             )
             if (selection.isActive) {
                 QueueSelectionBar(
@@ -124,6 +138,7 @@ fun QueueSheet(
                     onMoveNext = onMoveNext,
                     onRemoveItems = onRemoveItems,
                     onAddToPlaylist = onAddToPlaylist,
+                    onRate = songActions.onRate,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -133,20 +148,9 @@ fun QueueSheet(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = if (selection.isActive) SelectionBarHeight else 0.dp),
+                        .padding(bottom = if (selection.isActive) selectionBarHeight() else 0.dp),
             )
         }
-    }
-}
-
-/** A hard 32x3dp block, not the Material pill -- square is the default. */
-@Composable
-private fun QueueGrabber(skin: NowPlayingSkin) {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(modifier = Modifier.size(width = 32.dp, height = 3.dp).background(skin.muted))
     }
 }
 

@@ -28,6 +28,7 @@ class SongRepositoryHygieneTest {
             mockk<LibraryReconciler>(relaxed = true),
             aliasDao,
             overrideDao,
+            mockk(relaxed = true),
         )
 
     @Test

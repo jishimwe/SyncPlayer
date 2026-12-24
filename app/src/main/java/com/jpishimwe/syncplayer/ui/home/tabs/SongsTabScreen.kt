@@ -48,6 +48,7 @@ fun SongsTabScreenContent(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
+    onShowDetails: (songId: Long) -> Unit = {},
     selection: SelectionState<Long>? = null,
 ) {
     val sections = rememberSongSections(songs, sortOrder)
@@ -106,6 +107,7 @@ fun SongsTabScreenContent(
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onAddToPlaylist = onAddToPlaylist,
+                    onShowDetails = onShowDetails,
                     selection = selection,
                 )
             }
@@ -159,6 +161,7 @@ private fun LazyListScope.songRows(
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
     selection: SelectionState<Long>?,
 ) {
     val menu =
@@ -166,6 +169,7 @@ private fun LazyListScope.songRows(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onGoToArtist = onNavigateToArtist,
             onGoToAlbum = onNavigateToAlbum,
         )

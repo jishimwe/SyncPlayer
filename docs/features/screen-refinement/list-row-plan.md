@@ -101,12 +101,14 @@ curated, a stray swipe costs more there than in a queue.
 ### 6. The ⋮ menu
 
 One list, one order, on every song row: **Play next · Add to queue · Add to playlist · Go to
-album · Go to artist**, then the list's own removal (**Remove from queue**, **Remove from
+album · Go to artist · Details**, then the list's own removal (**Remove from queue**, **Remove from
 playlist**).
 
 - It drops what points where you already are (no Go to album in that album).
 - **Play now is removed** — the row tap does it, and only the Songs tab offered it.
 - **Go to album now precedes Go to artist.**
+- **Details** (added 2026-12-24, #215) opens the song's panel, where its rating is set; see
+  [[song-details-design]].
 - Playlist and queue rows **gain a menu** (today they have none). In the queue, Play next means
   *move it to next*.
 - This closes a gap: `onRemoveSong` in `PlaylistDetailScreen` is wired but nothing calls it —
@@ -120,7 +122,12 @@ playlist**).
 - **Top**: `× · N selected · Select all` replaces the screen's chrome. "N selected" is a
   plurals resource.
 - **Bottom**: an action bar in the **mini player's place** — Play · Play next · Add to queue ·
-  Add to playlist, plus Remove in playlist detail and the queue. Labelled icons, thumb reach.
+  Add to playlist · Rate, plus Remove in playlist detail and the queue. Labelled icons, thumb
+  reach.
+- **Rate** (added 2026-12-24, #215) gives every ticked song the stars picked, with an Undo
+  message. The queue has it too, beside the verbs of section 8. Where the bar is too narrow, the
+  least used verbs move behind **More**: Add to queue first, then Play next, Add to playlist,
+  Remove.
 - While on: the checkbox replaces the ⋮ (and the drag handle); swipe, drag and the tab pager's
   swipe are disabled.
 - Play and Play next keep the **list's** order, not the order rows were ticked.

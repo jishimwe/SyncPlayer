@@ -41,6 +41,8 @@ fun HomeScreen(
     onNavigateToArtistDetail: (String) -> Unit,
     onNavigateToPlaylistDetail: (Long, String) -> Unit,
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
+    onShowDetails: (songId: Long) -> Unit,
+    onRateSongs: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -108,6 +110,8 @@ fun HomeScreen(
                         onNavigateToArtistDetail = onNavigateToArtistDetail,
                         onNavigateToPlaylistDetail = onNavigateToPlaylistDetail,
                         onAddToPlaylist = onAddToPlaylist,
+                        onShowDetails = onShowDetails,
+                        onRateSongs = onRateSongs,
                     )
                 },
                 sharedTransitionScope = sharedTransitionScope,

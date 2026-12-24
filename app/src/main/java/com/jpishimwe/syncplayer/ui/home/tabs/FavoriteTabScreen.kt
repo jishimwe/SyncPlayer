@@ -49,6 +49,7 @@ fun FavoriteTabScreenContent(
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (AlbumKey) -> Unit,
     modifier: Modifier = Modifier,
+    onShowDetails: (songId: Long) -> Unit = {},
     selection: SelectionState<Long>? = null,
 ) {
     val selecting = selection?.isActive == true
@@ -73,6 +74,7 @@ fun FavoriteTabScreenContent(
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,
+            onShowDetails = onShowDetails,
             onGoToArtist = onNavigateToArtist,
             onGoToAlbum = onNavigateToAlbum,
         )

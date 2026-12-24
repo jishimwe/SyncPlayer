@@ -110,6 +110,7 @@
     <string name="menu_add_to_playlist">Add to playlist</string>
     <string name="menu_go_to_artist">Go to artist</string>
     <string name="menu_go_to_album">Go to album</string>
+    <string name="menu_details">Details</string>
 
     <!-- Playlist dialogs -->
     <string name="create_playlist_title">Create playlist</string>
@@ -232,6 +233,32 @@
     <string name="cd_cancel_selection">Cancel selection</string>
     <string name="selection_action_play">Play</string>
     <string name="selection_action_remove">Remove</string>
+    <string name="selection_action_rate">Rate</string>
+    <!-- The verbs that do not fit on a narrow select bar sit behind this one -->
+    <string name="selection_action_more">More</string>
+
+    <!-- Rating a selection (ui/rating) -->
+    <plurals name="rate_songs_title">
+        <item quantity="one">Rate %d song</item>
+        <item quantity="other">Rate %d songs</item>
+    </plurals>
+    <plurals name="rated_snackbar">
+        <item quantity="one">Rated %d song</item>
+        <item quantity="other">Rated %d songs</item>
+    </plurals>
+
+    <!-- Song details panel (ui/songdetails). Labels are uppercase in the resource: the mono meta
+         style does not uppercase anything. -->
+    <string name="song_details_album">ALBUM</string>
+    <string name="song_details_artist">ARTIST</string>
+    <string name="song_details_year">YEAR</string>
+    <string name="song_details_track_number">TRACK NUMBER</string>
+    <string name="song_details_length">LENGTH</string>
+    <string name="song_details_play_count">PLAY COUNT</string>
+    <string name="song_details_last_played">LAST PLAYED</string>
+    <string name="song_details_file_name">FILE NAME</string>
+    <string name="song_details_never_played">Never played</string>
+    <string name="song_details_missing">This song is no longer in your library.</string>
     <string name="menu_remove_from_playlist">Remove from playlist</string>
     <string name="menu_remove_from_queue">Remove from queue</string>
 

@@ -84,6 +84,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[now-playing-sheet-plan]] ✅ *Draggable Now Playing sheet*
 - [[animation-improvements-plan]] ✅ *Motion system polish*
 - [[logger-plan]] / [[logger-design]] ✅ *Zero-boilerplate caller-aware logger*
+- [[song-details-design]] ✅ *Song details panel, and rating from any list*
 - [[ci-cd-plan]] ✅ *GitHub Actions CI/CD pipeline*
 - [[orchestrator-plan]] 🔨 *in progress — unattended issue work: decision tiers, approvals, device queue*
 

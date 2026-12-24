@@ -12,6 +12,7 @@ import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
+import com.jpishimwe.syncplayer.data.local.SongRatingDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_10_11
@@ -86,6 +87,9 @@ object DatabaseModule {
 
     @Provides
     fun provideSongSyncDao(database: SyncPlayerDatabase): SongSyncDao = database.songSyncDao()
+
+    @Provides
+    fun provideSongRatingDao(database: SyncPlayerDatabase): SongRatingDao = database.songRatingDao()
 
     @Provides
     fun provideLibrarySummaryDao(database: SyncPlayerDatabase): LibrarySummaryDao =

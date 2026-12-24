@@ -33,6 +33,10 @@ private const val UNKNOWN_ARTIST = "<unknown>"
 
 private const val UNKNOWN_ARTIST_ALPHA = 0.6f
 
+/** True when the file names no artist, whether the tag is blank or MediaStore's placeholder. */
+internal val Song.hasUnknownArtist: Boolean
+    get() = artist.isBlank() || artist == UNKNOWN_ARTIST
+
 /** Square artwork, overlaid with [NowPlayingGlyph] while this is the current track. */
 @Composable
 internal fun SongArtwork(
@@ -84,7 +88,7 @@ internal fun SongSubtitle(
     val style = bodySmallLight
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val separator = stringResource(R.string.song_separator)
-    val unknown = song.artist.isBlank() || song.artist == UNKNOWN_ARTIST
+    val unknown = song.hasUnknownArtist
     val artistText = if (unknown) stringResource(R.string.song_unknown_artist) else song.artist
     val leading =
         buildAnnotatedString {

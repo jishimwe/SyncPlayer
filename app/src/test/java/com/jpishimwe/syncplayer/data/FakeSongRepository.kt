@@ -43,6 +43,10 @@ class FakeSongRepository : SongRepository {
     var setRatingCallCount = 0
     var lastSetRatingSongId: Long? = null
     var lastSetRating: Rating? = null
+    var lastRequestedSongId: Long? = null
+    val setRatingsCalls = mutableListOf<Pair<List<Long>, Rating>>()
+    val restoredBatches = mutableListOf<RatingBatch>()
+    var setRatingsGate: CompletableDeferred<Unit>? = null
     var incrementPlayCountCallCount = 0
     var lastIncrementPlayCountSongId: Long? = null
     var recordListeningEventCallCount = 0
@@ -56,7 +60,10 @@ class FakeSongRepository : SongRepository {
 
     override fun getSongsByIds(idList: List<Long>): Flow<List<Song>> = songsByIdsFlow
 
-    override fun getSongById(id: Long): Flow<Song?> = songById
+    override fun getSongById(id: Long): Flow<Song?> {
+        lastRequestedSongId = id
+        return songById
+    }
 
     override fun getAllSongs(): Flow<List<Song>> {
         getAllSongsCallCount++
@@ -107,6 +114,23 @@ class FakeSongRepository : SongRepository {
         setRatingCallCount++
         lastSetRatingSongId = songId
         lastSetRating = rating
+    }
+
+    /** Knows only the songs rated through [setRatingForSong], like rows in a table. */
+    override suspend fun setRatings(
+        songIds: List<Long>,
+        rating: Rating,
+    ): RatingBatch {
+        setRatingsCalls += songIds to rating
+        setRatingsGate?.await()
+        val previous = ratingsMap.value.filterKeys { it in songIds }
+        ratingsMap.value = ratingsMap.value + previous.mapValues { rating }
+        return RatingBatch(previous, rating, ratedAt = setRatingsCalls.size.toLong())
+    }
+
+    override suspend fun restoreRatings(batch: RatingBatch) {
+        restoredBatches += batch
+        ratingsMap.value = ratingsMap.value + batch.previous
     }
 
     override fun getFavoriteSongs(): Flow<List<Song>> = favoritesFlow

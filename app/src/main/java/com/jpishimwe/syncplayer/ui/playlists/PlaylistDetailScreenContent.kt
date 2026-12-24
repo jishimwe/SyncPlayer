@@ -64,6 +64,7 @@ fun PlaylistDetailScreenContent(
     batchActions: SongBatchActions = SongBatchActions(),
     onPlayNext: (Song) -> Unit = {},
     onAddToQueue: (Song) -> Unit = {},
+    onShowDetails: (songId: Long) -> Unit = {},
     onNavigateToAlbum: (AlbumKey) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -89,13 +90,21 @@ fun PlaylistDetailScreenContent(
     // A removal changes the list under the selection; drop ticks whose row is gone.
     LaunchedEffect(playlistSongs) { selection.retainOnly(playlistSongs.map { it.id }) }
     val menu =
-        remember(onPlayNext, onAddToQueue, onNavigateToAlbum, onNavigateToArtist, batchActions) {
+        remember(
+            onPlayNext,
+            onAddToQueue,
+            onShowDetails,
+            onNavigateToAlbum,
+            onNavigateToArtist,
+            batchActions,
+        ) {
             SongMenu(
                 onPlayNext = onPlayNext,
                 onAddToQueue = onAddToQueue,
                 onAddToPlaylist = batchActions.onAddToPlaylist,
                 onGoToAlbum = onNavigateToAlbum,
                 onGoToArtist = onNavigateToArtist,
+                onShowDetails = onShowDetails,
                 onRemove = { onRemoveSong(it.id) },
             )
         }
@@ -105,6 +114,7 @@ fun PlaylistDetailScreenContent(
             onPlayNext = batchActions.onPlayNext,
             onAddToQueue = batchActions.onAddToQueue,
             onAddToPlaylist = batchActions.onAddToPlaylist,
+            onRate = batchActions.onRate,
             onRemove = { songs -> onRemoveSongs(songs.map { it.id }) },
         )
 

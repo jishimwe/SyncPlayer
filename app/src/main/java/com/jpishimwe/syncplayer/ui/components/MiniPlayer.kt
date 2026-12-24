@@ -65,9 +65,9 @@ val MiniPlayerPeek = MiniPlayerHeight
 @Composable
 fun rememberMiniPlayerInset(isPlayerVisible: Boolean): Dp {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return remember(isPlayerVisible, navigationBarInset) {
-        if (isPlayerVisible) MiniPlayerHeight + navigationBarInset else navigationBarInset
-    }
+    // Select mode's bar takes the mini player's place, and outgrows it at a large font scale.
+    val barHeight = maxOf(MiniPlayerHeight, selectionBarHeight())
+    return if (isPlayerVisible) barHeight + navigationBarInset else navigationBarInset
 }
 
 private val HairlineWidth = 1.dp

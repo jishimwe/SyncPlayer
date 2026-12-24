@@ -18,6 +18,9 @@ sealed interface SongMenuAction {
 
     data object GoToArtist : SongMenuAction
 
+    // Open the song's details panel, where its rating lives (#215)
+    data object Details : SongMenuAction
+
     // The list's own removal (Remove from playlist, Remove from queue); the label is the list's.
     data class Remove(
         @StringRes val label: Int,

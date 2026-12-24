@@ -68,6 +68,7 @@ fun SongMenuOverflow(
                                         SongMenuAction.GoToAlbum -> R.string.menu_go_to_album
                                         SongMenuAction.GoToArtist ->
                                             R.string.menu_go_to_artist
+                                        SongMenuAction.Details -> R.string.menu_details
                                         is SongMenuAction.Remove -> action.label
                                     },
                                 ),
@@ -110,6 +111,7 @@ private fun SongMenuOverflowPreview() {
                     SongMenuAction.AddToPlaylist,
                     SongMenuAction.GoToAlbum,
                     SongMenuAction.GoToArtist,
+                    SongMenuAction.Details,
                 ),
             onAction = {},
         )
