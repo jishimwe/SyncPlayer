@@ -21,8 +21,8 @@ android {
         applicationId = "com.jpishimwe.syncplayer"
         minSdk = 34
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.2-1"
+        versionCode = 8
+        versionName = "1.3.0-1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
