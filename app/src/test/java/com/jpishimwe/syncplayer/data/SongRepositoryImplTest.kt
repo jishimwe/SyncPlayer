@@ -36,6 +36,7 @@ class SongRepositoryImplTest {
                     reconciler = mockk(relaxed = true),
                     artistAliasDao = mockk(relaxed = true),
                     songOverrideDao = mockk(relaxed = true),
+                    songRatingDao = mockk(relaxed = true),
                 )
 
             assertEquals(faves, repository.getFavoriteSongs().first())

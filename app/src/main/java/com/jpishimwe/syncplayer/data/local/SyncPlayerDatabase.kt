@@ -107,6 +107,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
 
     abstract fun songSyncDao(): SongSyncDao
 
+    abstract fun songRatingDao(): SongRatingDao
+
     abstract fun librarySummaryDao(): LibrarySummaryDao
 
     companion object {

@@ -51,6 +51,18 @@ interface SongRepository {
         rating: Rating,
     )
 
+    /**
+     * Gives every song in [songIds] the same [rating], all or nothing, and returns what they had
+     * before so [restoreRatings] can put it back (#215).
+     */
+    suspend fun setRatings(
+        songIds: List<Long>,
+        rating: Rating,
+    ): RatingBatch
+
+    /** Undoes [setRatings]: each song gets its own old rating back, as a newer edit for sync. */
+    suspend fun restoreRatings(batch: RatingBatch)
+
     fun getFavoriteSongs(): Flow<List<Song>>
 
     fun getMostPlayedSongs(): Flow<List<Song>>
