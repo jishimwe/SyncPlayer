@@ -33,6 +33,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -51,6 +52,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.GOOD,
             )
@@ -67,6 +69,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(),
                 onEvent = {},
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.EXCELLENT,
             )
@@ -84,6 +87,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(),
                 onEvent = {},
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.EXCELLENT,
             )
