@@ -8,6 +8,7 @@ import com.google.firebase.firestore.QueryDocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.WriteBatch
+import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.every
@@ -77,6 +78,56 @@ class SyncRepositoryImplTest {
             verify(exactly = 0) { batch.commit() }
         }
 
+    // ── #233: batched history writes ──────────────────────────────────────────
+
+    private fun historyBatch(): WriteBatch {
+        val history = mockk<CollectionReference>()
+        every { userDoc.collection("history") } returns history
+        every { history.document(any()) } returns mockk()
+        val batch = mockk<WriteBatch>()
+        every { db.batch() } returns batch
+        every { batch.set(any<DocumentReference>(), any<FirestoreHistoryEvent>()) } returns batch
+        every { batch.commit() } returns Tasks.forResult(null)
+        return batch
+    }
+
+    @Test
+    fun `history is written in batches of at most 500`() =
+        runTest {
+            val batch = historyBatch()
+            val plays =
+                (1L..1201L).map { ListeningHistoryEntity(songId = 1L, playedAt = it) }
+            val sizes = mutableListOf<Int>()
+            var open = 0
+            every { batch.set(any<DocumentReference>(), any<FirestoreHistoryEvent>()) } answers {
+                open++
+                batch
+            }
+            every { batch.commit() } answers {
+                sizes += open
+                open = 0
+                Tasks.forResult(null)
+            }
+
+            repository.pushHistoryEvents("u", plays, mapOf(1L to "fp"))
+
+            assertEquals(listOf(500, 500, 201), sizes)
+        }
+
+    @Test
+    fun `plays of songs no longer on the device commit nothing`() =
+        runTest {
+            val batch = historyBatch()
+
+            repository.pushHistoryEvents(
+                "u",
+                listOf(ListeningHistoryEntity(songId = 9L, playedAt = 1L)),
+                mapOf(1L to "fp"),
+            )
+
+            verify(exactly = 0) { batch.commit() }
+        }
+
     // ── SY-7: playlist positions ──────────────────────────────────────────────
 
     @Test
@@ -141,6 +192,30 @@ class SyncRepositoryImplTest {
             every { playlists.get() } returns Tasks.forResult(snapshot)
 
             assertEquals(emptyMap<String, FirestorePlaylist>(), repository.pullAllPlaylists("u"))
+        }
+
+    @Test
+    fun `one unreadable history document is skipped and the rest still load`() =
+        runTest {
+            val history = mockk<CollectionReference>()
+            every { userDoc.collection("history") } returns history
+            val good = mockk<QueryDocumentSnapshot>()
+            every { good.toObject(FirestoreHistoryEvent::class.java) } returns
+                FirestoreHistoryEvent("fp", 5L)
+            val bad = mockk<QueryDocumentSnapshot>()
+            every { bad.reference.path } returns "users/u/history/bad"
+            every { bad.toObject(FirestoreHistoryEvent::class.java) } throws
+                RuntimeException("Could not deserialize object")
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns listOf(bad, good)
+            every {
+                history.whereGreaterThanOrEqualTo("playedAt", 0L).get()
+            } returns Tasks.forResult(snapshot)
+
+            assertEquals(
+                listOf(FirestoreHistoryEvent("fp", 5L)),
+                repository.pullHistoryEvents("u", 0L),
+            )
         }
 
     /** `toObject` returns null for an empty document, but mockk types its stubs non-null. */

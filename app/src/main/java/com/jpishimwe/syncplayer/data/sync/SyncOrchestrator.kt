@@ -2,11 +2,13 @@ package com.jpishimwe.syncplayer.data.sync
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
+import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.di.ApplicationScope
@@ -61,6 +63,16 @@ class SyncOrchestrator
             dataStore.data
                 .map { it[KEY_LAST_SYNC_TIME] ?: 0L }
                 .stateIn(appScope, SharingStarted.Eagerly, 0L)
+
+        /**
+         * Whether this device has compared everything with the cloud since #233. Before that fix, a
+         * change made while a sync ran was skipped for good, so the first sync after it looks at
+         * every row instead of only those newer than [lastSyncTime].
+         */
+        private val fullCompareDone: StateFlow<Boolean> =
+            dataStore.data
+                .map { it[KEY_FULL_COMPARE_DONE] ?: false }
+                .stateIn(appScope, SharingStarted.Eagerly, false)
 
         init {
             // Seeding synchronously off `lastSyncTime.value` (still 0L before the first real
@@ -125,6 +137,10 @@ class SyncOrchestrator
          * Pull comes first so the push writes values this device has already merged with the
          * server's (`max` play count, latest rating). Pushing first let a fresh or stale device
          * overwrite the server's play counts and ratings with its own before ever reading them.
+         *
+         * [lastSyncTime] becomes the time this sync *started*, less [WRITE_OVERLAP_MS] (#233): a
+         * change made while it runs is missing from this push, so it must count as newer for the
+         * next one. Some rows go out twice as a result, which only repeats the same write.
          */
         suspend fun sync(): SyncOutcome {
             val userId = authRepository.currentUserId
@@ -132,7 +148,8 @@ class SyncOrchestrator
                 logD("sync() aborted — userId is null (not signed in)")
                 return SyncOutcome.NOT_SIGNED_IN
             }
-            val lastSync = lastSyncTime.value
+            val startedAt = System.currentTimeMillis()
+            val lastSync = if (fullCompareDone.value) lastSyncTime.value else 0L
             logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
             _syncStatus.value = SyncStatus.Syncing
 
@@ -140,10 +157,13 @@ class SyncOrchestrator
                 // Snapshot before the pull: pulled events land locally with a playedAt past
                 // lastSync, and pushing them straight back would be a pointless write (SY-2).
                 val localHistory = listeningHistoryDao.getHistorySince(lastSync)
-                pull(userId, lastSync)
-                push(userId, lastSync, localHistory)
+                val remote = pull(userId, lastSync)
+                push(userId, lastSync, localHistory, remote.playlists)
+                dataStore.edit {
+                    it[KEY_LAST_SYNC_TIME] = startedAt - WRITE_OVERLAP_MS
+                    it[KEY_FULL_COMPARE_DONE] = true
+                }
                 val now = System.currentTimeMillis()
-                dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
                 _syncStatus.value = SyncStatus.Success(syncedAt = now)
                 SyncOutcome.SUCCESS
@@ -160,11 +180,22 @@ class SyncOrchestrator
             lastSync: Long,
         ): Boolean = lastModified > lastSync || (lastSync == 0L && lastModified == 0L)
 
+        /**
+         * False when the cloud already holds this version of [playlist]. Sending it back would be
+         * worse than pointless: a pull drops the songs this device does not have, so the shorter
+         * list would replace the full one, and delete those songs on the other devices (#233).
+         */
+        private fun isNewerThanCloud(
+            playlist: PlaylistEntity,
+            remote: FirestorePlaylist?,
+        ): Boolean = remote == null || playlist.lastModified > remote.lastModified
+
         // ── Push ─────────────────────────────────────────────────────────────────
         private suspend fun push(
             userId: String,
             lastSync: Long,
             newHistory: List<ListeningHistoryEntity>,
+            remotePlaylists: Map<String, FirestorePlaylist>,
         ) {
             // Raw rows, never songs_resolved: the fingerprint is the document key (#148).
             val allSongs = songSyncDao.getLiveRows()
@@ -177,14 +208,18 @@ class SyncOrchestrator
 
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
-            val playlistsToSync = allPlaylists.filter { isPending(it.lastModified, lastSync) }
+            val playlistsToSync =
+                allPlaylists.filter {
+                    isPending(it.lastModified, lastSync) &&
+                        isNewerThanCloud(it, remotePlaylists[it.remoteId])
+                }
             logD("push(): ${playlistsToSync.size} playlists to push")
             for (playlist in playlistsToSync) {
                 val songs = songSyncDao.getPlaylistSongRows(playlist.id) // hidden members too (N1)
                 val remoteId = syncRepository.pushPlaylist(userId, playlist, songs)
                 if (playlist.remoteId == null) {
                     // Store the Firestore-assigned remoteId locally so future pushes update, not create
-                    playlistDao.updatePlaylist(playlist.copy(remoteId = remoteId))
+                    playlistDao.setRemoteId(playlist.id, remoteId)
                 }
             }
             // Push listening history events since last sync
@@ -205,7 +240,7 @@ class SyncOrchestrator
         private suspend fun pull(
             userId: String,
             lastSync: Long,
-        ) {
+        ): RemoteSnapshot {
             logD("pull(): starting for userId=$userId")
             val snapshot =
                 RemoteSnapshot(
@@ -215,6 +250,7 @@ class SyncOrchestrator
                     history = syncRepository.pullHistoryEvents(userId, lastSync),
                 )
             transactions.run { pullApplier.apply(snapshot) }
+            return snapshot
         }
 
         /** Sync identity: over this row's own tags, which must be the raw ones (#148). */
@@ -223,5 +259,12 @@ class SyncOrchestrator
 
         companion object {
             private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
+            private val KEY_FULL_COMPARE_DONE = booleanPreferencesKey("full_compare_done")
+
+            /**
+             * Some writers read the clock before they commit (a re-link in `LibraryReconciler`, an
+             * M3U import), so a row that a sync missed can be a little older than its start.
+             */
+            private const val WRITE_OVERLAP_MS = 10_000L
         }
     }

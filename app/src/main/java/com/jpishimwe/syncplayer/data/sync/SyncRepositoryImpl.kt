@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.sync
 
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
@@ -169,22 +170,21 @@ class SyncRepositoryImpl
             events: List<ListeningHistoryEntity>,
             fingerprintMap: Map<Long, String>,
         ) {
-            val batch = db.batch()
-            for (event in events) {
-                val fingerprint = fingerprintMap[event.songId] ?: continue
-                // Id from the play itself, so a retried or repeated push overwrites the same
-                // document instead of adding another (SY-2).
-                val ref =
-                    db
-                        .collection("users")
-                        .document(userId)
-                        .collection("history")
-                        .document("$fingerprint-${event.playedAt}")
-                batch.set(ref, FirestoreHistoryEvent(fingerprint, event.playedAt))
+            val history = db.collection("users").document(userId).collection("history")
+            val plays =
+                events.mapNotNull { event ->
+                    fingerprintMap[event.songId]?.let { FirestoreHistoryEvent(it, event.playedAt) }
+                }
+            for (chunk in plays.chunked(BATCH_LIMIT)) {
+                val batch = db.batch()
+                for (play in chunk) {
+                    // Id from the play itself, so a retried or repeated push overwrites the same
+                    // document instead of adding another (SY-2).
+                    batch.set(history.document("${play.fingerprint}-${play.playedAt}"), play)
+                }
+                batch.commit().await()
             }
-            logD("pushHistoryEvents: committing batch of ${events.size} events")
-            batch.commit().await()
-            logD("pushHistoryEvents: batch committed successfully")
+            logD("pushHistoryEvents: ${plays.size} of ${events.size} events written")
         }
 
         override suspend fun pullHistoryEvents(
@@ -200,26 +200,27 @@ class SyncRepositoryImpl
                     .get()
                     .await()
             logD("pullHistoryEvents: fetched ${snapshot.documents.size} events since $since")
-            return snapshot.documents.mapNotNull { it.toObject(FirestoreHistoryEvent::class.java) }
+            return snapshot.documents.mapNotNull { it.readAs(FirestoreHistoryEvent::class.java) }
         }
     }
 
 /** Firestore rejects a batch of more than 500 writes. */
 private const val BATCH_LIMIT = 500
 
-/**
- * Document id to object. A document that will not deserialise -- one malformed field, or an
- * older shape -- is skipped and logged instead of failing the whole sync for good (SY-8).
- */
+/** Document id to object, without the unreadable ones. */
 private fun <T : Any> QuerySnapshot.documentsOf(type: Class<T>): Map<String, T> =
     documents
-        .mapNotNull { doc ->
-            val value =
-                try {
-                    doc.toObject(type)
-                } catch (e: RuntimeException) {
-                    logW("skipping unreadable document ${doc.reference.path}: ${e.message}")
-                    null
-                }
-            value?.let { doc.id to it }
-        }.toMap()
+        .mapNotNull { doc -> doc.readAs(type)?.let { doc.id to it } }
+        .toMap()
+
+/**
+ * A document that will not deserialise -- one malformed field, or an older shape -- is skipped
+ * and logged instead of failing the whole sync for good (SY-8).
+ */
+private fun <T : Any> DocumentSnapshot.readAs(type: Class<T>): T? =
+    try {
+        toObject(type)
+    } catch (e: RuntimeException) {
+        logW("skipping unreadable document ${reference.path}: ${e.message}")
+        null
+    }

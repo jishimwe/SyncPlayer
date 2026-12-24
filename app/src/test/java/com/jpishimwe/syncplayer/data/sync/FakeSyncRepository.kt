@@ -37,6 +37,15 @@ class FakeSyncRepository : SyncRepository {
      */
     var mergePushesIntoRemote = false
 
+    /** Runs once, inside the next push of any kind: a user editing while a sync runs (#233). */
+    var duringPush: (() -> Unit)? = null
+
+    private fun runDuringPush() {
+        val change = duringPush
+        duringPush = null
+        change?.invoke()
+    }
+
     val pushedAliases = mutableListOf<ArtistAliasEntity>()
     var remoteAliases: Map<String, FirestoreArtistAlias> = emptyMap()
 
@@ -50,6 +59,7 @@ class FakeSyncRepository : SyncRepository {
         throwOnPush?.let { throw it }
         pushSongCallCount++
         pushedSongs.add(fingerprint to fields)
+        runDuringPush()
         if (mergePushesIntoRemote) {
             val current = remoteSongs[fingerprint] ?: FirestoreSongMetadata()
             remoteSongs = remoteSongs + (fingerprint to current.mergedWith(fields))
@@ -93,6 +103,7 @@ class FakeSyncRepository : SyncRepository {
         pushPlaylistCallCount++
         pushedPlaylists.add(playlist)
         pushedPlaylistSongs.add(songs)
+        runDuringPush()
         return pushPlaylistRemoteId
     }
 
@@ -109,6 +120,7 @@ class FakeSyncRepository : SyncRepository {
         throwOnPush?.let { throw it }
         pushHistoryCallCount++
         pushedHistoryEvents.addAll(events)
+        runDuringPush()
         if (mergePushesIntoRemote) {
             // One document per play, keyed as the real adapter keys it, so a repeat overwrites.
             val byKey = remoteHistory.associateBy { it.fingerprint to it.playedAt }.toMutableMap()

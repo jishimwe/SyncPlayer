@@ -103,6 +103,31 @@ class PlaylistDaoTest {
             assertEquals("New Name", updated?.name)
         }
 
+    @Test
+    fun setRemoteId_keepsARenameAndADeletionMadeMeanwhile() =
+        runTest {
+            val id = dao.insertPlaylist(PlaylistEntity(name = "Old Name", createdAt = 1000L))
+            val other = dao.insertPlaylist(PlaylistEntity(name = "Other", createdAt = 1000L))
+            val row = dao.getPlaylistById(id).first()!!
+            dao.updatePlaylist(row.copy(name = "New Name", lastModified = 2000L))
+            dao.softDeletePlaylist(id, deletedAt = 3000L)
+
+            dao.setRemoteId(id, "remote-1")
+
+            assertEquals(
+                PlaylistEntity(
+                    id = id,
+                    name = "New Name",
+                    createdAt = 1000L,
+                    remoteId = "remote-1",
+                    lastModified = 3000L,
+                    deletedAt = 3000L,
+                ),
+                dao.getPlaylistById(id).first(),
+            )
+            assertNull(dao.getPlaylistById(other).first()?.remoteId)
+        }
+
     // ── delete ────────────────────────────────────────────────────────────────
 
     @Test

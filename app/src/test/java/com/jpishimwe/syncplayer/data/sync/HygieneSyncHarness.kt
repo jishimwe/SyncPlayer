@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.sync
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.model.Song
@@ -10,18 +11,20 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
  * One device's worth of fakes wired into a real [SyncOrchestrator], signed in -- the shared
  * setup for the #93 sync suites. [lastSync] seeds the stored last-sync time before the
  * orchestrator reads it; a second harness sharing [syncRepository] is a second device.
+ * [fullCompareDone] = false with a [lastSync] is a device that last synced before #233.
  */
 class HygieneSyncHarness(
     val syncRepository: FakeSyncRepository = FakeSyncRepository(),
     lastSync: Long = 0L,
     val history: FakeListeningHistoryDao = FakeListeningHistoryDao(),
     val transactions: FakeTransactionRunner = FakeTransactionRunner(),
+    fullCompareDone: Boolean = lastSync != 0L,
 ) {
     val songs = FakeSongSyncDao()
     val playlists = FakePlaylistDao()
     val aliases = FakeArtistAliasDao()
     val overrides = FakeSongOverrideDao()
-    private val dataStore = FakeDataStore()
+    val dataStore = FakeDataStore()
     private val hygiene = HygieneSync(syncRepository, songs, aliases, overrides)
     val orchestrator: SyncOrchestrator
 
@@ -32,6 +35,9 @@ class HygieneSyncHarness(
                     it.toMutablePreferences().apply {
                         this[longPreferencesKey("last_sync_time")] =
                             lastSync
+                        if (fullCompareDone) {
+                            this[booleanPreferencesKey("full_compare_done")] = true
+                        }
                     }
                 }
             }

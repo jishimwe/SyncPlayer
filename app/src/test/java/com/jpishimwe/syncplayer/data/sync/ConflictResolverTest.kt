@@ -103,6 +103,16 @@ class ConflictResolverTest {
         }
 
         @Test
+        fun `remote newer lastModified is taken even when every value is equal`() {
+            // Otherwise a full push would write this row's older clock over the newer one (#233).
+            val local = testSong(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 100L)
+            val remoteData =
+                remote(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 200L)
+            val delta = ConflictResolver.resolveSongMetadata(local, remoteData)
+            assertEquals(200L, delta?.lastModified)
+        }
+
+        @Test
         fun `local newer lastModified keeps local rating — returns null`() {
             val local = testSong(playCount = 5, rating = 3, lastPlayed = 1000L, lastModified = 300L)
             val remoteData =

@@ -42,7 +42,9 @@ object ConflictResolver {
      *   - playCount: max-wins (can only grow)
      *   - rating: last-write-wins by lastModified
      *   - lastPlayed: max-wins (most recent play is ground truth)
-     *   - lastModified: max of both (tracks the winning write time)
+     *   - lastModified: max of both (tracks the winning write time). A newer remote clock is taken
+     *     even when every value is equal, so a later push cannot move the document's clock back and
+     *     let an older rating win (#233)
      */
     fun resolveSongMetadata(
         local: Song,
@@ -61,7 +63,8 @@ object ConflictResolver {
         val unchanged =
             resolvedPlayCount == local.playCount &&
                 resolvedRating == local.rating &&
-                resolvedLastPlayed == local.lastPlayed
+                resolvedLastPlayed == local.lastPlayed &&
+                resolvedLastModified == local.lastModified
         return if (unchanged) {
             null
         } else {

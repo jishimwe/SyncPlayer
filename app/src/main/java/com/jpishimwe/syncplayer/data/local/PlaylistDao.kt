@@ -99,13 +99,25 @@ interface PlaylistDao {
         modifiedAT: Long,
     )
 
+    /**
+     * Stores the Firestore document id after a playlist's first push, and nothing else (#233).
+     * The push takes a while, so writing the whole row back would undo a rename or a deletion
+     * made in the meantime.
+     */
+    @Query("UPDATE playlists SET remoteId = :remoteId WHERE id = :playlistId")
+    suspend fun setRemoteId(
+        playlistId: Long,
+        remoteId: String,
+    )
+
     @Query("SELECT * FROM playlists")
     suspend fun getAllPlaylistsList(): List<PlaylistEntity>
 
     /**
-     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] would upload any
-     * playlist for [lastSync] — mirrors that method's predicate exactly (including the
-     * first-sync special case) without loading every row to answer a boolean (#94).
+     * Whether [com.jpishimwe.syncplayer.data.sync.SyncOrchestrator.push] has any playlist to
+     * consider for [lastSync] — mirrors that method's local predicate (including the first-sync
+     * special case) without loading every row to answer a boolean (#94). The push then also skips
+     * a playlist the cloud already holds, which only a pull can tell.
      */
     @Query(
         """

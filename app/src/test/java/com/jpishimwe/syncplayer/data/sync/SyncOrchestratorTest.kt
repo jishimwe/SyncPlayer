@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.data.sync
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
@@ -40,6 +41,7 @@ class SyncOrchestratorTest {
         // Constructed the same way SyncOrchestrator builds its own key internally — Preferences
         // keys compare by name + type, not reference identity, so this matches it.
         private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
+        private val KEY_FULL_COMPARE_DONE = booleanPreferencesKey("full_compare_done")
     }
 
     private lateinit var authRepository: FakeAuthRepository
@@ -164,7 +166,10 @@ class SyncOrchestratorTest {
         runTest {
             // Simulate a second sync: lastSync = 1000, song lastModified = 500 (older → skip)
             dataStore.updateData {
-                it.toMutablePreferences().apply { this[KEY_LAST_SYNC_TIME] = 1000L }
+                it.toMutablePreferences().apply {
+                    this[KEY_LAST_SYNC_TIME] = 1000L
+                    this[KEY_FULL_COMPARE_DONE] = true
+                }
             }
             orchestrator = buildOrchestrator(dataStore)
             authRepository.emitSignedIn()
@@ -587,6 +592,15 @@ class FakePlaylistDao : PlaylistDao {
 
     override suspend fun updatePlaylist(playlist: PlaylistEntity) {
         updatePlaylistCallCount++
+        playlists = playlists.map { if (it.id == playlist.id) playlist else it }
+    }
+
+    override suspend fun setRemoteId(
+        playlistId: Long,
+        remoteId: String,
+    ) {
+        playlists =
+            playlists.map { if (it.id == playlistId) it.copy(remoteId = remoteId) else it }
     }
 
     override suspend fun repointSongId(

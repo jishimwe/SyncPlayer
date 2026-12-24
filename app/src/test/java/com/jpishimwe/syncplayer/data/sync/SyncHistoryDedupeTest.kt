@@ -91,6 +91,25 @@ class SyncHistoryDedupeTest {
         }
 
     @Test
+    fun `pushing the same play twice leaves one document and one row`() =
+        runTest {
+            val server = server()
+            val device = HygieneSyncHarness(server)
+            device.songs.songs = listOf(song)
+            val playedAt = System.currentTimeMillis()
+            device.history.history = listOf(play(playedAt, id = 1))
+
+            // The stored time sits a little before the sync's start, so the second sync sends the
+            // play again (#233).
+            device.orchestrator.sync()
+            device.orchestrator.sync()
+
+            assertEquals(2, server.pushHistoryCallCount)
+            assertEquals(listOf(FirestoreHistoryEvent(key, playedAt)), server.remoteHistory)
+            assertEquals(listOf(playedAt), device.rows())
+        }
+
+    @Test
     fun `a local play reaches the server once and a later device reads it once`() =
         runTest {
             val server = server()
