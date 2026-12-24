@@ -140,7 +140,7 @@ run. The existing `main` ruleset is disabled and only covers deletion.
 
 One private Claude artifact, **SyncPlayer decisions**, holds every decision. Each issue links to its own
 entry (`#issue-<n>`), so there is one place to look and nothing to publish again per decision. Its slug
-is in `git config syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
+is in `git config --get syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
 For each decision it shows:
 
 1. **In short**: the question and why it matters, in about three plain sentences.
