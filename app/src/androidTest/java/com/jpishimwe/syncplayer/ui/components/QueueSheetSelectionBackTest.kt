@@ -67,6 +67,9 @@ class QueueSheetSelectionBackTest {
                     onRemove = {},
                     onReorder = { _, _ -> },
                     onClearQueue = {},
+                    onMoveNext = {},
+                    onRemoveItems = {},
+                    onAddToPlaylist = {},
                 )
             }
         }

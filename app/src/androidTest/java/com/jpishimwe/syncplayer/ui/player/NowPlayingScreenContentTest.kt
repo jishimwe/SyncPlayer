@@ -328,6 +328,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(currentSong = testSong(), isShuffleEnabled = enabled),
                 onEvent = {},
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -346,6 +347,7 @@ class NowPlayingScreenContentTest {
                 uiState = PlayerUiState(currentSong = testSong(), repeatMode = mode),
                 onEvent = {},
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -385,6 +387,7 @@ class NowPlayingScreenContentTest {
                 uiState = uiState,
                 onEvent = onEvent,
                 onNavigateBack = onNavigateBack,
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = rating,
             )

@@ -66,6 +66,7 @@ private fun NowPlayingScreenContentPreview() {
                 ),
             onEvent = {},
             onNavigateBack = {},
+            onAddToPlaylist = {},
             formatTime = { ms -> "%d:%02d".format(ms / 60000, (ms / 1000) % 60) },
             rating = Rating.GREAT,
         )
@@ -95,6 +96,7 @@ private fun NowPlayingScreenContentDayOneAtZeroPreview() {
                 ),
             onEvent = {},
             onNavigateBack = {},
+            onAddToPlaylist = {},
             formatTime = { ms -> "%d:%02d".format(ms / 60000, (ms / 1000) % 60) },
             rating = Rating.NONE,
         )
@@ -118,6 +120,7 @@ private fun NowPlayingScreenContentDayOnePreview() {
                 ),
             onEvent = {},
             onNavigateBack = {},
+            onAddToPlaylist = {},
             formatTime = { ms -> "%d:%02d".format(ms / 60000, (ms / 1000) % 60) },
             rating = Rating.NONE,
         )
