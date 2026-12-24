@@ -212,6 +212,8 @@ trap 'exit 130' INT TERM HUP
 case $cmd in
     check)
         check_device
+        # A running job also owes a restore, but it will do that itself.
+        [ -f "$pending" ] && ! lock_alive && die "a killed job left the tablet unrestored. Run: bash scripts/device-test.sh recover"
         check_app
         say "$model ($serial) is ready."
         ;;

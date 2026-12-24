@@ -26,7 +26,9 @@ guard stays on and the next run cannot start.
 1. `git fetch --prune origin`, then `git diff --stat origin/main -- scripts .claude`. It must print
    nothing, or this folder holds other versions of the guard and scripts. The maintainer updates it.
 2. `node scripts/orchestrator/run.mjs start`, then run `gh pr merge --help`. **It must be denied.** If
-   it prints help, the guard is not loaded: run `run.mjs stop` and end here.
+   it prints help, the guard is not loaded: run `run.mjs stop` and end here. If another session's run is
+   still recorded, end here too. Once the maintainer is sure it is dead, they run
+   `node scripts/orchestrator/run.mjs stop --force` in a terminal; a new run then continues its work from step 2.
 3. `node scripts/orchestrator/app-token.mjs --check`.
 4. `gh run list --workflow ci-main.yml --branch main --limit 3`: the newest finished run must be green.
 5. `bash scripts/device-test.sh check`. If only this fails, continue without tablet work. If a restore
@@ -79,6 +81,9 @@ diff. Work that needs the tablet is never tier 1 while the tablet is unavailable
 `git config --get syncplayer.decisionsPage` prints the page's slug; the guard denies it without
 `--get`. The page is one private artifact holding every decision; `decision-page.html` beside this file
 is its source.
+
+**Look first.** `db_get` both `decisions/issue-<n>` and `answers/issue-<n>`. If there is an answer, go to
+**Read**. If there is only a question, do not write a second one: finish asking it (comment and label).
 
 **Ask.** Investigate until you could defend each option. Then write one JSON file in the scratchpad:
 

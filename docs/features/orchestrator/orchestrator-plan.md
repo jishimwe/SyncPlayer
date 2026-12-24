@@ -132,9 +132,9 @@ So PRs are opened with a token from the App that `bump.yml` already uses ([[gith
 - Branches are still pushed with the maintainer's git credentials.
 
 **Limit:** the maintainer's login remains on this PC, so an agent that ignored the rules could
-still approve or merge. The hook below is a guardrail, not a lock. The repository is public since
-December 2026, so branch protection is available and should be set up before the first unattended
-run. The existing `main` ruleset is disabled and only covers deletion.
+still approve or merge. The hook below is a guardrail, not a lock. Since
+2026-12-24 a GitHub ruleset also blocks force pushes to `main` and its deletion, for everyone. It asks
+for no PR and no green check: docs are pushed directly, and CI skips docs-only PRs.
 
 ## Tier 3: the decision page
 
@@ -274,23 +274,30 @@ A branch that is behind `main` may still merge when either side only changes doc
    serial can be recorded; approve the labels.
 3. **Scripts and guard**, each with a dry-run mode and tests for what it must refuse.
 4. **Skill, PR template and decision page.** Try the page end to end: answer it, read it back.
-5. **Watched pilots**, one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
+5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
 6. **First unattended run**, capped at three issues. Review it, then lift the cap.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification
 
-Before the first unattended run, each of these must be shown to happen:
+Before the first unattended run, each of these must be shown to happen. Checked on 2026-12-24; "tests"
+are the offline suites (`test.mjs`, `test-device-test.sh`).
 
-- [ ] `land.mjs` refuses: red CI, no approval, an approval on an older commit, a branch behind
-      `main`, and a tier 1 claim on a tier 2 path
-- [ ] The guard blocks a direct merge, a push to `main` and an approving review during a run, and
-      blocks nothing in a normal session
-- [ ] The guard also applies to the worker agents the orchestrator starts
-- [ ] `device-test.sh` refuses the phone, and refuses to continue on an empty backup
-- [ ] A device job killed halfway still leaves the tablet restored, or the next run repairs it
-- [ ] Two jobs asking for the tablet at once run one after the other
-- [ ] A decision page answer reaches the issue unchanged
-- [ ] A run stopped halfway resumes without redoing or losing work
-- [ ] The main checkout's `git status` is identical before and after a run
+- [x] `land.mjs` refuses: red CI, no approval, an approval on an older commit, a branch behind
+      `main`, and a tier 1 claim on a tier 2 path. *Tests; the missing approval also on #217 and #220.*
+- [x] The guard blocks a direct merge, a push to `main` and an approving review during a run, and
+      blocks nothing in a normal session. *Tests; a merge command live, before, during and after a run.*
+- [x] The guard also applies to the worker agents the orchestrator starts. *Live: a worker was denied
+      all three, and could not end the run.*
+- [x] `device-test.sh` refuses the phone, and refuses to continue on an empty backup. *Tests, with a
+      simulated device; never tried with the real phone.*
+- [x] A device job killed halfway still leaves the tablet restored, or the next run repairs it. *Live:
+      killed on the tablet; the next job put every file back. Until then the tablet stays offline.*
+- [x] Two jobs asking for the tablet at once run one after the other. *Live.*
+- [x] A decision page answer reaches the issue unchanged. *Live on #180; an answer with a comment in
+      tests only.*
+- [ ] A run stopped halfway resumes without redoing or losing work. *Partly: in a copy of the repo, a
+      dead run's work was listed and could be neither redone nor deleted. No new session has continued
+      real work yet. The maintainer must clear the dead run first (`run.mjs stop --force`).*
+- [x] The main checkout's `git status` is identical before and after a run. *Live on #180.*

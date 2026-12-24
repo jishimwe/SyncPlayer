@@ -126,9 +126,12 @@ group_locks() {
     for _ in $(seq 100); do [ -f "$FAKE/started" ] && break; sleep 0.2; done
     check "second job while one runs" 75 "$(dt run other -- true)"
     check "second job: names the owner" yes "$(said 'busy: killed')"
+    check "check while a job runs" 0 "$(dt check)"
     kill -9 "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
     check "killed job left a mess" no "$(intact)"
+    check "check while a restore is owed" 1 "$(dt check)"
+    check "check: says how to restore" yes "$(said 'device-test.sh recover')"
     check "next job after a kill" 0 "$(dt run after -- bash -c "sha256sum '$FAKE/app/databases/syncplayer.db' >'$FAKE/db-seen'")"
     check "next job saw the real data" yes "$(grep -qF "$(cut -d' ' -f1 "$FAKE/db-seen")" <<<"$before" && echo yes || echo no)"
     check "after a kill: everything back" yes "$(intact)"
