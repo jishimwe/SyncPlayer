@@ -61,13 +61,20 @@ val MiniPlayerPeek = MiniPlayerHeight
  * always reserved [MiniPlayerHeight] plus the inset was leaving 80dp of dead space below its last
  * row for no reason. With nothing playing this returns just the navigation-bar inset -- the amount
  * every edge-to-edge screen must reserve regardless of the bar.
+ *
+ * [isSelecting] is for a list that select mode's bar floats over: that bar shows with nothing
+ * playing too (#234). A list with the bar below it, like the Home tabs, leaves it false.
  */
 @Composable
-fun rememberMiniPlayerInset(isPlayerVisible: Boolean): Dp {
+fun rememberMiniPlayerInset(
+    isPlayerVisible: Boolean,
+    isSelecting: Boolean = false,
+): Dp {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Select mode's bar takes the mini player's place, and outgrows it at a large font scale.
     val barHeight = maxOf(MiniPlayerHeight, selectionBarHeight())
-    return if (isPlayerVisible) barHeight + navigationBarInset else navigationBarInset
+    val hasBar = isPlayerVisible || isSelecting
+    return if (hasBar) barHeight + navigationBarInset else navigationBarInset
 }
 
 private val HairlineWidth = 1.dp
