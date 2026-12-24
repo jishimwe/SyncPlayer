@@ -21,6 +21,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,9 @@ fun SongPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
+        // Half-height would leave Confirm below the screen edge, and dismissing from there
+        // drops every tick (#171).
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column {
             LazyColumn(state = lazyListState, modifier = Modifier.weight(1f)) {
