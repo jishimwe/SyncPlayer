@@ -56,6 +56,9 @@ class QueueSheetSongActionsTest {
                     onRemove = {},
                     onReorder = { _, _ -> },
                     onClearQueue = {},
+                    onMoveNext = {},
+                    onRemoveItems = {},
+                    onAddToPlaylist = {},
                     songActions =
                         QueueSongActions(
                             onShowDetails = { details = SongDetailsUiState.Loaded(song(it)) },

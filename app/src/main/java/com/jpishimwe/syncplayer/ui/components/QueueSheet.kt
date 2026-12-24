@@ -59,15 +59,16 @@ fun QueueSheet(
     onRemove: (String) -> Unit,
     onReorder: (String, Int) -> Unit,
     onClearQueue: () -> Unit,
+    // Select mode (plan section 8). Play next here *moves* the selection up as a block; Remove
+    // drops it, with no per-item Undo. No defaults on these three: the sheet always draws their
+    // buttons, so a caller that forgot one would ship a button that does nothing (#232).
+    onMoveNext: (Set<String>) -> Unit,
+    onRemoveItems: (Set<String>) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
     removalSignal: QueueRemovalSignal? = null,
     onUndoRemoval: () -> Unit = {},
     onRemovalSignalConsumed: () -> Unit = {},
-    // Select mode (plan section 8). Play next here *moves* the selection up as a block; Remove
-    // drops it, with no per-item Undo.
-    onMoveNext: (Set<String>) -> Unit = {},
-    onRemoveItems: (Set<String>) -> Unit = {},
-    onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     // Details and rating, by song id: neither touches the queue or what is playing (#215).
     songActions: QueueSongActions = QueueSongActions(),
 ) {

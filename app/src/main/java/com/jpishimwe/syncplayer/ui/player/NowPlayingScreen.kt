@@ -10,6 +10,7 @@ import com.jpishimwe.syncplayer.util.formatDuration
 @Composable
 fun NowPlayingScreen(
     onNavigateBack: () -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
     modifier: Modifier = Modifier,
     onSheetDrag: (deltaY: Float) -> Unit = {},
     onSheetDragEnd: (velocityY: Float) -> Unit = {},
@@ -24,6 +25,7 @@ fun NowPlayingScreen(
         uiState = uiState.value,
         onEvent = viewModel::onEvent,
         onNavigateBack = onNavigateBack,
+        onAddToPlaylist = onAddToPlaylist,
         modifier = modifier,
         formatTime = ::formatDuration,
         rating = rating.value,
