@@ -64,16 +64,6 @@ class SyncOrchestrator
                 .map { it[KEY_LAST_SYNC_TIME] ?: 0L }
                 .stateIn(appScope, SharingStarted.Eagerly, 0L)
 
-        /**
-         * Whether this device has compared everything with the cloud since #233. Before that fix, a
-         * change made while a sync ran was skipped for good, so the first sync after it looks at
-         * every row instead of only those newer than [lastSyncTime].
-         */
-        private val fullCompareDone: StateFlow<Boolean> =
-            dataStore.data
-                .map { it[KEY_FULL_COMPARE_DONE] ?: false }
-                .stateIn(appScope, SharingStarted.Eagerly, false)
-
         init {
             // Seeding synchronously off `lastSyncTime.value` (still 0L before the first real
             // DataStore emission lands) would race the first real sync triggered from
@@ -149,16 +139,20 @@ class SyncOrchestrator
                 return SyncOutcome.NOT_SIGNED_IN
             }
             val startedAt = System.currentTimeMillis()
-            val lastSync = if (fullCompareDone.value) lastSyncTime.value else 0L
-            logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
+                // Read here, not from lastSyncTime: just after a cold start that still holds its
+                // default, which would repeat the full comparison.
+                val stored = dataStore.data.first()
+                val fullCompareDone = stored[KEY_FULL_COMPARE_DONE] ?: false
+                val lastSync = if (fullCompareDone) stored[KEY_LAST_SYNC_TIME] ?: 0L else 0L
+                logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
                 // Snapshot before the pull: pulled events land locally with a playedAt past
                 // lastSync, and pushing them straight back would be a pointless write (SY-2).
                 val localHistory = listeningHistoryDao.getHistorySince(lastSync)
                 val remote = pull(userId, lastSync)
-                push(userId, lastSync, localHistory, remote.playlists)
+                push(userId, lastSync, localHistory, remote)
                 dataStore.edit {
                     it[KEY_LAST_SYNC_TIME] = startedAt - WRITE_OVERLAP_MS
                     it[KEY_FULL_COMPARE_DONE] = true
@@ -195,23 +189,29 @@ class SyncOrchestrator
             userId: String,
             lastSync: Long,
             newHistory: List<ListeningHistoryEntity>,
-            remotePlaylists: Map<String, FirestorePlaylist>,
+            remote: RemoteSnapshot,
         ) {
             // Raw rows, never songs_resolved: the fingerprint is the document key (#148).
             val allSongs = songSyncDao.getLiveRows()
             logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
             val fingerprintMap: Map<Long, String> = allSongs.associate { it.id to it.fingerprint() }
 
-            hygieneSync.pushSongDocuments(userId, allSongs, fingerprintMap, lastSync)
+            hygieneSync.pushSongDocuments(
+                userId,
+                allSongs,
+                fingerprintMap,
+                lastSync,
+                remote.songs,
+            )
 
-            hygieneSync.pushAliases(userId, lastSync)
+            hygieneSync.pushAliases(userId, lastSync, remote.aliases.values)
 
             // Push playlists modified since last sync
             val allPlaylists = playlistDao.getAllPlaylistsList()
             val playlistsToSync =
                 allPlaylists.filter {
                     isPending(it.lastModified, lastSync) &&
-                        isNewerThanCloud(it, remotePlaylists[it.remoteId])
+                        isNewerThanCloud(it, remote.playlists[it.remoteId])
                 }
             logD("push(): ${playlistsToSync.size} playlists to push")
             for (playlist in playlistsToSync) {
@@ -259,11 +259,17 @@ class SyncOrchestrator
 
         companion object {
             private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
+
+            /**
+             * Set once this device has compared everything with the cloud. Before #233, a change
+             * made while a sync ran was skipped for good, so the first sync after that fix looks
+             * at every row instead of only those newer than the stored time.
+             */
             private val KEY_FULL_COMPARE_DONE = booleanPreferencesKey("full_compare_done")
 
             /**
-             * Some writers read the clock before they commit (a re-link in `LibraryReconciler`, an
-             * M3U import), so a row that a sync missed can be a little older than its start.
+             * Some writers read the clock before they commit, such as a re-link in
+             * `LibraryReconciler`, so a row that a sync missed can be a little older than its start.
              */
             private const val WRITE_OVERLAP_MS = 10_000L
         }

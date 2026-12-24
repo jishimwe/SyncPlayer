@@ -33,13 +33,15 @@ class HygieneSync
 
         /**
          * Pushes each song's groups dirty since [lastSync] and nothing else (#150, N2) -- see
-         * [songSyncPayload]. Dirty overrides, tombstones included, are read once (#153).
+         * [songSyncPayload] -- leaving out those [cloud], the pulled documents, already holds
+         * (#233). Dirty overrides, tombstones included, are read once (#153).
          */
         suspend fun pushSongDocuments(
             userId: String,
             songs: List<Song>,
             fingerprints: Map<Long, String>,
             lastSync: Long,
+            cloud: Map<String, FirestoreSongMetadata>,
         ) {
             val dirtyOverrides =
                 songOverrideDao
@@ -52,15 +54,27 @@ class HygieneSync
                 if (fields.isEmpty()) continue
                 dirty[fingerprints.getValue(song.id)] = fields
             }
-            if (dirty.isNotEmpty()) syncRepository.pushSongMetadataBatch(userId, dirty)
-            logD("push(): ${dirty.size} songs pushed")
+            // Only now that each document has its one payload: two files with the same tags share a
+            // document, and a pull merges it into the last row only. Skipping that row in the loop
+            // would leave the other row's unmerged values to be sent.
+            val changed =
+                dirty
+                    .mapValues { (fingerprint, fields) ->
+                        fields.withoutGroupsIn(cloud[fingerprint])
+                    }.filterValues { it.isNotEmpty() }
+            if (changed.isNotEmpty()) syncRepository.pushSongMetadataBatch(userId, changed)
+            logD("push(): ${changed.size} songs pushed")
         }
 
+        /** Pushes each alias changed since [lastSync], except those [cloud] already holds (#233). */
         suspend fun pushAliases(
             userId: String,
             lastSync: Long,
+            cloud: Collection<FirestoreArtistAlias>,
         ) {
-            val aliasesToSync = artistAliasDao.getModifiedSince(lastSync)
+            val held = cloud.toSet()
+            val aliasesToSync =
+                artistAliasDao.getModifiedSince(lastSync).filter { it.toFirestore() !in held }
             logD("push(): ${aliasesToSync.size} artist aliases to push")
             for (alias in aliasesToSync) {
                 syncRepository.pushAlias(userId, alias)

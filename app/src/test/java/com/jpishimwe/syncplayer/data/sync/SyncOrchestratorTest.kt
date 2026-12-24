@@ -21,6 +21,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -516,9 +518,11 @@ class SyncOrchestratorTest {
         runTest {
             // The init seed's `dataStore.data.first()` stays suspended until release() — standing
             // in for the seed's read losing the scheduling race to MainActivity.onResume's
-            // immediate `sync()` call, which is the scenario the guard exists for.
+            // immediate `sync()` call, which is the scenario the guard exists for. sync() reads
+            // the store itself, so only the readers from construction are held back.
             val gatedStore = GatedInitDataStore()
             val seededOrchestrator = buildOrchestrator(gatedStore)
+            gatedStore.holdNewReaders = false
             authRepository.emitSignedIn()
 
             val outcome = seededOrchestrator.sync()
@@ -561,13 +565,16 @@ class SyncOrchestratorTest {
 }
 
 /**
- * A [DataStore] whose `data` never emits until [release] supplies it — used to hold the init
- * seed's `dataStore.data.first()` open while a real `sync()` runs to completion, so the
- * `if (it is SyncStatus.Idle)` guard can be exercised deterministically.
+ * A [DataStore] whose readers, while [holdNewReaders] is true, get nothing until [release]
+ * supplies it — used to hold the init seed's `dataStore.data.first()` open while a real `sync()`
+ * runs to completion, so the `if (it is SyncStatus.Idle)` guard can be exercised
+ * deterministically. A reader that starts later reads an empty store at once.
  */
 private class GatedInitDataStore : DataStore<Preferences> {
+    var holdNewReaders = true
     private val _data = MutableSharedFlow<Preferences>(replay = 1)
-    override val data: Flow<Preferences> = _data
+    override val data: Flow<Preferences> =
+        flow { if (holdNewReaders) emitAll(_data) else emit(emptyPreferences()) }
 
     suspend fun release(lastSyncTime: Long) {
         _data.emit(mutablePreferencesOf(longPreferencesKey("last_sync_time") to lastSyncTime))

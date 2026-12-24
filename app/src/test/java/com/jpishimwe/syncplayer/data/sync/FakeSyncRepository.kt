@@ -46,6 +46,9 @@ class FakeSyncRepository : SyncRepository {
         change?.invoke()
     }
 
+    /** Runs once, after a pull's last read: another device writing before this one's push (#233). */
+    var afterPull: (() -> Unit)? = null
+
     val pushedAliases = mutableListOf<ArtistAliasEntity>()
     var remoteAliases: Map<String, FirestoreArtistAlias> = emptyMap()
 
@@ -139,13 +142,16 @@ class FakeSyncRepository : SyncRepository {
     ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
         throwOnPullHistory?.let { throw it }
-        return if (mergePushesIntoRemote) {
-            remoteHistory.filter {
-                it.playedAt >= since
+        val events =
+            if (mergePushesIntoRemote) {
+                remoteHistory.filter { it.playedAt >= since }
+            } else {
+                remoteHistory
             }
-        } else {
-            remoteHistory
-        }
+        val change = afterPull
+        afterPull = null
+        change?.invoke()
+        return events
     }
 }
 

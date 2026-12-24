@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.data.sync
 
+import com.jpishimwe.syncplayer.model.ArtistAliasEntity
+
 /**
  * Firestore document: users/{userId}/songs/{fingerprint}
  *
@@ -38,6 +40,15 @@ data class FirestoreArtistAlias(
     val lastModified: Long = 0,
     val deletedAt: Long = 0,
 )
+
+/** The document this alias is stored as. */
+fun ArtistAliasEntity.toFirestore(): FirestoreArtistAlias =
+    FirestoreArtistAlias(
+        variant = variant,
+        canonical = canonical,
+        lastModified = lastModified,
+        deletedAt = deletedAt,
+    )
 
 /**
  * Nested inside FirestorePlaylist.songs array.

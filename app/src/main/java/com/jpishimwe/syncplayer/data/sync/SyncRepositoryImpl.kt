@@ -72,13 +72,7 @@ class SyncRepositoryImpl
             alias: ArtistAliasEntity,
         ) {
             val docId = sha1Hex(alias.variant)
-            val data =
-                FirestoreArtistAlias(
-                    variant = alias.variant,
-                    canonical = alias.canonical,
-                    lastModified = alias.lastModified,
-                    deletedAt = alias.deletedAt,
-                )
+            val data = alias.toFirestore()
             val path = "users/$userId/artistAliases/$docId"
             logD("pushAlias: $path variant=${alias.variant} -> ${alias.canonical}")
             db

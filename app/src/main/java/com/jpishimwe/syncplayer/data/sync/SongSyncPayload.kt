@@ -54,6 +54,45 @@ fun songSyncPayload(
         }
     }
 
+/** The fields of each sync group of a song document, its clock included. */
+private val SYNC_GROUPS =
+    listOf(
+        setOf("playCount", "rating", "lastPlayed", "lastModified"),
+        setOf("hiddenAt", "hiddenModifiedAt"),
+        setOf(
+            "overrideTitle",
+            "overrideArtist",
+            "overrideAlbumArtist",
+            "overrideAlbum",
+            "overrideModifiedAt",
+        ),
+    )
+
+/**
+ * This payload without the groups [cloud] already holds, clock and values alike (#233). Sending
+ * such a group could only do harm: if another device changed it since this device's pull, the
+ * copy would overwrite that edit, and the other device, having sent it, would not send it again.
+ */
+internal fun Map<String, Any?>.withoutGroupsIn(cloud: FirestoreSongMetadata?): Map<String, Any?> {
+    if (cloud == null) return this
+    val held =
+        mapOf(
+            "playCount" to cloud.playCount,
+            "rating" to cloud.rating,
+            "lastPlayed" to cloud.lastPlayed,
+            "lastModified" to cloud.lastModified,
+            "hiddenAt" to cloud.hiddenAt,
+            "hiddenModifiedAt" to cloud.hiddenModifiedAt,
+            "overrideTitle" to cloud.overrideTitle,
+            "overrideArtist" to cloud.overrideArtist,
+            "overrideAlbumArtist" to cloud.overrideAlbumArtist,
+            "overrideAlbum" to cloud.overrideAlbum,
+            "overrideModifiedAt" to cloud.overrideModifiedAt,
+        )
+    val unchanged = SYNC_GROUPS.filter { group -> group.all { it in this && this[it] == held[it] } }
+    return this - unchanged.flatten().toSet()
+}
+
 /** True when the metadata group has something to push: dirty since [lastSync], or on a first sync, non-empty. */
 internal fun Song.hasMetadataToPush(lastSync: Long): Boolean =
     lastModified > lastSync ||
