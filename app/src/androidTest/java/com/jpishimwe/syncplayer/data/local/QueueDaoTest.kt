@@ -1,11 +1,14 @@
 package com.jpishimwe.syncplayer.data.local
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -115,4 +118,54 @@ class QueueDaoTest {
             assertEquals(1, queue.size)
             assertEquals("a", queue[0].id)
         }
+
+    @Test
+    fun replaceQueue_leavesOnlyTheNewRows() =
+        runTest {
+            dao.insertList(
+                listOf(
+                    QueueEntity(id = "a", songId = 1L, position = 0),
+                    QueueEntity(id = "b", songId = 2L, position = 1),
+                ),
+            )
+            val newRows =
+                listOf(
+                    QueueEntity(id = "b", songId = 2L, position = 0),
+                    QueueEntity(id = "c", songId = 3L, position = 1),
+                )
+
+            dao.replaceQueue(newRows)
+
+            assertEquals(newRows, dao.getQueue())
+        }
+
+    /** #228: the trigger rejects the second new row, after the old rows are already deleted. */
+    @Test
+    fun replaceQueue_keepsTheOldRowsWhenAnInsertFails() {
+        val oldRows =
+            listOf(
+                QueueEntity(id = "a", songId = 1L, position = 0),
+                QueueEntity(id = "b", songId = 2L, position = 1),
+            )
+        runBlocking { dao.insertList(oldRows) }
+        database.openHelper.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER reject_row BEFORE INSERT ON queue WHEN NEW.id = 'rejected'
+            BEGIN SELECT RAISE(ABORT, 'rejected row'); END
+            """.trimIndent(),
+        )
+
+        assertThrows(SQLiteConstraintException::class.java) {
+            runBlocking {
+                dao.replaceQueue(
+                    listOf(
+                        QueueEntity(id = "c", songId = 3L, position = 0),
+                        QueueEntity(id = "rejected", songId = 4L, position = 1),
+                    ),
+                )
+            }
+        }
+
+        assertEquals(oldRows, runBlocking { dao.getQueue() })
+    }
 }
