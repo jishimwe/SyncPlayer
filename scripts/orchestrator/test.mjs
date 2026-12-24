@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
 import { commandProblem, fileProblem, problem } from "./guard.mjs";
-import { coveredBy, judge, mainState } from "./land.mjs";
+import { coveredBy, emulatorState, judge, mainState } from "./land.mjs";
 import { git, here } from "./lib.mjs";
 import { ATTENDED, NEVER, floorFor, floorOfDiff } from "./tiers.mjs";
 import { PAGE_EVERY, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
@@ -159,6 +159,14 @@ describe("land", () => {
     ["a docs PR behind on code", "merge", facts({ files: ["docs/a.md"], behind: ["app/x.kt"] })],
     ["main is red", "refuse", facts({ mainRun: "red" })],
     ["main is still running", "wait", facts({ mainRun: "running" })],
+    ["UI without an emulator run", "wait", facts({ files: [`${main}/ui/player/A.kt`] })],
+    ["UI, emulator running", "wait", facts({ files: [`${main}/ui/player/A.kt`], emulator: "running" })],
+    ["UI, emulator failed", "refuse", facts({ files: [`${main}/ui/player/A.kt`], emulator: "red" })],
+    ["UI, emulator green", "merge", facts({ files: [`${main}/ui/player/A.kt`], emulator: "green" })],
+    ["device tests without an emulator run", "wait", facts({ files: ["app/src/androidTest/java/com/jpishimwe/syncplayer/ATest.kt"] })],
+    ["resources without an emulator run", "wait", facts({ files: ["app/src/main/res/values/strings.xml"] })],
+    ["the database without an emulator run", "wait", facts({ files: [`${main}/data/local/SongDao.kt`] })],
+    ["unit tests need no emulator", "merge", facts({ files: ["app/src/test/java/com/jpishimwe/syncplayer/ui/ATest.kt"] })],
     ["conflicts", "refuse", facts({}, { mergeable: "CONFLICTING" })],
     ["already merged", "refuse", facts({}, { state: "MERGED" })],
     ["a draft", "refuse", facts({}, { isDraft: true })],
@@ -174,6 +182,18 @@ describe("land", () => {
     assert.equal(mainState([entry("completed", "failure"), entry("completed", "success")]), "red");
     assert.equal(mainState([entry("in_progress", ""), entry("completed", "success")]), "running");
     assert.equal(mainState([]), "running");
+  });
+
+  test("the emulator's last word on this version", () => {
+    const entry = (headSha, status, conclusion) => ({ headSha, status, conclusion });
+    const green = entry("b", "completed", "success");
+    assert.equal(emulatorState([], ["a"]), null);
+    assert.equal(emulatorState([green], ["a"]), null, "another version");
+    assert.equal(emulatorState([green], ["a", "b"]), "green", "kept through a clean update from main");
+    assert.equal(emulatorState([entry("b", "completed", "cancelled"), green], ["b"]), "green");
+    assert.equal(emulatorState([entry("b", "completed", "failure"), green], ["b"]), "red");
+    assert.equal(emulatorState([entry("b", "completed", "timed_out")], ["b"]), "red");
+    assert.equal(emulatorState([entry("b", "in_progress", ""), green], ["b"]), "running");
   });
 
   test("an approval survives only a merge of main that git makes by itself", () => {
@@ -285,6 +305,7 @@ describe("guard", () => {
       "gh api repos/a/b/pulls/5",
       "gh issue comment 5 --body-file x",
       "gh workflow run instrumented.yml --ref main",
+      "gh workflow run instrumented.yml --ref fix/7-thing",
       "gh secret list",
       "./gradlew.bat assembleDebug",
       "bash scripts/gates.sh",

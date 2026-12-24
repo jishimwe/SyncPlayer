@@ -14,6 +14,8 @@ const BOT = "syncplayer-bot";
 const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
 const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
+// What the instrumented tests cover. CI only compiles them; instrumented.yml runs them on an emulator.
+const ON_DEVICE = /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui|data\/local)\/)/;
 // How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
 const BOT_AS_AUTHOR = `app/${BOT}`; // gh pr view
 const BOT_AS_COMMENTER = `${BOT}[bot]`; // REST API
@@ -51,9 +53,17 @@ function newestChecks(rollup) {
   return [...newest.values()];
 }
 
+/** runs: newest first. The last word on this version, or null. A cancelled run says nothing. */
+export function emulatorState(runs, covered) {
+  const latest = runs.find((entry) => covered.includes(entry.headSha) && entry.conclusion !== "cancelled");
+  if (!latest) return null;
+  if (latest.status !== "completed") return "running";
+  return latest.conclusion === "success" ? "green" : "red";
+}
+
 /** Pure: facts in, reasons not to merge out. `wait` can clear by itself or by the maintainer. */
 export function judge(facts) {
-  const { pr, comments, floor, covered, behind, files, mainRun, unattended } = facts;
+  const { pr, comments, floor, covered, behind, files, mainRun, emulator, unattended } = facts;
   const refuse = [];
   const wait = [];
 
@@ -100,6 +110,12 @@ export function judge(facts) {
   const gate = checks.find(({ name }) => name === GATE)?.result;
   if (needsBuild && (!gate || gate === "SKIPPED" || gate === "NEUTRAL")) wait.push("CI has not built this version");
 
+  if (files.some((path) => ON_DEVICE.test(path))) {
+    if (emulator === "red") refuse.push("the emulator tests failed");
+    else if (emulator === "running") wait.push("the emulator tests are still running");
+    else if (emulator !== "green") wait.push("the emulator tests have not run on this version; start instrumented.yml on the branch");
+  }
+
   if (pr.mergeable === "CONFLICTING") refuse.push("it conflicts with main");
   else if (pr.mergeable !== "MERGEABLE") wait.push("GitHub is still working out whether it can merge");
   // CI tested the branch without what main gained since. That only matters if both sides are code.
@@ -138,12 +154,15 @@ function main() {
   const head = pr.headRefOid;
   const { tier: floor, reasons } = floorOfDiff(cwd, "origin/main", head);
   const from = git(cwd, "merge-base", "origin/main", head);
+  const covered = coveredBy(cwd, head);
+  const emulatorRuns = gh("run", "list", "--workflow", "instrumented.yml", "--branch", pr.headRefName, "--limit", "20", "--json", "status,conclusion,headSha");
   const verdict = judge({
     pr,
     comments,
     floor,
     files: reasons.map(({ path }) => path),
-    covered: coveredBy(cwd, head),
+    covered,
+    emulator: emulatorState(JSON.parse(emulatorRuns), covered),
     behind: git(cwd, "diff", "--name-only", "--no-renames", from, "origin/main").split("\n").filter(Boolean),
     mainRun: mainState(
       JSON.parse(gh("run", "list", "--workflow", "ci-main.yml", "--branch", "main", "--limit", "10", "--json", "status,conclusion")),

@@ -47,6 +47,9 @@ Check each one the change comes near:
 Also say plainly if the change deletes or rewrites user data, widens the project's scope, or
 redesigns a screen. Those need the maintainer's decision (`docs/process.md`).
 
+If you were given the maintainer's decision, compare the change with it. Name every choice it does not
+cover, and everything that goes against it, even when the code explains or improves on it.
+
 ## Report
 
 Start with a verdict: **ready**, **ready after fixes**, or **not ready**. Then the findings, most

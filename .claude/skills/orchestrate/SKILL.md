@@ -120,29 +120,48 @@ raise `rev` and set `status` to `open`.
 
 An approved approach does not approve the PR. That still lands by its own tier.
 
+**When the answer does not settle something.** Work often meets a case the question left out.
+
+- A small gap that fits the answer: choose, and list it in the PR under **Not covered by your decision**.
+- Anything that contradicts the answer, or that the maintainer was told would stay the same: do not build
+  it, even if it looks better. If the issue cannot be finished without it, ask again: raise `rev`, set
+  `status` to `open`, say in `inShort` what turned up, swap `agent-working` for `needs-decision`, keep the
+  worktree and go to the next issue. If it can wait, leave it out and name it in the PR.
+
 ## 6. Implement
 
 1. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder.
 2. Start one fresh worker agent. Tell it: the issue and any decision, word for word; the folder, and
    that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to commit but not push;
-   and to report what it changed, what it tested, what it doubts, and any choice it made for you.
-3. Read the diff yourself. Run `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
+   and to report what it changed, what it tested, what it doubts, and any choice it made for you. If the
+   decision leaves a case open, it reports that; it does not go against the decision.
+3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
+   `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
 4. Tablet work: `DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-<issue>`, or with `-- <command>`.
    Exit 3 means the tablet was **not** restored: run `recover`, and if that fails, stop all tablet work
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
-5. Run `/code-review` on the branch and fix the real problems. Ask it directly whether the change
-   deletes user data, widens the scope or redesigns a screen. If so, it is tier 3.
+5. **If the maintainer will owe a check after the merge, add a row for it to "Open gates" in
+   `docs/status.md`**: what to do, and on which device. Commit it before the review, so the review covers it.
+6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote the brief.
+   Set its effort: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
+   issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
+   whether the change deletes user data, widens the scope or redesigns a screen (then it is tier 3), and
+   whether it goes beyond the decision or against it. Fix the real problems, then have the new commit
+   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment.
 
 Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on.
 
 ## 7. Open the PR and land it
 
-1. Add the log entry in `docs/log/YYYY-MM.md` to the branch. Push with `git push -u origin HEAD`.
+1. Push with `git push -u origin HEAD`. If the change touches `ui/`, `data/local/`, `res/` or `androidTest/`, start the emulator tests at once,
+   beside CI: `gh workflow run instrumented.yml --ref <branch>`, with your normal login, because the bot
+   may not start workflows. CI only compiles these tests, and the tablet's wide screen hides failures.
+   `land.mjs` waits for a green run. Repeat it after new commits, except a clean merge of `main`.
 2. Create the PR as the bot from `.github/pull_request_template.md`: the Tier line (`land.mjs` refuses the
-   template's `?`), a Decision block
-   the maintainer can judge without reading code, and what was not tested. **[W]**
+   template's `?`), a Decision block the maintainer can judge without reading code, what the decision did
+   not cover, and what was not tested. **[W]**
 3. Comment on the PR as the bot: `<!-- code-review: pass <full commit> -->` with one line on what the
-   review checked. Write `fail` if problems remain. Repeat it after every new commit.
+   review checked and at which effort. Write `fail` if problems remain. Repeat it after every new commit.
 4. Wait for CI in the background. A new PR has no checks for a while, and `--watch` then ends at once, so
    wait for the build to be listed first. A docs-only PR has no build: skip the loop.
 
@@ -150,6 +169,9 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
    for _ in $(seq 40); do gh pr checks <pr> 2>/dev/null | grep -q build-and-test && break; sleep 15; done
    gh pr checks <pr> --watch
    ```
+
+   If you started the emulator tests, wait for that run too, then read it with `gh run view <id>`. Ask for
+   approval only once it is green: the maintainer can merge without `land.mjs`.
 
    If the build is still not listed after those ten minutes, look for a conflict with `main` or a fault in
    Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
@@ -163,7 +185,8 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
 1. Read CI Main with `gh run view <id>`. **If it is red, stop merging**, open a revert PR and report it
    first. Docs-only merges have no run.
 2. Comment on the issue: what landed, the decision taken and why, and anything still owed. Check that
-   it closed, or stayed open if a device check is owed. Remove the run's labels.
+   it closed, or stayed open if a device check is owed, and that each owed check has its row in "Open gates".
+   Remove the run's labels.
 3. `node scripts/orchestrator/worktree.mjs remove <issue>`.
 
 ## 9. When to stop
@@ -183,7 +206,8 @@ should not have to come and say so.
 
 1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
-   decision), **Blocked or waiting for the tablet**, **Usage**.
+   decision), **Checks you owe** (every row this run added to "Open gates"), **Blocked or waiting for the
+   tablet**, **Usage**.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting. If a decision

@@ -90,14 +90,20 @@ Needed for anything a unit test cannot see: UI, motion, playback, widget, sync, 
 - Judge motion and performance on a **release** build.
 - Check which build is installed before measuring anything.
 
-**Done when** the result is recorded, or the PR says plainly what is still owed.
+**Done when** the result is recorded, or the PR says plainly what is still owed and the same PR adds a
+row for it to "Open gates" in [[status]].
 
 ## 6. Merge
 
 - Push the branch and open a PR. Its description opens with a **Decision** block: the choice in plain
   words, why, the alternatives, and how to undo it. Then what was tested, and what was not.
 - `Closes #n` when the merge finishes the issue. `Refs #n` when device acceptance is still owed.
-- Review the diff with `/code-review` before asking anyone to merge.
+- Have a fresh `code-reviewer` agent review the diff before asking anyone to merge. Whoever wrote or
+  directed the change does not review it. Effort: medium for tier 1, high for tiers 2 and 3.
+- If the change touches `ui/`, `data/local/`, `res/` or `androidTest/`, `instrumented.yml` must be green on
+  the branch first. CI only compiles those tests, and the tablet's wide screen hides failures.
+- Choices that a decision left open are listed in the PR. Anything that goes against the decision is not
+  built; it goes back to the maintainer.
 - Tier 1 needs green CI. Tier 2 and 3 also need the maintainer to merge or approve it.
 - Merge commits only. Never force-push `main`, and never push to it directly.
 
@@ -114,8 +120,8 @@ CI Main runs after the merge. Read the result with `gh run view <id>`; the exit 
 
 - Comment on the issue: what landed, the decision taken, and anything still owed.
 - A feature gets `<feature>-design.md`, describing what was **actually** built.
-- Add a short entry to `docs/log/YYYY-MM.md`. Update [[status]] only if Now, Next or an open gate
-  changed. File defects as issues, not as prose.
+- Add a short entry to `docs/log/YYYY-MM.md`. Update [[status]] if Now, Next or an open gate
+  changed; every check still owed is an open gate. File defects as issues, not as prose.
 - Delete the merged branch and its worktree. `/land` walks through stages 6 to 8.
 
 **Done when** someone who missed the work could pick up from the issue and [[status]] alone.
