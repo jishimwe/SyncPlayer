@@ -31,8 +31,8 @@ class SyncPullApplier
     ) {
         suspend fun apply(snapshot: RemoteSnapshot) {
             // Raw rows, the same identity push uses -- a remote doc is matched on raw tags.
-            val fingerprintToSong: Map<String, Song> =
-                songSyncDao.getLiveRows().associateBy { it.fingerprint() }
+            val fingerprints = songSyncDao.getLiveRows().associateWith { it.fingerprint() }
+            val fingerprintToSong = fingerprints.entries.associate { (song, key) -> key to song }
 
             // Song metadata and conflict resolution
             val localOverrides = hygieneSync.localOverrides()
@@ -113,16 +113,19 @@ class SyncPullApplier
             }
 
             // Listening history
-            // A play is identified by (song, playedAt). Skip any event already stored, whether a
-            // device's own push read back, a repeat pull, or an old duplicate document (SY-2).
+            // A play is identified by (fingerprint, playedAt). Skip any event already stored, whether
+            // a device's own push read back, a repeat pull, or an old duplicate document (SY-2). By
+            // song id, a play of one of two files with the same tags would be stored for the other
+            // one as well (#233).
             listeningHistoryDao.deleteDuplicateHistory()
+            val idToFingerprint = fingerprints.entries.associate { (song, key) -> song.id to key }
             val seen =
                 listeningHistoryDao
                     .getHistorySince(0L)
-                    .mapTo(HashSet()) { it.songId to it.playedAt }
+                    .mapTo(HashSet()) { idToFingerprint[it.songId] to it.playedAt }
             for (event in snapshot.history) {
                 val song = fingerprintToSong[event.fingerprint] ?: continue
-                if (!seen.add(song.id to event.playedAt)) continue
+                if (!seen.add(event.fingerprint to event.playedAt)) continue
                 listeningHistoryDao.insertListeningHistory(
                     ListeningHistoryEntity(songId = song.id, playedAt = event.playedAt),
                 )

@@ -45,7 +45,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | List rows, step 2 | Playlist Remove, real play counts, History select mode, and queue Remove were never checked on a device ([[list-row-plan]]) |
 | Player, split screen | Rotation is verified, split screen is not |
 | #215, rating from the lists | On the phone, with the next release: open Details from a song's menu, rate a few songs in select mode, tap Undo |
-| #233, changes during a sync | With the next release on phone and tablet. **Before updating**, write down a few play counts, ratings and playlists on both. Update both, sync one to the end, then the other, then the first again, and compare with the notes. Then on one device tap Sync now and rate several songs one after another until it ends; sync that device again, then the other, and compare every one of those ratings |
+| #233, changes during a sync | With the next release on phone and tablet. **Before updating**, write down a few play counts, ratings and playlists on both. Update both, sync one to the end, then the other, then the first again, and compare: each song should end with the higher count and the newer rating. Then edit about ten playlists on one device, which makes the next sync slower, tap Sync now there and rate songs one after another until it ends. Sync that device again, then the other, and compare every one of those ratings. A pass is weak evidence, because a sync is short; the unit tests are the real proof |
 
 ## Known gaps without an issue
 

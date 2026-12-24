@@ -112,7 +112,10 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
         }
 
-        /** True if push() would upload anything for the current [lastSyncTime], across all tables. */
+        /**
+         * True if push() has anything to consider for the current [lastSyncTime], across all tables.
+         * It may still send nothing, when the pull shows that the cloud already holds those rows.
+         */
         suspend fun hasPendingChanges(): Boolean {
             val lastSync = lastSyncTime.value
             return songSyncDao.hasPendingSongChanges(lastSync) ||

@@ -49,6 +49,21 @@ class SyncHistoryDedupeTest {
         }
 
     @Test
+    fun `a play of one of two files with the same tags is not copied to the other`() =
+        runTest {
+            // A pull finds the last of the two rows, but the play belongs to the first.
+            val server = server()
+            server.remoteHistory = listOf(FirestoreHistoryEvent(key, 100L))
+            val device = HygieneSyncHarness(server)
+            device.songs.songs = listOf(song, song.copy(id = 2))
+            device.history.history = listOf(play(100L, id = 1))
+
+            device.orchestrator.sync()
+
+            assertEquals(listOf(play(100L, id = 1)), device.history.history)
+        }
+
+    @Test
     fun `events pulled from another device are not pushed back`() =
         runTest {
             val server = server()

@@ -43,7 +43,7 @@ interface SongSyncDao {
     suspend fun getPlaylistSongRows(playlistId: Long): List<Song>
 
     /**
-     * Whether `SyncOrchestrator.push` would upload anything from `songs` for [lastSync] -- the
+     * Whether `SyncOrchestrator.push` has anything from `songs` to consider for [lastSync] -- the
      * metadata group (with its first-sync special case for non-empty rows) or the hidden group, each on its own
      * clock (#150), mirroring `songSyncPayload` without loading every row (#94).
      */
