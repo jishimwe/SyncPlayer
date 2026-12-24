@@ -1,0 +1,87 @@
+---
+type: plan
+feature: sync
+status: planned
+tags:
+  - type/plan
+  - status/planned
+  - feature/sync
+---
+
+# Sync with more than three sources: notes
+
+> **Notes, not a plan. Nothing here is decided.** Asked for with #233. A source is anything that
+> writes to the same cloud data: a phone, a tablet, MusicBee, YouTube Music. How sync works today is
+> in [[sync-design]]; the planned players are in [[sync-providers-plan]].
+
+## Conclusion
+
+**Yes: review and redesign parts of it before the first outside player writes anything.** The base
+can stay: one cloud store, and songs matched by their tags. Three rules cannot: how plays are
+counted, how changes are found, and how playlists are saved. They already lose data with two
+devices, and each new source makes that more likely. A full rewrite is not needed.
+
+## What holds for any number of sources
+
+Read in the code:
+
+- **Song identity.** `SongFingerprint` uses only tags and length, so any source can compute it.
+- **History.** One play is one document, named after the song and the time. Sending it twice changes
+  nothing.
+- **Hiding, tag edits and artist merges.** Each has its own clock, and the newest edit wins. A push
+  writes only the groups that changed.
+- **Finding your own changes.** Since #233 a source counts from the start of its last sync. This
+  uses only its own clock.
+
+## What breaks or gets worse
+
+### Read in the code
+
+| Problem | With each source added | Issue |
+| ------- | ---------------------- | ----- |
+| **Plays are not added up.** The highest count wins. A song at 10, played twice on one device and three times on another, ends at 13, not 15 | More plays lost | none yet |
+| **A rating shares its clock with plays.** A play after a rating makes an older rating look newer | More plays, so more ratings undone | #174 (S6) |
+| **Late plays are never fetched.** A source asks for plays made since its last sync, not for plays uploaded since then | More sources that upload late | #237 |
+| **A playlist is saved whole.** Two edits between syncs: one is lost | More editors | none yet |
+| **A playlist forgets songs a device lacks.** A pull drops them. If that device then edits the playlist, the short list replaces the full one everywhere | Each player has a different library, so this becomes normal | none yet |
+| **The last writer wins, not the last editor.** A source reads, merges, then writes. A write by another source in between is overwritten | More overlap | none yet |
+| **Every sync reads every song and playlist.** About 1,340 reads, of 50,000 free a day: about 37 syncs a day for all sources together | The same limit, shared by more | #174 (S3) |
+
+"Newest wins" also compares clocks of different devices. A source whose clock runs ahead wins too
+often. Nothing in the code checks for this.
+
+### Suspected, not tested
+
+- **YouTube Music will hit the playlist problem hardest**, because many of its songs are not on the
+  phone at all.
+- **Tags will differ more between players** than between two copies of the same files, so more songs
+  will not match. The number of unmatched songs is not measured today.
+- **Two syncs on one device can overlap.** Nothing in `SyncOrchestrator` prevents it, and the
+  duplicate playlists in [[2026-12]] were put down to it.
+
+### A conflict with the existing plan
+
+[[android-prereqs-plan]] wants each source to add its new plays to the cloud count
+(`FieldValue.increment`). That adds plays up correctly, but **sending the same play twice then counts
+it twice**. Since #233 some plays are sent twice on purpose. So that step must not be built as
+written.
+
+One option: each source stores its own count in the song document, and the total is the sum. Sending
+it twice is harmless, and no source overwrites another.
+
+## What to change, in which order
+
+1. **Give ratings their own clock** (#174, S6). Small, and it helps with two devices already.
+2. **Stamp each upload with the server's time, and fetch by that** (#237, #174 S3). One change fixes
+   late plays, cuts the reads, and stops relying on other devices' clocks for finding changes.
+3. **Count plays per source.** Needs a decision, a change to the cloud data, and a way to carry over
+   today's totals.
+4. **Keep playlist songs a device does not have**, then merge edits per song instead of per list.
+5. **Then add the first outside player**, reading only. Let it write once steps 1 to 4 hold.
+
+Steps 1 and 2 are worth doing even if no player is ever added. Steps 3 and 4 have no issue yet.
+
+## To decide first
+
+- Must plays from all sources add up exactly, or is "roughly right" enough?
+- May an outside player change playlists, or only read them?
