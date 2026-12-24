@@ -1,6 +1,8 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.ui.home.tabs.CELL_A_WIDTH_FRACTION
+import com.jpishimwe.syncplayer.ui.home.tabs.CELL_B_HEIGHT_FRACTION
 
 // The pure tiling layer for the Living Collage ground. No composables and no Random live here:
 // same playlist, same tiling, same cover order, every time. That determinism is what makes a
@@ -11,8 +13,8 @@ import com.jpishimwe.syncplayer.model.Song
 internal enum class CollageDepth { Front, Back }
 
 /**
- * One tile of the mosaic, positioned as fractions in `[0f, 1f]` of the ground box. The four cells
- * tile the box exactly -- no gaps, no overlap, covering it completely -- a property
+ * One tile of the mosaic, positioned as fractions in `[0f, 1f]` of the ground box. The cells of
+ * every layout tile the box exactly -- no gaps, no overlap, covering it completely -- a property
  * [PlaylistCollageTest] asserts rather than trusts.
  */
 internal data class CollageCell(
@@ -26,9 +28,9 @@ internal data class CollageCell(
     val anchored: Boolean,
 )
 
-// Cell A's height, and cell B's -- the two horizontal cuts. Everything else is derived so the
-// subdivision stays a clean guillotine: A and (B over C) share the left/right split at A_H, and D
-// spans the full width below it.
+// The four-cell layout: cell A's height, and cell B's -- the two horizontal cuts. Everything else
+// is derived so the subdivision stays a clean guillotine: A and (B over C) share the left/right
+// split at A_H, and D spans the full width below it.
 private const val A_H = 0.613f
 private const val B_H = 0.34f
 
@@ -41,12 +43,70 @@ private const val B_H = 0.34f
 internal const val COLLAGE_SURVIVING_BAND_FRACTION = 0.221f / 0.618f
 
 /**
+ * The cells for a playlist with [coverCount] distinct covers. Four or more get the four unequal
+ * cells of [fourCells]; fewer get one still cell per cover, so no cover repeats (#216):
+ *  - three: A at full height, B over C on its right -- the split `HistoryHeroGround` uses;
+ *  - two: A and B, both at full height;
+ *  - one: A alone, filling the box.
+ *
+ * The still cells are all Front and anchored: with no spare covers there is nothing to flip in.
+ * Every layout is declared in descending prominence order.
+ */
+internal fun collageCells(coverCount: Int): List<CollageCell> {
+    val restWidth = 1f - CELL_A_WIDTH_FRACTION
+    return when (coverCount) {
+        1 -> {
+            listOf(stillCell('A', x = 0f, y = 0f, w = 1f, h = 1f))
+        }
+
+        2 -> {
+            listOf(
+                stillCell('A', x = 0f, y = 0f, w = CELL_A_WIDTH_FRACTION, h = 1f),
+                stillCell('B', x = CELL_A_WIDTH_FRACTION, y = 0f, w = restWidth, h = 1f),
+            )
+        }
+
+        3 -> {
+            listOf(
+                stillCell('A', x = 0f, y = 0f, w = CELL_A_WIDTH_FRACTION, h = 1f),
+                stillCell(
+                    'B',
+                    x = CELL_A_WIDTH_FRACTION,
+                    y = 0f,
+                    w = restWidth,
+                    h = CELL_B_HEIGHT_FRACTION,
+                ),
+                stillCell(
+                    'C',
+                    x = CELL_A_WIDTH_FRACTION,
+                    y = CELL_B_HEIGHT_FRACTION,
+                    w = restWidth,
+                    h = 1f - CELL_B_HEIGHT_FRACTION,
+                ),
+            )
+        }
+
+        else -> {
+            fourCells()
+        }
+    }
+}
+
+private fun stillCell(
+    id: Char,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+) = CollageCell(id, x, y, w, h, depth = CollageDepth.Front, anchored = true)
+
+/**
  * The four fixed unequal cells. Prominence -- which cover goes where -- is **visible-at-pin area
  * first, total area as tiebreak**, not raw area: cell D is the largest tile but is entirely hidden
  * once the seam pins, so it is the least prominent. The ordering that falls out is A > B > C > D,
  * which puts the two best covers in the band that survives every scroll position.
  */
-internal fun collageCells(): List<CollageCell> =
+private fun fourCells(): List<CollageCell> =
     listOf(
         CollageCell(
             id = 'A',
@@ -140,8 +200,8 @@ internal fun rankCoversForCollage(songs: List<Song>): List<String> {
 /**
  * Ranked covers into cells by descending cell prominence, so the most-played cover takes the most
  * prominent cell. Returns one entry per cell in the given cell order; `null` once the ranked list
- * is exhausted ([hasEnoughCoversForCollage] rules that out for the real collage, but the function
- * stays total).
+ * is exhausted ([collageCells] never makes more cells than there are covers, but the function stays
+ * total).
  */
 internal fun assignCoversToCells(
     ranked: List<String>,
@@ -157,9 +217,20 @@ internal fun assignCoversToCells(
     return cells.map { assignment[it.id] }
 }
 
-/** The collage needs four distinct covers; fewer falls back to the name-ground field. */
-internal fun hasEnoughCoversForCollage(songs: List<Song>): Boolean =
-    rankCoversForCollage(songs).size >= 4
+/** From this many covers up, the hero is the full four-cell mosaic. */
+private const val FULL_COLLAGE_COVERS = 4
+
+/**
+ * The covers the hero is laid out for: [ranked] without those in [failed], in the same order. A
+ * song's art address is set even when its album has no artwork, so only a load can tell (#216).
+ *
+ * [FULL_COLLAGE_COVERS] or more are returned untouched, whatever failed: the full mosaic never
+ * drops into a smaller layout because of a load.
+ */
+internal fun usableCovers(
+    ranked: List<String>,
+    failed: Set<String>,
+): List<String> = if (ranked.size >= FULL_COLLAGE_COVERS) ranked else ranked - failed
 
 /** A flipper needs at least this much of its own height inside the visible band to keep flipping. */
 internal const val MIN_VISIBLE_FRACTION = 0.15f
@@ -176,10 +247,10 @@ internal fun visibleGroundFraction(collapseFraction: Float): Float =
  * Indices of the cells that may flip right now: not [CollageCell.anchored], and with at least
  * [MIN_VISIBLE_FRACTION] of their own height still inside the band visible at [collapseFraction].
  *
- * At arrival both flippers (B, D) qualify; once the seam pins, only cells inside the surviving
- * ~36% do -- so the band keeps moving and the bottom tile freezes. Returning an empty list is how
- * the scheduler stalls the flip loop instead of the call site special-casing it. **Nothing behind
- * the opaque panel ever animates.**
+ * With four cells, both flippers (B, D) qualify at arrival; once the seam pins, only cells inside
+ * the surviving ~36% do -- so the band keeps moving and the bottom tile freezes. Returning an empty
+ * list is how the scheduler stalls the flip loop instead of the call site special-casing it.
+ * **Nothing behind the opaque panel ever animates.**
  */
 internal fun eligibleCells(
     cells: List<CollageCell>,

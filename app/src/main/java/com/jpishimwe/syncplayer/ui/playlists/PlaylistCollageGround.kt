@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
 import kotlinx.coroutines.delay
 
@@ -48,29 +47,32 @@ private const val FLIP_INITIAL_HOLD_MS = 4_000L
 /**
  * The album-cover mosaic that is the Living Collage ground.
  *
- * Four covers, hard-cut with no gaps, positioned from [collageCells]' fractions against the ground
- * box. The most-played cover takes the most prominent cell ([assignCoversToCells]). The whole
- * ground is cleared from the semantics tree -- decorative, and every cover it shows is already
- * named by a row in the list below.
+ * Up to four covers, hard-cut with no gaps, positioned from [collageCells]' fractions against the
+ * ground box. The most-played cover takes the most prominent cell ([assignCoversToCells]). The
+ * whole ground is cleared from the semantics tree -- decorative, and every cover it shows is
+ * already named by a row in the list below.
  *
- * Two of the four cells flip: one at a time, ~one every 4-6s (after a [FLIP_INITIAL_HOLD_MS]
+ * With four cells, two of them flip: one at a time, ~one every 4-6s (after a [FLIP_INITIAL_HOLD_MS]
  * settle on screen entry), driven by the seeded [CollageFlipScheduler] so the sequence is stable
  * per playlist. A flip is a single `Animatable`
  * running 0 -> 180 with [rotationYFor] halving it about the 90 crossing and the cover swapping
  * there -- Compose has no `backface-visibility`, and this is how the same effect is produced
  * without stacking two faces. **Nothing behind the opaque panel animates:** [eligibleCells] gates
  * the flippers on how much of each is still inside the band the seam has not covered, so once
- * pinned only the top tile keeps moving.
+ * pinned only the top tile keeps moving. With two or three covers every cell is anchored and the
+ * flip loop never starts.
  *
- * The caller gates the whole ground on [hasEnoughCoversForCollage]; fewer than four distinct
- * covers falls back to the shared `EmptyNameGround`. It costs no extra IO -- every cover belongs
- * to a song in the list below, so Coil has already cached that bitmap for the row.
+ * [covers] are the playlist's covers from [usableCovers], best first; the caller only composes this
+ * for two or more. [onCoverFailed] reports one that did not load, so the caller can lay the hero
+ * out again without it. The mosaic costs no extra IO -- every cover belongs to a song in the list
+ * below, so Coil has already cached that bitmap for the row.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun PlaylistCollageGround(
     playlistId: Long,
-    songs: List<Song>,
+    covers: List<String>,
+    onCoverFailed: (String) -> Unit,
     height: Dp,
     collapseFraction: () -> Float,
     collageAtRest: () -> Boolean,
@@ -78,17 +80,18 @@ internal fun PlaylistCollageGround(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val cells = remember { collageCells() }
-    val ranked = remember(songs) { rankCoversForCollage(songs) }
-    val initialCovers = remember(ranked) { assignCoversToCells(ranked, cells) }
+    val cells = remember(covers.size) { collageCells(covers.size) }
+    val initialCovers = remember(covers) { assignCoversToCells(covers, cells) }
 
     // Per-cell cover, mutable because the flippers swap theirs. Keyed on initialCovers so a
-    // changed playlist reseeds the mosaic.
+    // changed playlist reseeds the mosaic, always with one entry per cell.
     val cellCovers =
         remember(initialCovers) { mutableStateListOf<String?>().apply { addAll(initialCovers) } }
 
-    val rotation = remember { Animatable(0f) }
-    var flippingCell by remember { mutableIntStateOf(-1) }
+    // Keyed like the flip loop below: a changed playlist cancels a flip part-way, and fresh state
+    // lands every tile flat instead of leaving one frozen mid-rotation.
+    val rotation = remember(playlistId, covers) { Animatable(0f) }
+    var flippingCell by remember(playlistId, covers) { mutableIntStateOf(-1) }
 
     // Android has no prefers-reduced-motion; the platform equivalent is a zero animator duration
     // scale. Compose's own MotionDurationScale would already collapse the flip tween to an instant
@@ -104,8 +107,8 @@ internal fun PlaylistCollageGround(
             ) == 0f
         }
 
-    LaunchedEffect(playlistId, ranked, reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    LaunchedEffect(playlistId, covers, reduceMotion) {
+        if (reduceMotion || cells.all { it.anchored }) return@LaunchedEffect
         val scheduler = CollageFlipScheduler(playlistId)
         delay(FLIP_INITIAL_HOLD_MS)
         while (true) {
@@ -116,7 +119,7 @@ internal fun PlaylistCollageGround(
                 continue
             }
             val onScreen = cellCovers.filterNotNull().toSet()
-            val pool = ranked.filter { it !in onScreen }
+            val pool = covers.filter { it !in onScreen }
             val plan = scheduler.next(eligibleCells(cells, collapseFraction()), pool)
             if (plan == null) {
                 delay(FLIP_STALL_MS)
@@ -188,9 +191,12 @@ internal fun PlaylistCollageGround(
                                 },
                             ),
                 ) {
+                    val cover = cellCovers[index]
                     AsyncImage(
-                        model = cellCovers[index],
+                        model = cover,
                         contentDescription = null,
+                        // Runs when the request ends in an error; a cancelled one never does.
+                        onError = { cover?.let(onCoverFailed) },
                         contentScale = ContentScale.Crop,
                         modifier =
                             if (index == flippingCell) {

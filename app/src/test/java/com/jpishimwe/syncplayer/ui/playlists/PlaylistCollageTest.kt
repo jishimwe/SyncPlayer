@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.playlists
 
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -39,7 +38,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `the four cells tile the ground box exactly`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         // Total area is exactly 1.
         val area = cells.sumOf { (it.w * it.h).toDouble() }
         assertTrue(abs(area - 1.0) < 1e-4, "cells cover area $area, expected 1.0")
@@ -53,7 +52,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `the cells meet with no gap along their shared seams`() {
-        val cells = collageCells().associateBy { it.id }
+        val cells = collageCells(4).associateBy { it.id }
         val a = cells.getValue('A')
         val b = cells.getValue('B')
         val c = cells.getValue('C')
@@ -72,7 +71,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `exactly two cells are anchored and two flip`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         assertEquals(2, cells.count { it.anchored })
         assertEquals(2, cells.count { !it.anchored })
         // The flippers are B and D.
@@ -81,7 +80,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `exactly one cell is on the Back depth layer`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         val back = cells.filter { it.depth == CollageDepth.Back }
         assertEquals(1, back.size)
         assertEquals('D', back.single().id)
@@ -89,7 +88,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `cells are declared in descending prominence order`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         // Prominence: visible-at-pin area first, total area as tiebreak.
         val sorted =
             cells.sortedWith(
@@ -102,8 +101,103 @@ class PlaylistCollageTest {
 
     @Test
     fun `cell D contributes nothing to the surviving band`() {
-        val d = collageCells().single { it.id == 'D' }
+        val d = collageCells(4).single { it.id == 'D' }
         assertEquals(0f, visibleAtPinArea(d), 1e-6f)
+    }
+
+    // ── collageCells: one, two and three covers (#216) ───────────────────────
+
+    @Test
+    fun `one to three covers get one cell each and tile the box exactly`() {
+        (1..3).forEach { count ->
+            val cells = collageCells(count)
+            assertEquals(count, cells.size)
+            // Sampling the box: every point sits in exactly one cell, so no gap and no overlap.
+            for (ix in 0 until 100) {
+                for (iy in 0 until 100) {
+                    val x = (ix + 0.5f) / 100
+                    val y = (iy + 0.5f) / 100
+                    val hits =
+                        cells.count { x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h }
+                    assertEquals(1, hits, "$count covers: $hits cells at ($x, $y)")
+                }
+            }
+            val area = cells.sumOf { (it.w * it.h).toDouble() }
+            assertEquals(1.0, area, 1e-4)
+            cells.forEach {
+                assertTrue(it.x >= 0f && it.y >= 0f)
+                assertTrue(it.x + it.w <= 1f + 1e-4f && it.y + it.h <= 1f + 1e-4f)
+            }
+        }
+    }
+
+    @Test
+    fun `one to three covers are laid out as drawn`() {
+        val one = collageCells(1).single()
+        assertEquals(1f, one.w, 1e-4f)
+        assertEquals(1f, one.h, 1e-4f)
+
+        val (wide, narrow) = collageCells(2)
+        assertEquals(0.6f, wide.w, 1e-4f)
+        assertEquals(1f, wide.h, 1e-4f)
+        assertEquals(0.4f, narrow.w, 1e-4f)
+        assertEquals(1f, narrow.h, 1e-4f)
+
+        val (a, b, c) = collageCells(3)
+        assertEquals(0.6f, a.w, 1e-4f)
+        assertEquals(1f, a.h, 1e-4f)
+        assertEquals(0.6f, b.x, 1e-4f)
+        assertEquals(0.6f, c.x, 1e-4f)
+        assertEquals(c.y, b.y + b.h, 1e-4f)
+    }
+
+    @Test
+    fun `with one to three covers every cell is still at every collapse fraction`() {
+        (1..3).forEach { count ->
+            val cells = collageCells(count)
+            assertTrue(cells.all { it.anchored && it.depth == CollageDepth.Front })
+            (0..10).forEach { assertTrue(eligibleCells(cells, it / 10f).isEmpty()) }
+        }
+    }
+
+    @Test
+    fun `one to three covers each appear once, the most-played in the most prominent cell`() {
+        val covers = listOf("best", "second", "third")
+        (1..3).forEach { count ->
+            val cells = collageCells(count)
+            val ranked = covers.take(count)
+            assertEquals(ranked, assignCoversToCells(ranked, cells))
+            // Cell A holds "best", and it leads both at the pin and at arrival.
+            val lead = cells.first()
+            cells.drop(1).forEach {
+                assertTrue(visibleAtPinArea(lead) > visibleAtPinArea(it))
+                assertTrue(lead.w * lead.h > it.w * it.h)
+            }
+        }
+    }
+
+    @Test
+    fun `four or more covers keep the original four cells`() {
+        val expected =
+            listOf(
+                CollageCell('A', 0f, 0f, 0.6f, 0.613f, CollageDepth.Front, anchored = true),
+                CollageCell('B', 0.6f, 0f, 0.4f, 0.34f, CollageDepth.Front, anchored = false),
+                CollageCell('C', 0.6f, 0.34f, 0.4f, 0.273f, CollageDepth.Front, anchored = true),
+                CollageCell('D', 0f, 0.613f, 1f, 0.387f, CollageDepth.Back, anchored = false),
+            )
+        listOf(4, 5, 40).forEach { count ->
+            val cells = collageCells(count)
+            assertEquals(expected.size, cells.size)
+            expected.zip(cells).forEach { (want, got) ->
+                assertEquals(want.id, got.id)
+                assertEquals(want.x, got.x, 1e-4f)
+                assertEquals(want.y, got.y, 1e-4f)
+                assertEquals(want.w, got.w, 1e-4f)
+                assertEquals(want.h, got.h, 1e-4f)
+                assertEquals(want.depth, got.depth)
+                assertEquals(want.anchored, got.anchored)
+            }
+        }
     }
 
     // ── rankCoversForCollage ─────────────────────────────────────────────────
@@ -164,7 +258,7 @@ class PlaylistCollageTest {
 
     @Test
     fun `the most-played cover lands in the most prominent cell`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         val assigned = assignCoversToCells(listOf("best", "second", "third", "fourth"), cells)
         assertEquals(listOf("best", "second", "third", "fourth"), assigned)
         // Cell A is index 0 and is the most prominent.
@@ -173,28 +267,43 @@ class PlaylistCollageTest {
 
     @Test
     fun `assignment is one entry per cell, null once covers run out`() {
-        val cells = collageCells()
+        val cells = collageCells(4)
         val assigned = assignCoversToCells(listOf("only"), cells)
         assertEquals(cells.size, assigned.size)
         assertEquals(1, assigned.count { it != null })
         assertEquals("only", assigned.first())
     }
 
-    // ── hasEnoughCoversForCollage ──────────────────────────────────────────
+    // ── usableCovers ───────────────────────────────────────────────────────
 
     @Test
-    fun `four distinct covers is enough, three is not`() {
-        val three = (1..3).map { song(it.toLong(), "cover_$it") }
-        val four = (1..4).map { song(it.toLong(), "cover_$it") }
-        assertFalse(hasEnoughCoversForCollage(three))
-        assertTrue(hasEnoughCoversForCollage(four))
+    fun `below four covers, the ones that failed are dropped and the order is kept`() {
+        val three = listOf("a", "b", "c")
+        assertEquals(three, usableCovers(three, emptySet()))
+        assertEquals(listOf("b", "c"), usableCovers(three, setOf("a")))
+        assertEquals(listOf("a", "c"), usableCovers(three, setOf("b")))
+        assertEquals(listOf("c"), usableCovers(three, setOf("a", "b")))
+        assertEquals(listOf("b"), usableCovers(listOf("a", "b"), setOf("a")))
     }
 
     @Test
-    fun `duplicate covers do not count toward the four`() {
-        val songs = (1..6).map { song(it.toLong(), if (it <= 4) "same" else "cover_$it") }
-        // covers: "same" x4, "cover_5", "cover_6" -> 3 distinct
-        assertFalse(hasEnoughCoversForCollage(songs))
+    fun `no usable cover leaves nothing to lay out`() {
+        assertEquals(emptyList<String>(), usableCovers(listOf("a", "b"), setOf("a", "b")))
+        assertEquals(emptyList<String>(), usableCovers(emptyList(), emptySet()))
+    }
+
+    @Test
+    fun `four or more covers are untouched however many failed`() {
+        val four = listOf("a", "b", "c", "d")
+        val five = four + "e"
+        assertEquals(four, usableCovers(four, setOf("a")))
+        assertEquals(four, usableCovers(four, four.toSet()))
+        assertEquals(five, usableCovers(five, setOf("a", "e")))
+    }
+
+    @Test
+    fun `a failure that is not one of the covers changes nothing`() {
+        assertEquals(listOf("a", "b"), usableCovers(listOf("a", "b"), setOf("z")))
     }
 
     // ── visibleGroundFraction / eligibleCells ─────────────────────────────
@@ -209,21 +318,21 @@ class PlaylistCollageTest {
 
     @Test
     fun `both flippers are eligible at arrival`() {
-        assertEquals(listOf(1, 3), eligibleCells(collageCells(), collapseFraction = 0f))
+        assertEquals(listOf(1, 3), eligibleCells(collageCells(4), collapseFraction = 0f))
     }
 
     @Test
     fun `only the top flipper stays eligible once pinned`() {
         // Cell B (index 1) sits entirely inside the surviving band; cell D (index 3) is gone.
-        assertEquals(listOf(1), eligibleCells(collageCells(), collapseFraction = 1f))
+        assertEquals(listOf(1), eligibleCells(collageCells(4), collapseFraction = 1f))
     }
 
     @Test
     fun `anchored cells are never eligible`() {
         val everyFraction = (0..10).map { it / 10f }
         everyFraction.forEach { f ->
-            val eligible = eligibleCells(collageCells(), f)
-            assertTrue(eligible.none { collageCells()[it].id in setOf('A', 'C') })
+            val eligible = eligibleCells(collageCells(4), f)
+            assertTrue(eligible.none { collageCells(4)[it].id in setOf('A', 'C') })
         }
     }
 
@@ -231,11 +340,11 @@ class PlaylistCollageTest {
     fun `a low flipper drops out partway through the collapse, before the seam pins`() {
         // Cell D starts at y=0.613, so the visible band eats it well before collapseFraction 1.
         // Just visible enough at a shallow collapse...
-        assertTrue(3 in eligibleCells(collageCells(), collapseFraction = 0.2f))
+        assertTrue(3 in eligibleCells(collageCells(4), collapseFraction = 0.2f))
         // ...gone by a deeper one, even though the seam has not finished travelling.
-        assertTrue(3 !in eligibleCells(collageCells(), collapseFraction = 0.8f))
+        assertTrue(3 !in eligibleCells(collageCells(4), collapseFraction = 0.8f))
         // The crossing sits strictly inside (0f, 1f).
-        val crossing = (1..99).map { it / 100f }.first { 3 !in eligibleCells(collageCells(), it) }
+        val crossing = (1..99).map { it / 100f }.first { 3 !in eligibleCells(collageCells(4), it) }
         assertTrue(crossing > 0f && crossing < 1f, "crossing at $crossing")
     }
 

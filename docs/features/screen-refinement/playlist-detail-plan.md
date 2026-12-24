@@ -326,6 +326,13 @@ And the rebuild **removes** a `RenderEffect`: `BlurredBackground()` blurs a full
 the previous screen via hardware `RenderEffect` on every entry to this screen today, and Wave A
 deletes it. Part of the collage's budget is paid for before it is spent.
 
+> **Changed 2026-12-24 (#216).** The four-cover minimum, here and wherever else this plan states it,
+> is gone. Three covers get three tiles, two get two and one fills the ground alone, all still and
+> none repeated; only a playlist with no usable cover falls back to name-ground. Four covers or more are
+> unchanged, and four tiles is still the cap. Below four, a cover that fails to load does not count
+> and the rest fill the space; at four or more it still leaves its tile blank. See
+> `collageCells(coverCount)` and `usableCovers`, which replaces `hasEnoughCoversForCollage`.
+
 **The cap.** Exactly **four tiles**, always. Not "up to N": fewer than four distinct covers falls
 back to name-ground, and more than four never appear at once — extra covers live in the flip pool,
 not on screen. Four `AsyncImage`s and at most one active `graphicsLayer` rotation is the ceiling,
@@ -507,8 +514,8 @@ draws, arrived at from the geometry rather than copied from it.
 | Parallax translate | 0 → −6dp on `collapseFraction`, Back only | drawing's −5px |
 | Parallax scale | 1.0 → 1.03, Back only | drawing's 1.015→1.03 |
 | `MIN_VISIBLE_FRACTION` | 0.15 of the cell | new; tuned in Wave H |
-| Tile count | exactly 4 | drawing; also the perf cap |
-| Minimum distinct covers | 4 | `pl-collage-mechanics` |
+| Tile count | at most 4 (was exactly 4, #216) | drawing; also the perf cap |
+| Minimum distinct covers | 1 (was 4, #216) | `pl-collage-mechanics` |
 | RNG seed | `playlistId` | `pl-collage-mechanics` |
 
 ## Standing decisions this touches
