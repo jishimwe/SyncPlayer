@@ -23,8 +23,8 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 - `data/sync/AuthRepository.kt` — interface exposing `authState: StateFlow<AuthState>` and `signInWithToken`/`signOut` suspend functions.
 - `data/sync/AuthRepositoryImpl.kt` — Firebase Auth implementation; wraps `FirebaseAuth.AuthStateListener` in a `StateFlow` scoped to the application lifecycle.
 - `data/sync/SyncRepository.kt` — interface for all Firestore I/O: push/pull song metadata, playlists, and history events.
-- `data/sync/SyncRepositoryImpl.kt` — Firestore implementation; uses set-with-merge for song metadata upserts and auto-generated document IDs for history (append-only).
-- `data/sync/SyncOrchestrator.kt` — singleton that drives the full sync cycle; emits `SyncStatus` (Idle / Syncing / Success / Error) as a `StateFlow`; stores `lastSyncTime` in `SharedPreferences` to enable incremental pushes.
+- `data/sync/SyncRepositoryImpl.kt` — Firestore implementation; uses set-with-merge for song metadata upserts and one history document per play, named `{fingerprint}-{playedAt}`, so a repeated push overwrites it.
+- `data/sync/SyncOrchestrator.kt` — singleton that drives the full sync cycle; emits `SyncStatus` (Idle / Syncing / Success / Error) as a `StateFlow`; stores the last sync time in the `app_state` DataStore to enable incremental pushes.
 - `data/sync/ConflictResolver.kt` — pure object with three functions covering song metadata merge, playlist last-write-wins, and history append-only union.
 - `data/sync/SongFingerprint.kt` — pure object computing an 8-byte SHA-256 hex fingerprint from normalised `title|artist|album|durationBucket`.
 - `data/sync/FirestoreModels.kt` — `FirestoreSongMetadata`, `FirestorePlaylist`, `FirestorePlaylistSong`, `FirestoreHistoryEvent`; all have no-arg constructors for Firestore deserialization.
@@ -47,7 +47,7 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 - `ui/settings/SettingsViewModel.kt` — combines `authRepository.authState` and `syncOrchestrator.syncStatus` into a single `StateFlow<SettingsUiState>` using `WhileSubscribed(5_000)`.
 - `ui/settings/SettingsScreen.kt` — owns the `CredentialManager` / `GetGoogleIdOption` / `GoogleIdTokenCredential` flow; dispatches the resulting ID token (or error) to the ViewModel as an event.
 - `ui/settings/SettingsScreenContent.kt` — stateless composable showing sign-in / sign-out button, account info, sync status card, last sync timestamp, and "Sync Now" button.
-- `MainActivity.kt` — injects `SyncOrchestrator` and calls `syncIfSignedIn()` from `onResume`.
+- `MainActivity.kt` — calls `SyncScheduler.syncNow(force = false)` from `onResume`.
 
 ### Tests
 - `data/sync/SongFingerprintTest.kt` — 10 unit tests covering determinism, 16-char hex output, case and whitespace normalisation, 2-second duration bucketing, and uniqueness per field.
@@ -76,22 +76,24 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 
 - **Context-dependent sign-in code lives in the composable, not the ViewModel** — `CredentialManager`, `ActivityResultLauncher`, and `GetGoogleIdOption` all need Android `Context` or `Activity`. The composable does the work and passes only the resulting ID token (or error string) to the ViewModel as a sealed event. This keeps the ViewModel fully unit-testable.
 
-- **`lastSyncTime` stored in `SharedPreferences`** — only the timestamp needs to persist across process death. Using Preferences is simpler than a Room table for a single scalar value and avoids a schema dependency.
+- **Last sync time stored in the `app_state` DataStore** — two small values, the time and the flag of the one-time comparison below, need no Room table. They are written together, and only after a successful sync.
 
 - **Firestore offline persistence** — enabled by default on Android via `FirebaseFirestore.getInstance()`. No explicit configuration needed; documents written while offline are queued and flushed automatically on reconnect.
 
-- **Incremental push via `lastSyncTime`** — only songs and playlists modified since the last successful sync are pushed, keeping Firestore write costs proportional to activity rather than library size.
+- **Incremental push via the last sync time** — only rows changed since then are pushed, so write costs follow activity rather than library size.
 
-- **Listening history pull without conflict resolver** — the `SyncOrchestrator.pull()` inserts remote history events directly via `listeningHistoryDao.insertListeningHistory`, relying on the DAO to deduplicate. `ConflictResolver.mergeHistoryEvent` was built but is not called in the current push/pull path; it is available for a batch-reconcile use case in a future phase.
+- **The stored time is when the sync started, less 10 seconds (#233)** — a change made while a sync runs is missing from its push, so it must count as newer for the next one. The 10 seconds cover writers that read the clock before they commit. Some rows are looked at twice, which is harmless.
+
+- **One full comparison per device (#233)** — changes missed before that fix are older than the stored time. The first successful sync after it therefore looks at every row, once. If it fails, the next sync does it again.
+
+- **The push skips what the pull showed the cloud already holds (#233)** — a group of a song document (plays and rating, hidden, tag edits) or an artist merge with the same clock and values, and a playlist whose cloud copy is as new or newer. Sending those again could overwrite an edit another device has just made, or shorten a playlist to the songs this device has.
+
+- **Listening history pull without conflict resolver** — `SyncPullApplier` inserts remote history events directly via `listeningHistoryDao.insertListeningHistory`, skipping plays already stored. `ConflictResolver.mergeHistoryEvent` was built but is not called in the current push/pull path; it is available for a batch-reconcile use case in a future phase.
 
 ---
 
 ## Known gaps
 
-- **Playlist deletion is not synced** — `deletedAt` field exists on `FirestorePlaylist` but delete events are never written or acted on. A deleted playlist on one device will reappear on pull from another.
-- **`ConflictResolver.mergeHistoryEvent` uses `!!`** — unknown fingerprints cause a `NullPointerException`. The calling code in `SyncOrchestrator` filters unknowns with `?: continue` before inserting; the resolver itself does not guard against this, so callers must ensure the fingerprint map is complete.
-- **Sign-in errors are Logcat-only** — `SettingsEvent.SignInError` is a no-op in the ViewModel. A snackbar or error state slot is deferred to Phase 7.
-- **No retry logic on sync failure** — `SyncStatus.Error` is emitted and the user must tap "Sync Now" to retry. Exponential back-off retry is deferred.
 - **No per-song merge for playlists** — when remote wins, the full song list is replaced. Songs present locally but not on the remote snapshot (e.g. due to the song not existing on the remote device) are dropped from the playlist.
 
 ---

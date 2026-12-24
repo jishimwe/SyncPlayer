@@ -30,8 +30,8 @@ Read in the code:
   nothing.
 - **Hiding, tag edits and artist merges.** Each has its own clock, and the newest edit wins. A push
   writes only the groups that changed.
-- **Finding your own changes.** Since #233 a source counts from the start of its last sync. This
-  uses only its own clock.
+- **Finding edits made on the same device.** Since #233 a source counts from the start of its last
+  sync, and such an edit carries that device's own clock.
 
 ## What breaks or gets worse
 
@@ -49,6 +49,12 @@ Read in the code:
 
 "Newest wins" also compares clocks of different devices. A source whose clock runs ahead wins too
 often. Nothing in the code checks for this.
+
+Finding what to send mixes clocks too. A pulled row keeps the clock of the device that edited it, so
+if that clock runs ahead, the row looks new here at every sync. `AliasGraph.normalize` builds the
+clock of a rewritten artist merge from other rows, so it can be older than this device's last sync
+and is then never sent. Every SyncPlayer rewrites it the same way, but an outside player reads the
+unrewritten version.
 
 ### Suspected, not tested
 
