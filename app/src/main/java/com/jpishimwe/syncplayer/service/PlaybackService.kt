@@ -2,10 +2,7 @@ package com.jpishimwe.syncplayer.service
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.telephony.TelephonyCallback
-import android.telephony.TelephonyManager
 import androidx.annotation.OptIn
-import androidx.annotation.RequiresApi
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -21,8 +18,6 @@ import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
 import com.jpishimwe.syncplayer.data.ShuffleDealer
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.ui.widget.NowPlayingWidgetUpdater
-import com.jpishimwe.syncplayer.util.logD
-import com.jpishimwe.syncplayer.util.logW
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +25,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import java.util.concurrent.Executors
 import javax.inject.Inject
 
 // The widget's transports no longer arrive here as custom start-service actions. They go through
@@ -62,9 +56,6 @@ class PlaybackService : MediaLibraryService() {
     // #163: no dependencies to inject -- see its own KDoc for why it needs its own class rather
     // than an inline Player.Listener here.
     private val shuffleReshuffler by lazy { ShuffleReshuffler(shuffleDealer) }
-
-    // Call interruption: track whether we paused due to a call so we can resume.
-    private var pausedForCall = false
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -105,7 +96,6 @@ class PlaybackService : MediaLibraryService() {
         // #131: the one place a play is counted, on the Player that lives exactly as long as
         // audio does -- see PlayCountTracker's KDoc.
         playCountTracker.attach(player, serviceScope)
-        registerCallListener()
 
         // The single consumer that makes widgetUpdates serial: one update is fully applied before
         // the next is taken, and anything superseded while one was in flight has already been
@@ -147,61 +137,6 @@ class PlaybackService : MediaLibraryService() {
 
     // PlaybackLibrarySessionCallback (Android Auto browse/search/resumption) lives in its own
     // file (issue #37); constructed in onCreate() once `player` is built, see there.
-
-    // ─── Issue 3 fix: call interruption ──────────────────────────────────────
-
-    // Car head units may send AUDIOFOCUS_LOSS (not AUDIOFOCUS_LOSS_TRANSIENT)
-    // during phone calls, which means ExoPlayer won't auto-resume after the call.
-    // We listen to phone state directly as a safety net.
-    private var telephonyCallback: TelephonyCallback? = null
-
-    @RequiresApi(31)
-    private inner class CallStateCallback :
-        TelephonyCallback(),
-        TelephonyCallback.CallStateListener {
-        override fun onCallStateChanged(state: Int) {
-            when (state) {
-                TelephonyManager.CALL_STATE_RINGING,
-                TelephonyManager.CALL_STATE_OFFHOOK,
-                -> {
-                    if (player.isPlaying) {
-                        pausedForCall = true
-                        player.pause()
-                        logD("Call started — pausing playback")
-                    }
-                }
-                TelephonyManager.CALL_STATE_IDLE -> {
-                    if (pausedForCall) {
-                        pausedForCall = false
-                        player.play()
-                        logD("Call ended — resuming playback")
-                    }
-                }
-            }
-        }
-    }
-
-    private fun registerCallListener() {
-        if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
-            != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            logW("READ_PHONE_STATE not granted — skipping call listener")
-            return
-        }
-        val telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
-        val callback = CallStateCallback()
-        telephonyCallback = callback
-        telephonyManager.registerTelephonyCallback(
-            Executors.newSingleThreadExecutor(),
-            callback,
-        )
-    }
-
-    private fun unregisterCallListener() {
-        val telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
-        telephonyCallback?.let { telephonyManager.unregisterTelephonyCallback(it) }
-        telephonyCallback = null
-    }
 
     // ─── Widget ───────────────────────────────────────────────────────────────
 
@@ -338,7 +273,6 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         playCountTracker.detach()
         shuffleReshuffler.detach()
-        unregisterCallListener()
         serviceScope.cancel()
         mediaSession.release()
         player.release()
