@@ -11,6 +11,7 @@ Tier: ?
 
 ## Tested
 - What was run, with its result.
-- **Not tested:** what is still owed, for example a check on the phone. Each one needs a row in "Open gates" in `docs/status.md`.
+- **Not tested:** what nobody checked.
+- **Owed after the merge:** checks the maintainer must do, for example on the phone, or "nothing". Each one has a row in "Open gates" in `docs/status.md`.
 
 Closes #

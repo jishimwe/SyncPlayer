@@ -24,7 +24,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 ## Next
 
 1. **Next `/orchestrate` run**: the first that waits for your answers, still capped at three issues.
-   Include a tier 1 issue, because no run has merged anything by itself: [[orchestrator-plan]] task 6.
+   Include a tier 1 issue, because nothing has yet merged without your approval: [[orchestrator-plan]] task 6.
 
 ## Open gates
 

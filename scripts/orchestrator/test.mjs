@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
 import { commandProblem, fileProblem, problem } from "./guard.mjs";
-import { coveredBy, emulatorState, judge, mainState } from "./land.mjs";
+import { coveredBy, emulatorState, judge, mainState, testedAs } from "./land.mjs";
 import { git, here } from "./lib.mjs";
 import { ATTENDED, NEVER, floorFor, floorOfDiff } from "./tiers.mjs";
 import { PAGE_EVERY, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
@@ -166,6 +166,8 @@ describe("land", () => {
     ["device tests without an emulator run", "wait", facts({ files: ["app/src/androidTest/java/com/jpishimwe/syncplayer/ATest.kt"] })],
     ["resources without an emulator run", "wait", facts({ files: ["app/src/main/res/values/strings.xml"] })],
     ["the database without an emulator run", "wait", facts({ files: [`${main}/data/local/SongDao.kt`] })],
+    ["the reconciler without an emulator run", "wait", facts({ files: [`${main}/data/LibraryReconciler.kt`] })],
+    ["an entity without an emulator run", "wait", facts({ files: [`${main}/model/Song.kt`] })],
     ["unit tests need no emulator", "merge", facts({ files: ["app/src/test/java/com/jpishimwe/syncplayer/ui/ATest.kt"] })],
     ["conflicts", "refuse", facts({}, { mergeable: "CONFLICTING" })],
     ["already merged", "refuse", facts({}, { state: "MERGED" })],
@@ -194,6 +196,23 @@ describe("land", () => {
     assert.equal(emulatorState([entry("b", "completed", "failure"), green], ["b"]), "red");
     assert.equal(emulatorState([entry("b", "completed", "timed_out")], ["b"]), "red");
     assert.equal(emulatorState([entry("b", "in_progress", ""), green], ["b"]), "running");
+  });
+
+  test("an emulator run holds until main brings in code those tests exercise", () => {
+    const root = project("tested");
+    git(root, "switch", "-qc", "work");
+    const tested = commit(root, `${main}/ui/A.kt`);
+    const update = (path) => {
+      git(root, "switch", "-q", "main");
+      commit(root, path);
+      git(root, "push", "-q", "origin", "main");
+      git(root, "switch", "-q", "work");
+      git(root, "merge", "-q", "--no-edit", "origin/main");
+      const head = git(root, "rev-parse", "HEAD");
+      return testedAs(root, head, coveredBy(root, head)).includes(tested);
+    };
+    assert.equal(update("docs/a.md"), true);
+    assert.equal(update(`${main}/ui/B.kt`), false);
   });
 
   test("an approval survives only a merge of main that git makes by itself", () => {

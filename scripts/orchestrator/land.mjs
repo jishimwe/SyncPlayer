@@ -14,8 +14,8 @@ const BOT = "syncplayer-bot";
 const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
 const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
-// What the instrumented tests cover. CI only compiles them; instrumented.yml runs them on an emulator.
-const ON_DEVICE = /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui|data\/local)\/)/;
+// Code with instrumented tests, and the tests. CI only compiles them; instrumented.yml runs them on an emulator.
+const ON_DEVICE = /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui\/|model\/|data\/local\/|data\/LibraryReconciler\.kt$))/;
 // How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
 const BOT_AS_AUTHOR = `app/${BOT}`; // gh pr view
 const BOT_AS_COMMENTER = `${BOT}[bot]`; // REST API
@@ -53,9 +53,14 @@ function newestChecks(rollup) {
   return [...newest.values()];
 }
 
+/** The covered commits whose emulator result still holds: main brought in nothing those tests exercise. */
+export function testedAs(cwd, head, covered) {
+  return covered.filter((commit) => !git(cwd, "diff", "--name-only", "--no-renames", commit, head).split("\n").some((path) => ON_DEVICE.test(path)));
+}
+
 /** runs: newest first. The last word on this version, or null. A cancelled run says nothing. */
-export function emulatorState(runs, covered) {
-  const latest = runs.find((entry) => covered.includes(entry.headSha) && entry.conclusion !== "cancelled");
+export function emulatorState(runs, commits) {
+  const latest = runs.find((entry) => commits.includes(entry.headSha) && entry.conclusion !== "cancelled");
   if (!latest) return null;
   if (latest.status !== "completed") return "running";
   return latest.conclusion === "success" ? "green" : "red";
@@ -162,7 +167,7 @@ function main() {
     floor,
     files: reasons.map(({ path }) => path),
     covered,
-    emulator: emulatorState(JSON.parse(emulatorRuns), covered),
+    emulator: emulatorState(JSON.parse(emulatorRuns), testedAs(cwd, head, covered)),
     behind: git(cwd, "diff", "--name-only", "--no-renames", from, "origin/main").split("\n").filter(Boolean),
     mainRun: mainState(
       JSON.parse(gh("run", "list", "--workflow", "ci-main.yml", "--branch", "main", "--limit", "10", "--json", "status,conclusion")),

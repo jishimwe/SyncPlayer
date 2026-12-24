@@ -283,13 +283,14 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 
 | What happened | Rule now | Held by |
 |---------------|----------|---------|
-| Two new tests passed on the wide tablet, failed on the emulator, and were found two hours after the merge | A change to `ui/`, `data/local/`, `res/` or `androidTest/` needs a green `instrumented.yml` run on the branch | `land.mjs` |
-| Four reviews by the session that wrote the briefs found nothing, three of them at the lowest level | A fresh `code-reviewer` agent, at medium effort for tier 1 and high above | The skill |
+| Two new tests passed on the wide tablet, failed on the emulator, and were found two hours after the merge | A change to `ui/`, `model/`, `data/local/`, `LibraryReconciler.kt`, `res/` or `androidTest/` needs a green `instrumented.yml` run on the branch | `land.mjs` |
+| The reviews of #222 to #225, by the session that wrote the briefs, found nothing; three ran at the lowest level | A fresh `code-reviewer` agent, at medium effort for tier 1 and high above | The skill |
 | #216 met cases its decision did not cover, and changed something the answer said would stay | Gaps are listed in the PR. What goes against the answer is asked again | The skill, the reviewer and the PR template |
 | The phone call owed for #179 was only in the issue and the log | Every owed check gets a row in "Open gates" of [[status]], in the same PR | The skill and the PR template |
 
 - The emulator rule holds only for merges through `land.mjs`. The maintainer's own merge is not checked, so
   the agent asks for approval only after the run is green.
+- An emulator result survives a clean merge of `main` only if `main` brought in none of those files.
 - The review's independence and effort are not checked by a script.
 - Still open: one shared tablet script instead of a new one per issue, and whether the tiers are too
   strict for removing unused code.
@@ -314,7 +315,7 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 5. **Watched pilots** (done 2026-12-24), one per path: tier 1 (#122, a flaky test), tier 2 plus a tablet job (#171, a UI
    bug) and tier 3 (#180, what a restore should keep). Triage confirms the real tier.
 6. **First unattended run**, capped at three issues (ran and reviewed 2026-12-24: #183, #179, #216). The cap
-   stays for one more run, which should include a tier 1 issue: nothing has yet merged unattended.
+   stays for one more run, which should include a tier 1 issue: nothing has yet merged without the maintainer's approval.
 7. **Design doc**, and decide whether a schedule is worth it.
 
 ## Verification

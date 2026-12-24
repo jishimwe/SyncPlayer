@@ -124,13 +124,14 @@ An approved approach does not approve the PR. That still lands by its own tier.
 
 - A small gap that fits the answer: choose, and list it in the PR under **Not covered by your decision**.
 - Anything that contradicts the answer, or that the maintainer was told would stay the same: do not build
-  it, even if it looks better. If the issue cannot be finished without it, ask again: raise `rev`, set
-  `status` to `open`, say in `inShort` what turned up, swap `agent-working` for `needs-decision`, keep the
-  worktree and go to the next issue. If it can wait, leave it out and name it in the PR.
+  it, even if it looks better. If it can wait, leave it out and name it in the PR. If the issue cannot be
+  finished without it, commit the work so far and ask again as in **Ask**, in the same document: new
+  questions and options, what turned up in `inShort`, `rev` raised, `status` `open`. Keep the worktree.
 
 ## 6. Implement
 
-1. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder.
+1. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder. If the issue already has
+   a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue and any decision, word for word; the folder, and
    that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to commit but not push;
    and to report what it changed, what it tested, what it doubts, and any choice it made for you. If the
@@ -142,8 +143,8 @@ An approved approach does not approve the PR. That still lands by its own tier.
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
 5. **If the maintainer will owe a check after the merge, add a row for it to "Open gates" in
    `docs/status.md`**: what to do, and on which device. Commit it before the review, so the review covers it.
-6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote the brief.
-   Set its effort: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
+6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote
+   the brief. Set the Agent tool's `effort`: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
    whether the change deletes user data, widens the scope or redesigns a screen (then it is tier 3), and
    whether it goes beyond the decision or against it. Fix the real problems, then have the new commit
@@ -153,10 +154,11 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
 
 ## 7. Open the PR and land it
 
-1. Push with `git push -u origin HEAD`. If the change touches `ui/`, `data/local/`, `res/` or `androidTest/`, start the emulator tests at once,
-   beside CI: `gh workflow run instrumented.yml --ref <branch>`, with your normal login, because the bot
-   may not start workflows. CI only compiles these tests, and the tablet's wide screen hides failures.
-   `land.mjs` waits for a green run. Repeat it after new commits, except a clean merge of `main`.
+1. Push with `git push -u origin HEAD`. If the change touches `ui/`, `model/`, `data/local/`,
+   `LibraryReconciler.kt`, `res/` or `androidTest/`, start the emulator tests at once, beside CI:
+   `gh workflow run instrumented.yml --ref <branch>`, with your normal login, because the bot may not
+   start workflows. CI only compiles these tests, and the tablet's wide screen hides failures. Repeat it
+   after new commits; `land.mjs` says when a run is missing.
 2. Create the PR as the bot from `.github/pull_request_template.md`: the Tier line (`land.mjs` refuses the
    template's `?`), a Decision block the maintainer can judge without reading code, what the decision did
    not cover, and what was not tested. **[W]**
@@ -170,8 +172,11 @@ Two failed attempts: label it `agent-blocked`, say what was tried and what would
    gh pr checks <pr> --watch
    ```
 
-   If you started the emulator tests, wait for that run too, then read it with `gh run view <id>`. Ask for
-   approval only once it is green: the maintainer can merge without `land.mjs`.
+   If you started the emulator tests, wait for that run too, in the background. This finds it; `headSha` must be
+   the commit you pushed:
+   `gh run list --workflow instrumented.yml --branch <branch> --limit 1 --json databaseId,headSha,status,conclusion`.
+   Ask for approval only once it is green: the maintainer can merge without `land.mjs`. If two runs end
+   without a result (cancelled or timed out), label the issue `agent-blocked` and move on.
 
    If the build is still not listed after those ten minutes, look for a conflict with `main` or a fault in
    Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**

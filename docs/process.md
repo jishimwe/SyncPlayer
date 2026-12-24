@@ -100,8 +100,8 @@ row for it to "Open gates" in [[status]].
 - `Closes #n` when the merge finishes the issue. `Refs #n` when device acceptance is still owed.
 - Have a fresh `code-reviewer` agent review the diff before asking anyone to merge. Whoever wrote or
   directed the change does not review it. Effort: medium for tier 1, high for tiers 2 and 3.
-- If the change touches `ui/`, `data/local/`, `res/` or `androidTest/`, `instrumented.yml` must be green on
-  the branch first. CI only compiles those tests, and the tablet's wide screen hides failures.
+- If the change touches `ui/`, `model/`, `data/local/`, `LibraryReconciler.kt`, `res/` or `androidTest/`,
+  `instrumented.yml` must be green on the branch first. CI only compiles those tests, and the tablet's wide screen hides failures.
 - Choices that a decision left open are listed in the PR. Anything that goes against the decision is not
   built; it goes back to the maintainer.
 - Tier 1 needs green CI. Tier 2 and 3 also need the maintainer to merge or approve it.
