@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +126,8 @@ fun AlbumTrackRow(
                     maxLines = 1,
                     modifier =
                         Modifier
-                            .width(ListRowDefaults.LeadingSize)
+                            // A minimum: at a large font scale two digits need more than 44dp.
+                            .widthIn(min = ListRowDefaults.LeadingSize)
                             .alignByBaseline()
                             // While playing the equaliser replaces the numeral.
                             .then(

@@ -1,6 +1,6 @@
 package com.jpishimwe.syncplayer.ui.components
 
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,13 +37,16 @@ sealed interface RowFigure {
     ) : RowFigure
 }
 
-/** The figure column's width: wide enough for `59:59`, so every row's figure ends on one edge. */
-private val FigureWidth = 44.dp
+/** The figure column's minimum width: enough for `59:59` at the default font scale. */
+private val FigureMinWidth = 44.dp
 
 private val FigureStyle =
     MonoTabularNumerals.copy(fontSize = 12.sp, letterSpacing = 0.sp)
 
-/** Fixed-width and right-aligned, so the column lines up down the list without measuring. */
+/**
+ * Right-aligned in a column that only widens for a figure that would not fit (a large font scale,
+ * or an hour-long duration), so figures end on one edge down the list without measuring.
+ */
 @Composable
 fun RowFigureText(
     figure: RowFigure,
@@ -65,7 +68,7 @@ fun RowFigureText(
         textAlign = TextAlign.End,
         modifier =
             modifier
-                .width(FigureWidth)
+                .widthIn(min = FigureMinWidth)
                 .then(
                     if (playsDesc !=
                         null
