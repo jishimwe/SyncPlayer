@@ -46,6 +46,7 @@ class NowPlayingScreenTest {
                 uiState = PlayerUiState(currentSong = testSong),
                 onEvent = {},
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "3:45" },
                 rating = Rating.NONE,
             )
@@ -69,6 +70,7 @@ class NowPlayingScreenTest {
                     ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -91,6 +93,7 @@ class NowPlayingScreenTest {
                     ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -113,6 +116,7 @@ class NowPlayingScreenTest {
                     ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -135,6 +139,7 @@ class NowPlayingScreenTest {
                     ),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -153,6 +158,7 @@ class NowPlayingScreenTest {
                 uiState = PlayerUiState(currentSong = testSong),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )
@@ -171,6 +177,7 @@ class NowPlayingScreenTest {
                 uiState = PlayerUiState(currentSong = testSong),
                 onEvent = { events.add(it) },
                 onNavigateBack = {},
+                onAddToPlaylist = {},
                 formatTime = { "0:00" },
                 rating = Rating.NONE,
             )

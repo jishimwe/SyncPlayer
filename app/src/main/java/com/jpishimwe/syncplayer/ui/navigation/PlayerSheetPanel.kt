@@ -80,6 +80,7 @@ internal fun PlayerSheetPanel(
                     sheetState = sheetState,
                     scope = scope,
                     sheetDragEvents = sheetDragEvents,
+                    onAddToPlaylist = onAddToPlaylist,
                 )
             }
 
@@ -132,6 +133,7 @@ private fun NowPlayingSurface(
     sheetState: PlayerSheetState,
     scope: CoroutineScope,
     sheetDragEvents: Channel<SheetDragEvent>,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
 ) {
     Box(
         modifier =
@@ -150,6 +152,7 @@ private fun NowPlayingSurface(
         ) {
             NowPlayingScreen(
                 onNavigateBack = { scope.launch { sheetState.collapse() } },
+                onAddToPlaylist = onAddToPlaylist,
                 onSheetDrag = { deltaY ->
                     sheetDragEvents.trySend(SheetDragEvent.Delta(deltaY))
                 },
