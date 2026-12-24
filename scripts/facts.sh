@@ -16,7 +16,7 @@ offline=0
 src=app/src/main/java/com/jpishimwe/syncplayer
 line_cap=300
 # Files allowed over the cap, each decided in CLAUDE.md's "File organization".
-cap_exceptions='data/PlayerRepositoryImpl.kt'
+cap_exceptions='data/PlayerRepositoryImpl.kt ui/components/PlayerControls.kt ui/navigation/NavGraph.kt ui/components/MiniPlayerSections.kt'
 
 echo "## Project facts ($(date +%F), computed by scripts/facts.sh)"
 
