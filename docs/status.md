@@ -16,14 +16,14 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 - **Phase**: post-Phase 7. Phase 8 (external integrations) is the next feature phase.
 - **Programme**: [[daily-driver-roadmap]] (#99), making SyncPlayer the phone's only music app.
 - **Workflow**: the back half of the process is being automated: #192, [[orchestrator-plan]].
-- **Release**: v1.2.1-1 (2026-12-23) is the latest. Cutting one needs a green CI Main **and** a green
+- **Release**: v1.2.2-1 (2026-12-23) is the latest. Cutting one needs a green CI Main **and** a green
   `instrumented.yml` run on the same commit.
 - **Devices**: the phone is the daily driver and runs releases only. The tablet takes debug builds
   and all device tests.
 
 ## Next
 
-1. **Watched trials of `/orchestrate`** on #180: [[orchestrator-plan]] task 5.
+1. **First unattended run of `/orchestrate`**, at most three issues: [[orchestrator-plan]] task 6.
 
 ## Open gates
 
