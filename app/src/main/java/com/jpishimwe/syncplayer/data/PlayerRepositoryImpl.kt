@@ -606,15 +606,14 @@ class PlayerRepositoryImpl
          * rather than patching individual rows.
          */
         private suspend fun replaceQueueRows(queue: List<QueueEntity>) {
-            queueDao.clearQueue()
-            queueDao.insertList(queue)
+            queueDao.replaceQueue(queue)
         }
 
         /**
-         * Shifts every row in [queue] at or after [position] down by one slot, persists the whole
-         * table, and inserts [songId] as a new row at [position] under [queueId] -- the shared
-         * arithmetic behind playNext() and insertIntoQueue(), which only differ in how they arrive
-         * at [position].
+         * Shifts every row in [queue] at or after [position] down by one slot and persists the
+         * whole table with [songId] as a new row at [position] under [queueId], in one replacement
+         * -- the shared arithmetic behind playNext() and insertIntoQueue(), which only differ in
+         * how they arrive at [position].
          */
         private suspend fun insertQueueRowAt(
             queue: List<QueueEntity>,
@@ -623,8 +622,7 @@ class PlayerRepositoryImpl
             songId: Long,
         ) {
             queue.filter { it.position >= position }.forEach { it.position++ }
-            replaceQueueRows(queue)
-            queueDao.addToQueue(QueueEntity(queueId, songId, position))
+            replaceQueueRows(queue + QueueEntity(queueId, songId, position))
         }
 
         fun moveUp(

@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 
 @Entity(tableName = "queue")
 data class QueueEntity(
@@ -30,6 +31,16 @@ interface QueueDao {
 
     @Query("DELETE FROM queue")
     suspend fun clearQueue()
+
+    /**
+     * Makes [queueEntities] the whole table, atomically: a failure or a process death part way
+     * leaves the previous rows in place, never an empty queue (#228).
+     */
+    @Transaction
+    suspend fun replaceQueue(queueEntities: List<QueueEntity>) {
+        clearQueue()
+        insertList(queueEntities)
+    }
 
     @Query("DELETE FROM queue WHERE position > :currentPosition")
     suspend fun clearUpcoming(currentPosition: Int)

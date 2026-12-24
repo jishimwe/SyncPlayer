@@ -13,6 +13,7 @@ import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -172,4 +173,62 @@ class PlayerRepositoryImplQueuePersistenceTest {
 
             assertEquals("1,2,3,4,5", current()[queueIdsKey])
         }
+
+    /**
+     * #228: runs [mutate] on a three-song queue and returns the (songId, position) pairs it
+     * persisted, checking they went through one replaceQueue() and no second write.
+     */
+    private fun persistedRowsAfter(
+        mutate: suspend (PlayerRepositoryImpl) -> Unit,
+    ): List<Pair<Long, Int>> {
+        val replacements = mutableListOf<List<QueueEntity>>()
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val songRepository = mockk<SongRepository>(relaxed = true)
+            every { songRepository.getSongById(any()) } returns flowOf(null)
+            val queueDao = mockk<QueueDao>(relaxed = true)
+            coEvery { queueDao.getQueue() } returns
+                listOf(
+                    QueueEntity("q1", 1L, 0),
+                    QueueEntity("q2", 2L, 1),
+                    QueueEntity("q3", 3L, 2),
+                )
+            coEvery { queueDao.replaceQueue(capture(replacements)) } returns Unit
+            val (dataStore, _) = statefulDataStore(seedWithQueueIds("1,2,3"))
+            val repository =
+                PlayerRepositoryImpl(
+                    mockk<Context>(relaxed = true),
+                    queueDao,
+                    songRepository,
+                    dataStore,
+                )
+            val controller = mockController(initialIds = listOf(1L, 2L, 3L))
+            every { controller.currentMediaItem } returns testMediaItem(1L)
+            installController(repository, controller)
+
+            mutate(repository)
+            runCurrent()
+
+            coVerify(exactly = 0) {
+                queueDao.clearQueue()
+                queueDao.insertList(any())
+                queueDao.addToQueue(any())
+            }
+        }
+        return replacements.single().sortedBy { it.position }.map { it.songId to it.position }
+    }
+
+    @Test
+    fun `playNext persists the shifted rows and the new one in a single replacement`() {
+        val rows = persistedRowsAfter { it.playNext(testSong(9L)) }
+
+        assertEquals(listOf(1L to 0, 9L to 1, 2L to 2, 3L to 3), rows)
+    }
+
+    @Test
+    fun `insertIntoQueue persists the shifted rows and the new one in a single replacement`() {
+        val rows = persistedRowsAfter { it.insertIntoQueue(testSong(9L), 2) }
+
+        assertEquals(listOf(1L to 0, 2L to 1, 9L to 2, 3L to 3), rows)
+    }
 }
