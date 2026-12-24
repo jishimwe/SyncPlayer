@@ -92,7 +92,11 @@ internal fun AlbumTrackList(
         modifier = modifier,
         contentPadding =
             PaddingValues(
-                bottom = rememberMiniPlayerInset(isPlayerVisible = isPlayerVisible),
+                bottom =
+                    rememberMiniPlayerInset(
+                        isPlayerVisible = isPlayerVisible,
+                        isSelecting = selection?.isActive == true,
+                    ),
             ),
     ) {
         trackRows(
