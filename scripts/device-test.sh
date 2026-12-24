@@ -32,6 +32,7 @@ pending=$state/device.pending
 # later never puts old data over what the app has saved since.
 owed=$state/device.settings
 holding=0
+asked= # the folder a manual restore still has to put back
 screen_keys='^(size|density|font|rotation|autorotate)='
 
 say() { echo "device-test: $*"; }
@@ -190,7 +191,9 @@ restore() { # folder; returns non-zero if anything is not as it was
     mv -f "$owed.new" "$owed" || return 1
     # If this fails the backup would be put back again later, over newer data. Stay offline instead.
     rm -f "$pending" || { say "cannot delete $pending." >&2; return 1; }
-    restore_settings
+    asked=
+    restore_settings || return 1
+    say "tablet restored and checked."
 }
 
 # Only after the data: nothing may sync until the real data is back.
@@ -216,7 +219,7 @@ restore_settings() {
         return 1
     fi
     rm -f "$owed"
-    say "tablet restored and checked."
+    say "the network and screen settings are back."
 }
 
 finish() {
@@ -233,6 +236,7 @@ finish() {
         fi
     elif [ -f "$owed" ]; then
         restore_settings || code=3
+        [ -z "$asked" ] || say "$asked was NOT put back." >&2
     fi
     rm -rf "$lock"
     exit "$code"
@@ -298,11 +302,13 @@ case $cmd in
         check_device
         take_lock "restore $1"
         folder=$(cd "$1" && (pwd -W 2>/dev/null || pwd))
+        asked=$folder
         usable "$folder" || exit 3
         # Owed from before the first change, so a failure or a kill is reported by check and ended by recover.
         if [ ! -f "$owed" ]; then
             if [ -f "$pending" ]; then
-                cp "$(cat "$pending")/settings" "$owed.new" || die "cannot read the owed backup's settings."
+                # That backup may be gone, and this restore is then the only way out.
+                cp "$(cat "$pending")/settings" "$owed.new" 2>/dev/null || cp "$folder/settings" "$owed.new" || die "cannot read the backup's settings."
             else
                 save_settings "$owed.new"
             fi

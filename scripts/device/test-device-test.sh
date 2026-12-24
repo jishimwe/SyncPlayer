@@ -175,6 +175,8 @@ group_manual() {
     touch "$FAKE/vpn"
     check "manual restore cannot go offline" 1 "$(dt restore "$tmp"/backups/*)"
     check "manual restore cannot go offline: everything back" yes "$(intact)"
+    check "manual restore cannot go offline: does not claim a restore" no "$(said 'tablet restored')"
+    check "manual restore cannot go offline: says so" yes "$(said 'was NOT put back')"
     bash "$here/../device-test.sh" restore "$tmp"/backups/* >/dev/null 2>&1 &
     pid=$!
     for _ in $(seq 100); do [ "$(cat "$FAKE/wifi")" = 0 ] && break; sleep 0.1; done
@@ -185,6 +187,24 @@ group_manual() {
     check "manual restore killed while going offline: check says so" 1 "$(dt check)"
     check "manual restore killed while going offline: recover" 0 "$(dt recover)"
     check "manual restore killed while going offline: everything back" yes "$(intact)"
+    touch "$FAKE/wifi-unreadable"
+    check "manual restore, Wi-Fi unreadable" 1 "$(dt restore "$tmp"/backups/*)"
+    rm "$FAKE/wifi-unreadable"
+    check "manual restore, Wi-Fi unreadable: tablet untouched" yes "$(intact)"
+    touch "$FAKE/screen-stuck"
+    echo 200 >"$FAKE/density"
+    check "manual restore, screen stuck" 3 "$(dt restore "$tmp"/backups/*)"
+    rm "$FAKE/screen-stuck"
+    check "manual restore, screen stuck: data not called missing" no "$(said 'was NOT put back')"
+    check "manual restore, screen stuck: recover" 0 "$(dt recover)"
+    check "manual restore, screen stuck: everything back" yes "$(intact)"
+    good=$(echo "$tmp"/backups/*)
+    check "owed backup lost: job" 3 "$(dt run lost -- bash -c "bash '$tmp/wreck.sh'; touch '$FAKE/unplugged'")"
+    rm "$FAKE/unplugged"
+    rm -r "$tmp"/backups/*-lost-*
+    check "owed backup lost: recover cannot" 3 "$(dt recover)"
+    check "owed backup lost: another backup" 0 "$(dt restore "$good")"
+    check "owed backup lost: everything back" yes "$(intact)"
     touch "$FAKE/restore-fails-silently"
     check "manual restore fails" 3 "$(dt restore "$tmp"/backups/*)"
     check "manual restore fails: stays offline" 0 "$(cat "$FAKE/wifi")"
