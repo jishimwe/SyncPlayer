@@ -27,7 +27,8 @@ guard stays on and the next run cannot start.
    nothing, or this folder holds other versions of the guard and scripts. The maintainer updates it.
 2. `node scripts/orchestrator/run.mjs start`, then run `gh pr merge --help`. **It must be denied.** If
    it prints help, the guard is not loaded: run `run.mjs stop` and end here. If another session's run is
-   still recorded, end here too. Once the maintainer is sure it is dead, they run
+   still recorded, end here too: it may only be waiting for the maintainer, who can go on in that
+   session. Once they are sure it is dead, they run
    `node scripts/orchestrator/run.mjs stop --force` in a terminal; a new run then continues its work from step 2.
 3. `node scripts/orchestrator/app-token.mjs --check`.
 4. `gh run list --workflow ci-main.yml --branch main --limit 3`: the newest finished run must be green.
@@ -37,6 +38,8 @@ guard stays on and the next run cannot start.
    `needs-device` and `agent-blocked`, and an open issue is titled "Orchestrator runs". If something is
    missing, ask the maintainer to approve creating it. Do not create it unattended.
 7. Note `git -C <main checkout> status --porcelain`. It must be the same at the end.
+8. Call `request_keep_awake` until `session_idle`: step 10 may wait for hours, and a sleeping PC
+   notices nothing. If it is refused, go on, and say so in the report.
 
 Every GitHub write goes out as the bot. Get the token first, because an empty `GH_TOKEN` makes `gh`
 fall back to the maintainer's login:
@@ -53,6 +56,7 @@ GH_TOKEN=$token gh issue comment <n> --body-file <file>
 - Open bot PRs: run `land.mjs <pr>` on each. If the maintainer merged one, do step 8 for it. If they
   asked for changes, that is the next piece of work.
 - `needs-decision` issues: read the answer (step 5).
+- Issues still labelled `needs-approval` whose PR is merged: do what is left of step 8.
 
 ## 3. Choose an issue
 
@@ -172,11 +176,40 @@ Check before each issue, and stop at the first that is true:
 - less than 20 GB free on disk (`df -h .`), after removing your own finished worktrees
 - the repository is private again: Actions minutes are then limited, so ask first
 
-## 10. Finish
+## 10. Report, then wait for the maintainer
+
+Out of work is not the end if something needs the maintainer. They answer on GitHub or on the page, and
+should not have to come and say so.
+
+1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
+   **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
+   decision), **Blocked or waiting for the tablet**, **Usage**.
+2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
+   you for weekly usage or a private repository, or the maintainer said stop.
+3. Send one notification that starts with what needs them, and says that you are waiting. If a decision
+   is open, also call `watch` on the page: a comment sent there may then wake you sooner.
+4. Start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
+   you; waiting costs nothing. Never run two at once, and never poll as well. If the maintainer writes in
+   the chat meanwhile, act on that; the wait keeps running.
+5. Read its output, and check the facts yourself before acting:
+   - `changed:` the maintainer did something. It can name things you already handled, above all the first
+     time. An approval: `land.mjs`, then step 8. Their merge: step 8. Changes requested: step 6 in the
+     same worktree. A closed PR: record on the issue that the option was rejected, and remove its labels.
+     A comment: read it, and answer or act on it. If a decision is open, look at the page too.
+   - `page:` `db_get` `answers/issue-<n>` for each decision it names. An answer: step 5, **Read**. No
+     answer: say nothing to the maintainer.
+   - `finish:` look at the page once more if a decision is open, then go to step 11.
+   - Exit code 1: start it once more. If it fails again, go to step 11 and say why.
+6. After acting, start it again. Notify only when something new needs them.
+
+The limits of step 9 still hold before new work, except the issue limit: this is work you already took.
+Do not take new `agent-ready` issues while waiting; those are for the next run.
+
+## 11. Finish
 
 1. The tablet is restored, the main checkout's status is the one you noted, and no issue is still
    `agent-working`.
-2. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
-   **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
-   decision), **Blocked or waiting for the tablet**, **Usage**.
-3. `node scripts/orchestrator/run.mjs stop`. Send one notification that starts with what needs them.
+2. If anything happened since the report, add a comment with the same parts, covering only that. Say what
+   is still waiting: the next run picks it up.
+3. `node scripts/orchestrator/run.mjs stop`. Send one notification that starts with what needs them, unless
+   the last one already said the same.
