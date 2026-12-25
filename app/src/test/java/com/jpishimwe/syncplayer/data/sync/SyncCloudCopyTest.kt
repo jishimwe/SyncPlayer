@@ -192,4 +192,46 @@ class SyncCloudCopyTest {
                 server.remoteSongs.getValue(key),
             )
         }
+
+    @Test
+    fun `an old play of an unrated second file does not erase the rating`() =
+        runTest {
+            fillCloud()
+            // Newer than the rating, but from before the last sync at 1000.
+            val played = song.copy(id = 9, rating = 0, lastPlayed = 900L, lastModified = 900L)
+            device.songs.songs = listOf(played, song)
+
+            device.orchestrator.sync()
+
+            assertEquals(2, server.remoteSongs.getValue(key).rating)
+        }
+
+    @Test
+    fun `clearing the rating of one of two files with the same tags is sent`() =
+        runTest {
+            fillCloud()
+            val cleared = song.copy(id = 9, rating = 0, lastModified = EDITED_AT)
+            device.songs.songs = listOf(cleared, song)
+
+            device.orchestrator.sync()
+
+            assertEquals(
+                cloudSong.copy(rating = 0, lastModified = EDITED_AT),
+                server.remoteSongs.getValue(key),
+            )
+        }
+
+    @Test
+    fun `an older edit to a second file does not replace a newer one in the cloud`() =
+        runTest {
+            fillCloud()
+            val newer = cloudSong.copy(rating = 4, lastModified = EDITED_AT)
+            server.remoteSongs = mapOf(key to newer)
+            val older = song.copy(id = 9, rating = 5, lastModified = 2_000L)
+            device.songs.songs = listOf(older, song)
+
+            device.orchestrator.sync()
+
+            assertEquals(newer, server.remoteSongs.getValue(key))
+        }
 }

@@ -149,13 +149,17 @@ class SyncOrchestrator
                 // default, which would repeat the full comparison.
                 val stored = dataStore.data.first()
                 val fullCompareDone = stored[KEY_FULL_COMPARE_DONE] ?: false
-                val lastSync = if (fullCompareDone) stored[KEY_LAST_SYNC_TIME] ?: 0L else 0L
+                val storedTime = stored[KEY_LAST_SYNC_TIME] ?: 0L
+                val lastSync = if (fullCompareDone) storedTime else 0L
+                // Files with the same tags take no part in the full comparison or the overlap.
+                val sharedLastSync =
+                    if (fullCompareDone) storedTime + WRITE_OVERLAP_MS else storedTime
                 logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
                 // Snapshot before the pull: pulled events land locally with a playedAt past
                 // lastSync, and pushing them straight back would be a pointless write (SY-2).
                 val localHistory = listeningHistoryDao.getHistorySince(lastSync)
                 val remote = pull(userId, lastSync)
-                push(userId, lastSync, localHistory, remote)
+                push(userId, lastSync, sharedLastSync, localHistory, remote)
                 dataStore.edit {
                     it[KEY_LAST_SYNC_TIME] = startedAt - WRITE_OVERLAP_MS
                     it[KEY_FULL_COMPARE_DONE] = true
@@ -191,6 +195,7 @@ class SyncOrchestrator
         private suspend fun push(
             userId: String,
             lastSync: Long,
+            sharedLastSync: Long,
             newHistory: List<ListeningHistoryEntity>,
             remote: RemoteSnapshot,
         ) {
@@ -204,6 +209,7 @@ class SyncOrchestrator
                 allSongs,
                 fingerprintMap,
                 lastSync,
+                sharedLastSync,
                 remote.songs,
             )
 

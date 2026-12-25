@@ -35,12 +35,15 @@ class HygieneSync
          * Pushes each song's groups dirty since [lastSync] and nothing else (#150, N2) -- see
          * [songSyncPayload] -- leaving out those [cloud], the pulled documents, already holds
          * (#233). Dirty overrides, tombstones included, are read once (#153).
+         *
+         * Files that share a document count from [sharedLastSync] instead, see [sharedSongPayload].
          */
         suspend fun pushSongDocuments(
             userId: String,
             songs: List<Song>,
             fingerprints: Map<Long, String>,
             lastSync: Long,
+            sharedLastSync: Long,
             cloud: Map<String, FirestoreSongMetadata>,
         ) {
             val dirtyOverrides =
@@ -48,19 +51,18 @@ class HygieneSync
                     .getModifiedSince(
                         lastSync,
                     ).associateBy { it.songId }
-            // Files with the same tags share a document, so they are pushed as one song. A pull
-            // merges the document into the last of them only: pushing them one by one could send
-            // another's lower play count, or let the last one hide another's new rating (#233).
             val changed =
                 songs
                     .groupBy { fingerprints.getValue(it.id) }
                     .mapValues { (fingerprint, rows) ->
-                        val override =
-                            rows
-                                .mapNotNull { dirtyOverrides[it.id] }
-                                .maxByOrNull { it.lastModified }
-                        songSyncPayload(rows.mergedForPush(), override, lastSync)
-                            .withoutGroupsIn(cloud[fingerprint])
+                        val held = cloud[fingerprint]
+                        val song = rows.singleOrNull()
+                        if (song != null) {
+                            songSyncPayload(song, dirtyOverrides[song.id], lastSync)
+                                .withoutGroupsIn(held)
+                        } else {
+                            sharedSongPayload(rows, dirtyOverrides, sharedLastSync, held)
+                        }
                     }.filterValues { it.isNotEmpty() }
             if (changed.isNotEmpty()) syncRepository.pushSongMetadataBatch(userId, changed)
             logD("push(): ${changed.size} songs pushed")

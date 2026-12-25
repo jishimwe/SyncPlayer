@@ -88,7 +88,7 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 
 - **The push skips what the pull showed the cloud already holds (#233)** — a group of a song document (plays and rating, hidden, tag edits) or an artist merge with the same clock and values, and a playlist whose cloud copy is as new or newer. Sending those again could overwrite an edit another device has just made, or shorten a playlist to the songs this device has.
 
-- **Files with the same tags are pushed as one song (#233)** — they share one song document. The push sends the highest play count, the newest rating, the newest hidden flag and the newest tag edit among them. A file that was played but never rated does not count as the newest rating.
+- **Files with the same tags stay out of the full comparison (#233)** — they share one song document, and a play moves the same clock as a rating, so an old zero cannot be told from a cleared rating. For them, only changes since the last sync are sent, taken from the last changed file, with the highest play count of all of them. A rating missed long ago on such a file is sent only when that file changes again.
 
 - **Listening history pull without conflict resolver** — `SyncPullApplier` inserts remote history events directly via `listeningHistoryDao.insertListeningHistory`, skipping plays already stored. `ConflictResolver.mergeHistoryEvent` was built but is not called in the current push/pull path; it is available for a batch-reconcile use case in a future phase.
 

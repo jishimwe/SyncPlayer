@@ -55,35 +55,32 @@ fun songSyncPayload(
     }
 
 /**
- * The rows that share one song document as one song: the highest play count and last play, the
- * newest rating, the newest hidden flag. On equal clocks the last row wins, because that is the
- * one a pull merges the cloud into.
- *
- * A play moves the same clock as a rating, so a row that was only played looks newer than a rated
- * one. Its zero must not erase that rating. Only the last row's zero counts, since there it can be
- * a rating that was cleared here or on another device.
+ * What to push for several files with the same tags, which share one song document (#233). Each
+ * group comes from the last file with an unsent change to it, as before the full comparison
+ * existed: a play moves the same clock as a rating, so an old zero cannot be told from a rating
+ * that was cleared, and comparing old rows could erase a rating. The counts are the highest of
+ * all files, because a pull merges the document into the last one only.
  */
-internal fun List<Song>.mergedForPush(): Song {
-    if (size == 1) return single()
-    val rated =
-        (filter { it.rating > 0 }.asReversed() + last()).maxBy { it.lastModified }
-    val newestHidden = asReversed().maxBy { it.hiddenModifiedAt }
-    return last().copy(
-        playCount = maxOf { it.playCount },
-        rating = rated.rating,
-        lastPlayed = maxOf { it.lastPlayed },
-        lastModified = maxOf { it.lastModified },
-        hiddenAt = newestHidden.hiddenAt,
-        hiddenModifiedAt = newestHidden.hiddenModifiedAt,
-    )
+internal fun sharedSongPayload(
+    songs: List<Song>,
+    overrides: Map<Long, SongOverrideEntity>,
+    lastSync: Long,
+    cloud: FirestoreSongMetadata?,
+): Map<String, Any?> {
+    val playCount = songs.maxOf { it.playCount }
+    val lastPlayed = songs.maxOf { it.lastPlayed }
+    return songs.fold(emptyMap()) { payload, song ->
+        val merged = song.copy(playCount = playCount, lastPlayed = lastPlayed)
+        payload + songSyncPayload(merged, overrides[song.id], lastSync).withoutGroupsIn(cloud)
+    }
 }
 
-/** The fields of each sync group of a song document, its clock included. */
+/** The fields of each sync group of a song document, its clock last. */
 private val SYNC_GROUPS =
     listOf(
-        setOf("playCount", "rating", "lastPlayed", "lastModified"),
-        setOf("hiddenAt", "hiddenModifiedAt"),
-        setOf(
+        listOf("playCount", "rating", "lastPlayed", "lastModified"),
+        listOf("hiddenAt", "hiddenModifiedAt"),
+        listOf(
             "overrideTitle",
             "overrideArtist",
             "overrideAlbumArtist",
@@ -93,9 +90,9 @@ private val SYNC_GROUPS =
     )
 
 /**
- * This payload without the groups [cloud] already holds, clock and values alike (#233). Sending
- * such a group could only do harm: if another device changed it since this device's pull, the
- * copy would overwrite that edit, and the other device, having sent it, would not send it again.
+ * This payload without the groups [cloud] already holds in the same or a newer version (#233).
+ * Sending such a group could only do harm: if another device changed it since this device's pull,
+ * the copy would overwrite that edit, and the other device would not send it again.
  */
 internal fun Map<String, Any?>.withoutGroupsIn(cloud: FirestoreSongMetadata?): Map<String, Any?> {
     if (cloud == null) return this
@@ -113,8 +110,12 @@ internal fun Map<String, Any?>.withoutGroupsIn(cloud: FirestoreSongMetadata?): M
             "overrideAlbum" to cloud.overrideAlbum,
             "overrideModifiedAt" to cloud.overrideModifiedAt,
         )
-    val unchanged = SYNC_GROUPS.filter { group -> group.all { it in this && this[it] == held[it] } }
-    return this - unchanged.flatten().toSet()
+    val alreadyThere =
+        SYNC_GROUPS.filter { group ->
+            val clock = this[group.last()] as Long? ?: return@filter false
+            clock < held.getValue(group.last()) as Long || group.all { this[it] == held[it] }
+        }
+    return this - alreadyThere.flatten().toSet()
 }
 
 /** True when the metadata group has something to push: dirty since [lastSync], or on a first sync, non-empty. */
