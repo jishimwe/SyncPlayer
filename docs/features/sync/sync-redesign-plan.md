@@ -259,15 +259,22 @@ The old collections (`songs`, `playlists`, `artistAliases`, `history`) are **nev
 version. The old version does not see the new ones. So neither can damage the other.
 
 **Step 1 prepares this.** It writes down every unsent playlist edit as it is made: which song was added or removed, or
-that the list was renamed, reordered or deleted. The note goes when the cloud confirms the edit. Ratings get their
-own number in `sync_changes`, so an unsent clearing is visible too.
+that the list was renamed, reordered or deleted. Each note carries the change number of its edit, and goes only when
+the cloud confirms that number. A noted removal counts for all linked tags of the song. Ratings get their own number
+in `sync_changes`, so an unsent clearing is visible too.
 
 Working the edits out later, by comparing lists, was tried and rejected. It takes a song the device lacks for a
 removal.
 
 **Edits that #233 made the app miss** have no note. So the first sync with step 1 compares each playlist with its cloud
-copy once. If the list on the device is newer, songs that only the device has are noted as added. They go out when the
-device joins. Missed ratings need no note, because joining compares every rating anyway.
+copy:
+
+- If the list on the device is newer, songs that only the device has are noted as added. Its name, order and deletion
+  are noted too. These notes go out when the device joins.
+- A playlist without a cloud copy is sent as a whole.
+
+The join repeats this comparison for lists with nothing waiting, because in step 1 an older list can still land on a
+newer one. Missed ratings need no note, because joining compares every rating anyway.
 
 The first time a device syncs a kind of data in the new layout, it **joins**:
 
@@ -290,19 +297,21 @@ It can stop anywhere and start again, and a device can join months later.
 **What can still go wrong with old data:**
 
 - Something removed, deleted or cleared **on the old version** comes back if it was synced there after the other
-  device had moved.
+  device had moved. The same goes for a cleared rating that the other device had not fetched before its update.
 - The other way round: a song removed in the new version, then added again and synced on the old one, stays removed.
 - If both devices had added the same song to a list on the old version, removing it once removes it for both.
-- A removal that #233 made the app miss comes back. So can one from a device that never synced with step 1.
+- A song removal that #233 made the app miss comes back. So can one from a device that never synced with step 1.
+- If one device has a missed edit in a list, songs that the other device removed from that list come back.
 - An edit whose confirmation never arrived is sent again. If the other device undid it in between, it returns.
+- If one of two files with identical tags had its rating cleared, the rating of the other file wins.
 - What the old version had already overwritten stays lost. This includes a song that the device still shows, but
   that a newer list in the cloud no longer has.
 
 To avoid nearly all of these: install step 1 on both and sync them, update both on the same day, then sync both again.
 
 **Another account:** the device remembers which account it synced with. When that changes, it clears its
-position and all its "sent" marks. Then it fetches everything and sends everything it has. This also happens on
-switching back, and nothing doubles.
+position and all its "sent" marks, and joins again, this time without notes. It also reads the old layout of that
+account. This happens on switching back too, and nothing doubles.
 
 ### Undoing it
 
@@ -319,7 +328,9 @@ older code itself could not open the upgraded database, and the app would crash 
 
 **Going forward again** uses a fresh place (`sync/3/` instead of `sync/2/`) and empty new tables. All devices join as if
 for the first time. Everything until then counts as old data, plays already marked `counted` included, and the counts
-shown at that moment become the starting numbers. So plays made in between are neither lost nor doubled.
+shown at that moment become the starting numbers. So plays made in between are neither lost nor doubled. Before the
+tables are emptied, every playlist in them that is newer than its old cloud copy is noted as this device's own edits,
+songs it lacks included. So a device that skipped the undo loses nothing either.
 
 Before the first test run, the tablet is backed up with `device-test.sh`. The phone cannot be copied, so for
 it the untouched old cloud data is the way back.
@@ -355,7 +366,9 @@ works alone on `main`. Every step is tier 3, so you approve each PR.
 1. **Send what changed, by number. Closes #233.** The cloud layout does not change.
    - `sync_changes`, with one number for each group of fields that is sent on its own (#150), one for ratings, and a
      sent mark on history. A re-linked file takes its numbers along.
-   - The notes on unsent playlist edits, and the one comparison for edits missed earlier.
+   - The notes on unsent playlist edits, and the comparison for edits missed earlier.
+   - A cloud list replaces the one on the device only if it is newer, not equally new. If it replaces a waiting one,
+     nothing is left to send. So a short list cannot go back afterwards.
    - One sync at a time. A cancelled sync is not an error. Fetch from the server only, and ignore
      unconfirmed writes.
    - Playlist id chosen at creation, M3U import in one transaction, rename changes only the name.
@@ -418,12 +431,14 @@ lacks the songs this device does not have, and every sync still reads everything
 | Data and position are saved together | A crash between them | Fail inside the transaction | 3 |
 | A first fetch continues | Stopped after every page, with 600 documents on one stamp | It finishes and misses none | 3 |
 | Unconfirmed writes are ignored | Send, lose the network, sync again, close the app | The edit still waits | 1, 3 |
-| Edits missed by #233 arrive | A song added during a sync on today's version, then two updates | It is on both devices after the join | 1, 5 |
-| No list goes back short without an edit | A pulled playlist holds a song this device lacks | Nothing is sent | 1 |
+| Edits missed by #233 arrive | During a sync on today's version: add a song, rename, reorder or delete a list, create a new one. Then two updates | Every one of them is on both devices after the join | 1, 5 |
+| An older list landing on a newer one is noticed | In step 1, another device sends between a fetch and a send | The song that got lost in the cloud is back after the join | 5 |
+| No list goes back short without an edit | A pulled playlist holds a song this device lacks; the same while an own edit waits, with a newer or equally new cloud list | Nothing is sent | 1 |
 | Missing and re-linked files keep their edits | Rate a song, then its file goes missing or gets a new id | The rating is sent once | 1 |
-| A note goes only on confirmation | The send arrives, but the answer does not | The note stays, and the edit is sent again | 1 |
+| A note goes only when its own number is confirmed | The answer never arrives; a song is removed while the list is being sent | The note stays, and the edit is sent again | 1 |
+| A removal counts for all linked tags | Change the tags, remove the song offline, then update | It stays removed | 5 |
 | An unreadable document is left alone | A damaged document from another device | It is skipped, remembered, tried again and not overwritten | 3 |
-| Accounts stay apart | Add a song in account 2, go back to account 1, where it was removed in between | Edits arrive, removals hold, and no play counts twice | 3 to 5 |
+| Accounts stay apart | Add a song in account 2, go back to account 1, where it was removed in between; account 2 has only old data | Edits arrive, removals hold, old data is read, and no play counts twice | 3 to 5 |
 | Old and new version never touch each other's data | Old sync code next to the new version, in every order | The old collections are unchanged, and no play counts twice | 3 to 6 |
 | Read your own documents back | An old database is restored; an old write lands late | Both cases, then compare devices | 4 |
 | A waiting change stays waiting when its number is already taken | Restore a backup, then rate: same number as in the cloud | The exact case, found by the model below | 4 |
@@ -452,7 +467,7 @@ lacks the songs this device does not have, and every sync still reads everything
 | Songs a device lacks stay | It reorders the visible part and sends | The missing songs keep their place | 5 |
 | Places never run out | 1,000 insertions at the same spot | Order stays right | 5 |
 | One large playlist does not block the rest | A playlist over 1 MiB | The others arrive, and the sync names it | 5 |
-| Undo loses nothing | Back to the old sync, play and edit, then forward again; one device lacks a playlist song | Nothing missing, nothing doubled, no list shorter | 1, 3 to 6 |
+| Undo loses nothing | Back to the old sync, play and edit, then forward again; one device lacks a playlist song; one device skips the undo | Nothing missing, nothing doubled, no list shorter | 1, 3 to 6 |
 | Display copies match the facts, except a hidden twin | Any of the above | Compare both after every test | 4, 5 |
 
 **Two devices in every order.** Step 1 adds a test that runs the real sync code for two devices against a fake
@@ -476,7 +491,7 @@ databases:
 
 - **Each of the 19 rules the models cover was switched off once, and a loss was found every time.** So the models do
   notice. The rule about the fetch position showed only in a separate run without the 10-minute margin, which hides it.
-- **The models and two reviews found mistakes in earlier versions of this plan**, mostly in joining. The rules
+- **The models and three reviews found mistakes in earlier versions of this plan**, mostly in joining. The rules
   above are the corrected ones.
 
 They do not cover a third device, moving songs within a list, ratings during a join, undoing, accounts or the
