@@ -68,7 +68,7 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
   - `rating`: last-write-wins by `lastModified` — a user actively sets a rating; the most recent intent should win.
   - `lastPlayed`: max-wins — the most recent play is ground truth regardless of which device recorded it.
   - Playlists: last-write-wins by `lastModified` — playlist shape is user-intent; the most recent edit wins. Remote wins on tie to trust the server clock.
-  - Listening history: append-only union, deduplicated by `(songId, playedAt)` — history is immutable log data; merging preserves all events without double-counting.
+  - Listening history: append-only union, deduplicated by `(fingerprint, playedAt)` — history is immutable log data; merging preserves all events without double-counting.
 
 - **`SyncOrchestrator` is a concrete singleton, not an interface** — it was not extracted to an interface because only `SettingsViewModel` and `MainActivity` consume it. Tests mock it with mockk rather than a fake to avoid needing to subclass through an Android `Context` constructor.
 
@@ -88,12 +88,15 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 
 - **The push skips what the pull showed the cloud already holds (#233)** — a group of a song document (plays and rating, hidden, tag edits) or an artist merge with the same clock and values, and a playlist whose cloud copy is as new or newer. Sending those again could overwrite an edit another device has just made, or shorten a playlist to the songs this device has.
 
+- **Files with the same tags are pushed as one song (#233)** — they share one song document. The push sends the highest play count, the newest rating, the newest hidden flag and the newest tag edit among them.
+
 - **Listening history pull without conflict resolver** — `SyncPullApplier` inserts remote history events directly via `listeningHistoryDao.insertListeningHistory`, skipping plays already stored. `ConflictResolver.mergeHistoryEvent` was built but is not called in the current push/pull path; it is available for a batch-reconcile use case in a future phase.
 
 ---
 
 ## Known gaps
 
+- **Changes to a file that is missing during a sync** — a push reads only the files present, so an unsent play or rating of a missing file, for example on a removed card, is not sent when the file returns, until it changes again.
 - **No per-song merge for playlists** — when remote wins, the full song list is replaced. Songs present locally but not on the remote snapshot (e.g. due to the song not existing on the remote device) are dropped from the playlist.
 
 ---

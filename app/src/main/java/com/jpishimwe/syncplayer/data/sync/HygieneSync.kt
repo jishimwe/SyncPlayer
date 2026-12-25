@@ -48,19 +48,19 @@ class HygieneSync
                     .getModifiedSince(
                         lastSync,
                     ).associateBy { it.songId }
-            val dirty = mutableMapOf<String, Map<String, Any?>>()
-            for (song in songs) {
-                val fields = songSyncPayload(song, dirtyOverrides[song.id], lastSync)
-                if (fields.isEmpty()) continue
-                dirty[fingerprints.getValue(song.id)] = fields
-            }
-            // Only now that each document has its one payload: two files with the same tags share a
-            // document, and a pull merges it into the last row only. Skipping that row in the loop
-            // would leave the other row's unmerged values to be sent.
+            // Files with the same tags share a document, so they are pushed as one song. A pull
+            // merges the document into the last of them only: pushing them one by one could send
+            // another's lower play count, or let the last one hide another's new rating (#233).
             val changed =
-                dirty
-                    .mapValues { (fingerprint, fields) ->
-                        fields.withoutGroupsIn(cloud[fingerprint])
+                songs
+                    .groupBy { fingerprints.getValue(it.id) }
+                    .mapValues { (fingerprint, rows) ->
+                        val override =
+                            rows
+                                .mapNotNull { dirtyOverrides[it.id] }
+                                .maxByOrNull { it.lastModified }
+                        songSyncPayload(rows.mergedForPush(), override, lastSync)
+                            .withoutGroupsIn(cloud[fingerprint])
                     }.filterValues { it.isNotEmpty() }
             if (changed.isNotEmpty()) syncRepository.pushSongMetadataBatch(userId, changed)
             logD("push(): ${changed.size} songs pushed")

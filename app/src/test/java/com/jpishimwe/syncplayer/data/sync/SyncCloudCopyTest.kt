@@ -159,4 +159,37 @@ class SyncCloudCopyTest {
             assertTrue(server.pushedSongs.isEmpty())
             assertEquals(cloudSong, server.remoteSongs.getValue(key))
         }
+
+    @Test
+    fun `edits to one file are sent although a second file with the same tags matches the cloud`() =
+        runTest {
+            fillCloud()
+            val edited =
+                song.copy(
+                    id = 9,
+                    playCount = 1,
+                    rating = 5,
+                    lastModified = EDITED_AT,
+                    hiddenAt = 0L,
+                    hiddenModifiedAt = EDITED_AT,
+                )
+            device.songs.songs = listOf(edited, song)
+            device.overrides.upsert(
+                SongOverrideEntity(songId = 9L, title = "Newer", lastModified = EDITED_AT),
+            )
+
+            device.orchestrator.sync()
+
+            assertEquals(
+                cloudSong.copy(
+                    rating = 5,
+                    lastModified = EDITED_AT,
+                    hiddenAt = 0L,
+                    hiddenModifiedAt = EDITED_AT,
+                    overrideTitle = "Newer",
+                    overrideModifiedAt = EDITED_AT,
+                ),
+                server.remoteSongs.getValue(key),
+            )
+        }
 }
