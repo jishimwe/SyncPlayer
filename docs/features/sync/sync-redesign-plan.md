@@ -45,6 +45,7 @@ Answered by the maintainer on 2026-12-25:
 |----------|--------|
 | Which play count does a song start from? | The higher of today's count and the plays in the listening history |
 | Two files with identical tags? | They share one rating and one play count |
+| One of those two files is hidden, or its tags are corrected in the app? | Only that file changes, and only on that device |
 | A playlist is deleted on one device and edited on another that did not know? | The playlist comes back, with the edit |
 | One device updated, the other not? | They pause: changes cross over once both are updated |
 
@@ -81,9 +82,9 @@ Found on top of those:
 
 **Real numbers**, from a tablet backup of 2026-12-25: 1,331 songs, 606 of them played, 947 plays by count
 and 988 by history, 3 rated songs, no files with identical tags, 4 live playlists of 8 to 25 songs,
-and one deleted playlist of 1,063 entries. Count and history disagree for 368 songs. The tablet's
-Firestore cache holds 1,336 song, 7 playlist and 3,251 history documents. Most of those history documents are old
-duplicates.
+and two deleted ones: one of 1,063 entries, and one of 2 that was never uploaded. Count and history
+disagree for 368 songs. The tablet's Firestore cache holds 1,336 song, 7 playlist and 3,251 history
+documents. Most of those history documents are old duplicates.
 
 ## How it will work
 
@@ -104,7 +105,7 @@ Plays never change once made, so a play only needs a yes/no mark: sent or not.
 
 ### 2. What a device still has to fetch
 
-Every document carries `updatedAt`, filled in by the server. A sync goes like this:
+Every new document carries `updatedAt`, filled in by the server. A sync goes like this:
 
 1. Write this device's own document in `devices`, and read back the server's time.
 2. Fetch, from the server only, every document stamped since the saved position.
@@ -117,18 +118,24 @@ limit for a transaction is 270 seconds, so 10 minutes is safe. Reading a documen
 
 A long first fetch goes in pages of 500 and remembers the last document, so it continues where it stopped.
 
+**Unconfirmed writes are ignored when fetching.** Firestore shows a device its own unsent writes, even in a
+read that goes to the server. Without this rule, a device could take its own write for a confirmed one,
+and lose it when the app is closed.
+
 ### 3. One writer for each document
 
-| Document (under `users/{uid}/`) | Written by | Holds |
-|---------------------------------|------------|-------|
-| `history/{song}-{playedAt}` | the device that made the play, or one that joins. The play itself never changes | the play, plus `counted` and `updatedAt` |
-| `songStates/{song}_{device}` | that device only | starting count, rating, hidden, tag edits, earlier tags |
+Everything new lives under `users/{uid}/sync/2/`, next to today's data:
+
+| Document | Written by | Holds |
+|----------|------------|-------|
+| `plays/{song}-{playedAt}` | the device that made the play, or one that joins. The play itself never changes | the play, and whether it is `counted` |
+| `songStates/{song}_{device}` | that device only | starting count, last played before the move, rating, hidden, tag edits, earlier tags |
 | `playlistStates/{playlist}_{device}` | that device only | name, deleted or not, every song with its place |
 | `aliasStates/{artist}_{device}` | that device only | an artist merge |
 | `devices/{device}` | that device only | name, app version, last sync |
 
 `{song}` is today's fingerprint. `{device}` is a random id kept in the same database as the data, so
-the two are always wiped together.
+the two are always wiped together. If the database turns up on another device, that device takes a new id.
 
 A device writes its **whole view** of a song or playlist, and every reader merges the views. Merging
 gives the same result in any order and any number of times. This is why late, repeated or overlapping
@@ -141,17 +148,24 @@ writes are harmless.
 - A late write replaced a newer one of its own. The document then carries a lower number than `sent`,
   and the device sends it again.
 
+Plays get a new collection because the old version replaces whole `history` documents. Sharing that
+collection would let it erase the new fields, and a play would then count twice.
+
 ### 4. Plays
 
 The plays themselves are the count:
 
 > **plays = starting number + new plays + totals from other players**
 
-- **Starting number**: the higher of the old play count and the old plays in the history. Each device
-  reports its own, and the highest is used.
-- **New plays**: one document each, marked `counted`. All devices add up exactly.
-- **Totals from other players**: for a source that only knows a total, such as MusicBee's own counter.
-  Each has one number, replaced and never added to. This also fits the separate YouTube count that is planned.
+- **New plays** are those made after the update that brings step 4. Each is one document, marked `counted`.
+  All devices add up exactly.
+- **Starting number**: the higher of two numbers. One is the highest play count any device had **at that update**,
+  frozen there. The other is how many different older plays the devices know together.
+- **Totals from other players**: for a source that only knows a total. Each has one number, replaced and
+  never added to. This also fits the separate YouTube count that is planned.
+
+**A source reports a play once: as a single play, or inside a total, never both.** If SyncPlayer's count is
+written into another player, that player leaves it out of the total it reports.
 
 A play is saved with its history row in one transaction, and touches nothing else. So it cannot affect
 a rating any more.
@@ -159,11 +173,17 @@ a rating any more.
 *Why not one count per device, as the notes suggested?* That also adds up, but a restored database would
 count wrongly. Every device already receives every play for its history, so this costs nothing extra.
 
+**What stays inexact:** plays made on two devices *before* the update add up only if the history has them
+all. Today's count and history disagree for 368 songs, so an old total can be a little low. It is never lower
+than what a device showed.
+
 ### 5. Ratings, hidden songs, tag edits, names and positions
 
 Each has its own time, set only by an edit of that thing. The newest wins. The time of a new edit is
 **this device's clock, or one more than the time it replaces, whichever is later**. So an edit
 always beats the one the user was looking at, even on a device whose clock is wrong.
+
+If two times are equal, the higher device id wins, so all devices choose the same one.
 
 "Never rated" has time 0. "Rating cleared" has a real time. They can no longer be confused.
 
@@ -171,12 +191,15 @@ always beats the one the user was looking at, even on a device whose clock is wr
 
 - **Edits are kept per song**, not per list. Adding on one device and moving on another both survive.
 - **Songs a device does not have stay in the list.** They are not shown there, but are kept and sent on.
-- **Adding and removing are counted per device.** A removal notes which additions it knew about. An
+- **Every addition and every edit has its own random id.** A removal notes the ids it knew about. An
   addition it did not know about survives. Deleting a playlist follows the same rule.
 - **Each song has its own place** as a sort key that fits between its neighbours. A move changes one
-  song, not the whole list.
+  song, not the whole list. Songs with the same key are ordered by their own id.
 - A song that is in a list twice keeps both places, numbered 1 and 2.
 - A playlist gets its cloud id when it is created, not after its first upload.
+
+The songs are stored as one text field, because Firestore allows only 40,000 index entries in a document and
+would index every song several times.
 
 ### 7. Songs and files
 
@@ -188,14 +211,24 @@ No screen changes, and the old columns are also the way back.
 | Case | What happens |
 |------|--------------|
 | Files with identical tags | One record, so both show the same rating and count |
+| One of them is hidden, or its tags are corrected in the app | Only that file changes, on that device only. The cloud cannot tell the two apart. A change that arrives from another device applies to both, except where a file has its own |
 | A file goes missing and returns | Its record is untouched. No clock moves, and unsent edits still go out |
 | A file returns under another id | It finds its record by its tags |
 | A song this device never had | Its record, history and playlist places are kept until the file arrives |
-| A file's tags change | The new song points to the old one and includes its plays, rating and playlist places. A retag never lowers the number you see |
+| A file's tags change | The new song points to the old one and takes over its plays, rating and playlist places |
 
-The last row matters because tags are edited on the PC. If both devices retag the same file, both write the same
-pointer, so nothing is counted twice. A file that gets a new id **and** new tags at once is not
-recognised, as today.
+**How the pointer works.** It says: "the new tags include everything the old ones had up to this moment". If
+devices wrote different moments, the latest counts.
+
+- The number you see never drops because of changed tags.
+- If another file still has the old tags, its *later* plays stay its own.
+- Of the starting numbers, the highest counts. They are not added, because two devices often report the same
+  plays under old and new tags. So when two *different* songs get the same tags, their old counts do not add
+  up. Their new plays do.
+- If a playlist reaches one file through both the old and the new tags, it is shown once.
+
+Tags changed before step 2 are not recognised, nor is a file that gets a new id **and** new tags at once.
+On the tablet, five cloud songs match no file. None of them has a play or a place in a playlist.
 
 ## When two edits conflict
 
@@ -204,51 +237,71 @@ recognised, as today.
 | Two plays | Both count | Nothing to choose |
 | Two ratings, one made after seeing the other | The later one | It was a deliberate change |
 | Two ratings, neither device knew of the other | The newest by device clock | There is no better information. The other stays in the cloud until that device next changes the song |
+| Two ratings from *before* the move | The one whose song changed last | The old data has no time for the rating itself, so a play may have decided it. The tablet has 3 rated songs |
 | Song removed here, moved there | Removed | A move is not a new addition |
 | Song removed here, added there without knowing | Added | An addition is never lost silently |
 | Playlist deleted here, edited there without knowing | The playlist comes back | Decided 2026-12-25 |
 | Same song moved on both, or both renamed | The newest | Only one place or name is possible |
-| Both rated the same song during the pause | The device with the new version | The old version's clock cannot be trusted |
+| Rated in the new version here, in the old version there | The new version | The old version's clock cannot be trusted. This includes clearing a rating |
 
 **A wrong device clock** can only pick the "wrong" winner in the rows that say newest. It can no longer hide
-a change. It also dates a play wrongly in the history, as today.
+a change. As today, it also dates a play wrongly in the history, and can delay the sync on opening the app. The
+12-hour sync still runs.
 
 ## Moving today's data
 
-Old cloud data in `songs`, `playlists` and `artistAliases` is **never changed or deleted** by the new
-version. `history` keeps its place and only gains documents and fields that the old version ignores.
+The old collections (`songs`, `playlists`, `artistAliases`, `history`) are **never written again** by the new
+version. The old version does not see the new ones. So neither can damage the other.
+
+**Step 1 prepares this.** It keeps a copy of every playlist and rating **as last synced**. The difference from
+that copy is exactly what this device edited and has not sent.
 
 The first time a device syncs a kind of data in the new layout, it **joins**:
 
 1. Fetch everything already in the new layout.
-2. Read the old layout once and merge it with what the device has.
-3. Mark whatever the new layout lacks as waiting, then send it as usual.
+2. Add the old cloud copy. Everything from it carries one shared mark, "old", on every device. So a song that was
+   already removed in the new layout stays removed.
+3. Add this device's own unsent edits, removals included.
+4. Mark whatever the new layout lacks as waiting, then send it as usual.
 
-It can stop anywhere and start again, because nothing in it adds up or removes.
+It can stop anywhere and start again, and a device can join months later.
 
-- **Joining only adds.** It never removes a song from a list, and never replaces a rating with "none".
 - **Old times are kept in seconds, new ones in milliseconds.** So an old rating always loses to one made in
-  the new version, and the order among old ones stays.
+  the new version, and the order among old ones stays. Of two equal old times, the higher rating wins.
+- **An old empty rating never replaces a rating**, because the old data cannot tell "cleared" from "never rated".
+  The exception is this device's own unsent clearing, which step 1 makes visible.
 - **Changes missed by #233 are recovered here**, because the device compares all it has.
 - **One device updated first:** it joins and works alone. The other goes on with the old layout. When it
   is updated, it joins too and brings its changes. A device that was wiped instead of updated is
   covered as well, because every join reads the old layout.
 
-**What can come back:** a song removed from a playlist, or a rating cleared, on the *old* version during the
-pause. To avoid it: sync both devices, update both, then sync both.
+**What can still go wrong with old data:**
 
-**Another account:** the saved positions belong to one account. Signing in to another one makes the device
-join there with everything it has. Nothing doubles when you switch back.
+- A song removed, a playlist deleted or a rating cleared **on the old version, after the other device had moved**,
+  comes back if the old version had already synced it.
+- The same can happen to unsent removals on a device that skipped step 1.
+- What the old version had already overwritten stays lost.
+- If both devices had added the same song to a list on the old version, removing it once removes it for both.
+
+To avoid all of these: install step 1 on both and sync them, update both, then sync both again.
+
+**Another account:** the device remembers which account it synced with. When that changes, it clears its
+position and all its "sent" marks, and joins again with everything it has. This also happens on switching back, and
+nothing doubles.
 
 ### Undoing it
 
-Android does not install an older version over a newer one, so undoing means a new release.
+Undoing means a **new release with the old behaviour**. It keeps the new database version and tables. The
+older code itself could not open the upgraded database, and the app would crash at the start.
 
 | After | How to go back |
 |-------|----------------|
-| Step 1 or 2 | Revert the code. The old times are still kept up to date, and the new tables are ignored |
-| Steps 3 to 6 | Release the old sync again. It finds its cloud data untouched and its columns filled, and must send everything once |
+| Step 1 or 2 | Switch back to comparing times, which are still kept up to date, and send everything once |
+| Steps 3 to 6 | Bring back the old sync. It finds its cloud data untouched and its columns filled, and sends everything once |
 | Step 7 | No way back to the old layout. That is why it comes last, and only with your go-ahead |
+
+**Going forward again** uses a fresh place (`sync/3/` instead of `sync/2/`). All devices join again, and the counts
+shown at that moment become the starting numbers. So plays made in between are neither lost nor doubled.
 
 Before the first test run, the tablet is backed up with `device-test.sh`. The phone cannot be copied, so for
 it the untouched old cloud data is the way back.
@@ -263,43 +316,55 @@ Free per day: 50,000 reads and 20,000 writes. A query costs at least one read.
 | One play | 2 writes | 1 write, 1 read per device |
 | Two devices, 40 syncs each, 100 plays a day | about 107,000 reads, **over the limit** | under 1,000 reads, about 200 writes |
 | Each extra source, same use | about 54,000 reads | about 300 reads, 40 writes |
-| Joining, both devices together, once | - | about 11,000 reads, 2,000 writes |
+| Joining, both devices together, once | - | about 14,000 reads, 2,200 writes |
 
 These are calculated from the numbers above, not measured. Step 3 measures them.
 
 **The limit that will come:** a new device reads every play ever made. At 50 plays a day that is about 18,000 a
-year, so after roughly two and a half years a first sync takes more than one day. It would continue the next day by itself. The
-remedy is to bundle old months into one document each. It needs no change to this design, and is not built now.
+year, so after roughly two and a half years a first sync takes more than one day. It would continue the next
+day by itself. The remedy is to bundle old months into one document each. It needs no change to this design,
+and is not built now.
 
-A playlist document may hold 1 MiB, by estimate about 6,000 songs. Each playlist is sent separately, so one that is too
-large stays waiting and does not block the others.
+A playlist document may hold 1 MiB, by estimate about 6,000 songs, removed ones included. Each playlist is sent
+separately, so one that is too large stays waiting and does not block the others. The sync then ends as failed,
+which the app already shows, and the message names the playlist.
 
 ## Tasks
 
 Each step is one worktree and one PR, with the gates, `instrumented.yml` and a fresh review. Each
 works alone on `main`. Every step is tier 3, so you approve each PR.
 
-1. **Send what changed, by number. Closes #233.** `sync_changes`, and a sent mark on history. One sync at a
-   time. Playlist id chosen at creation, M3U import in one transaction, rename changes only the name.
-   Missing and re-linked files no longer get a new clock. Fetch from the server only. A cancelled sync
-   is not an error. The cloud layout does not change. It also stops short playlists going back without
-   an edit, and the first sync uploading what it downloaded.
-   *On update*: rows waiting by the old rule are marked, and all history is sent once, which is harmless,
-   in batches of 500. From the unmerged branch it takes `setRemoteId`, the batching of history, and the tests
-   `SyncChangeDuringSyncTest`, `SyncStoredStateTest` and `SyncRepositoryImplTest`, adapted.
+1. **Send what changed, by number. Closes #233.** The cloud layout does not change.
+   - `sync_changes`, with one number for each group of fields that is sent on its own (#150), and a sent mark on
+     history. A re-linked file takes its number along.
+   - The copy of each playlist and rating as last synced.
+   - One sync at a time. A cancelled sync is not an error. Fetch from the server only.
+   - Playlist id chosen at creation, M3U import in one transaction, rename changes only the name.
+   - Missing and re-linked files no longer get a new clock, and unsent edits of missing files are sent.
+   - Files with identical tags send one merged document: the highest count and the newest rating that is not empty.
+   - *On update*: rows waiting by the old rule are marked, and all history is sent once in batches of 500, which
+     is harmless.
+   - From the unmerged branch it takes `setRemoteId`, the batching of history, and the tests
+     `SyncChangeDuringSyncTest`, `SyncStoredStateTest` and `SyncRepositoryImplTest`, adapted.
 2. **Store each song's fingerprint, and remember earlier tags.** Nothing visible, no cloud change.
-3. **Fetch by server time, history first.** `devices`, saved positions, pages, joining, accounts, and unreadable
-   documents. History is kept for songs the device lacks. Turns Firestore's own disk queue
-   off, because step 1 replaces it. Adds the Firestore emulator tests.
+3. **Fetch by server time, history first.** `plays` and `devices`, saved positions, pages, joining, accounts,
+   and unreadable documents. No play is marked `counted` yet. History is kept for songs the device lacks. Turns
+   Firestore's own disk queue off, because step 1 replaces it. Adds the Firestore emulator tests.
 4. **Songs: plays add up, ratings have their own time.** `song_state` and `songStates`, with hidden songs and
-   tag edits. Files with identical tags share one record.
+   tag edits. The database upgrade freezes the starting numbers. Files with identical tags share one record: the
+   highest count and the newest rating.
 5. **Playlists, song by song.** `playlist_entry` and `playlistStates`.
 6. **Artist merges.** `aliasStates`. The cleaned-up merge list becomes a display copy that is never sent. Before #154.
 7. **Clean up**, after some months and with your go-ahead: stop reading the old layout, delete it, and write the
    rules for outside players.
 
-**Releases:** step 1 can go out by itself, and should, with step 2 or without. Steps 3 to 6 go out together, so
-there is one pause and one update day. The two-device check comes after that release, and you do it.
+**Releases:** steps 1 and 2 go out together, soon. Both devices should run that release and sync before the next.
+Steps 3 to 6 go out together, so there is one pause and one update day. The two-device check comes after that
+release, and you do it.
+
+**Known and left alone after step 1**, so a review should not count them as new faults: a play still moves the
+rating's clock, the last writer still wins between a fetch and a send, a playlist sent after a real edit still
+lacks the songs this device does not have, and every sync still reads everything. Steps 3 to 5 fix these.
 
 **If a step fails its review twice for the same cause, work stops** and comes back to this plan.
 
@@ -312,8 +377,9 @@ there is one pause and one update day. The two-device check comes after that rel
 | Shared clock (S6), lost plays, identical tags | 4 |
 | Songs a device lacks, two playlist edits | 5 |
 | Last writer wins | 4, 5 and 6, for each kind of data |
+| One bad document stops sync (SY-8) | Fixed on `main` for songs and playlists (`f3bd3f7`). For history in step 3 |
 | Unreadable documents overwritten | 3 to 6. A device never writes another's document |
-| Serial pushes (S4), repeated positions (S7), one bad document stops sync (SY-8) | Already on `main` since `f3bd3f7`, except that playlists are still sent one by one |
+| Serial pushes (S4), repeated positions (S7) | Already on `main` since `f3bd3f7`, except that playlists are still sent one by one |
 
 ## Rules, what would break them, and the test
 
@@ -322,52 +388,77 @@ there is one pause and one update day. The two-device check comes after that rel
 | Store the number that was sent, not the current one | An edit while the send is on its way | Edit at every point of a sync, then sync again | 1 |
 | Read value and number together | An edit between the two reads | Same test, with the reads split | 1 |
 | Every edit counts up in its own transaction | A new writer that forgets it | One test per writing function, checking that something waits | 1 |
+| Only what was really sent is marked | Two files with identical tags, one rated, one played | Both reach the cloud, and nothing waits | 1 |
 | One sync at a time | "Sync now" during a background sync | Two syncs at once give one upload | 1 |
 | A stop at any point loses nothing | Stopped after sending, before confirmation | Cancel at each step, then sync again | 1, 3 to 6 |
+| Offline is not empty | A first sync without a connection | It fails and marks nothing as sent | 1, 3 |
 | The fetch position comes from the server, before the fetch | A device clock one year off; an upload during the fetch | Both cases, with a fake server clock | 3 |
 | Go back 10 minutes | An upload stamped early and visible late | Hold back a commit past another device's sync | 3 |
 | Data and position are saved together | A crash between them | Fail inside the transaction | 3 |
 | A first fetch continues | Stopped after every page, with 600 documents on one stamp | It finishes and misses none | 3 |
-| Offline is not empty | A first sync without a connection | It fails and marks nothing as sent | 1, 3 |
+| Unconfirmed writes are ignored | Send, lose the network, sync again, close the app | The edit still waits (Firestore emulator) | 3 |
+| An unreadable document is left alone | A damaged document from another device | It is skipped, remembered, tried again and not overwritten | 3 |
+| Accounts stay apart | Edit in account 2, then go back to account 1 | The edit arrives there, and no total changes | 3, 4 |
+| Old and new version never touch each other's data | Old sync code next to the new version, in every order | The old collections are unchanged, and no play counts twice | 3 to 6 |
 | Read your own documents back | An old database is restored; an old write lands late | Both cases, then compare devices | 4 |
-| **A waiting change stays waiting when its number is already taken** | Restore a backup, then rate: same number as in the cloud | The exact case, found by the model below | 4 |
+| A waiting change stays waiting when its number is already taken | Restore a backup, then rate: same number as in the cloud | The exact case, found by the model below | 4 |
+| One device id, one database | The database is copied to another device | The copy takes a new id | 3 |
 | A play counts once | Sent twice; two devices with identical plays to send | Totals stay exact | 3, 4 |
+| Starting numbers are frozen at the update | Update offline, play three times, then sync | Those three count once | 4 |
 | The starting number is a highest value | Both devices join at once; one joins weeks later | Same total in every order | 4 |
+| Another player's play counts once | It reports plays and a total; our count is written into it | Each play adds one | 4 |
 | A new edit beats what it replaces | This device's clock is an hour behind | Rate after seeing a "future" rating | 4 |
-| Joining only adds | A device with an empty rating or a short list joins last | Nothing disappears | 4, 5 |
+| Any new rating beats any old one | The old one was made on a clock a year ahead | The new one wins, also when it clears the rating | 4 |
+| Equal times give the same winner | Two ratings, or two sort keys, that are equal | Both devices agree | 4, 5 |
+| A hidden twin stays local | Hide one of two files with identical tags | The other stays visible, here and elsewhere | 4 |
+| Changed tags never lower a count | Changed on one device before it joins, on the other after | Same total on both, never lower | 4 |
+| A twin keeps its later plays | One of two identical files gets new tags | The other's later plays do not count for it | 4 |
 | Tags changed twice, or back again | Pointers that form a circle | The total is right, and it ends | 4 |
 | An unknown addition survives a removal | Remove, add again and remove, against an add elsewhere | Every order of two devices | 5 |
+| An addition has its own id | Restore a backup and add a song that was removed elsewhere | The song stays | 5 |
 | An unknown edit survives a deletion | Delete against rename, add and remove | Every order of two devices | 5 |
+| A removal survives a later join | Remove a song or delete a list, then the other device joins; also a new device a month later | It stays removed | 5 |
+| A deletion covers all earlier old copies | The devices joined from different old copies | The list stays deleted | 5 |
+| Unsent edits survive the update | Remove, add, rename or delete offline, update, then sync | Every one of them holds | 4, 5 |
 | Songs a device lacks stay | It reorders the visible part and sends | The missing songs keep their place | 5 |
 | Places never run out | 1,000 insertions at the same spot | Order stays right | 5 |
-| An unreadable document is left alone | A damaged document from another device | It is skipped, remembered, tried again and not overwritten | 3 |
-| Accounts stay apart | Switch account, and back | Everything is sent, and no total changes | 3, 4 |
+| One large playlist does not block the rest | A playlist over 1 MiB | The others arrive, and the sync names it | 5 |
+| Undo loses nothing | Back to the old sync, play and edit, then forward again | Nothing missing, nothing doubled | 1, 3 to 6 |
 | Display copies match the facts | Any of the above | Compare both after every test | 4, 5 |
 
 **Two devices in every order.** Step 1 adds a test that runs the real sync code for two devices against a fake
-cloud, tries every order of their steps, and stops at each one. Later steps add their cases to it.
+cloud, tries every order of their steps, and stops at each one. Later steps add their cases to it, and a third
+device.
 
 **The real Firestore code** is tested from step 3 against Google's local Firestore emulator, inside
 `instrumented.yml`. The project name starts with `demo-`, so it cannot reach the real cloud.
 
 ### Already tried, before writing this
 
-A small throwaway model of these rules ran two devices through every order of up to three edits each, with
-their syncs. Most cases also had one crash and one late upload, and three restored an old database: 12 cases, about 7.1 million states.
+Small throwaway models of these rules were run through every order of events, with stops, late uploads and restored
+databases:
 
-- **All 12 cases pass**: no lost play, no lost edit, both devices equal, and the conflict rules above hold.
-- **Each of the 8 rules it covers was switched off once, and a loss was found every time.** So the model does
-  notice. One of them, the fetch position, showed only in a separate run without the 10-minute margin, which hides it.
-- **It found one real mistake**, the bold row above. That rule was added because of it.
+| Part | Tried | Result |
+|------|-------|--------|
+| Two devices syncing | 14 cases, 7.9 million states | All pass |
+| Joining, playlists | 12 cases, 1.1 million states | All pass, within the limits listed under "Moving today's data" |
+| Joining, play counts | 24 cases, 460,000 states | All pass |
+| Changed tags | 120,000 random runs | All pass |
 
-It does not cover joining, changed tags, missing files, a third device or the real Firestore. The tests must.
+- **Each of the 17 rules the models cover was switched off once, and a loss was found every time.** So the models do
+  notice. The rule about the fetch position showed only in a separate run without the 10-minute margin, which hides it.
+- **The models and a first review found mistakes in earlier versions of this plan**, mostly in joining. The rules
+  above are the corrected ones.
+
+They do not cover a third device, songs a device lacks, ratings during a join, undoing, accounts or the real
+Firestore. The tests must.
 
 ## Effect on other plans
 
 - **[[android-prereqs-plan]], tier 3** (`FieldValue.increment`) must not be built: step 4 replaces it. The status
   document in its tier 2 can use `devices`. Its fingerprint fixture stays.
-- **[[musicbee-plugin-plan]]** sends its plays as `history` documents and its own counter as a total,
-  instead of increments.
+- **[[musicbee-plugin-plan]]** sends each new play as a `plays` document, instead of increments. A total holds only
+  the plays from before the plugin. It writes SyncPlayer's count into MusicBee, so it must never report that back.
 - **YouTube Music:** the separate YouTube count fits as a total from another player.
 - **Any outside player:** write only your own documents, use the server's time stamp, and never delete. Whether
   one may edit playlists is decided in its own plan. The layout allows it.
@@ -384,6 +475,8 @@ which runs the Firestore emulator. Its version is checked and pinned in step 3.
 
 - Every step: `/gates`, `instrumented.yml` on the branch, and a fresh `code-reviewer`.
 - Database changes: a test that upgrades a filled database, and one that compares it with a new one.
-- Steps 3 to 6: a run on the tablet with a debug build that uses the emulator, never the real cloud.
+- Steps 3 to 6: sync itself is tested on the Android emulator with the Firestore emulator, never the real cloud.
+- Steps 1 to 5: the upgrade also runs on the tablet's own data through `device-test.sh`, which keeps the tablet
+  offline. Counts, ratings and playlists are compared before and after.
 - Step 3: count the reads and writes of a sync and compare them with the table above.
 - After the release with steps 3 to 6: a new [[two-device-runbook]] session on phone and tablet, by the maintainer.
