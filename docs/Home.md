@@ -60,6 +60,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[fix-firestore-sync-plan]] *(sub-plan: Firestore write fix)*
 - [[two-device-runbook]] ✅ *the two-device sync session checklist and its results (#188)*
 - [[sync-many-sources-notes]] 📝 *notes, nothing decided: does sync hold with more than three sources?*
+- [[sync-redesign-plan]] 🔲 *planned: sync finds changes by counting, not by clocks (#174, #233)*
 
 ### Phase 7 — Polish ✅
 - [[phase7-plan]] / [[phase7-design]]
