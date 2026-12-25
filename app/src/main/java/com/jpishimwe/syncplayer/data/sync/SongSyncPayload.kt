@@ -55,17 +55,24 @@ fun songSyncPayload(
     }
 
 /**
- * The rows that share one song document as one song, by the rules a pull uses: the highest play
- * count and last play, the newest rating, the newest hidden flag. On equal clocks the last row
- * wins, because that is the one a pull merges the cloud into.
+ * The rows that share one song document as one song: the highest play count and last play, the
+ * newest rating, the newest hidden flag. On equal clocks the last row wins, because that is the
+ * one a pull merges the cloud into.
+ *
+ * A play moves the same clock as a rating, so a row that was only played looks newer than a rated
+ * one. Its zero must not erase that rating. Only the last row's zero counts, since there it can be
+ * a rating that was cleared here or on another device.
  */
 internal fun List<Song>.mergedForPush(): Song {
     if (size == 1) return single()
-    val newest = asReversed().maxBy { it.lastModified }
+    val rated =
+        (filter { it.rating > 0 }.asReversed() + last()).maxBy { it.lastModified }
     val newestHidden = asReversed().maxBy { it.hiddenModifiedAt }
-    return newest.copy(
+    return last().copy(
         playCount = maxOf { it.playCount },
+        rating = rated.rating,
         lastPlayed = maxOf { it.lastPlayed },
+        lastModified = maxOf { it.lastModified },
         hiddenAt = newestHidden.hiddenAt,
         hiddenModifiedAt = newestHidden.hiddenModifiedAt,
     )
