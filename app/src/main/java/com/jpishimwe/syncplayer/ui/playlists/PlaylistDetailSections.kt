@@ -135,7 +135,11 @@ internal fun PlaylistDetailSongList(
         // the same condition NavGraph.kt gates the mini player's presence on.
         contentPadding =
             PaddingValues(
-                bottom = rememberMiniPlayerInset(isPlayerVisible = currentSongId != null),
+                bottom =
+                    rememberMiniPlayerInset(
+                        isPlayerVisible = currentSongId != null,
+                        isSelecting = selection?.isActive == true,
+                    ),
             ),
     ) {
         itemsIndexed(
