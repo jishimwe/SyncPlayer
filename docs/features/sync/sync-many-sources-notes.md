@@ -29,10 +29,11 @@ devices, and each new source makes that more likely. A full rewrite is not neede
 Read in the code:
 
 - **Song identity.** `SongFingerprint` uses only tags and length, so any source can compute it.
+  Its limit: files with identical tags share one song document (#174).
 - **History.** One play is one document, named after the song and the time. Sending it twice changes
   nothing.
-- **Hiding, tag edits and artist merges.** Each has its own clock, and the newest edit wins. A push
-  writes only the groups that changed.
+- **Hiding, tag edits and artist merges.** Each has its own clock, and the newest edit wins unless
+  two syncs overlap. A push writes only the groups that changed, or that it just pulled.
 
 ## What breaks or gets worse
 
@@ -45,15 +46,17 @@ Read in the code:
 | **An edit made during a sync can be missed.** The stored time is when the sync ended, so later syncs skip it | Longer and more frequent syncs | #233 |
 | **Late plays are never fetched.** A source asks for plays made since its last sync, not for plays uploaded since then | More sources that upload late | #174 (#237) |
 | **A playlist is saved whole.** Two edits between syncs: one is lost | More editors | none yet |
-| **A playlist forgets songs a device lacks.** A pull drops them. If that device then edits the playlist, the short list replaces the full one everywhere | Each player has a different library, so this becomes normal | none yet |
-| **The last writer wins, not the last editor.** A source reads, merges, then writes. A write by another source in between is overwritten | More overlap | none yet |
+| **A playlist forgets songs a device lacks.** A pull drops them, and the same sync can send the short list back. It then replaces the full one everywhere, **without any edit on that device** | Each player has a different library, so this becomes normal | #174 |
+| **The last writer wins, not the last editor.** A source reads, merges, then writes. A write by another source in between is overwritten | More overlap | #174 |
 | **Every sync reads every song and playlist.** About 1,340 reads, of 50,000 free a day: about 37 syncs a day for all sources together | The same limit, shared by more | #174 (S3) |
 
 "Newest wins" also compares clocks of different devices. A source whose clock runs ahead wins too
 often. Nothing in the code checks for this.
 
 Finding what to send mixes clocks too. A pulled row keeps the clock of the device that edited it, so
-if that clock runs ahead, the row looks new here at every sync. `AliasGraph.normalize` builds the
+if that clock runs ahead, the row looks new here until this device's own clock has passed it. Even
+with correct clocks, a row that was just pulled looks new to the push of the same sync, and is sent
+back. `AliasGraph.normalize` builds the
 clock of a rewritten artist merge from other rows, so it can be older than this device's last sync
 and is then never sent. Every SyncPlayer rewrites it the same way, but an outside player reads the
 unrewritten version.
@@ -72,7 +75,8 @@ unrewritten version.
 [[android-prereqs-plan]] wants each source to add its new plays to the cloud count
 (`FieldValue.increment`). That adds plays up correctly, but **sending the same play twice then counts
 it twice**. A sync that fails after sending its plays sends them again, and the fix for #233 repeats some on
-purpose. So that step must not be built as written.
+purpose. That plan accepts the risk, but assumes a window of milliseconds. The step should be
+reconsidered before it is built.
 
 One option: each source stores its own count in the song document, and the total is the sum. Sending
 it twice is harmless, and no source overwrites another.
@@ -87,7 +91,9 @@ it twice is harmless, and no source overwrites another.
 4. **Keep playlist songs a device does not have**, then merge edits per song instead of per list.
 5. **Then add the first outside player**, reading only. Let it write once steps 1 to 4 hold.
 
-Steps 1 and 2 are worth doing even if no player is ever added. Steps 3 and 4 have no issue yet.
+Steps 1 and 2 are worth doing even if no player is ever added. Step 4 matters today as
+well: two devices with different songs are enough to shorten a playlist. Step 3 and merging playlist
+edits per song have no issue yet.
 
 ## To decide first
 
