@@ -142,7 +142,7 @@ for no PR and no green check: docs are pushed directly, and CI skips docs-only P
 
 One private Claude artifact, **SyncPlayer decisions**, holds every decision. Each issue links to its own
 entry (`#issue-<n>`), so there is one place to look and nothing to publish per decision. A run publishes
-it once, when it starts, so that a comment sent to Claude on it wakes that session. Its slug is in
+it once, when it starts, so that a comment sent to Claude on it should wake that session. Its slug is in
 `git config --get syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
 For each decision it shows:
 
