@@ -4,19 +4,21 @@ Rules for any coding agent working in this repo. Read this file first, in full, 
 first tool call.
 
 SyncPlayer is a local audio player for Android that syncs metadata (play counts, playlists,
-favourites) across devices and across music players via a `SyncProvider` plugin architecture.
+favourites) across devices through Firebase. Syncing with other music players is planned (Phase 8): the
+`SyncProvider` plugin interface it needs is not in the code yet.
 It is a local player and a metadata hub — **it does not stream, and adding a streaming playback
 path is out of scope**, not a backlog item.
 
 - **Package**: `com.jpishimwe.syncplayer`
-- **Min SDK 34 / Target 36 / Compile 37**, Kotlin 2.4.10, AGP 9.3.2, Gradle 9.5.0
+- **Min SDK 34 / Target 36 / Compile 37.1**, Kotlin 2.4.10, AGP 9.3.2, Gradle 9.5.0
 - Jetpack Compose + Material 3, MVVM, single Activity, Hilt, Room, Media3, Firebase
 
 ---
 
 ## 1. Build and verify
 
-This is a **Windows** shell. Always `.\gradlew.bat`, never `./gradlew`.
+This is **Windows**. Use `.\gradlew.bat` in PowerShell and `./gradlew.bat` in Git Bash, where the backslash
+form fails. Never `./gradlew`.
 
 The four offline gates. All four must pass before you report any work complete:
 
@@ -26,7 +28,8 @@ The four offline gates. All four must pass before you report any work complete:
 
 Rules about verification:
 
-- **`--tests` does not work in this setup.** Do not try to filter. Run the whole unit suite.
+- **A filtered run is never a gate.** `testDebugUnitTest --tests "*FooTest*"` is fine while you iterate (the
+  combined `test` task rejects `--tests`), but run the whole unit suite before you report.
 - **Do not report success from a partial build.** Paste the real Gradle output back. If a gate
   did not run, say that it did not run.
 - `.\gradlew.bat ktlintFormat` auto-fixes most lint failures. Run it before `ktlintCheck`.
@@ -109,9 +112,11 @@ Android/Compose). The rules that get broken most often:
 
 **Structure**
 
-- One top-level composable per file. ViewModels live in the same package as their screen.
-- **Max 300 lines per file.** Split along a real seam, not arbitrarily. Three files are exempt by
-  prior decision — `data/PlayerRepositoryImpl.kt`, `ui/home/HomeScreen.kt` — do not split those.
+- One screen or component per file; its `Content` variant and its sections may share a file. ViewModels
+  live in the same package as their screen.
+- **Max 300 lines per file.** Split along a real seam, not arbitrarily. Four files are exempt by
+  prior decision — `data/PlayerRepositoryImpl.kt`, `ui/components/PlayerControls.kt`,
+  `ui/navigation/NavGraph.kt`, `ui/components/MiniPlayerSections.kt` — do not split those.
 - Every `FooScreen()` needs a `FooScreenContent()` taking hoisted state, so it can be tested.
 
 **Patterns**
@@ -139,8 +144,9 @@ Android/Compose). The rules that get broken most often:
 ```
 app/src/main/java/com/jpishimwe/syncplayer/
 ├── ui/            # Screens, composables, ViewModels
-│   ├── theme/ effect/ components/ shared/
+│   ├── theme/ components/ shared/
 │   ├── home/ player/ albumdetail/ artistdetail/ playlists/ settings/
+│   ├── songdetails/ rating/ selection/ permission/
 │   ├── navigation/   # NavGraph and routes
 │   └── widget/       # Glance home screen widget
 ├── service/       # PlaybackService, MediaBrowseTree

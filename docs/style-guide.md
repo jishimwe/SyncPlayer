@@ -164,7 +164,7 @@ enum class SortOrder {
 
 ## File Organization
 
-### One Top-Level Composable Per File
+### One Screen or Component Per File
 
 **Good:**
 ```
@@ -173,7 +173,8 @@ SongListItem.kt   → SongListItem composable
 AlbumCard.kt      → AlbumCard composable
 ```
 
-**Exception:** Related helper composables can share a file
+**What may share a file:** a screen and its `Content` variant (`HomeScreen.kt`), the sections of one
+screen or component (`QueueSheetSections.kt`), and small helpers used only there:
 ```kotlin
 // SongListItem.kt
 @Composable
@@ -241,6 +242,26 @@ If a file exceeds 300 lines, split it:
 // SongList.kt (150 lines)
 // LibraryTopBar.kt (100 lines)
 ```
+
+Split along a real seam, as `QueueSheet` / `QueueSheetSections` / `QueueSheetHelpers` does.
+
+**Exceptions**, decided file by file under #37 (DEBT-3). `CLAUDE.md` and `scripts/facts.sh` list the same
+files, so change all three together.
+
+- `data/PlayerRepositoryImpl.kt`: one cohesive state machine wrapping a single `MediaController`
+  (listener callbacks, position ticking, queue mutation, state restore). It has no natural split seam
+  the way a UI screen has; splitting it would add collaborator classes to the most bug-sensitive path
+  in the app for line count alone.
+- `ui/components/PlayerControls.kt`: one composable drawing one transport row. Its four private
+  helpers (`ToggleControl`, `FlatControl`, `ControlIcon`, `PlayPauseBlock`) each draw a piece of that
+  row and are called from nowhere else, so there is no second component to split toward.
+- `ui/navigation/NavGraph.kt`: what is left after the destinations, the player sheet panel, the status
+  line, the tab row and the Now Playing intent effect were carved out. It wires them together through
+  shared local state (tab pager, sheet and its drag channel, overlay inset, select mode, playlist
+  picker); splitting the wiring means passing that state across files.
+- `ui/components/MiniPlayerSections.kt`: already the sections half of the mini player's composable /
+  sections / helpers split, with one composable per part of the bar (cover, now band, seam, next band).
+  The only cut left is a file per part.
 
 ## Code Style
 

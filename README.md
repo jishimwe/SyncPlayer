@@ -127,7 +127,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 ├── service/     # PlaybackService, MediaBrowseTree
 ├── data/        # Repositories; local/ (Room), m3u/, remote/, sync/
 ├── model/       # Song, Album, Artist, PlaybackState
-├── util/        # DurationFormatter, PermissionHandler, LetterKey
+├── util/        # DurationFormatter, LetterKey
 └── di/          # Hilt modules
 
 baselineprofile/ # Macrobenchmark: profile generator + StartupBenchmark
@@ -180,9 +180,10 @@ The four offline gates, run before any work counts as done:
 ```
 
 **First build** needs `app/google-services.json` from your own Firebase project (gitignored) and an
-SDK path in `local.properties`. **Gotcha**: the `--tests` filter does not work in this setup — run
-the whole unit suite. And a UI or animation change is not verified by any test in the suite; icons
-never reach the semantics tree, so a device check is the only real gate.
+SDK path in `local.properties`. **Gotcha**: `--tests` works on
+`testDebugUnitTest` but not on the combined `test` task, and a filtered run is no gate: run the whole
+unit suite. And a UI or animation change is not verified by any test in the suite; icons never reach
+the semantics tree, so a device check is the only real gate.
 
 CI (GitHub Actions) runs ktlint, `assembleDebug`, the baseline-profile module, unit tests,
 `lintDebug`, and two R8 gates that parse the release `mapping.txt` to prove the Firestore models and

@@ -56,7 +56,7 @@ graph TD
     classDef tab fill:#16213e,stroke:#533483,color:#eee
     classDef component fill:#0f3460,stroke:#53a8b6,color:#eee
 
-    Home["HomeScreen"] --> Perm["PermissionHandler"]
+    Home["HomeScreen"] --> Perm["PermissionScreen"]
     Perm --> Content["HomeScreenContent"]
     Content --> Picker["PlaylistPickerSheet<br/><small>own pendingSongIds</small>"]:::component
     Content --> Pager["HorizontalPager<br/><small>bidirectional sync with CustomTabRow</small>"]
