@@ -25,6 +25,7 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 
 1. **Next `/orchestrate` run**: the first that waits for your answers, still capped at three issues.
    Include a tier 1 issue, because none has gone through an unattended run yet: [[orchestrator-plan]] task 6.
+2. **Sync redesign**: [[sync-redesign-plan]] waits for the maintainer's approval (#174). Step 1 fixes #233.
 
 ## Open gates
 

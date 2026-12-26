@@ -16,6 +16,8 @@ tags:
 >
 > **The fix for #233 is on hold** (decided 2026-12-25): sync as a whole gets a plan first. The unmerged
 > branch `fix/233-sync-start-time` holds that fix and its tests, and #174 lists what its reviews found.
+>
+> **Answered by [[sync-redesign-plan]].** Where the two differ, the plan counts.
 
 ## Conclusion
 
