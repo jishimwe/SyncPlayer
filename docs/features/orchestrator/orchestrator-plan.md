@@ -231,13 +231,14 @@ restarted run first reconciles claimed issues, worktrees and the device lock.
 Added after the first unattended run, where each approval and answer also had to be announced in the
 chat. A run that is out of work but needs the maintainer posts its report, notifies, and waits. It does
 not keep them waiting until then: it notifies at the first thing that needs them, and starts to wait with
-its first question, while it goes on working.
+its first question, while it goes on working. What the wait reports in mid-work is acted on between two
+issues.
 
 | What the maintainer does | How the run notices | Within |
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
 | Answers on the Decisions page | Claude looks at the page, only while a decision is open | 5 minutes in the first hour after a question, then about 30 |
-| Sends a comment to Claude on the Decisions page | The run published the page, so the comment arrives in its session | At once |
+| Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | At once, not yet shown |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
 - The app must stay open and the PC awake. If the session is closed while waiting, the run is still

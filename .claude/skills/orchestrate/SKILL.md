@@ -40,7 +40,7 @@ guard stays on and the next run cannot start.
 7. Note `git -C <main checkout> status --porcelain`. It must be the same at the end.
 8. Call `request_keep_awake` until `session_idle`: step 10 may wait for hours, and a sleeping PC
    notices nothing. If it is refused, go on, and say so in the report.
-9. Publish the Decisions page again, because that lets a comment sent to Claude on it wake this
+9. Publish the Decisions page again, so that a comment sent to Claude on it can wake this
    session. `get_artifact` with its slug (`git config --get syncplayer.decisionsPage`), `list_files`,
    then `publish_files` with that version and `decision-page.html`, from beside this file, as
    `index.html`. The page must be private before and after: its read value is `owner`, and
@@ -61,6 +61,8 @@ issue that already covers them. Open a new issue only if none does.
 
 ## 2. Pick up what is already in progress
 
+Nothing here starts a worker or writes code: that waits for step 6, after step 3 has posted its questions.
+
 - Issues labelled `agent-working`: finish, or hand back with a comment. Look at the worktree
   (`node scripts/orchestrator/worktree.mjs list`) and PR before redoing anything. A worktree listed for an
   issue without that label stays as it is.
@@ -72,7 +74,7 @@ issue that already covers them. Open a new issue only if none does.
 ## 3. Choose the issues, and ask first
 
 Choose them all before any worker starts. Then, for each one that is new, do step 4, and for tier 3 write
-the question of step 5. Post all the questions together, tell the maintainer (step 10), and only then
+the question of step 5. Post all the questions together, **Tell them early** (step 10), and only then
 start step 6, one issue at a time, with whatever step 2 found to finish. So every question you can foresee
 is asked before the run's first code. An issue with a question still counts towards the limit: do not take
 another in its place.
@@ -162,7 +164,9 @@ An approved approach does not approve the PR. That still lands by its own tier.
 
 ## 6. Implement
 
-1. Label the issue `agent-working`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>`
+1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
+   meanwhile, and read the comments added since you chose it.
+   Then label it `agent-working`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>`
    prints the folder. If the issue already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
    word; the folder, and that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to
@@ -277,7 +281,8 @@ Read the answer as in step 5. Then:
 
 Check before each issue, and stop at the first that is true:
 
-- the queue is empty, the maintainer says stop, or, at step 3, the issue limit is reached
+- nothing is left of the run's list, the maintainer says stop, or, at step 3, the queue is empty or the
+  issue limit is reached
 - Claude usage (`get_usage`): weekly at 70%. At 80% of the 5-hour limit, wait for its reset instead
 - 5 PRs are waiting for approval: take only tier 1 work
 - less than 20 GB free on disk (`df -h .`), after removing your own finished worktrees
@@ -288,26 +293,33 @@ Check before each issue, and stop at the first that is true:
 Out of work is not the end if something needs the maintainer. They answer on GitHub or on the page, and
 should not have to come and say so.
 
-**Tell them early.** As soon as something first needs them, the questions of step 3 or a PR to approve,
-send one `PushNotification` that starts with what needs them. Send no other until the run is out of work:
-not one per PR.
+**Tell them early.** As soon as this run first puts something in front of them, a question or a PR to
+approve, send one `PushNotification` that starts with it and names anything older still waiting. The
+questions of step 3 share one. Send no other until the run is out of work: not one per PR.
 
-**Wait early.** Once the first question is on the page, start the wait (item 4) at once and go on working,
-or an answer is seen only between two issues. While you still have work, `finish:` means only that nothing
-waits right now, and an answer is taken up when the issue in hand is done.
+**Wait early.** After you post a question, once its issue is `needs-decision`, start the wait (item 4) unless
+it is running, and go on working: without it, an answer is seen only between two issues. While you still
+have work:
+
+- Start workers, reviewers and long jobs in the background, or what the wait reports is held back until
+  they end.
+- Note what it reports, and act on it when the issue in hand is done, before the next one. That includes
+  step 5, **Read**. Until then a decision that has an answer needs no further look.
+- After `finish:`, do not start the wait again until you post another question or run out of work.
 
 1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
    decision), **Checks you owe** (every row this run added to "Open gates"), **Blocked or waiting for the
    tablet**, **Usage**. Under **Needs you**, say how to reach you: you look at the page every 4 minutes for
-   the first hour after a question and every 30 after that, a comment on the GitHub issue wakes you within a
-   minute, and a comment sent to Claude on the page wakes you at once, unless step 1 could not publish it.
+   the first hour after a question and every 30 after that, and a comment on the GitHub issue wakes you within
+   a minute. Unless step 1 could not publish the page, add that a comment sent to Claude there may wake you
+   sooner.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting.
 4. From the folder the session was opened in, never an issue's worktree, start
-   `node scripts/orchestrator/wait.mjs` with `run_in_background`, unless it is already running, then end
-   your turn. Its end wakes you; waiting costs nothing. Never run two at once, and never poll as well. If
+   `node scripts/orchestrator/wait.mjs` with `run_in_background`, unless it is already running, and end
+   your turn if no work is left. Its end wakes you; waiting costs nothing. Never run two at once, and never poll as well. If
    the maintainer writes in the chat meanwhile, act on that; the wait keeps running.
 5. Read its output, and check the facts yourself before acting:
    - `changed:` the maintainer did something. It can name things you already handled, above all the first
