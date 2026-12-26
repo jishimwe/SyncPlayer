@@ -238,7 +238,7 @@ beside the work brought faults of its own in review (#245).
 | What the maintainer does | How the run notices | Within |
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
-| Answers on the Decisions page | Claude looks at the page, only while a decision is open | Waiting: 5 minutes in the first hour after a question, then about 30. Building: between two issues |
+| Answers on the Decisions page | Claude looks at the page, only while a decision is open | Waiting: 5 minutes in the first hour of waiting, or after a newer question, then about 30. Building: between two issues |
 | Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | At once, not yet shown |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.

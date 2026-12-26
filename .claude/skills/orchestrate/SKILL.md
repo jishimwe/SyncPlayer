@@ -175,7 +175,9 @@ question that is still open. For each answer, step 5 **Read**.
 1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
    meanwhile, and read the comments added since you chose it. If it is closed, no longer `agent-ready` or
    already fixed, or a comment of theirs says to leave it, say so on the issue, drop it (step 3) and take no
-   other in its place. Otherwise label it `agent-working`, taking off `needs-decision`.
+   other in its place. If a comment of theirs changes or questions their answer, do not build it: ask again,
+   with `rev` raised and `status` `open` (step 5), and go on with your list. Otherwise label it
+   `agent-working`, taking off `needs-decision`.
    `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder. If the issue
    already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
@@ -274,7 +276,7 @@ Read the answer as in step 5. Then:
    Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
    - Exit 0: merged.
    - Exit 2: it is waiting. Fix what is yours, such as merging `origin/main` into the branch. If it
-     waits for the maintainer, label the issue `needs-approval` and move on.
+     waits for the maintainer, label the issue `needs-approval`, **Tell them early** (step 10) and move on.
    - Exit 1: refused. Fix the cause. Never look for another way to merge.
 
 ## 8. After a merge
@@ -317,8 +319,8 @@ If it asks for something else, say in the reply to put that on the issue.
    decision), **Checks you owe** (every row this run added to "Open gates"), **Blocked or waiting for the
    tablet**, **Usage**. If you are going to wait (item 2), say under **Needs you** how to reach you: a
    comment on the GitHub issue wakes you within a minute. With a decision open, add that you look at the page
-   every 4 minutes for the first hour after a question and every 30 after that, and, unless step 1 could not
-   publish the page, that a comment sent to Claude there may wake you sooner.
+   every 4 minutes for the first hour and every 30 after that, and, unless step 1 could not publish the page,
+   that a comment sent to Claude there may wake you sooner.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting.

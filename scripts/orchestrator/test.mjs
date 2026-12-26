@@ -581,8 +581,8 @@ describe("wait", () => {
   });
   test("asks for a look at the page only while a decision is open", () => {
     const decision = { prs: [], issues: [issue("needs-decision")] };
-    assert.equal(outcome(decision, state, T, T + PAGE_EVERY - 1), null);
-    assert.equal(outcome(decision, state, T, T + PAGE_EVERY).kind, "page");
+    assert.equal(outcome(decision, state, T, T + PAGE_EVERY_AT_FIRST - 1), null);
+    assert.equal(outcome(decision, state, T, T + PAGE_EVERY_AT_FIRST).kind, "page");
     assert.equal(outcome({ prs: [pr()], issues: [] }, state, T, T + PAGE_EVERY), null);
   });
   test("looks more often in the first hour after a question", () => {
@@ -597,6 +597,13 @@ describe("wait", () => {
   test("looks at the page within five minutes in the first hour after a question", () => {
     const asked = { prs: [], issues: [issue("needs-decision", [said(bot, started)])] };
     assert.equal(outcome(asked, state, T, T + 4 * 60_000)?.kind, "page");
+  });
+  // A run that built for hours after asking starts to wait long after its question.
+  test("looks often in the first hour of waiting, however old the question is", () => {
+    const asked = { prs: [], issues: [issue("needs-decision", [said(bot, started)])] };
+    const late = T + 2 * AT_FIRST;
+    const waitingSinceThen = { ...state, until: late + WAIT_AT_MOST };
+    assert.equal(outcome(asked, waitingSinceThen, late, late + PAGE_EVERY_AT_FIRST)?.kind, "page");
   });
   test("finishes when nothing waits or the time is up, but not before saying what changed", () => {
     assert.equal(outcome({ prs: [], issues: [issue("agent-ready")] }, state, T, T).kind, "finish");
