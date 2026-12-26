@@ -197,17 +197,22 @@ ui/
 ├── shared/           # Shared ViewModels and detail components
 │   ├── LibraryViewModel.kt
 │   ├── MetadataViewModel.kt
-│   ├── DetailHeroImage.kt
-│   └── DetailTopBar.kt
+│   ├── DetailSeamScaffold.kt
+│   └── ...
 ├── albumdetail/      # Album detail screen + sub-components
 ├── artistdetail/     # Artist detail screen + sub-components
 ├── home/             # Main screen + tab screens
 ├── player/           # Now Playing, PlayerViewModel, events
 ├── playlists/        # Playlist list + detail, SongPickerSheet
 ├── settings/         # Settings screen + ViewModel
+├── songdetails/      # Song details panel
+├── rating/           # Rating a selection of songs
+├── selection/        # Select-mode state
+├── permission/       # Media permission screen
+├── widget/           # Glance home screen widget
 ├── navigation/       # NavGraph, Screen routes, top tab row
 └── components/       # Shared across features
-    ├── SongListItem.kt
+    ├── SongItem.kt
     ├── MiniPlayer.kt
     └── ...
 ```
