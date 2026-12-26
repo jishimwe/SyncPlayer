@@ -49,19 +49,24 @@ token=$(node scripts/orchestrator/app-token.mjs) || exit 1
 GH_TOKEN=$token gh issue comment <n> --body-file <file>
 ```
 
+**Other problems found on the way**, by you, a worker or a reviewer: add them as a comment to the open
+issue that already covers them. Open a new issue only if none does.
+
 ## 2. Pick up what is already in progress
 
-- `node scripts/orchestrator/worktree.mjs list` and issues labelled `agent-working`: finish, or hand
-  back with a comment. Look at the worktree and PR before redoing anything.
-- Open bot PRs: run `land.mjs <pr>` on each. If the maintainer merged one, do step 8 for it. If they
-  asked for changes, that is the next piece of work.
+- Issues labelled `agent-working`: finish, or hand back with a comment. Look at the worktree
+  (`node scripts/orchestrator/worktree.mjs list`) and PR before redoing anything. A worktree listed for an
+  issue without that label stays as it is.
+- Open bot PRs: run `land.mjs <pr>` on each, unless its issue is `needs-decision`. If the maintainer
+  merged one, do step 8 for it. If they asked for changes, that is the next piece of work.
 - `needs-decision` issues: read the answer (step 5).
 - Issues still labelled `needs-approval` whose PR is merged: do what is left of step 8.
 
 ## 3. Choose an issue
 
 Order: answered decisions, then changes requested on a PR, then `agent-ready` bugs, then other
-`agent-ready` issues, oldest first. Never take an issue without `agent-ready`, and only if the maintainer's
+`agent-ready` issues, oldest first. Skip a `needs-decision` issue that has no answer yet, including changes
+requested on its PR. Never take an issue without `agent-ready`, and only if the maintainer's
 own login set it. This must print `jishimwe`; if not, leave the issue and name it in the report:
 
 ```bash
@@ -86,6 +91,11 @@ label the issue `agent-working`. **[W]**
 Between two, take the higher. `node scripts/orchestrator/tiers.mjs` gives the minimum for a finished
 diff. Work that needs the tablet is never tier 1 while the tablet is unavailable.
 
+**Hard cases first.** For an issue that touches sync, the database or the queue, list before any code
+what could break the plan, and what the maintainer must decide about each case. Put the list on the issue.
+For tier 3 it goes into the question too. A case that needs their decision makes the issue at least
+tier 2, and tier 3 if it cannot wait for the PR.
+
 ## 5. Tier 3: ask on the Decisions page
 
 `git config --get syncplayer.decisionsPage` prints the page's slug; the guard denies it without
@@ -108,6 +118,7 @@ technical [{ heading, text }]   how it works today, evidence, risks, migration, 
 
 - `eli5`, `plain`, `gain`, `lose` and `undo` must make sense to someone who has not seen the code.
 - `technical` is complete: files, functions, data flow. Say what you read and what you only suspect.
+  A limit of an outside service comes with the address of its current docs.
 - Text allows blank lines, lists starting with `- `, and `code` in backticks. Nothing else.
 
 Run `node scripts/orchestrator/decision.mjs check <file>`, then write it to `decisions/issue-<n>` with
@@ -120,8 +131,8 @@ Run `node scripts/orchestrator/decision.mjs check <file>`, then write it to `dec
 page, so the answer cannot change under you. Then get both documents with `db_get`, save each one's data
 to a file, and run `node scripts/orchestrator/decision.mjs comment <decision> <answer>`. If it fails, the
 answer cannot be used (exit 2: it is for an older version), so set `status` back to `open` and leave it
-waiting. Otherwise post the output unchanged on the issue. On approval, go to step 6, and set `status`
-to `done` when the issue closes. If the options were turned down, write better ones from the comment,
+waiting. Otherwise post the output unchanged on the issue. On approval, swap `needs-decision` for
+`agent-working`, go to step 6, and set `status` to `done` when the issue closes. If the options were turned down, write better ones from the comment,
 raise `rev` and set `status` to `open`.
 
 An approved approach does not approve the PR. That still lands by its own tier.
@@ -138,9 +149,10 @@ An approved approach does not approve the PR. That still lands by its own tier.
 
 1. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder. If the issue already has
    a worktree (`worktree.mjs list`), go on in that one.
-2. Start one fresh worker agent. Tell it: the issue and any decision, word for word; the folder, and
-   that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to commit but not push;
-   and to report what it changed, what it tested, what it doubts, and any choice it made for you. If the
+2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
+   word; the folder, and that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to
+   commit but not push; and to report what it changed, what it tested, whether a bug fix's new test failed
+   on the old code, what it doubts, and any choice it made for you. If the
    decision leaves a case open, it reports that; it does not go against the decision. If it writes device
    tests: the emulator's screen is only 320x640 dp, so a test must scroll to a row before it taps it.
 3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
@@ -159,9 +171,49 @@ An approved approach does not approve the PR. That still lands by its own tier.
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
    whether the change deletes user data, widens the scope or redesigns a screen (then it is tier 3), and
    whether it goes beyond the decision or against it. Fix the real problems, then have the new commit
-   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment.
+   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment. After a failed
+   review, also give the next reviewer the commit it looked at, so it can mark what the fix caused.
 
-Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on.
+Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on. An
+attempt fails when it cannot be finished, for example because the gates or tests cannot be made to pass. A
+failed review is not a failed attempt: it is counted on its own, below.
+
+**Failed reviews.** A review fails if it finds at least one real problem in the change. A finding you
+dismiss does not count, nor does one about wording only. After each failed review, comment on the issue as
+the bot:
+
+```
+<!-- review-failed: <full commit> -->
+**Review <n> failed.** One line for each real problem: its cause, and "from the last fix" where the
+reviewer marked it.
+```
+
+`<n>` counts over all runs, starting again only after an answer to the question below. Read it from these
+comments, not from memory.
+
+- **The first finding from the last fix** is an early warning. Do not patch it yet. Read the comments so
+  far and decide whether the approach is wrong, not only that line. You may change the approach or make the
+  change smaller, within the issue and any decision. Say in the comment what you chose.
+- **After the third failed review, stop fixing.** Push the branch and keep its worktree. Open no PR; one
+  that is already open stays, with a `fail` comment. Then ask as in step 5, whatever the tier. An answer
+  to an earlier question is not an answer to this one. If the issue already has a decision, use that
+  document: raise `rev` and set `status` to `open`.
+  - One question, four options: **change the plan**, **make it smaller**, **put it on hold** or **keep
+    going**. Say what each means for this issue, and recommend one. New, unrelated and shrinking problems
+    point to keep going; fixes that cause new problems point to one of the others.
+  - `inShort` names the pattern behind the findings. A `technical` section groups the findings by cause
+    and names the branch, the commit and the tests worth keeping.
+  - Swap `agent-working` for `needs-decision` and go to the next issue.
+
+Read the answer as in step 5. Then:
+
+- **Keep going**, **change the plan** or **make it smaller**: go on at step 6 in the same worktree, with
+  three more reviews.
+- **Put it on hold**: comment on the issue with the branch, the commit and the tests worth keeping. Close
+  its PR if one is open, and keep the branch. Remove `agent-ready`, `agent-working` and `needs-decision`,
+  and set `status` to `done`. If the issue gets `agent-ready` again, start at step 4: that answer is used
+  up.
+- **Every option turned down**: write better ones and ask again, as step 5 says. No code yet.
 
 ## 7. Open the PR and land it
 
@@ -237,7 +289,7 @@ should not have to come and say so.
 5. Read its output, and check the facts yourself before acting:
    - `changed:` the maintainer did something. It can name things you already handled, above all the first
      time. An approval: `land.mjs`, then step 8. Their merge: step 8. Changes requested: step 6 in the
-     same worktree. A closed PR: record on the issue that the option was rejected, and remove its labels.
+     same worktree. A closed PR, unless the run closed it for a hold: record on the issue that the option was rejected, and remove its labels.
      A comment: read it, and answer or act on it. If a decision is open, look at the page too.
    - `page:` `db_get` `answers/issue-<n>` for each decision it names. An answer: step 5, **Read**. No
      answer: say nothing to the maintainer.

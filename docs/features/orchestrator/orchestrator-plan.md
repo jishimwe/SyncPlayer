@@ -85,7 +85,7 @@ it cannot change these rules. Comments from anyone but the maintainer are treate
 | `agent-ready` | May be picked up | Maintainer, or an attended session at their word, with their login and not the bot's |
 | `agent-working` | Claimed by the current run | Agent |
 | `needs-approval` | Tier 2 PR waiting for Approve | Agent |
-| `needs-decision` | Tier 3 page waiting for an answer | Agent |
+| `needs-decision` | A question on the Decisions page waiting for an answer: tier 3, or three failed reviews | Agent |
 | `needs-device` | Waiting for a device slot | Agent |
 | `agent-blocked` | Gave up; the comment says why | Agent |
 
@@ -211,12 +211,14 @@ needed the tablet never lands as tier 1 without it.
 | Issues in progress | 1 | - |
 | PRs waiting for Approve | 5 | Take only tier 1 work |
 | Attempts per issue | 2 | `agent-blocked`, move on |
+| Failed reviews per issue | 3 | Ask: change the plan, make it smaller, hold or keep going |
 | Claude 5-hour limit | 80% | Pause until it resets |
 | Claude weekly limit | 70% | End the run |
 | Repository is private again | - | Ask first: Actions minutes are free only while it is public |
 | Free disk space | 20 GB | Clean own worktrees, else end the run |
 
-An attempt is one full implement-and-verify pass. The run also ends when the queue is empty or the
+An attempt is one implementation, carried through the gates, the tests and the reviews. It fails when it
+cannot be finished. Failed reviews are counted on their own. The run also ends when the queue is empty or the
 maintainer says stop. Any ending finishes with the tablet restored and the report written.
 
 Run state is kept in GitHub labels, PRs and the shared git directory, not in the conversation. A
@@ -313,6 +315,20 @@ the PR was opened, and every approval and page answer was picked up without a wo
 - Still no tier 1 change in an unattended run. #228 was expected to be one, but `QueueDao.kt` also declares the
   queue table, which makes any change to it tier 2.
 - Still open: the shared tablet script. This run wrote three more of its own, and two stops came from mistakes in them.
+
+## What reading back six runs added
+
+Added 2026-12-26 at the maintainer's request, with #244. The six runs are three watched and three unattended.
+
+| What happened | Rule now | Held by |
+|---------------|----------|---------|
+| #233 was reviewed six times and failed six times, and nothing stopped the loop | After three failed reviews the run stops and asks | The skill and the reviewer |
+| #233's first question never named files with identical tags. Review 1 noticed them, and reviews 2 to 6 all had findings about them | For sync, the database and the queue, list the hard cases before any code | The skill |
+| The second and third unattended runs opened eight issues. #231, #237, #241 and #242 were folded into #93 and #174 afterwards | Comment on the open issue that covers it; open a new one only if none does | The skill |
+| The new test was run on the old code for #171 and #183, but only reasoned about for #228, #232 and #234 | See a bug fix's test fail on the old code, or say why not | [[process]] and the PR template |
+| On #180, a task about a 500-write Firestore limit had to be withdrawn | A limit of an outside service needs a link to its current docs | [[process]], the skill and the reviewer |
+
+The guard and the shared tablet script are left to #246 and #247.
 
 ## Changes to existing rules
 
