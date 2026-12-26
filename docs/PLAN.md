@@ -71,18 +71,7 @@ baselineprofile/      # :baselineprofile — Macrobenchmark: profile generator +
 
 ## Navigation
 
-Current routes:
-
-| Route                                         | Screen               | Description                                                      |
-|-----------------------------------------------|----------------------|------------------------------------------------------------------|
-| `library`                                     | LibraryScreen        | Songs/Albums/Artists/Faves/Top Plays/Recent tabs with MiniPlayer |
-| `now_playing`                                 | NowPlayingScreen     | Full-screen player with controls and queue sheet                 |
-| `album_detail/{albumId}/{albumName}`          | AlbumDetailScreen    | Songs in an album                                                |
-| `artist_detail/{artistName}`                  | ArtistDetailScreen   | Songs by an artist                                               |
-| `playlists`                                   | PlaylistsScreen      | Playlist list with create/rename/delete                          |
-| `playlist_detail/{playlistId}/{playlistName}` | PlaylistDetailScreen | Songs in a playlist with reorder/add/remove                      |
-
-Bottom navigation bar switches between Library, Playlists, and Settings tabs. A persistent MiniPlayer sits above the bottom nav on top-level screens. Navigation uses `saveState`/`restoreState` for tab state preservation.
+A horizontal scrollable tab row switches between the six library tabs on the home screen, and Now Playing is a draggable sheet over every screen, not a route. The current routes are listed in [[architecture#Navigation]].
 
 ## Build Phases
 
