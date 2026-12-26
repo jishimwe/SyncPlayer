@@ -47,6 +47,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | List rows, step 2 | Playlist Remove, real play counts, History select mode, and queue Remove were never checked on a device ([[list-row-plan]]) |
 | Player, split screen | Rotation is verified, split screen is not |
 | #215, rating from the lists | On the phone, with the next release: open Details from a song's menu, rate a few songs in select mode, tap Undo |
+| Launcher icon | On the phone, with the next release: the icon in the app drawer, and the themed icon with themed icons turned on. Before that release: a search for similar logos and trademarks |
 
 ## Known gaps without an issue
 
