@@ -65,7 +65,8 @@ issue that already covers them. Open a new issue only if none does.
 ## 3. Choose an issue
 
 Order: answered decisions, then changes requested on a PR, then `agent-ready` bugs, then other
-`agent-ready` issues, oldest first. Never take an issue without `agent-ready`, and only if the maintainer's
+`agent-ready` issues, oldest first. Skip a `needs-decision` issue that has no answer yet, including changes
+requested on its PR. Never take an issue without `agent-ready`, and only if the maintainer's
 own login set it. This must print `jishimwe`; if not, leave the issue and name it in the report:
 
 ```bash
