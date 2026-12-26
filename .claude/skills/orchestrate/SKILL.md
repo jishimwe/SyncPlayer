@@ -56,8 +56,10 @@ issue that already covers them. Open a new issue only if none does.
 
 - `node scripts/orchestrator/worktree.mjs list` and issues labelled `agent-working`: finish, or hand
   back with a comment. Look at the worktree and PR before redoing anything.
-- Open bot PRs: run `land.mjs <pr>` on each. If the maintainer merged one, do step 8 for it. If they
-  asked for changes, that is the next piece of work.
+- An issue on hold has a bot comment starting `<!-- on-hold -->`. Leave it and its worktree alone until
+  it has `agent-ready` again.
+- Open bot PRs: run `land.mjs <pr>` on each, unless its issue is `needs-decision`. If the maintainer
+  merged one, do step 8 for it. If they asked for changes, that is the next piece of work.
 - `needs-decision` issues: read the answer (step 5).
 - Issues still labelled `needs-approval` whose PR is merged: do what is left of step 8.
 
@@ -91,7 +93,8 @@ diff. Work that needs the tablet is never tier 1 while the tablet is unavailable
 
 **Hard cases first.** For an issue that touches sync, the database or the queue, list before any code
 what could break the plan, and what the maintainer must decide about each case. Put the list on the issue.
-For tier 3 it goes into the question too.
+For tier 3 it goes into the question too. If a case needs their decision and cannot wait for the PR, the
+issue is tier 3.
 
 ## 5. Tier 3: ask on the Decisions page
 
@@ -171,11 +174,13 @@ An approved approach does not approve the PR. That still lands by its own tier.
    reviewed by another fresh agent. If you dismiss a finding, say why in the review comment. After a failed
    review, also give the next reviewer the commit it looked at, so it can mark what the fix caused.
 
-Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on.
+Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on. An
+attempt fails when the change cannot be made to pass the gates and tests. A failed review is not a failed
+attempt: it is counted on its own, below.
 
-**Failed reviews.** A review fails if it finds at least one real problem in the code or its tests. A
-finding you dismiss does not count, nor does one about wording only. After each failed review, comment on
-the issue as the bot:
+**Failed reviews.** A review fails if it finds at least one real problem in the change. A finding you
+dismiss does not count, nor does one about wording only. After each failed review, comment on the issue as
+the bot:
 
 ```
 <!-- review-failed: <full commit> -->
@@ -183,15 +188,16 @@ the issue as the bot:
 reviewer marked it.
 ```
 
-`<n>` counts over all runs, starting again after each answer from the maintainer. Read it from these
+`<n>` counts over all runs, starting again only after an answer to the question below. Read it from these
 comments, not from memory.
 
 - **The first finding from the last fix** is an early warning. Do not patch it yet. Read the comments so
   far and decide whether the approach is wrong, not only that line. You may change the approach or make the
   change smaller, within the issue and any decision. Say in the comment what you chose.
 - **After the third failed review, stop fixing.** Push the branch and keep its worktree. Open no PR; one
-  that is already open stays, with a `fail` comment. Then ask as in step 5, whatever the tier. If the
-  issue already has a decision, use that document: raise `rev` and set `status` to `open`.
+  that is already open stays, with a `fail` comment. Then ask as under **Ask** in step 5, whatever the
+  tier. Skip **Look first**: an earlier answer is not the answer to this. If the issue already has a
+  decision, use that document: raise `rev` and set `status` to `open`.
   - One question, four options: **change the plan**, **make it smaller**, **put it on hold** or **keep
     going**. Say what each means for this issue, and recommend one. New, unrelated and shrinking problems
     point to keep going; fixes that cause new problems point to one of the others.
@@ -199,9 +205,14 @@ comments, not from memory.
     and names the branch, the commit and the tests worth keeping.
   - Swap `agent-working` for `needs-decision` and go to the next issue.
 
-On **put it on hold**, comment with the branch, the commit and the tests worth keeping, remove
-`agent-ready` and `needs-decision`, and set `status` to `done`. The worktree stays, and later runs leave it
-alone. On any other answer, go on at step 6 in the same worktree, with three more reviews.
+Read the answer as in step 5. Then:
+
+- **Keep going**, **change the plan** or **make it smaller**: go on at step 6 in the same worktree, with
+  three more reviews.
+- **Put it on hold**: comment on the issue, starting with `<!-- on-hold -->`, with the branch, the commit
+  and the tests worth keeping. Close its PR if one is open, and keep the branch. Remove `agent-ready` and
+  `needs-decision`, and set `status` to `done`.
+- **Every option turned down**: write better ones and ask again, as step 5 says. No code yet.
 
 ## 7. Open the PR and land it
 

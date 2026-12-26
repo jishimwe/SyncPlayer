@@ -217,7 +217,8 @@ needed the tablet never lands as tier 1 without it.
 | Repository is private again | - | Ask first: Actions minutes are free only while it is public |
 | Free disk space | 20 GB | Clean own worktrees, else end the run |
 
-An attempt is one full implement-and-verify pass. The run also ends when the queue is empty or the
+An attempt is one implementation, carried through the gates, the tests and the reviews. It fails when it
+cannot be made to pass the gates and tests. Failed reviews are counted on their own. The run also ends when the queue is empty or the
 maintainer says stop. Any ending finishes with the tablet restored and the report written.
 
 Run state is kept in GitHub labels, PRs and the shared git directory, not in the conversation. A
