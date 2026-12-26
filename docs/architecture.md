@@ -24,113 +24,41 @@ flowchart TD
 
 ## Package Structure
 
+Packages, with only the files worth knowing by name. The code is the full list.
+
 ```
 app/src/main/java/com/jpishimwe/syncplayer/
-├── ui/
-│   ├── theme/              # Color, Theme, Type, Dimens, MotionTokens, Modifiers
-│   ├── home/               # Main screen coordinating all tabs
-│   │   ├── HomeScreen.kt          # PermissionScreen + ViewModel wiring
-│   │   └── tabs/                  # One file per tab
-│   │       ├── SongsTabScreen.kt
-│   │       ├── AlbumsTabScreen.kt
-│   │       ├── ArtistsTabScreen.kt
-│   │       ├── FavoriteTabScreen.kt
-│   │       ├── PlaylistsTabScreen.kt
-│   │       └── HistoryTabScreen.kt
-│   ├── shared/             # ViewModels and shared detail components
-│   │   ├── LibraryViewModel.kt    # Songs/albums/artists + LibraryUiState, SortOrder, LibraryTab
-│   │   ├── MetadataViewModel.kt   # Favorites/mostPlayed/recentlyPlayed + MetadataUiState
-│   │   ├── DetailHeroImage.kt     # Parallax hero image (shared by album + artist detail)
-│   │   ├── DetailTopBar.kt        # Frosted-glass top bar (shared by album + artist detail)
-│   │   └── PreviewData.kt         # Sample data for @Preview composables
-│   ├── albumdetail/        # Album detail screen
-│   │   ├── AlbumDetailScreen.kt
-│   │   ├── AlbumDetailTopBar.kt
-│   │   ├── AlbumActionBar.kt
-│   │   └── AlbumDetailPreviews.kt
-│   ├── artistdetail/       # Artist detail screen
-│   │   ├── ArtistDetailScreen.kt
-│   │   ├── ArtistDetailTopBar.kt
-│   │   ├── ArtistSubTabHeader.kt
-│   │   └── ArtistDetailPreviews.kt
-│   ├── components/         # Reusable UI components used across screens
-│   │   ├── SongItem.kt            # SongItem, SongMenuAction, SongItemVariant
-│   │   ├── SongItemPreviews.kt
-│   │   ├── NowPlayingGlyph.kt     # Playing marker overlaid on artwork
-│   │   ├── LibraryStrip.kt        # Filter + n of N count + sort + shuffle
-│   │   ├── SortFilterBar.kt       # Sort dropdown + shuffle/play-all (being replaced by LibraryStrip)
-│   │   ├── AlphabeticalIndexSidebar.kt  # (being replaced by sticky letter headers)
-│   │   ├── MiniPlayer.kt          # Floating pill + MiniPlayerPeek constant
-│   │   ├── AlbumItem.kt           # Grid card for albums
-│   │   ├── ArtistItem.kt          # Grid card for artists
-│   │   ├── PlaylistItem.kt        # Row item for playlists
-│   │   ├── PlaylistCollage.kt     # 4-image grid thumbnail
-│   │   ├── CollapsibleSection.kt
-│   │   ├── QueueSheet.kt          # Bottom sheet for queue
-│   │   ├── PlayerControls.kt
-│   │   ├── SeekBar.kt
-│   │   ├── CircularArtistImage.kt
-│   │   └── FrostedGlassPill.kt
-│   ├── player/             # Now Playing screen, PlayerViewModel, PlayerEvent
-│   │   ├── NowPlayingScreen.kt
-│   │   ├── NowPlayingScreenContent.kt
-│   │   ├── NowPlayingComponents.kt
-│   │   ├── PlayerViewModel.kt
-│   │   ├── PlayerUiState.kt
-│   │   ├── PlaybackState.kt
-│   │   └── PlayerEvent.kt
-│   ├── playlists/          # Playlist list + detail, SongPickerSheet
+├── ui/                     # One package per feature
+│   ├── home/               # HomeScreen and its pager; tabs/ holds one screen per library tab
+│   ├── albumdetail/        # AlbumDetailScreen
+│   ├── artistdetail/       # ArtistDetailScreen
+│   ├── playlists/          # PlaylistDetailScreen, PlaylistViewModel, SongPickerSheet
+│   ├── player/             # NowPlayingScreen, PlayerViewModel, PlayerSheetState, PlaybackState
+│   ├── songdetails/        # SongDetailsSheet, opened from a song's menu
+│   ├── rating/             # RateSongsSheet, for rating a selection
+│   ├── selection/          # SelectionState: which rows select mode has ticked
 │   ├── permission/         # PermissionScreen: READ_MEDIA_AUDIO permission flow
-│   ├── settings/           # Sign-in, sync status, manual sync trigger
-│   │   ├── SettingsScreen.kt
-│   │   ├── SettingsViewModel.kt
-│   │   ├── SettingsUiState.kt
-│   │   └── SettingsEvent.kt
-│   └── navigation/         # NavGraph, Screen routes, top tab row
-│       ├── NavGraph.kt            # Routes, status line + CustomTabRow overlay
-│       ├── Screens.kt             # Route sealed class + LibraryTab enum
-│       ├── LibraryStatusLine.kt   # Sync status line (replaced the app-name top bar)
-│       ├── LibraryStatusViewModel.kt
-│       └── TopBarComponents.kt    # CustomTabRow (the pivot header)
-├── util/                   # Non-UI utilities
-│   ├── DurationFormatter.kt      # formatDuration(ms) utility
-│   ├── RelativeTimeFormatter.kt  # formatRelativeTime(ms) for the sync status line
-│   ├── LetterKey.kt              # toLetterKey() — A–Z grouping, shared by the tab screens
-│   └── Logger.kt
-├── data/
-│   ├── local/              # Room database, DAOs, entities
-│   │   ├── SyncPlayerDatabase.kt
-│   │   ├── SongDao.kt
-│   │   ├── PlaylistDao.kt         # PlaylistEntity, PlaylistSongCrossRef
-│   │   ├── QueueDao.kt            # QueueEntity
-│   │   ├── ListeningHistoryDao.kt
-│   │   ├── ArtistImageDao.kt      # Cached artist images from Deezer
-│   │   └── MediaStoreScanner.kt   # Device audio file scanner
-│   ├── remote/             # Remote API clients (Deezer artist images)
-│   ├── sync/               # Firebase sync layer
-│   │   ├── SongFingerprint.kt      # SHA-256 cross-device song key
-│   │   ├── FirestoreModels.kt      # Firestore document data classes
-│   │   ├── AuthRepository.kt       # AuthState, sign-in/out interface
-│   │   ├── AuthRepositoryImpl.kt
-│   │   ├── SyncRepository.kt       # Firestore push/pull interface
-│   │   ├── SyncRepositoryImpl.kt
-│   │   ├── ConflictResolver.kt     # Merge logic per data type
-│   │   └── SyncOrchestrator.kt     # Push+pull coordination, SyncStatus
-│   ├── SongRepository.kt       # Song + metadata CRUD interface
-│   ├── SongRepositoryImpl.kt
-│   ├── PlayerRepository.kt     # Media3 playback control interface
-│   ├── PlayerRepositoryImpl.kt
-│   ├── PlaylistRepository.kt
-│   ├── PlaylistRepositoryImpl.kt
-│   ├── ArtistImageRepository.kt    # Deezer artist image fetch + cache
-│   └── ArtistImageRepositoryImpl.kt
-├── model/                  # Domain models (Song, Album, Artist, Playlist, Rating, PlayerUiState, QueueItem, etc.)
-├── service/                # PlaybackService (Media3 MediaLibraryService), MediaBrowseTree
-├── di/                     # Hilt modules
-│   ├── AppModule.kt        # Repository bindings
-│   ├── DatabaseModule.kt   # Room + DAOs
-│   └── SyncModule.kt       # Firebase, AuthRepository, SyncRepository, @ApplicationScope
-└── MainActivity.kt         # Single activity; onResume triggers SyncOrchestrator
+│   ├── settings/           # SettingsScreen: sign-in, sync status, manual sync
+│   ├── widget/             # NowPlayingWidget (Glance) and its updater
+│   ├── navigation/         # NavGraph, Screens (routes, LibraryTab), PlayerSheetPanel,
+│   │                       #   LibraryStatusLine, TopBarComponents (CustomTabRow)
+│   ├── shared/             # LibraryViewModel, MetadataViewModel, and what the detail screens
+│   │                       #   share: DetailSeamScaffold, DetailGround, DetailBlocks
+│   ├── components/         # Used across screens: ListRow, SongItem, LibraryTile, LibraryGrid,
+│   │                       #   LibraryStrip, LetterHeader, MiniPlayer, QueueSheet, PlayerControls
+│   └── theme/              # Color, Theme, Type, Dimens, MotionTokens, Modifiers
+├── data/                   # Repositories (interface + Impl), MediaStoreScanner, LibraryReconciler
+│   ├── local/              # Room: SyncPlayerDatabase, DAOs, migrations, some entities
+│   ├── sync/               # Firebase: SyncOrchestrator, SyncRepository, ConflictResolver,
+│   │                       #   SongFingerprint; SyncScheduler and SyncWorker run it (WorkManager)
+│   ├── m3u/                # M3U import and export
+│   └── remote/             # ArtistImageService (Deezer)
+├── model/                  # Song, Album, Artist, Playlist, QueueItem; some are Room entities
+├── service/                # PlaybackService, MediaBrowseTree (Android Auto), PlayCountTracker
+├── util/                   # Non-UI utilities (DurationFormatter, LetterKey, Logger…)
+├── di/                     # Hilt modules: AppModule, DatabaseModule, DataStoreModule, SyncModule
+├── MainActivity.kt         # Single activity; onResume asks SyncScheduler for a sync
+└── SyncPlayerApplication.kt
 ```
 
 ## Layer Responsibilities
@@ -152,28 +80,26 @@ app/src/main/java/com/jpishimwe/syncplayer/
 - **UI State**: Data classes representing screen state
 - **Events**: Sealed interfaces for user actions
 
-**Example** (actual HomeScreen pattern):
+**Example** (simplified from `HomeScreen.kt` and `LibraryViewModel.kt`):
 ```kotlin
 // Screen composable — obtains ViewModels, collects state, delegates to content
 @Composable
 fun HomeScreen(
-    selectedTab: LibraryTab,
-    onNavigateToAlbumDetail: (Long, String) -> Unit,
+    tabPagerState: PagerState,
+    onNavigateToAlbumDetail: (AlbumKey) -> Unit,
     // ... other navigation callbacks
-    libraryViewModel: LibraryViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    metadataViewModel: MetadataViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
-    playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    libraryViewModel: LibraryViewModel = activityViewModel(),
+    metadataViewModel: MetadataViewModel = activityViewModel(),
+    playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
     PermissionScreen {
         val libraryUiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
         val metadataUiState by metadataViewModel.uiState.collectAsStateWithLifecycle()
         val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
         HomeScreenContent(
-            libraryUiState = libraryUiState,
-            metadataUiState = metadataUiState,
-            playerUiState = playerUiState,
-            onSongClick = { songs, index -> playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index)) },
-            // ...
+            pagerState = tabPagerState,
+            uiState = HomeUiState(libraryUiState, metadataUiState, playerUiState, /* ... */),
+            onEvent = { event -> handleHomeEvent(event, /* ... */) },
         )
     }
 }
@@ -181,16 +107,15 @@ fun HomeScreen(
 // Testable content composable — pure, receives all state
 @Composable
 fun HomeScreenContent(
-    libraryUiState: LibraryUiState,
-    metadataUiState: MetadataUiState,
-    playerUiState: PlayerUiState,
-    onSongClick: (List<Song>, Int) -> Unit,
+    uiState: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    pagerState: PagerState,
     // ...
 ) {
-    HorizontalPager(state = pagerState) { page ->
+    HorizontalPager(state = pagerState) { page ->  // in HomeScreenPager.kt
         when (tab[page]) {
-            LibraryTab.SONGS -> SongsTabScreen(...)
-            LibraryTab.ALBUMS -> AlbumsTabScreen(...)
+            LibraryTab.SONGS -> SongsTabScreenContent(...)
+            LibraryTab.ALBUMS -> AlbumsTabScreenContent(...)
             // ...
         }
     }
@@ -201,6 +126,7 @@ fun HomeScreenContent(
 class LibraryViewModel @Inject constructor(
     private val songRepository: SongRepository,
     private val artistImageRepository: ArtistImageRepository,
+    // ...
 ) : ViewModel() {
     val uiState: StateFlow<LibraryUiState> =
         combine(songsFlow, albumsFlow, artistsFlow, refreshError) { songs, albums, artists, error ->
@@ -209,7 +135,7 @@ class LibraryViewModel @Inject constructor(
 }
 ```
 
-**Note**: ViewModels are scoped to the Activity (`LocalActivity.current as ViewModelStoreOwner`) so they survive navigation between screens and are shared across HomeScreen, detail screens, and NavGraph.
+**Note**: ViewModels are scoped to the Activity (`activityViewModel()`, in `ui/shared/`) so they survive navigation between screens and are shared across HomeScreen, detail screens, and NavGraph.
 
 ### Domain Layer (Future)
 
@@ -318,15 +244,14 @@ User Interaction → Event → ViewModel → Repository → Database
 ### Example Flow: Playing a Song
 
 ```
-1. User clicks song in LibraryScreen
-2. UI calls onEvent(LibraryEvent.SongClicked(song))
-3. LibraryViewModel processes event:
-   - Updates playback state
-   - Calls repository.incrementPlayCount(song.id)
-4. Repository updates database
-5. Database change flows back to ViewModel
-6. ViewModel emits new state
-7. UI shows song playing
+1. User taps a song on the Songs tab
+2. HomeScreen passes it on: playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, index))
+3. PlayerRepository starts playback through the MediaController
+4. PlaybackService plays it. PlayCountTracker counts the play once enough of it was heard:
+   songRepository.incrementPlayCount(songId)
+5. Room emits the changed song
+6. The ViewModels emit new state
+7. UI shows the song playing, and later its new play count
 ```
 
 ## State Management
@@ -417,42 +342,49 @@ class LibraryViewModel @Inject constructor(
 
 ## Navigation
 
-Uses Jetpack Navigation Compose. The top-level navigation is a horizontal scrollable tab row with `HorizontalPager` (replacing the original bottom nav bar after the UI redesign). Now Playing is shown as an `AnimatedVisibility` overlay, not a navigation route.
+Uses Jetpack Navigation Compose. The top-level navigation is a horizontal scrollable tab row over a `HorizontalPager` (it replaced the original bottom nav bar in the UI redesign). Now Playing is not a route: it is a draggable sheet over the whole graph.
 
 ### Current Routes
 
+Defined in `ui/navigation/Screens.kt`:
+
 | Route | Screen | Description |
 |-------|--------|-------------|
-| `home` | HomeScreen | HorizontalPager with 6 tabs: Songs, Albums, Artists, Favorites, Playlists, History |
-| `album_detail/{albumId}/{albumName}` | AlbumDetailScreen | Songs in an album |
+| `home` | HomeScreen | HorizontalPager with 6 tabs: History, Favorites, Songs, Albums, Artists, Playlists |
+| `album_detail?album={album}&artist={artist}` | AlbumDetailScreen | Songs in an album, identified by its `AlbumKey` |
 | `artist_detail/{artistName}` | ArtistDetailScreen | Songs by an artist |
 | `playlist_detail/{playlistId}/{playlistName}` | PlaylistDetailScreen | Songs in a playlist with reorder/add/remove |
 | `settings` | SettingsScreen | Sign-in, sync status, manual sync trigger |
 
-Now Playing is an `AnimatedVisibility` overlay managed by `NavGraph`, not a composable route. A `LibraryStatusLine` showing sync state sits above a `CustomTabRow` that provides scrollable tab switching. Search is an inline filter field in `LibraryStrip`, above each list — the `DockedSearchBar` mode was retired in the library restyle. A persistent `MiniPlayer` floats above content on top-level screens.
+`NavGraph` draws two things over the current route:
+
+- **On Home only**, unless the sheet is open or select mode is on: a `LibraryStatusLine` showing sync state, above a `CustomTabRow` that provides scrollable tab switching. Search is an inline filter field in `LibraryStrip`, above each list.
+- **On every screen, while there is a current song**: the `PlayerSheetPanel`. Collapsed, it is the `MiniPlayer`; dragged or tapped open, it is `NowPlayingScreen`. `PlayerSheetState` holds how far open it is. In select mode the action bar takes the mini player's place.
 
 ### Basic Setup
+
+Simplified from `NavGraph.kt`; the destinations themselves are in `NavGraphDestinations.kt`:
 
 ```kotlin
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = Screen.Home.route) {
-        composable(Screen.Home.route) {
-            HomeScreen(
-                selectedTab = selectedTab,
-                onNavigateToAlbumDetail = { id, name -> navController.navigate(...) },
-                onNavigateToArtistDetail = { name -> navController.navigate(...) },
-                // ...
-            )
+    Box {
+        NavHost(navController = navController, startDestination = Screen.Home.route) {
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    tabPagerState = tabPagerState,
+                    onNavigateToAlbumDetail = { key -> navController.navigate(...) },
+                    onNavigateToArtistDetail = { name -> navController.navigate(...) },
+                    // ...
+                )
+            }
+            composable(Screen.AlbumDetail.route) { /* ... */ }
+            composable(Screen.ArtistDetail.route) { /* ... */ }
+            // ...
         }
-        composable("album_detail/{albumId}/{albumName}") { /* ... */ }
-        composable("artist_detail/{artistName}") { /* ... */ }
-        // ...
-    }
-    // Now Playing overlay (not a route)
-    AnimatedVisibility(visible = showNowPlaying) {
-        NowPlayingScreen(onDismiss = { showNowPlaying = false })
+        // Mini player and Now Playing: a sheet over the graph, not a route
+        PlayerSheetPanel(sheetState = sheetState, /* ... */)
     }
 }
 ```

@@ -63,8 +63,8 @@ looking at it tells you which you have.
      not optional and it is where the value is: a drawn mockup is not a
      rendered app. The previous plan drew five rating stars that, rendered as
      a Material filled glyph, were heavier and wider than the drawing implied.
-  6. LAND OR DISCARD. Merge the worktree if it holds up; delete it if it does
-     not. Discarding is a normal, cheap outcome — that is why spikes are not
+  6. LAND OR DISCARD. Open a PR if it holds up (docs/process.md, stage 6);
+     delete the worktree if it does not. Discarding is a normal, cheap outcome — that is why spikes are not
      on main.
 
 ## Order
@@ -187,7 +187,7 @@ whether anything is worth extracting. That order is the point.
   the art on the list background -- never over it. `RectangleShape` governs grid artwork with no
   artist carve-out; the circle is retired. Direction G ("name as ground", type over a
   contrast-computed scrim) was spiked first and dropped at COMPARE: unreadable on busy/bright
-  covers. library-grids-plan.md (superseded), CLAUDE.md.
+  covers. library-grids-plan.md (superseded), library-grids-design.md.
 
 ## Method rules, earned the hard way
 
@@ -209,58 +209,67 @@ whether anything is worth extracting. That order is the point.
 
 ## Environment
 
-  - Windows. Use .\gradlew.bat, and PowerShell for shell work.
-  - Verify with:
-      .\gradlew.bat --offline assembleDebug assembleDebugAndroidTest ktlintCheck testDebugUnitTest
-    All four must pass before any commit.
-  - Test floors: 255 unit, 130 instrumented. Neither may drop. Count units with:
-      grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | awk -F'"' '{t+=$2;f+=$6;e+=$8} END {print t,f,e}'
+  CLAUDE.md and docs/process.md hold the build, gate and device rules. If this
+  page ever disagrees with them, they win.
+
+  - Windows. Use .\gradlew.bat in PowerShell. Run every `bash scripts/...`
+    command in the Bash tool (Git Bash): in PowerShell on this PC, `bash` is
+    WSL, and git fails there in a worktree.
+  - Verify with `bash scripts/gates.sh` (or /gates) on committed code. All four
+    gates must pass before a PR is opened.
+  - The test count may not drop. gates.sh prints it, with the change since the
+    last green run; `bash scripts/facts.sh` counts the tests in source.
   - adb is NOT on PATH: $env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe
-  - A Galaxy S22 Ultra is usually attached. It is 560dpi: **3.5 px/dp, 411 x
-    882 dp**, on a 1440x3088 panel. THIS PAGE SAID "450dp x 965dp, 3.2px/dp"
-    UNTIL 2026-09-21 AND IT WAS WRONG -- at 3.2 every measurement reads ~9.4%
-    too large, and COMPARE pass 5 "found" two defects that were pure artefacts
-    of it. Run `adb shell wm density` first; the check that a ratio is right is
-    that real tokens land exactly (at 3.5 the widget cover is 86.00dp,
-    `StandardArtSize`, and the block 40.00dp, `blockSize`). Three
-    traps, all of which have cost real time:
-      * It locks. A locked device gives black screenshots (FLAG_SECURE) and
-        fails half the instrumented suite. Check `dumpsys window` for
-        mDreamingLockscreen before blaming the code. Ask me to unlock it —
-        do not attempt to get past it.
+  - Device work happens on the TABLET, through
+      bash scripts/device-test.sh run <label> -- <command>
+    It backs the app up, takes the network down, keeps the screen on, and puts
+    the data, screen size, density, text size and rotation back afterwards. With
+    no command it runs the instrumented suite. Never call connectedAndroidTest
+    or connectedDebugAndroidTest directly: they uninstall the app.
+  - The phone, a Galaxy S22 Ultra, is my daily driver. It only gets release
+    builds, and the script refuses to start while it is plugged in.
+  - The tablet is far wider than a phone, and the design is for a phone. Before
+    judging proportions, force a phone viewport inside the job with
+    `adb shell wm size 1080x2400` + `wm density 420` (411 x 914 dp).
+  - MEASURE WITH THE DEVICE'S OWN RATIO. Run `adb shell wm density` first; px/dp
+    is density / 160. The check that a ratio is right is that real tokens land
+    exactly: the widget cover is 86.00dp (`StandardArtSize`) and the block
+    40.00dp (`blockSize`). THIS PAGE GAVE THE PHONE AS 3.2 px/dp UNTIL
+    2026-09-21 AND IT WAS WRONG (it is 3.5: 560dpi, 411 x 882 dp). At 3.2 every
+    measurement read ~9.4% too large, and COMPARE pass 5 "found" two defects
+    that were pure artefacts of it.
+  - Three traps, all of which have cost real time:
+      * A locked device gives black screenshots (FLAG_SECURE) and fails half the
+        instrumented suite. Check `dumpsys window` for mDreamingLockscreen
+        before blaming the code. Ask me to unlock it -- do not attempt to get
+        past it.
       * A paired Bose headset auto-pauses playback over AVRCP within ~0.5s of
-        every play command. `svc bluetooth disable` first.
-      * The screen-off timeout kills connectedDebugAndroidTest mid-suite with
-        ~56 spurious "No compose hierarchies found" failures. Set
-        `svc power stayon true` and raise screen_off_timeout, then restore.
-  - The device carries leftover test state: a song rated 4 stars, some play
-    counts, a "Wave6Test" playlist, and possibly a filter left set. Clear
-    filters before judging any screen — a filter left on makes every row
-    repeat for the wrong reason.
-  - The device is 411dp; the design targets ~640dp. For anything
-    proportional, force a phone viewport with
-    `adb shell wm size 1080x2400` + `wm density 420`, and reset afterwards.
+        every play command. `svc bluetooth disable` first, and turn it back on
+        yourself: device-test.sh does not restore Bluetooth.
+      * A screen that times out mid-suite causes ~56 spurious "No compose
+        hierarchies found" failures. device-test.sh keeps it on; suspect this
+        first if you see them.
+  - The device may carry leftover test state: ratings, play counts, test
+    playlists, a filter left set. Clear filters before judging any screen -- a
+    filter left on makes every row repeat for the wrong reason.
 
 ## Git
 
-  - The working tree has unrelated dirty files that must NEVER be committed:
-    .idea/*, .obsidian/*, settings.gradle.kts, gradle/gradle-daemon-jvm.properties,
-    docs/features/android-auto/*, and a STAGED DELETION of Untitled.base
-    sitting in the index.
+  - The working tree may hold changes that are not yours. Look at `git status`
+    first, and never commit a file you did not change.
   - Therefore never run bare `git commit`, `git commit -a`, or `git add -A`.
     Always commit with an explicit pathspec:
       git commit -m "<message>" -- <path> <path>
     New files need `git add <path>` first.
   - Spikes live in their own git worktree, one per screen, so two directions
     can be built and screenshotted side by side. Only one device, so installs
-    must be serialised. Merge a worktree when its spike is accepted; delete it
-    when it is not.
-  - Plan and design commits go on main directly, separate from code commits.
+    must be serialised. An accepted spike lands through a PR; delete the
+    worktree of one that is not.
+  - Nothing is pushed to main directly. Plan and design docs go through a branch
+    and a PR like everything else, in commits separate from code.
   - Message style: conventional-commit subject, then prose paragraphs on WHY,
     wrapped ~72 chars, ASCII -- rather than em dashes. State build/lint/test
-    results. End every message with:
-      Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
-      Claude-Session: <this session's URL>
+    results. End with the attribution lines your session gives you.
 ```
 
 ## Why the prompt is shaped this way
