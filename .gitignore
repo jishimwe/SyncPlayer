@@ -18,6 +18,7 @@
 local.properties
 /app/google-services.json
 /nul
+__pycache__/
 /.claude/worktrees/
 /.artifacts/
 
