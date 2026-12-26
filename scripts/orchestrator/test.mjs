@@ -593,6 +593,11 @@ describe("wait", () => {
     assert.equal(outcome(asked, state, late, late + PAGE_EVERY - 1), null);
     assert.equal(outcome(asked, state, late, late + PAGE_EVERY).kind, "page");
   });
+  // The waiter reads once a minute, then takes a moment: a look due after 4 minutes comes within 5.
+  test("looks at the page within five minutes in the first hour after a question", () => {
+    const asked = { prs: [], issues: [issue("needs-decision", [said(bot, started)])] };
+    assert.equal(outcome(asked, state, T, T + 4 * 60_000)?.kind, "page");
+  });
   test("finishes when nothing waits or the time is up, but not before saying what changed", () => {
     assert.equal(outcome({ prs: [], issues: [issue("agent-ready")] }, state, T, T).kind, "finish");
     assert.match(outcome({ prs: [pr()], issues: [issue("needs-decision")] }, state, T, state.until).lines[0], /PRs 5; decisions 7/);

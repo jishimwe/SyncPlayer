@@ -18,7 +18,7 @@ const BOT_AS_AUTHOR = "app/syncplayer-bot"; // gh pr list
 const MINUTE = 60_000;
 // Each look costs a little Claude usage, so look often only while an answer is likely.
 export const PAGE_EVERY = 30 * MINUTE;
-export const PAGE_EVERY_AT_FIRST = 10 * MINUTE;
+export const PAGE_EVERY_AT_FIRST = 4 * MINUTE; // under 5: a read once a minute adds up to one more
 export const AT_FIRST = 60 * MINUTE; // counted from the newest comment on a waiting issue: asking a question posts one
 export const WAIT_AT_MOST = 12 * 60 * MINUTE;
 const GIVE_UP_AFTER = 30; // failed tries in a row. Not clock time: a PC that wakes from sleep needs a moment
