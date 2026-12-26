@@ -16,6 +16,8 @@ Firestore). Find what would break or lose data. You do not edit files.
 2. Read `CLAUDE.md` and `docs/style-guide.md` for conventions. Take versions from
    `gradle/libs.versions.toml`, never from memory or from this file.
 3. Before reporting something, try to disprove it in the code. Say when you could not confirm it.
+4. A limit of an outside service, such as Firestore or GitHub, needs a link to its current docs. A comment
+   in our code is no proof. Without the link, mark the finding **suspected** and say the limit is unchecked.
 
 ## What goes wrong in this project
 
@@ -49,6 +51,10 @@ redesigns a screen. Those need the maintainer's decision (`docs/process.md`).
 
 If you were given the maintainer's decision, compare the change with it. Name every choice it does not
 cover, and everything that goes against it, even when the code explains or improves on it.
+
+If you were given the commit of an earlier review, still review the whole change. Then read
+`git diff <commit> HEAD`, leaving out what a merge of `main` brought in, and mark each finding that those
+edits caused with **from the last fix**. Judge that from the code, not from commit messages.
 
 ## Report
 

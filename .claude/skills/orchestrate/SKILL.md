@@ -49,6 +49,9 @@ token=$(node scripts/orchestrator/app-token.mjs) || exit 1
 GH_TOKEN=$token gh issue comment <n> --body-file <file>
 ```
 
+**Other problems found on the way**, by you, a worker or a reviewer: add them as a comment to the open
+issue that already covers them. Open a new issue only if none does.
+
 ## 2. Pick up what is already in progress
 
 - `node scripts/orchestrator/worktree.mjs list` and issues labelled `agent-working`: finish, or hand
@@ -86,6 +89,10 @@ label the issue `agent-working`. **[W]**
 Between two, take the higher. `node scripts/orchestrator/tiers.mjs` gives the minimum for a finished
 diff. Work that needs the tablet is never tier 1 while the tablet is unavailable.
 
+**Hard cases first.** For an issue that touches sync, the database or the queue, list before any code
+what could break the plan, and what the maintainer must decide about each case. Put the list on the issue.
+For tier 3 it goes into the question too.
+
 ## 5. Tier 3: ask on the Decisions page
 
 `git config --get syncplayer.decisionsPage` prints the page's slug; the guard denies it without
@@ -108,6 +115,7 @@ technical [{ heading, text }]   how it works today, evidence, risks, migration, 
 
 - `eli5`, `plain`, `gain`, `lose` and `undo` must make sense to someone who has not seen the code.
 - `technical` is complete: files, functions, data flow. Say what you read and what you only suspect.
+  A limit of an outside service comes with the address of its current docs.
 - Text allows blank lines, lists starting with `- `, and `code` in backticks. Nothing else.
 
 Run `node scripts/orchestrator/decision.mjs check <file>`, then write it to `decisions/issue-<n>` with
@@ -138,9 +146,10 @@ An approved approach does not approve the PR. That still lands by its own tier.
 
 1. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder. If the issue already has
    a worktree (`worktree.mjs list`), go on in that one.
-2. Start one fresh worker agent. Tell it: the issue and any decision, word for word; the folder, and
-   that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to commit but not push;
-   and to report what it changed, what it tested, what it doubts, and any choice it made for you. If the
+2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
+   word; the folder, and that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to
+   commit but not push; and to report what it changed, what it tested, whether a bug fix's new test failed
+   on the old code, what it doubts, and any choice it made for you. If the
    decision leaves a case open, it reports that; it does not go against the decision. If it writes device
    tests: the emulator's screen is only 320x640 dp, so a test must scroll to a row before it taps it.
 3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
@@ -159,9 +168,40 @@ An approved approach does not approve the PR. That still lands by its own tier.
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
    whether the change deletes user data, widens the scope or redesigns a screen (then it is tier 3), and
    whether it goes beyond the decision or against it. Fix the real problems, then have the new commit
-   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment.
+   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment. After a failed
+   review, also give the next reviewer the commit it looked at, so it can mark what the fix caused.
 
 Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on.
+
+**Failed reviews.** A review fails if it finds at least one real problem in the code or its tests. A
+finding you dismiss does not count, nor does one about wording only. After each failed review, comment on
+the issue as the bot:
+
+```
+<!-- review-failed: <full commit> -->
+**Review <n> failed.** One line for each real problem: its cause, and "from the last fix" where the
+reviewer marked it.
+```
+
+`<n>` counts over all runs, starting again after each answer from the maintainer. Read it from these
+comments, not from memory.
+
+- **The first finding from the last fix** is an early warning. Do not patch it yet. Read the comments so
+  far and decide whether the approach is wrong, not only that line. You may change the approach or make the
+  change smaller, within the issue and any decision. Say in the comment what you chose.
+- **After the third failed review, stop fixing.** Push the branch and keep its worktree. Open no PR; one
+  that is already open stays, with a `fail` comment. Then ask as in step 5, whatever the tier. If the
+  issue already has a decision, use that document: raise `rev` and set `status` to `open`.
+  - One question, four options: **change the plan**, **make it smaller**, **put it on hold** or **keep
+    going**. Say what each means for this issue, and recommend one. New, unrelated and shrinking problems
+    point to keep going; fixes that cause new problems point to one of the others.
+  - `inShort` names the pattern behind the findings. A `technical` section groups the findings by cause
+    and names the branch, the commit and the tests worth keeping.
+  - Swap `agent-working` for `needs-decision` and go to the next issue.
+
+On **put it on hold**, comment with the branch, the commit and the tests worth keeping, remove
+`agent-ready` and `needs-decision`, and set `status` to `done`. The worktree stays, and later runs leave it
+alone. On any other answer, go on at step 6 in the same worktree, with three more reviews.
 
 ## 7. Open the PR and land it
 

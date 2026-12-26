@@ -42,6 +42,8 @@ unclear, or when a choice will shape later features.
 - New or updated dependency: check the latest stable version, its group and artifact name, and that
   it works with the AGP and Kotlin versions in `gradle/libs.versions.toml`. See [[dependencies]].
 - Name anything only the maintainer can do, such as console setup or keys.
+- A limit of an outside service, such as Firestore or GitHub, needs a link to its current docs, in
+  questions, PRs and reviews. A comment in our code is no proof.
 
 **Done when** the decisions are made by whoever the tier says, and written down.
 
@@ -68,6 +70,9 @@ first build. Say briefly what each layer does and why.
 5. **Tests**: ViewModel state changes, repositories, critical UI flows
 
 Follow [[style-guide]] and [[architecture]]. Change only what was asked.
+
+For a bug fix, run the new test on the old code and see it fail. If that isn't possible, the PR says so
+under "Tested".
 
 **Done when** the change is complete, has tests, and every layer compiled.
 
