@@ -231,14 +231,14 @@ restarted run first reconciles claimed issues, worktrees and the device lock.
 
 Added after the first unattended run, where each approval and answer also had to be announced in the
 chat. A run that is out of work but needs the maintainer posts its report, notifies, and waits. It does
-not keep them waiting until then: it notifies at the first thing that needs them, and starts to wait with
-its first question, while it goes on working. What the wait reports in mid-work is acted on between two
-issues.
+not keep them waiting until then: it notifies at the first thing that needs them. While it builds, it looks
+at the Decisions page between two issues. It acts on an answer no sooner than that, and a wait running
+beside the work brought faults of its own in review (#245).
 
 | What the maintainer does | How the run notices | Within |
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
-| Answers on the Decisions page | Claude looks at the page, only while a decision is open | 5 minutes in the first hour after a question, then about 30 |
+| Answers on the Decisions page | Claude looks at the page, only while a decision is open | Waiting: 5 minutes in the first hour after a question, then about 30. Building: between two issues |
 | Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | At once, not yet shown |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
@@ -349,7 +349,7 @@ Added 2026-12-26 with #245.
 |---------------|----------|---------|
 | The question on #216 came after 19 minutes, the next two within 4 | Every issue of the run is read, and its question posted, before any code | The skill |
 | Two PRs were ready 14 minutes before the message | A notification at the first thing that needs the maintainer, not one per PR | The skill |
-| Five answers on the page waited 10 to 27 minutes | From the first question on, a look every 4 minutes for an hour: with a read once a minute, 5 would miss it. The run publishes the page, so that a comment wakes it | `wait.mjs`, the skill |
+| Five answers on the page waited 10 to 27 minutes | A waiting run looks every 4 minutes in the first hour, not every 10: with a read once a minute, 5 would miss it. A building run looks between two issues. It publishes the page, so that a comment should wake it | `wait.mjs`, the skill |
 
 ## Changes to existing rules
 

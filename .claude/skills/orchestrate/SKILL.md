@@ -165,9 +165,14 @@ An approved approach does not approve the PR. That still lands by its own tier.
 
 ## 6. Implement
 
+**Between two issues, and after the last one**, look for answers: `db_get` `answers/issue-<n>` for each
+question that is still open. For each answer, step 5 **Read**.
+
 1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
-   meanwhile, and read the comments added since you chose it. If any of that fails, say why on the issue and
-   drop it, without taking another. Otherwise label it `agent-working`, taking off
+   meanwhile, and read the comments added since you chose it. If it is closed, no longer `agent-ready` or
+   already fixed, or a comment of theirs says to leave it, say so on the issue and drop it: remove
+   `agent-working` and `needs-decision`, set its decision's `status`, if it has one, to `done`, and take no
+   other issue in its place. Otherwise label it `agent-working`, taking off
    `needs-decision`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder.
    If the issue already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
@@ -299,20 +304,10 @@ should not have to come and say so.
 approve, send one `PushNotification` that starts with it and names anything older still waiting. The
 questions of step 3 share one. Send no other until the run is out of work: not one per PR.
 
-**Wait early.** After you post a question, once its issue is `needs-decision`, start the wait (item 4) unless
-it is running, and go on working: without it, an answer is seen only between two issues. While you still
-have work, the wait only brings news, and items 5 and 6 do not apply yet:
-
-- Start workers, reviewers and long jobs in the background, or the news is held back until they end.
-- On `changed:` or `page:`, look at once, note what you find and start the wait again at once. Act on your
-  notes between two issues, step 5 **Read** included.
-- On `finish:`, go on with your list, not to step 11. Start the wait again after another question, or when
-  you run out of work.
-
 **A comment sent to you on the Decisions page** arrives by itself, not through `wait.mjs`. The page is
-private, so it is theirs. Look for answers as for `page:`, and reply on its thread with what you found. The
-comment is not an answer and approves nothing. If it asks for something else, say in the reply to put that
-on the issue.
+private, so it is theirs. Look for answers as for `page:`, and reply on its thread with what you found. If
+you are building, act on an answer between two issues. The comment is not an answer and approves nothing.
+If it asks for something else, say in the reply to put that on the issue.
 
 1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
@@ -324,11 +319,10 @@ on the issue.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting.
-4. From the folder the session was opened in, never an issue's worktree, start
-   `node scripts/orchestrator/wait.mjs` with `run_in_background`, unless it is already running, and end
-   your turn if no work is left. Its end wakes you; waiting costs nothing. Never run two at once, and never poll as well. If
-   the maintainer writes in the chat meanwhile, act on that; the wait keeps running.
-5. Out of work, read its output, and check the facts yourself before acting:
+4. From the folder the session was opened in, never an issue's worktree, start `node scripts/orchestrator/wait.mjs` with `run_in_background`, then end your turn. Its end wakes
+   you; waiting costs nothing. Never run two at once, and never poll as well. If the maintainer writes in
+   the chat meanwhile, act on that; the wait keeps running.
+5. Read its output, and check the facts yourself before acting:
    - `changed:` the maintainer did something. It can name things you already handled, above all the first
      time. An approval: `land.mjs`, then step 8. Their merge: step 8. Changes requested: step 6 in the
      same worktree. A closed PR, unless the run closed it for a hold: record on the issue that the option was rejected, and remove its labels.
