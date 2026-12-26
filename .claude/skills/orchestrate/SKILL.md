@@ -166,8 +166,8 @@ An approved approach does not approve the PR. That still lands by its own tier.
 ## 6. Implement
 
 1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
-   meanwhile, and read the comments added since you chose it. If it is no longer open work, say why on the
-   issue and drop it, without taking another. Otherwise label it `agent-working`, taking off
+   meanwhile, and read the comments added since you chose it. If any of that fails, say why on the issue and
+   drop it, without taking another. Otherwise label it `agent-working`, taking off
    `needs-decision`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder.
    If the issue already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
