@@ -66,37 +66,37 @@ text(40, 62, "SyncPlayer logo, blueprint", 40, weight=300)
 text(40, 98, "All measurements are in units. The logo sits in a 72 by 72 box. Grid lines are 5 units apart.", 21, "#a9b8cb")
 
 m = measure(b.along(-20, b.HALF), b.along(-20, -b.HALF))
-note(m, (120, 240), "S thickness: 7", "start")
+note(m, (120, 240), f"S thickness: {b.BAND}", "start")
 k = b.polar(1, 60)
 base = (-3 * math.sin(math.radians(60)), 3 * math.cos(math.radians(60)))
 m = measure((k[0] * b.IN_FACE + base[0], k[1] * b.IN_FACE + base[1]), (k[0] * b.OUT_FACE + base[0], k[1] * b.OUT_FACE + base[1]))
-note(m, (640, 1150), "Play button thickness: 7")
+note(m, (640, 1150), f"Play button thickness: {b.BAND}")
 m = measure(b.along(0, b.HALF), b.along(0, b.IN_FACE))
-note(m, (700, 160), "Main gap: 2")
+note(m, (700, 160), f"Main gap: {b.GAP}")
 x = -9
 p = b.on_diagonal_at_x(x, -b.HALF)
 d = b.polar(b.THIN, b.SLOPE + 90)
 m = measure(p, (p[0] + d[0], p[1] + d[1]))
-note(m, (120, 1060), "Thin gap: 1")
+note(m, (120, 1060), f"Thin gap: {b.THIN}")
 text(128, 1096, "Above the S it", 22, DIM)
-text(128, 1125, "opens from 1 to 2", 22, DIM)
-m = measure((25, 0), (27, 0))
-note(m, (1010, 690), "Same gap: 2")
-note(b.polar(b.OUTER, -100), (330, 160), "Outer radius: 34", "end")
-note(b.polar(b.INNER, 100), (420, 1170), "Inner radius: 27", "end")
-note(up["tip"], (930, 330), "Blade tip: 30° above centre")
+text(128, 1125, f"opens from {b.THIN} to {b.GAP}", 22, DIM)
+m = measure((2 * b.OUT_FACE, 0), (b.INNER, 0))
+note(m, (1010, 690), f"Same gap: {b.INNER - 2 * b.OUT_FACE:g}")
+note(b.polar(b.OUTER, -100), (330, 160), f"Outer radius: {b.OUTER}", "end")
+note(b.polar(b.INNER, 100), (420, 1170), f"Inner radius: {b.INNER}", "end")
+note(up["tip"], (930, 330), f"Blade tip: {b.TIP}° above centre")
 note(((up["tip"][0] + up["cut"][0]) / 2, (up["tip"][1] + up["cut"][1]) / 2), (900, 240), "Cut: straight, tangent")
 text(908, 274, "to the inner circle", 22, DIM)
-note(b.along(33, 0), (1000, 960), "Slope: 30°")
+note(b.along(33, 0), (1000, 960), f"Slope: {b.SLOPE}°")
 
 X = 1180
 text(X, 420, "How it is built", 28, weight=300)
-for i, s in enumerate(("1. Two circles share one centre.", "2. A band 7 wide crosses them at 30°.", "3. The play button is an equal-sided",
+for i, s in enumerate(("1. Two circles share one centre.", f"2. A band {b.BAND} wide crosses them at {b.SLOPE}°.", "3. The play button is an equal-sided",
                        "    triangle on the same centre.", "4. The S goes over its left bar and", "    under its lower right bar.",
                        "5. The lower half of the S is the upper", "    half turned 180°, but ends behind the", "    play button instead of inside it.")):
     text(X, 458 + i * 31, s, 21)
 
-for i, (name, thin, info) in enumerate((("Standard", b.THIN, "Thin gap 1"), ("Small and one colour", b.GAP, "Every gap 2"))):
+for i, (name, thin, info) in enumerate((("Standard", b.THIN, f"Thin gap {b.THIN}"), ("Small and one colour", b.GAP, f"Every gap {b.GAP}"))):
     x0 = X + i * 225
     out.append(f'<rect x="{x0}" y="760" width="205" height="205" fill="#201f1f"/><g transform="translate({x0} 760) scale({205 / 72})">{b.shapes(b.INK, b.CRIMSON, thin)}</g>')
     text(x0, 992, name, 20)
