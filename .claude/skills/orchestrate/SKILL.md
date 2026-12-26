@@ -173,11 +173,11 @@ An approved approach does not approve the PR. That still lands by its own tier.
 question that is still open. For each answer, step 5 **Read**.
 
 1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
-   meanwhile, and read the comments added since you chose it. If it is closed, no longer `agent-ready` or
-   already fixed, or a comment of theirs says to leave it, say so on the issue, drop it (step 3) and take no
-   other in its place. If a comment of theirs changes or questions their answer, do not build it: ask again,
-   with `rev` raised and `status` `open` (step 5), and go on with your list. Otherwise label it
-   `agent-working`, taking off `needs-decision`.
+   meanwhile, and read the comments added since their answer (its `answeredAt`), or, with no answer, since
+   you chose it. If it is closed, no longer `agent-ready` or already fixed, or a comment of theirs says to
+   leave it, say so on the issue, drop it (step 3) and take no other in its place. If a comment of theirs
+   changes or questions their answer, do not build it: ask again, with `rev` raised and `status` `open`
+   (step 5), and go on with your list. Otherwise label it `agent-working`, taking off `needs-decision`.
    `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder. If the issue
    already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
