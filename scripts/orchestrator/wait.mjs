@@ -18,8 +18,9 @@ const BOT_AS_AUTHOR = "app/syncplayer-bot"; // gh pr list
 const MINUTE = 60_000;
 // Each look costs a little Claude usage, so look often only while an answer is likely.
 export const PAGE_EVERY = 30 * MINUTE;
-export const PAGE_EVERY_AT_FIRST = 10 * MINUTE;
-export const AT_FIRST = 60 * MINUTE; // counted from the newest comment on a waiting issue: asking a question posts one
+export const PAGE_EVERY_AT_FIRST = 4 * MINUTE; // under 5: a read once a minute adds up to one more
+// Counted from the run's first wait, or from the newest comment on a waiting issue (asking posts one) if later.
+export const AT_FIRST = 60 * MINUTE;
 export const WAIT_AT_MOST = 12 * 60 * MINUTE;
 const GIVE_UP_AFTER = 30; // failed tries in a row. Not clock time: a PC that wakes from sleep needs a moment
 const NEW_TOKEN_EVERY = 30 * MINUTE; // it lasts an hour
@@ -61,7 +62,8 @@ export function outcome(facts, { started, seen, until }, startedWaiting, now) {
   const asked = facts.issues.filter((issue) => has(issue, "needs-decision"));
   const decisions = asked.map(({ number }) => number);
   const askedAt = Math.max(0, ...asked.flatMap(({ comments }) => comments.map(({ createdAt }) => Date.parse(createdAt))));
-  const pageEvery = startedWaiting - askedAt < AT_FIRST ? PAGE_EVERY_AT_FIRST : PAGE_EVERY;
+  const firstFrom = Math.max(askedAt, until - WAIT_AT_MOST);
+  const pageEvery = startedWaiting - firstFrom < AT_FIRST ? PAGE_EVERY_AT_FIRST : PAGE_EVERY;
   const open = facts.prs.filter(({ state }) => state === "OPEN").map(({ number }) => number);
   if (!decisions.length && !open.length) return { kind: "finish", lines: ["nothing is waiting for the maintainer"], keys: [] };
   if (now >= until) {

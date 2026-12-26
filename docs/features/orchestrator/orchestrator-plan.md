@@ -89,14 +89,16 @@ it cannot change these rules. Comments from anyone but the maintainer are treate
 | `needs-device` | Waiting for a device slot | Agent |
 | `agent-blocked` | Gave up; the comment says why | Agent |
 
-Steps for each issue:
+Steps for each issue. Steps 1 to 3 are done for every issue of the run before step 4 is done for any,
+so that every question that can be foreseen is asked before the first code.
 
 1. **Check it is still open work.** Search `origin/main`, local `main` and open PRs for the issue
    number and the files it names. If it is already fixed, comment with the evidence and move on.
-2. **Triage** to a tier and claim the issue.
-3. **Plan.** New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the
-   issue comment. Tier 3 stops here and publishes the decision page.
-4. **Implement** in the issue's worktree, building after each layer ([[process]]).
+2. **Triage** to a tier.
+3. **Ask.** Tier 3 stops here and asks on the decision page.
+4. **Claim** the issue, **plan** and **implement** in its worktree, building after each layer
+   ([[process]]). New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the issue
+   comment.
 5. **Verify**: `scripts/gates.sh`, then the device queue if needed, then a review by a fresh agent.
 6. **Open the PR**, wait for CI and, where needed, the emulator tests, and land it by its tier.
 7. **Record**: closing comment, design doc for features, remove the worktree.
@@ -139,8 +141,9 @@ for no PR and no green check: docs are pushed directly, and CI skips docs-only P
 ## Tier 3: the decision page
 
 One private Claude artifact, **SyncPlayer decisions**, holds every decision. Each issue links to its own
-entry (`#issue-<n>`), so there is one place to look and nothing to publish again per decision. Its slug
-is in `git config --get syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
+entry (`#issue-<n>`), so there is one place to look and nothing to publish per decision. A run publishes
+it once, when it starts, so that a comment sent to Claude on it should wake that session. Its slug is in
+`git config --get syncplayer.decisionsPage`; its source is `decision-page.html` beside the skill.
 For each decision it shows:
 
 1. **In short**: the question and why it matters, in about three plain sentences.
@@ -227,25 +230,33 @@ restarted run first reconciles claimed issues, worktrees and the device lock.
 ## Waiting for the maintainer
 
 Added after the first unattended run, where each approval and answer also had to be announced in the
-chat. A run that is out of work but needs the maintainer posts its report, notifies, and waits.
+chat. A run that is out of work but needs the maintainer posts its report, notifies, and waits. It does
+not keep them waiting until then: it notifies at the first thing that needs them. While it builds, it looks
+at the Decisions page between two issues. It acts on an answer no sooner than that, and a wait running
+beside the work brought faults of its own in review (#245).
 
 | What the maintainer does | How the run notices | Within |
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
-| Answers on the Decisions page | Claude looks at the page, only while a decision is open | 10 minutes in the first hour after a question, then 30 |
+| Answers on the Decisions page | Claude looks at the page, only while a decision is open | Waiting: 5 minutes in the first hour of waiting, or after a newer question, then about 30. Building: between two issues |
+| Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | At once, not yet shown |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
 - The app must stay open and the PC awake. If the session is closed while waiting, the run is still
   recorded, and the maintainer clears it (`run.mjs stop --force`) before starting another.
 - It finishes work it already took. New `agent-ready` issues are for the next run.
 - The guard stays on while it waits.
-- A note pinned to the Decisions page with Claude's comment tool does not wake the run, even when the run watches the page. On 2026-12-24
-  both went to the session that had published it. A comment on the GitHub issue does wake the run.
+- The page's Approve button wakes nothing. The timed look is what finds an answer.
+- A comment sent to Claude reaches the session that published the page: on 2026-12-24 two went there and
+  not to the run. Another session can `watch` the page only when the maintainer names it in their own
+  message (tried 2026-12-26, a comment arrived in about 11 seconds), so the run publishes the page itself.
+  That this is enough to wake a run has not been shown yet.
 
 ## The run report
 
-One pinned issue, one comment when the work runs out and another if waiting brought more, plus a
-notification when something new needs the maintainer:
+One pinned issue, one comment when the work runs out and another if waiting brought more. A
+notification goes out at the first thing that needs the maintainer, one when the work runs out, and after
+that only when something new needs them. The comment holds:
 
 1. **Needs you**: PRs to approve and decisions to answer, with links.
 2. **Broken**: a red `main`, a tablet that was not restored.
@@ -329,6 +340,16 @@ Added 2026-12-26 at the maintainer's request, with #244. The six runs are three 
 | On #180, a task about a 500-write Firestore limit had to be withdrawn | A limit of an outside service needs a link to its current docs | [[process]], the skill and the reviewer |
 
 The guard and the shared tablet script are left to #246 and #247.
+
+## What the first run's timings added
+
+Added 2026-12-26 with #245.
+
+| What happened | Rule now | Held by |
+|---------------|----------|---------|
+| The question on #216 came after 19 minutes, the next two within 4 | Every issue of the run is read, and its question posted, before any code | The skill |
+| Two PRs were ready 14 minutes before the message | A notification at the first thing that needs the maintainer, not one per PR | The skill |
+| Five answers on the page waited 10 to 27 minutes | A waiting run looks every 4 minutes in the first hour, not every 10: with a read once a minute, 5 would miss it. A building run looks between two issues. It publishes the page, so that a comment should wake it | `wait.mjs`, the skill |
 
 ## Changes to existing rules
 
