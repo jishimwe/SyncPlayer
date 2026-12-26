@@ -15,18 +15,18 @@ SyncPlayer plays audio from on-device storage and syncs listening data — not t
 | Layer        | Technology                                                   |
 |--------------|--------------------------------------------------------------|
 | Language     | Kotlin 2.4.10 (bundled by AGP 9)                             |
-| UI           | Jetpack Compose + Material 3 (BOM 2026.09.00)                |
+| UI           | Jetpack Compose + Material 3 (BOM 2026.12.00)                |
 | Architecture | MVVM, single Activity                                        |
 | Local DB     | Room 2.8.5                                                   |
 | Playback     | Media3 1.11.0 (ExoPlayer + MediaLibraryService)              |
-| DI           | Hilt 2.60.1                                                  |
-| KSP          | 2.3.11                                                       |
-| Images       | Coil 3.6.0                                                   |
-| Navigation   | Navigation Compose 2.10.1                                    |
+| DI           | Hilt 2.61                                                    |
+| KSP          | 2.3.15                                                       |
+| Images       | Coil 3.7.0                                                   |
+| Navigation   | Navigation Compose 2.10.2                                    |
 | Auth         | Firebase Auth (Google sign-in)                               |
-| Sync         | Cloud Firestore (BOM 34.18.0), WorkManager 2.11.2            |
+| Sync         | Cloud Firestore (BOM 35.3.0), WorkManager 2.12.0             |
 | Build        | AGP 9.3.2, Gradle 9.5.0, Kotlin DSL, version catalog         |
-| Tests        | JUnit 5 5.11.4, Turbine 1.2.1, MockK 1.14.9, Compose UI Test |
+| Tests        | JUnit 6.1.3, Turbine 1.2.1, MockK 1.14.13, Compose UI Test   |
 
 ## Architecture
 
@@ -43,10 +43,14 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── albumdetail/  # Album detail screen
 │   ├── artistdetail/ # Artist detail screen
 │   ├── playlists/    # Playlist management (list, detail, song picker)
+│   ├── songdetails/  # Song details panel
+│   ├── rating/       # Rating a selection of songs
+│   ├── selection/    # Select-mode state
+│   ├── permission/   # Media permission screen
 │   ├── settings/     # Sign-in, sync status, manual trigger
 │   ├── navigation/   # NavGraph, Screen routes, top tab row, player sheet panel
 │   └── widget/       # Glance home screen widget
-├── util/             # Non-UI utilities (DurationFormatter, PermissionHandler, LetterKey…)
+├── util/             # Non-UI utilities (DurationFormatter, LetterKey…)
 ├── data/             # Repositories, scanner, reconciler
 │   ├── local/        # Room database, DAOs, entities
 │   ├── m3u/          # M3U import/export
