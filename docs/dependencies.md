@@ -12,7 +12,8 @@ Complete reference for SyncPlayer's dependencies, versions, and compatibility re
 
 All dependencies are managed via Gradle version catalog: `gradle/libs.versions.toml`
 
-**Never hardcode versions in `build.gradle.kts` files.**
+**Never hardcode versions in `build.gradle.kts` files.** The catalog is the source of truth: where a version
+below differs from it, the catalog is right.
 
 ## Current Tech Stack
 
@@ -29,7 +30,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library                        | Version      | Group ID                     | Notes                                                          |
 |--------------------------------|--------------|------------------------------|----------------------------------------------------------------|
-| Compose BOM                    | 2026.09.00   | androidx.compose             | Manages all Compose versions; Compose 1.12 needs compileSdk 37 |
+| Compose BOM                    | 2026.12.00   | androidx.compose             | Manages all Compose versions; Compose 1.13 needs compileSdk 37.1 |
 | Compose UI                     | BOM          | androidx.compose.ui          |                                                                |
 | Compose Material 3             | BOM          | androidx.compose.material3   | Use `PrimaryTabRow`, not `TabRow`                              |
 | Material Icons Extended        | BOM          | androidx.compose.material    | Full icon set                                                  |
@@ -40,13 +41,13 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 | Lifecycle Runtime KTX          | 2.9.1        | androidx.lifecycle           |                                                                |
 | Lifecycle Runtime Compose      | 2.10.0       | androidx.lifecycle           | For `collectAsStateWithLifecycle()`                            |
 | Lifecycle ViewModel Compose    | 2.9.1        | androidx.lifecycle           | For `viewModel()` in Compose                                   |
-| Palette KTX                    | 1.0.0        | androidx.palette             | Dynamic color extraction from album art                        |
+| Palette KTX                    | 1.1.0        | androidx.palette             | Dynamic color extraction from album art                        |
 
 ### Dependency Injection
 
 | Library                   | Version   | Group ID            | Notes                         |
 |---------------------------|-----------|---------------------|-------------------------------|
-| Hilt                      | 2.60.1    | com.google.dagger   | **Must be 2.59+ for AGP 9**   |
+| Hilt                      | 2.61      | com.google.dagger   | **Must be 2.59+ for AGP 9**   |
 | Hilt Navigation Compose   | 1.4.0     | androidx.hilt       | For `hiltViewModel()`         |
 
 ### Database
@@ -63,7 +64,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library   | Version   | Group ID                  | Notes                          |
 |-----------|-----------|---------------------------|--------------------------------|
-| KSP       | 2.3.11    | com.google.devtools.ksp   | **Must be 2.3.4+ for AGP 9**   |
+| KSP       | 2.3.15    | com.google.devtools.ksp   | **Must be 2.3.4+ for AGP 9**   |
 
 ### Media Playback
 
@@ -73,20 +74,20 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 | Media3 Session     | 1.11.0    | androidx.media3         | MediaLibrarySession for notifications, lock screen, and Android Auto browse tree |
 | Media3 UI          | 1.11.0    | androidx.media3         | Player UI utilities                                                              |
 | Coroutines Guava   | 1.11.0    | org.jetbrains.kotlinx   | ListenableFuture → suspend bridge for Media3                                     |
-| Reorderable        | 3.0.0     | sh.calvin.reorderable   | Drag-and-drop reordering in queue                                                |
+| Reorderable        | 3.1.0     | sh.calvin.reorderable   | Drag-and-drop reordering in queue                                                |
 
 ### Firebase & Sync (Phase 6)
 
 | Library                     | Version   | Group ID                                         | Notes                                                     |
 |-----------------------------|-----------|--------------------------------------------------|-----------------------------------------------------------|
-| Firebase BOM                | 34.18.0   | com.google.firebase                              | Manages versions of all Firebase libs                     |
+| Firebase BOM                | 35.3.0    | com.google.firebase                              | Manages versions of all Firebase libs                     |
 | Firebase Auth               | BOM       | com.google.firebase                              | Google Sign-In credential exchange                        |
 | Cloud Firestore             | BOM       | com.google.firebase                              | Sync data store; offline persistence enabled              |
 | Credential Manager          | 1.5.0     | androidx.credentials                             | Modern Google Sign-In API (replaces GoogleSignInClient)   |
 | Credentials Play Services   | 1.5.0     | androidx.credentials                             | Play Services bridge for CredentialManager                |
-| Google ID                   | 1.2.0     | com.google.android.libraries.identity.googleid   | `GoogleIdTokenCredential` type                            |
+| Google ID                   | 1.2.1     | com.google.android.libraries.identity.googleid   | `GoogleIdTokenCredential` type                            |
 | Coroutines Play Services    | 1.11.0    | org.jetbrains.kotlinx                            | `.await()` on Firebase `Task<T>`                          |
-| Google Services Plugin      | 4.4.3     | com.google.gms                                   | Processes `google-services.json`                          |
+| Google Services Plugin      | 4.6.0     | com.google.gms                                   | Processes `google-services.json`                          |
 
 > **Firebase BOM**: Declare as `platform(libs.firebase.bom)` and omit version refs on `firebase-auth` and `firebase-firestore` entries in the catalog.
 
@@ -103,7 +104,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library                 | Version | Group ID      | Notes                                                                        |
 |-------------------------|---------|---------------|------------------------------------------------------------------------------|
-| WorkManager Runtime KTX | 2.11.2  | androidx.work | Periodic scan + sync (#94); overrides the 2.7.1 Glance pulls in transitively |
+| WorkManager Runtime KTX | 2.12.0  | androidx.work | Periodic scan + sync (#94); overrides the 2.7.1 Glance pulls in transitively |
 | Hilt Work               | 1.4.0   | androidx.hilt | `@HiltWorker` injection into `SyncWorker`                                    |
 | Hilt Compiler           | 1.4.0   | androidx.hilt | KSP; generates the worker factory                                            |
 
@@ -111,7 +112,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library               | Version | Group ID           | Notes                                |
 |-----------------------|---------|--------------------|--------------------------------------|
-| DataStore Preferences | 1.1.2   | androidx.datastore | Glance widget state; sync timestamps |
+| DataStore Preferences | 1.3.0   | androidx.datastore | Glance widget state; sync timestamps |
 
 ### Baseline Profile & Benchmarking
 
@@ -120,7 +121,7 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 | Benchmark Macro JUnit4  | 1.5.0      | androidx.benchmark        | `:baselineprofile` module — generator and `StartupBenchmark`  |
 | Baseline Profile Plugin | 1.5.0      | androidx.baselineprofile  | `automaticGenerationDuringBuild = false` — generate on demand |
 | Profile Installer       | 1.4.1      | androidx.profileinstaller | Installs the shipped profile at runtime                       |
-| UI Automator            | 2.4.0      | androidx.test.uiautomator | Drives the app during profile generation                      |
+| UI Automator            | 2.4.1      | androidx.test.uiautomator | Drives the app during profile generation                      |
 
 > **`dexLayoutOptimization` stays false** (`app/build.gradle.kts`) — startup-profile-guided DEX layout made R8 on AGP 9.0.1 miscompile a Media3 `MediaCodecRenderer` method, crashing `PlaybackService.onCreate` with a `VerifyError`. Only the class-ordering micro-optimization is given up; the profile is still installed for AOT. Worth re-checking on a newer R8.
 
@@ -135,32 +136,32 @@ All dependencies are managed via Gradle version catalog: `gradle/libs.versions.t
 
 | Library               | Version   | Group ID           | Notes                                       |
 |-----------------------|-----------|--------------------|---------------------------------------------|
-| Coil                  | 3.6.0     | io.coil-kt.coil3   | **Group changed in v3**                     |
-| Coil Compose          | 3.6.0     | io.coil-kt.coil3   |                                             |
-| Coil Network OkHttp   | 3.6.0     | io.coil-kt.coil3   | For remote image fetching (artist images)   |
+| Coil                  | 3.7.0     | io.coil-kt.coil3   | **Group changed in v3**                     |
+| Coil Compose          | 3.7.0     | io.coil-kt.coil3   |                                             |
+| Coil Network OkHttp   | 3.7.0     | io.coil-kt.coil3   | For remote image fetching (artist images)   |
 
 ### Navigation
 
 | Library              | Version   | Group ID              | Notes   |
 |----------------------|-----------|-----------------------|---------|
-| Navigation Compose   | 2.10.1    | androidx.navigation   |         |
+| Navigation Compose   | 2.10.2    | androidx.navigation   |         |
 
 ### Code Quality
 
 | Library                  | Version   | Group ID                        | Notes                            |
 |--------------------------|-----------|---------------------------------|----------------------------------|
-| ktlint (Gradle plugin)   | 14.2.0    | org.jlleitschuh.gradle.ktlint   | `ktlintFormat` / `ktlintCheck`   |
+| ktlint (Gradle plugin)   | 15.0.1    | org.jlleitschuh.gradle.ktlint   | `ktlintFormat` / `ktlintCheck`   |
 
 ### Testing
 
 | Library                    | Version   | Group ID                | Notes                                                 |
 |----------------------------|-----------|-------------------------|-------------------------------------------------------|
-| JUnit 5 Jupiter API        | 5.11.4    | org.junit.jupiter       |                                                       |
-| JUnit 5 Jupiter Engine     | 5.11.4    | org.junit.jupiter       |                                                       |
-| JUnit Platform Launcher    | —         | org.junit.platform      | Required for JUnit 5 (version managed by JUnit BOM)   |
+| JUnit Jupiter API          | 6.1.3     | org.junit.jupiter       |                                                       |
+| JUnit Jupiter Engine       | 6.1.3     | org.junit.jupiter       |                                                       |
+| JUnit Platform Launcher    | —         | org.junit.platform      | Required for JUnit 5+ (version managed by JUnit BOM)   |
 | Turbine                    | 1.2.1     | app.cash.turbine        | For testing Flows                                     |
 | Kotlin Coroutines Test     | 1.11.0    | org.jetbrains.kotlinx   |                                                       |
-| MockK                      | 1.14.9    | io.mockk                | Mocking concrete classes with Android deps            |
+| MockK                      | 1.14.13   | io.mockk                | Mocking concrete classes with Android deps            |
 | JUnit 4                    | 4.13.2    | junit                   | For instrumented tests only                           |
 | Compose UI Test JUnit4     | BOM       | androidx.compose.ui     | `createAndroidComposeRule`                            |
 | Compose UI Test Manifest   | BOM       | androidx.compose.ui     | Debug only                                            |
@@ -185,7 +186,7 @@ BaseExtension not found in AGP 9
 ✅ **Solution:**
 ```toml
 [versions]
-hilt = "2.60.1"  # floor is 2.59
+hilt = "2.61"  # floor is 2.59
 ```
 
 **KSP 2.3.4+ Required**
@@ -200,30 +201,31 @@ kotlin.sourceSets DSL is not supported in AGP 9
 ✅ **Solution:**
 ```toml
 [versions]
-ksp = "2.3.11"  # floor is 2.3.4
+ksp = "2.3.15"  # floor is 2.3.4
 ```
 
 **KSP Version Format Changed**
 
 Old format: `{kotlinVersion}-{kspVersion}` (e.g., `2.1.0-1.0.29`)
-New format: Independent versioning (e.g., `2.3.11`)
+New format: Independent versioning (e.g., `2.3.15`)
 
 ✅ **Correct:**
 ```toml
 [versions]
-ksp = "2.3.11"
+ksp = "2.3.15"
 ```
 
 ❌ **Incorrect:**
 ```toml
 [versions]
-ksp = "2.4.10-2.3.11"  # Don't do this
+ksp = "2.4.10-2.3.15"  # Don't do this
 ```
 
 ### Kotlin Bundling
 
 AGP 9.3.2 bundles Kotlin 2.4.10 and forces `kotlin-stdlib` 2.4.10 onto the compile classpath. You
 **cannot** downgrade Kotlin below this version, and the bump cascades: Gradle 9.5.0 and compileSdk 37.
+Compose 1.13 later raised that to 37.1 (#186).
 
 **Still required:**
 - `kotlin-compose` plugin (not bundled)
@@ -382,9 +384,9 @@ Room.databaseBuilder(context, SyncPlayerDatabase::class.java, "syncplayer.db")
 
 Do NOT use `.fallbackToDestructiveMigration()` — it wipes user data if any migration is missing.
 
-## JUnit 5 Configuration
+## JUnit Jupiter Configuration
 
-JUnit 5 requires additional Gradle configuration.
+JUnit 5 and later require additional Gradle configuration.
 
 **In `build.gradle.kts`:**
 ```kotlin
@@ -423,9 +425,9 @@ No tests found
 [versions]
 agp = "9.3.2"
 room = "2.8.5"
-coil = "3.6.0"
+coil = "3.7.0"
 media3 = "1.11.0"
-firebase-bom = "34.18.0"
+firebase-bom = "35.3.0"
 
 [libraries]
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }

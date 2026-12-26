@@ -29,7 +29,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 ├── ui/
 │   ├── theme/              # Color, Theme, Type, Dimens, MotionTokens, Modifiers
 │   ├── home/               # Main screen coordinating all tabs
-│   │   ├── HomeScreen.kt          # PermissionHandler + ViewModel wiring
+│   │   ├── HomeScreen.kt          # PermissionScreen + ViewModel wiring
 │   │   └── tabs/                  # One file per tab
 │   │       ├── SongsTabScreen.kt
 │   │       ├── AlbumsTabScreen.kt
@@ -80,6 +80,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   │   ├── PlaybackState.kt
 │   │   └── PlayerEvent.kt
 │   ├── playlists/          # Playlist list + detail, SongPickerSheet
+│   ├── permission/         # PermissionScreen: READ_MEDIA_AUDIO permission flow
 │   ├── settings/           # Sign-in, sync status, manual sync trigger
 │   │   ├── SettingsScreen.kt
 │   │   ├── SettingsViewModel.kt
@@ -95,7 +96,6 @@ app/src/main/java/com/jpishimwe/syncplayer/
 │   ├── DurationFormatter.kt      # formatDuration(ms) utility
 │   ├── RelativeTimeFormatter.kt  # formatRelativeTime(ms) for the sync status line
 │   ├── LetterKey.kt              # toLetterKey() — A–Z grouping, shared by the tab screens
-│   ├── PermissionHandler.kt      # READ_MEDIA_AUDIO permission flow
 │   └── Logger.kt
 ├── data/
 │   ├── local/              # Room database, DAOs, entities
@@ -164,7 +164,7 @@ fun HomeScreen(
     metadataViewModel: MetadataViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
     playerViewModel: PlayerViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
-    PermissionHandler {
+    PermissionScreen {
         val libraryUiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
         val metadataUiState by metadataViewModel.uiState.collectAsStateWithLifecycle()
         val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()

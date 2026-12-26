@@ -6,7 +6,7 @@ tags:
 
 # SyncPlayer Docs
 
-Local Android music player that syncs metadata (play counts, playlists, favorites) across devices and across music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface.
+Local Android music player that syncs metadata (play counts, playlists, favorites) across devices through Firebase. Syncing with other music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface is planned for Phase 8.
 
 > **Where things stand right now → [[status]]** — current focus, what shipped, open gates, known defects.
 >

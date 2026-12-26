@@ -79,8 +79,8 @@ under "Tested".
 ## 4. Gates
 
 Commit, then run `bash scripts/gates.sh` (or `/gates`). The commit comes first because a run over
-uncommitted code proves nothing about the commit, and the pre-push hook ignores it. `--tests` does not
-work in this setup, so the whole suite runs.
+uncommitted code proves nothing about the commit, and the pre-push hook ignores it. The gate is the whole
+suite: `testDebugUnitTest --tests "*FooTest*"` is fine while iterating, but a filtered run never counts.
 
 **Done when** the script reports all four gates passed on the commit you will push. Quote its count;
 never write one from memory.
