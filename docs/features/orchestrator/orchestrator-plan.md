@@ -95,9 +95,10 @@ so that every question that can be foreseen is asked before the first code.
 1. **Check it is still open work.** Search `origin/main`, local `main` and open PRs for the issue
    number and the files it names. If it is already fixed, comment with the evidence and move on.
 2. **Triage** to a tier.
-3. **Plan.** New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the
-   issue comment. Tier 3 stops here and asks on the decision page.
-4. **Claim** the issue and **implement** in its worktree, building after each layer ([[process]]).
+3. **Ask.** Tier 3 stops here and asks on the decision page.
+4. **Claim** the issue, **plan** and **implement** in its worktree, building after each layer
+   ([[process]]). New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the issue
+   comment.
 5. **Verify**: `scripts/gates.sh`, then the device queue if needed, then a review by a fresh agent.
 6. **Open the PR**, wait for CI and, where needed, the emulator tests, and land it by its tier.
 7. **Record**: closing comment, design doc for features, remove the worktree.

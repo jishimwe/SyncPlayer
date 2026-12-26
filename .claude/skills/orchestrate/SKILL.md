@@ -148,9 +148,10 @@ next issue.
 page, so the answer cannot change under you. Then get both documents with `db_get`, save each one's data
 to a file, and run `node scripts/orchestrator/decision.mjs comment <decision> <answer>`. If it fails, the
 answer cannot be used (exit 2: it is for an older version), so set `status` back to `open` and leave it
-waiting. Otherwise post the output unchanged on the issue. On approval, swap `needs-decision` for
-`agent-working`, go to step 6, and set `status` to `done` when the issue closes. If the options were turned down, write better ones from the comment,
-raise `rev` and set `status` to `open`.
+waiting. Otherwise post the output unchanged on the issue, unless it is there already. On approval, the
+issue goes on your list: step 6 takes it up in its turn, once step 3 has posted its questions. Set `status`
+to `done` when the issue closes. If the options were turned down, write better ones from the comment, raise
+`rev` and set `status` to `open`.
 
 An approved approach does not approve the PR. That still lands by its own tier.
 
@@ -165,9 +166,10 @@ An approved approach does not approve the PR. That still lands by its own tier.
 ## 6. Implement
 
 1. Hours may have passed since step 3. Check again that the issue is open, still `agent-ready` and not fixed
-   meanwhile, and read the comments added since you chose it.
-   Then label it `agent-working`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>`
-   prints the folder. If the issue already has a worktree (`worktree.mjs list`), go on in that one.
+   meanwhile, and read the comments added since you chose it. If it is no longer open work, say why on the
+   issue and drop it, without taking another. Otherwise label it `agent-working`, taking off
+   `needs-decision`. `node scripts/orchestrator/worktree.mjs create <issue> <type> <slug>` prints the folder.
+   If the issue already has a worktree (`worktree.mjs list`), go on in that one.
 2. Start one fresh worker agent. Tell it: the issue, any decision and any list of hard cases, word for
    word; the folder, and that it works nowhere else; to follow stages 3 and 4 of `docs/process.md`; to
    commit but not push; and to report what it changed, what it tested, whether a bug fix's new test failed
@@ -281,8 +283,8 @@ Read the answer as in step 5. Then:
 
 Check before each issue, and stop at the first that is true:
 
-- nothing is left of the run's list, the maintainer says stop, or, at step 3, the queue is empty or the
-  issue limit is reached
+- the maintainer says stop; at step 3, the queue is empty or the issue limit is reached; after step 3, the
+  run's list is done
 - Claude usage (`get_usage`): weekly at 70%. At 80% of the 5-hour limit, wait for its reset instead
 - 5 PRs are waiting for approval: take only tier 1 work
 - less than 20 GB free on disk (`df -h .`), after removing your own finished worktrees
@@ -299,13 +301,18 @@ questions of step 3 share one. Send no other until the run is out of work: not o
 
 **Wait early.** After you post a question, once its issue is `needs-decision`, start the wait (item 4) unless
 it is running, and go on working: without it, an answer is seen only between two issues. While you still
-have work:
+have work, the wait only brings news, and items 5 and 6 do not apply yet:
 
-- Start workers, reviewers and long jobs in the background, or what the wait reports is held back until
-  they end.
-- Note what it reports, and act on it when the issue in hand is done, before the next one. That includes
-  step 5, **Read**. Until then a decision that has an answer needs no further look.
-- After `finish:`, do not start the wait again until you post another question or run out of work.
+- Start workers, reviewers and long jobs in the background, or the news is held back until they end.
+- On `changed:` or `page:`, look at once, note what you find and start the wait again at once. Act on your
+  notes between two issues, step 5 **Read** included.
+- On `finish:`, go on with your list, not to step 11. Start the wait again after another question, or when
+  you run out of work.
+
+**A comment sent to you on the Decisions page** arrives by itself, not through `wait.mjs`. The page is
+private, so it is theirs. Look for answers as for `page:`, and reply on its thread with what you found. The
+comment is not an answer and approves nothing. If it asks for something else, say in the reply to put that
+on the issue.
 
 1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
@@ -321,7 +328,7 @@ have work:
    `node scripts/orchestrator/wait.mjs` with `run_in_background`, unless it is already running, and end
    your turn if no work is left. Its end wakes you; waiting costs nothing. Never run two at once, and never poll as well. If
    the maintainer writes in the chat meanwhile, act on that; the wait keeps running.
-5. Read its output, and check the facts yourself before acting:
+5. Out of work, read its output, and check the facts yourself before acting:
    - `changed:` the maintainer did something. It can name things you already handled, above all the first
      time. An approval: `land.mjs`, then step 8. Their merge: step 8. Changes requested: step 6 in the
      same worktree. A closed PR, unless the run closed it for a hold: record on the issue that the option was rejected, and remove its labels.
@@ -330,12 +337,7 @@ have work:
      answer: say nothing to the maintainer.
    - `finish:` look at the page once more if a decision is open, then go to step 11.
    - Exit code 1: start it once more. If it fails again, go to step 11 and say why.
-
-   A comment sent to you on the Decisions page arrives by itself, not through `wait.mjs`. The page is
-   private, so it is theirs. Reply on its thread, act on it as on their comment on the issue, and look for
-   answers as for `page:`. It is not an answer and approves nothing: answers come only from `answers`, and
-   approvals only from GitHub.
-6. After acting, start it again. Once out of work, notify only when something new needs them.
+6. After acting, start it again. Notify only when something new needs them.
 
 The limits of step 9 still hold before new work, except the issue limit: this is work you already took.
 Do not take new `agent-ready` issues while waiting; those are for the next run.
