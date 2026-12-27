@@ -47,6 +47,7 @@ finds nothing). Never `./gradlew`.
 bash scripts/device-test.sh run          # Run instrumented tests on the tablet, then restore it
 .\gradlew.bat :app:generateReleaseBaselineProfile  # Regenerate the baseline profile (needs a device)
 .\gradlew.bat --stop                     # Kill daemons (file locks); not while another session builds
+android preview render app --fqn=<name> --output=build\previews   # @Preview to PNG; `android preview list app` names them
 ```
 
 **The four offline gates** must pass before any work is called complete:
@@ -61,7 +62,8 @@ bash scripts/device-test.sh run          # Run instrumented tests on the tablet,
 - `--tests` works on `testDebugUnitTest` only; the combined `test` task rejects it. A filtered run is
   never a gate: the gate is the whole suite.
 - **No test in the suite can see a restyle** (icons never reach the semantics tree). A UI or animation
-  change needs a passing `assembleDebug`, then a COMPARE against its drawing on a device.
+  change needs a passing `assembleDebug`, then a COMPARE against its drawing on a device. A preview
+  render is an early look, not that COMPARE.
 
 **Local guards** (#190). Enable the git hook once per clone:
 `git config core.hooksPath scripts/git-hooks`. It refuses to push `main` unless a green gates run
