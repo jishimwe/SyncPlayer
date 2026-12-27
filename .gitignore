@@ -22,6 +22,11 @@ __pycache__/
 /.claude/worktrees/
 /.artifacts/
 
+# Built by scripts/pages.mjs from one file per entry, so that open PRs do not clash. The months
+# before December 2026 are single files, and stay tracked.
+/docs/log/*.md
+/docs/open-gates.md
+
 # Per-machine state: paths, devices, open panes. Never shared.
 /.claude/settings.local.json
 /.obsidian/workspace.json

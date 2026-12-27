@@ -185,11 +185,12 @@ question that is still open. For each answer, step 5 **Read**.
    on the old code, what it doubts, and any choice it made for you. If the
    decision leaves a case open, it reports that; it does not go against the decision. If it writes device
    tests: the emulator's screen is only 320x640 dp, so a test must scroll to a row before it taps it.
-3. Read the diff yourself. Add the log entry in `docs/log/YYYY-MM.md` and commit it. Then run
+3. Read the diff yourself. Add the log entry as a new file, `docs/log/YYYY-MM/DD-ticket-short-name.md`, and
+   commit it. Then run
    `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
    **If another bot PR is open, look for a conflict now**: `git fetch origin`, then
-   `git -C <worktree> merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict, usually two
-   log entries in the same place: put yours below an older entry. Found after the review, it costs a second
+   `git -C <worktree> merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict: merge
+   `origin/main` or settle it now. Found after the review, it costs a second
    review and emulator run.
 4. Tablet work: `DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-<issue>`, or with `-- <command>`.
    To open screens, tap and take pictures, the command is `python scripts/device/drive.py <out folder>
@@ -198,8 +199,9 @@ question that is still open. For each answer, step 5 **Read**.
    there with a test, or import its `Tablet`, and say so in the report.
    Exit 3 means the tablet was **not** restored: run `recover`, and if that fails, stop all tablet work
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
-5. **If the maintainer will owe a check after the merge, add a row for it to "Open gates" in
-   `docs/status.md`**: what to do, and on which device. Commit it before the review, so the review covers it.
+5. **If the maintainer will owe a check after the merge, add a file for it in `docs/gates/`**: what to do,
+   and on which device (format in `CLAUDE.md`, Documentation). Commit it before the review, so the review
+   covers it.
 6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote
    the brief. Set the Agent tool's `effort`: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
@@ -287,7 +289,7 @@ Read the answer as in step 5. Then:
 1. Read CI Main with `gh run view <id>`. **If it is red, stop merging**, open a revert PR and report it
    first. Docs-only merges have no run.
 2. Comment on the issue: what landed, the decision taken and why, and anything still owed. Check that
-   it closed, or stayed open if a device check is owed, and that each owed check has its row in "Open gates".
+   it closed, or stayed open if a device check is owed, and that each owed check has its file in `docs/gates/`.
    Remove the run's labels.
 3. From the folder the session was opened in, never from the worktree: `node scripts/orchestrator/worktree.mjs remove <issue>`. Windows
    does not delete a folder that a shell or `wait.mjs` was started in.
@@ -319,7 +321,7 @@ If it asks for something else, say in the reply to put that on the issue.
 
 1. Comment on the pinned "Orchestrator runs" issue, in this order, leaving out empty parts:
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
-   decision), **Checks you owe** (every row this run added to "Open gates"), **Blocked or waiting for the
+   decision), **Checks you owe** (every file this run added to `docs/gates/`), **Blocked or waiting for the
    tablet**, **Usage**. If you are going to wait (item 2), say under **Needs you** how to reach you: a
    comment on the GitHub issue wakes you within a minute. With a decision open, add that you look at the page
    every 4 minutes for the first hour and every 30 after that, and, unless step 1 could not publish the page,

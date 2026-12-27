@@ -96,7 +96,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 
 app/src/release/generated/baselineProfiles/   # The checked-in baseline profile
 baselineprofile/      # Macrobenchmark module: generates that profile, holds the benchmarks
-scripts/              # facts.sh, gates.sh, device-test.sh, git-hooks/, hooks/ (Claude Code), orchestrator/
+scripts/              # facts.sh, gates.sh, pages.mjs, device-test.sh, git-hooks/, hooks/ (Claude Code), orchestrator/
 ```
 
 ## Conventions
@@ -146,13 +146,19 @@ Use `Closes #n` when the change finishes an issue, and `Refs #n` when device acc
 
 `docs/Home.md` is the index. What goes where:
 
-- `docs/status.md`: what is true now, open gates, what is next. Under 150 lines.
-- `docs/log/YYYY-MM.md`: what landed, month by month.
+- `docs/status.md`: what is true now and what is next. Under 150 lines.
+- `docs/log/YYYY-MM/DD-ticket-short-name.md`: what landed, one new file per entry (`24-215-song-details.md`;
+  leave the ticket out if there is none). It starts with a bold `**YYYY-MM-DD — title.**`.
+- `docs/gates/ticket-short-name.md`: one check still owed on `main`. First line: what is waiting; then a
+  blank line and what to do, on which device. Delete the file when it passes.
+- `node scripts/pages.mjs` builds `docs/log/YYYY-MM.md` and `docs/open-gates.md` from those files. The built
+  pages are not committed: never edit them.
 - `docs/features/<feature>/`: `<feature>-plan.md` before implementation, `<feature>-design.md` after. A
   long-running programme may hold several plans in one directory; `screen-refinement/` has one per screen.
 - `.design/<screen>/`: screen-refinement canvases (`.dc.html` artboards + `canvas.json`).
 
-Every `.md` file in `docs/` starts with YAML frontmatter. The plan and design templates are in
+Every `.md` file in `docs/` starts with YAML frontmatter, except the log entries and gate files, which are
+parts of a page. The plan and design templates are in
 `docs/process.md`; `status` is `planned`, `in-progress`, `complete`, `implemented` or `superseded`. Any
 other doc uses:
 

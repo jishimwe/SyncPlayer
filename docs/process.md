@@ -96,7 +96,7 @@ Needed for anything a unit test cannot see: UI, motion, playback, widget, sync, 
 - Check which build is installed before measuring anything.
 
 **Done when** the result is recorded, or the PR says plainly what is still owed and the same PR adds a
-row for it to "Open gates" in [[status]].
+file for it in `docs/gates/`.
 
 ## 6. Merge
 
@@ -125,11 +125,11 @@ CI Main runs after the merge. Read the result with `gh run view <id>`; the exit 
 
 - Comment on the issue: what landed, the decision taken, and anything still owed.
 - A feature gets `<feature>-design.md`, describing what was **actually** built.
-- Add a short entry to `docs/log/YYYY-MM.md`. Update [[status]] if Now, Next or an open gate
-  changed; every check still owed is an open gate. File defects as issues, not as prose.
+- Add a short entry as a new file, `docs/log/YYYY-MM/DD-ticket-short-name.md`. Update [[status]] if Now or
+  Next changed; every check still owed is a file in `docs/gates/`. File defects as issues, not as prose.
 - Delete the merged branch and its worktree. `/land` walks through stages 6 to 8.
 
-**Done when** someone who missed the work could pick up from the issue and [[status]] alone.
+**Done when** someone who missed the work could pick up from the issue, [[status]] and `docs/gates/` alone.
 
 ---
 

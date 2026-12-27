@@ -11,8 +11,9 @@ Stages 6 to 8 of `docs/process.md`. Stop at the first step that fails, and say w
    - `git branch --show-current` and `git status --short`: right branch, nothing uncommitted.
    - `git fetch origin`, then merge `origin/main` into the branch if it is behind.
    - `bash scripts/facts.sh`: the last CI Main must be green. If `main` is red, fix that first.
-   - Add the entry in `docs/log/YYYY-MM.md`. Update `docs/status.md` if Now, Next or an open gate changed;
-     every check owed after the merge gets a row in its "Open gates". Commit both.
+   - Add the log entry as a new file, `docs/log/YYYY-MM/DD-ticket-short-name.md`. Update `docs/status.md` if
+     Now or Next changed; every check owed after the merge gets its own file in `docs/gates/`. `CLAUDE.md`,
+     Documentation, has the format of both. Commit.
 2. **Gates.** Run the `gates` skill on the committed branch. Every gate must pass.
 3. **Review.** Have a fresh `code-reviewer` agent review the branch, with the Agent tool's
    `effort` at `medium` for tier 1 and `high` above it. Give it the issue and any decision, not your own view. Fix the real problems. If
