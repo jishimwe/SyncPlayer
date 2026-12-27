@@ -30,8 +30,9 @@ guard stays on and the next run cannot start.
    still recorded, end here too, and tell the maintainer what `run.mjs status` says, with its times.
    **Waiting**: its wait is still looking. **Working**: it ran a command in the last 45 minutes. Either
    way it is probably alive, and they can go on in that session. **Silent**: it may be dead, or alive and
-   quiet: waiting for an answer in its chat, paused at a usage limit, or in a long job. Whatever it says,
-   a session that has just died still looks alive for a while. Once they have looked at that session and
+   quiet: waiting for an answer in its chat, paused at a usage limit, or in a long job. A session that
+   died can still read as alive: for 45 minutes after its last command, or as long as a wait it left
+   behind goes on looking, at most 12 hours. Once they have looked at that session and
    are sure it is dead, they run
    `node scripts/orchestrator/run.mjs stop --force` in a terminal; a new run then continues its work from step 2.
 3. `node scripts/orchestrator/app-token.mjs --check`.
@@ -371,8 +372,9 @@ Do not take new `agent-ready` issues while waiting; those are for the next run.
 1. The tablet is restored and no issue is still `agent-working`.
 2. If anything happened since the report, add a comment with the same parts, covering only that. Say what
    is still waiting: the next run picks it up. This one too ends with `run.mjs report`.
-3. `node scripts/orchestrator/run.mjs stop`. It names what differs in the main folder since the start.
+3. Run `node scripts/orchestrator/run.mjs report` and keep its output. Then
+   `node scripts/orchestrator/run.mjs stop`. It names what differs in the main folder since the start.
    Give the maintainer those names in your last message here, **never on GitHub**, which is public: if
-   anything differs, comment only how many things do, and end that comment with `run.mjs report` too. A wait still running then ends with exit code 1,
+   anything differs, comment only how many things do, and end that comment with the output you kept. A wait still running then ends with exit code 1,
    which needs nothing. Send one notification that starts with what needs them, unless the last one
    already said the same.
