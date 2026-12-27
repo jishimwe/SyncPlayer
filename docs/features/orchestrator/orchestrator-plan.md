@@ -388,6 +388,30 @@ Added 2026-12-26 with #245.
 | Two PRs were ready 14 minutes before the message | A notification at the first thing that needs the maintainer, not one per PR | The skill |
 | Five answers on the page waited 10 to 27 minutes | A waiting run looks every 4 minutes in the first hour, not every 10: with a read once a minute, 5 would miss it. A building run looks between two issues. It publishes the page, so that a comment should wake it | `wait.mjs`, the skill |
 
+## What the two-worker trial showed
+
+Run 2026-12-27, watched (#253): #239 and the search item of #182, with no schema change and no file
+changed by both. Both landed the same day (#275, #272). **"Issues in progress" stays 1**: two workers
+saved a few minutes and brought a new fault.
+
+| Measure | This run |
+|---------|----------|
+| Both taken to both ready (10:00 to 11:59 UTC) | 119 minutes, about 90 of them waiting for the maintainer's answers |
+| Writing code, two workers | 7.6 minutes |
+| Writing code, one after the other | About 14 minutes. An estimate (6.5 + 7.6): no serial run was made |
+| Waiting for the Gradle lock | 48 seconds |
+| #239 waiting for the session's folder | About 2 minutes |
+| Net saving | About 5 minutes |
+| Weekly Claude usage | 58% to 60% |
+
+| What happened | What it means for two workers |
+|---------------|-------------------------------|
+| The session was opened in a worktree, so it and its subagents shared one writable folder. Moving it to one ticket's folder refused the other worker's shell, and the second ticket's gates and review had to wait | The session cannot move while any subagent runs. A run opened in the main folder was not tried with two workers |
+| The Gradle lock was a script written for the trial. It is not in the repository | Before the limit is raised, it needs to be in `scripts/`, and the skill's steps 3 and 6 need rewriting for two |
+| #239 failed its first review because two hard cases posted before the code described playback the app never had (shuffle, Repeat One) | Not caused by two workers. Read each hard case in the code before posting it |
+| The guard refused adding `agent-ready` during the run | As designed. A watched run needs its labels before `run.mjs start` |
+| The tablet was not connected after the start, so #239's speed was never measured | Not caused by two workers. Owed in `docs/gates/` |
+
 ## Changes to existing rules
 
 - [[process]] requires explicit approval before any code. Change it to: tier 1 proceeds, tier 2 is
