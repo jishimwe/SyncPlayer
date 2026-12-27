@@ -31,6 +31,7 @@ import com.jpishimwe.syncplayer.data.ShuffleDealer
  * (`MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED` -- `playSongs()`, a restore, playback
  * resumption). Removing the playing track from the queue also reports that reason and reshuffles
  * what is left; accepted, since the alternative is the same truncated run #164 describes.
+ * Under Repeat One that removal is a seek first (`removeSlots`, #274), so the order is kept.
  *
  * The order itself comes from [ShuffleDealer]: the one the app already dealt and is showing when
  * the app started this run, a fresh one otherwise.
