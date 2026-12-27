@@ -301,7 +301,7 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 | Two new tests passed on the wide tablet, failed on the emulator, and were found two hours after the merge | A change to `ui/`, `model/`, `data/local/`, `LibraryReconciler.kt`, `res/` or `androidTest/` needs a green `instrumented.yml` run on the branch | `land.mjs` |
 | The reviews of #222 to #225, by the session that wrote the briefs, found nothing; three ran at the lowest level | A fresh `code-reviewer` agent, at medium effort for tier 1 and high above | The skill |
 | #216 met cases its decision did not cover, and changed something the answer said would stay | Gaps are listed in the PR. What goes against the answer is asked again | The skill, the reviewer and the PR template |
-| The phone call owed for #179 was only in the issue and the log | Every owed check gets a row in "Open gates" of [[status]], in the same PR | The skill and the PR template |
+| The phone call owed for #179 was only in the issue and the log | Every owed check gets its own file in `docs/gates/`, in the same PR | The skill and the PR template |
 
 - The emulator rule holds only for merges through `land.mjs`. The maintainer's own merge is not checked, so
   the agent asks for approval only after the run is green.
