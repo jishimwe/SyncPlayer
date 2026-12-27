@@ -76,7 +76,8 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[widget-plan]] / [[widget-design]] ✅ *Now Playing home screen widget*
 - [[android-auto-plan]] / [[android-auto-design]] ✅ *Android Auto browse tree*
 - [[m3u-import-export-plan]] 🔲 *planned*
-- [[sync-providers-plan]] 🔲 *planned — MusicBee plugin + YTM extension*
+- [[sync-providers-plan]] 🔲 *planned — umbrella for MusicBee and YouTube Music*
+- [[ytm-sync-plan]] 🔲 *planned — YouTube Music plays, and suggestions for songs to add; spike done*
 
 ### Daily Driver 🔨 — the programme
 - [[daily-driver-roadmap]] 🔨 *in progress — Phase A (performance) ✅ and Phase D (local-only) ✅; Phase B half done; Phase C not started. Issue #99.*

@@ -16,7 +16,9 @@ Phases 1–7 built a fully functional local music player that syncs metadata acr
 
 The key insight: Firestore is already the transport layer. Each external provider is just a **bridge** that reads/writes the same Firestore schema from its own platform.
 
-First two providers: **MusicBee** (Windows desktop, native .NET plugin API) and **YouTube Music** (web, browser extension).
+First two providers: **MusicBee** (Windows desktop, native .NET plugin API) and **YouTube Music** (read by one Android device).
+
+> **YouTube Music is planned in [[ytm-sync-plan]]**, which replaced this document's original browser-extension design on 2026-09-26. Where the two differ, that plan wins.
 
 > **Android-side prerequisites** are tracked separately in [[android-prereqs-plan]]. That doc owns the `SongFingerprint` Kdoc fix, `deletedAt` normalisation, the `providers/{id}` sub-collection write, and the atomic-increment push-path rewrite. Audits **A1, A3, H3, H7** below are resolved there for observing sources; the counter-syncing half of H7 stays open for MusicBee.
 
@@ -26,10 +28,12 @@ First two providers: **MusicBee** (Windows desktop, native .NET plugin API) and 
 
 External providers fall into two kinds, and conflating them is the original sin of the "delta merge with `playsAtLastSync`" framing. Pull them apart:
 
-- **Observing sources** see each play as it happens. SyncPlayer (Android) and the YTM extension both get a discrete event per play (playback completion, `<video>` end, `log_event` interception). They push **`FieldValue.increment(N)`** where `N = plays since last sync` — no `playsAtLastSync` table needed, because the local play-history queue is the source of truth.
+- **Observing sources** see each play as it happens. SyncPlayer (Android) gets a discrete event per play. It pushes **`FieldValue.increment(N)`** where `N = plays since last sync` — no `playsAtLastSync` table needed, because the local play-history queue is the source of truth.
 - **Counter-syncing sources** only see pre-existing totals. MusicBee exposes `PlayCount` on each track and fires `PlayCountChanged`, but there's no per-event stream you can replay. To convert that into a delta you **must** remember `playsAtLastSync[fp]` locally, and push `increment(currentPlays − playsAtLastSync[fp])`.
 
 Both paths commit via `FieldValue.increment` on Firestore, so the schema and conflict rules are identical. The divergence is entirely in what each source persists locally to compute the delta.
+
+**YouTube Music is neither.** Its plays are rebuilt from listening history and can be corrected by a later export, so they are a replacement value in their own field (`ytmPlayCount`), never an increment on `playCount`. See [[ytm-sync-plan#Applying changes]].
 
 ---
 
@@ -46,10 +50,8 @@ flowchart LR
         .NET DLL]
     end
 
-    subgraph Browser
-        YTM[YTM Extension
-        Manifest V3]
-    end
+    YTM[YouTube Music
+    Takeout · media session]
 
     subgraph Firestore
         direction TB
@@ -61,7 +63,7 @@ flowchart LR
 
     SP <-->|push + pull| Firestore
     MB <-->|push + pull| Firestore
-    YTM -->|pull only — phase 1| Firestore
+    YTM -->|read by one owner device| SP
 ```
 
 ---
@@ -71,7 +73,7 @@ flowchart LR
 **Included:**
 - Sync play counts, ratings, and playlists — same fields SyncPlayer already tracks
 - MusicBee: bidirectional sync via a native .NET plugin
-- YouTube Music: read-only pull (liked songs → favorites, YTM playlists → playlists)
+- YouTube Music: read-only pull of plays, playlists and likes — see [[ytm-sync-plan]]
 - Delta-based play count merging to avoid losing plays across sources
 - LWW (last-write-wins) for scalar metadata: playlist name, rating
 - Provider status document in Firestore so the Android Settings screen can show last-sync-time per source
@@ -160,7 +162,7 @@ sequenceDiagram
 
 - `lastSyncTime` is stored per-device in SharedPreferences
 - Push filter: `lastModified > lastSyncTime` for songs and playlists; `playedAt > lastSyncTime` for history
-- External providers need their own `lastSyncTime` stored locally (plugin config file / extension storage), same concept
+- External providers need their own `lastSyncTime` stored locally (plugin config file), same concept
 
 ### Current conflict rules
 
@@ -181,7 +183,7 @@ sequenceDiagram
 
 Max-wins silently drops plays when two sources sync out of order. With multiple independent writers, play counts must be **additive and race-free**. The fix is Firestore's server-side `FieldValue.increment` — no read-before-write, no lost updates when two providers commit concurrently.
 
-**Observing sources (Android, YTM):** the local play-history queue is the delta. Every play emits a history event; on sync, group events by fingerprint since `lastSyncTime`, count per group, and push `increment(count)` for each. The deterministic history doc ID (`SHA-256(fp|playedAt)`) makes retries idempotent — if the increment commits but history-push fails, the next sync re-pushes the same events without duplicating `playCount`.
+**Observing sources (Android):** the local play-history queue is the delta. Every play emits a history event; on sync, group events by fingerprint since `lastSyncTime`, count per group, and push `increment(count)` for each. The deterministic history doc ID (`SHA-256(fp|playedAt)`) makes retries idempotent — if the increment commits but history-push fails, the next sync re-pushes the same events without duplicating `playCount`.
 
 ```mermaid
 flowchart TD
@@ -204,16 +206,16 @@ Rating, favorite status, playlist name: whichever source has the most recent `la
 
 **Rating mapping across sources:**
 
-| SyncPlayer `Rating` | MusicBee stars | YTM       |
-|---------------------|----------------|-----------|
-| NONE (0)            | 0              | not liked |
-| POOR (1)            | 1              | —         |
-| FAIR (2)            | 2              | —         |
-| GOOD (3)            | 3              | —         |
-| GREAT (4)           | 4              | —         |
-| EXCELLENT (5)       | 5              | liked ♥   |
+| SyncPlayer `Rating` | MusicBee stars |
+|---------------------|----------------|
+| NONE (0)            | 0              |
+| POOR (1)            | 1              |
+| FAIR (2)            | 2              |
+| GOOD (3)            | 3              |
+| GREAT (4)           | 4              |
+| EXCELLENT (5)       | 5              |
 
-YTM only has binary liked/not-liked. Map liked → EXCELLENT (5); not-liked → do **not** write NONE unless the YTM change is newer than the stored `lastModified` — avoids overwriting a 1–4 star rating with 0 just because YTM doesn't know about it.
+A YouTube Music like maps to the Faves threshold, not to 5 stars: [[ytm-sync-plan#Phasing]], Phase 5.
 
 ### Playlists — songs list
 
@@ -294,49 +296,12 @@ sequenceDiagram
 
 ---
 
-## YouTube Music Extension
+## YouTube Music
 
-Browser extension (Chrome) that reads YTM state and syncs to Firestore.
-
-```mermaid
-sequenceDiagram
-    participant YTM as YouTube Music (browser tab)
-    participant CS as Content Script
-    participant SW as Service Worker
-    participant FS as Firestore
-
-    YTM->>CS: Intercept /browse API response
-    CS->>CS: Extract liked songs + playlists\n{title, artist, duration}
-    CS->>SW: Send extracted data
-
-    Note over SW: Periodic sync (every 30 min while open)
-
-    SW->>SW: Compute fingerprint per song
-    SW->>FS: Pull existing ratings (to check lastModified)
-    FS-->>SW: Existing metadata
-    SW->>SW: Apply LWW — only write if YTM change is newer
-    SW->>FS: Push liked songs as Rating.EXCELLENT
-    SW->>FS: Push YTM playlists
-    SW->>FS: Write providers/ytm.lastSyncTime
-```
-
-**Phase 1 — read-only pull:**
-- Intercept YTM's internal `browse` / `like` API responses via content script
-- Liked songs: compute fingerprint → write `rating=5, lastModified=now` only if newer than stored value
-- YTM playlists: create/update playlist documents in Firestore
-- YTM has no play count → skip play count entirely for YTM (don't write 0)
-- Background service worker syncs on a schedule (every 30 min while browser is open)
-
-**Phase 2 — bidirectional (deferred):**
-- Push SyncPlayer favorites back to YTM liked songs
-- Push SyncPlayer playlists to YTM
-
-**Tech:**
-- Manifest V3 (Chrome first, Firefox later)
-- Firebase REST API (avoids large bundle in the extension)
-- Auth: `chrome.identity.getAuthToken` — reuses the Google account the user is signed into Chrome/YTM with
-
-> **Open:** Verify that YTM API responses include duration for liked songs and playlist tracks — needed to compute the fingerprint.
+See [[ytm-sync-plan]]. One Android device rebuilds plays from Google Takeout exports and from live
+capture of YouTube Music's media session, matches them to the local library, and suggests often-played
+songs the library lacks. Other devices receive the counts through the ordinary song sync. Playlists,
+likes and a browser extension follow. Pushing back to YouTube Music stays deferred.
 
 ---
 
@@ -377,10 +342,8 @@ flowchart LR
 - Config: JSON file alongside the DLL for `lastSyncTime`, `playsAtLastSync`, OAuth tokens
 - Auth: Google OAuth2 device flow
 
-### Layer 4 — YTM browser extension (`ytm-extension/`)
-- Manifest V3: content script for API interception, service worker for scheduled sync
-- Firebase REST auth + Firestore writes
-- Phase 1: liked songs + playlists → Firestore
+### Layer 4 — YouTube Music (Android)
+- **Tracked in [[ytm-sync-plan]]**, with its own phases.
 
 ### Layer 5 — Settings UI (connected players)
 - Provider list in Settings screen
@@ -389,7 +352,7 @@ flowchart LR
 ### Layer 6 — Tests
 - Unit: `ConflictResolver.resolveSongMetadata` — remote-authoritative `playCount` (see [[android-prereqs-plan]] Tier 3)
 - Unit: MusicBee-side delta computation — `currentPlays − playsAtLastSync`, negative clamping (MusicBee plan)
-- Unit: rating mapping — MusicBee stars ↔ `Rating`, YTM liked ↔ EXCELLENT + LWW guard
+- Unit: rating mapping — MusicBee stars ↔ `Rating`
 - Unit: deterministic history ID — same `(fp, playedAt)` → same doc ID; cross-port conformance fixture
 
 ---
@@ -399,9 +362,9 @@ flowchart LR
 1. ~~**Negative delta**~~ — **Resolved for observing sources** (deltas come from history counts, always ≥ 0). MusicBee-only: clamp to 0; a user manually reducing MusicBee's count should not remove plays from other sources.
 2. ~~**`playsAtLastSync` storage on Android**~~ — **Resolved**: not needed on Android. See [[android-prereqs-plan]] Tier 3 — the existing `listening_history` table is the queue of plays-to-push. MusicBee still needs local storage; covered in [[musicbee-plugin-plan]].
 3. **MusicBee OAuth client ID** — embedded in open-source plugin, acceptable?
-4. ~~**YTM duration in API responses**~~ — **Resolved**: confirmed in [[ytm-extension-plan#Duration extraction]]. `lengthSeconds` (or `lengthText` parsed from `M:SS`) present on all relevant responses.
-5. **Extension browsers** — Chrome-only first, then Firefox?
-6. ~~**Repo structure**~~ — **Resolved**: monorepo. Layout: `app/` (existing), `musicbee-plugin/`, `ytm-extension/`, `shared/fingerprint-vectors.json`, per-path CI workflows. See [[ytm-extension-plan#Repo layout — monorepo]].
+4. ~~**YTM duration in API responses**~~ — **Moot**: durations come from the YouTube Data API ([[ytm-sync-plan]]).
+5. ~~**Extension browsers**~~ — **Resolved**: Chrome and Edge only, if the extension is built at all.
+6. ~~**Repo structure**~~ — **Resolved**: monorepo. Layout: `app/` (existing), `musicbee-plugin/`, `ytm-extension/`, `shared/fingerprint-vectors.json`, per-path CI workflows. `ytm-extension/` only if [[ytm-sync-plan]] Phase 5 is built.
 
 ---
 
@@ -411,7 +374,7 @@ Findings from auditing this plan against the actual sync implementation (`SyncOr
 
 ### Critical — design correctness
 
-**A1. Delta merge has a race condition — needs atomicity.** ✅ **Resolved by [[android-prereqs-plan]] Tier 3** for observing sources (Android, YTM). MusicBee port will follow the same atomic-increment pattern.
+**A1. Delta merge has a race condition — needs atomicity.** ✅ **Resolved by [[android-prereqs-plan]] Tier 3** for observing sources (Android). MusicBee port will follow the same atomic-increment pattern.
 The proposed read→compute→write cycle (read `remoteTotal`, add delta, write) is not atomic. Two sources syncing simultaneously can lose each other's deltas:
 ```
 Source A reads remoteTotal=5 → wants to write 8 (delta=3)
@@ -444,13 +407,13 @@ What does "connected" mean? Is absence of the doc = disconnected? Who deletes it
 **H4. MusicBee history push is missing from the plan.**
 Current Android sync treats history as a first-class entity (`history/{autoId}`). MusicBee has a play history too. Decision needed: does the plugin push history events, or is history Android-only? If not pushed, aggregate history on Android is incomplete.
 
-**H5. YTM playlist ID mapping undefined.**
+**H5. YTM playlist ID mapping undefined.** ✅ **Resolved by [[ytm-sync-plan]]** — `ytmPlaylistId` on the playlist itself, locally and in Firestore.
 YTM playlists have native IDs (e.g. `PLxyz...`). Firestore playlist docs have their own `remoteId`. Extension needs to persist `ytm_playlist_id → firestore_remote_id` in extension storage, or it creates a duplicate Firestore playlist on every sync.
 
 **H6. Soft-delete detection for external sources.**
 Android sets `deletedAt > 0` on delete. MusicBee/YTM don't have soft-delete — deletion = "playlist no longer listed". Plugin/extension must track which playlists existed at last sync (local diff), and on sync: present-then → absent-now → set `deletedAt = now()` in Firestore.
 
-**H7. `playsAtLastSync` storage shape undefined for each source.** ✅ **Resolved for observing sources by [[android-prereqs-plan]] Tier 3** — Android and YTM do not need `playsAtLastSync` at all; the local play-history queue replaces it. **Open for MusicBee**: counter-syncing path still needs a durable `fp → playsAtLastSync` map; shape decision tracked in [[musicbee-plugin-plan]].
+**H7. `playsAtLastSync` storage shape undefined for each source.** ✅ **Resolved for observing sources by [[android-prereqs-plan]] Tier 3** — Android does not need `playsAtLastSync` at all; the local play-history queue replaces it. **Open for MusicBee**: counter-syncing path still needs a durable `fp → playsAtLastSync` map; shape decision tracked in [[musicbee-plugin-plan]].
 
 ### Medium — consistency / completeness
 

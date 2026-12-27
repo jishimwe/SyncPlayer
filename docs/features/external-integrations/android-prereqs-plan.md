@@ -12,9 +12,11 @@ tags:
 
 ## Context
 
-Parent plan: [[sync-providers-plan]]. Sibling plans: [[ytm-extension-plan]], [[musicbee-plugin-plan]].
+Parent plan: [[sync-providers-plan]]. Sibling plans: [[ytm-sync-plan]], [[musicbee-plugin-plan]].
 
-The parent plan and both provider plans make assumptions about the Android side of the sync layer that aren't true in the current codebase. Before either external provider (YTM extension, MusicBee plugin) can write compatible data into Firestore, Android's schema, settings UI, and push/pull behaviour need three concrete changes:
+> **YouTube Music changed on 2026-09-26.** It is no longer an extension that increments `playCount`. One Android device pulls it into a separate `ytmPlayCount` field ([[ytm-sync-plan]]), so it depends on **Tier 2 only**. Tier 3 must keep excluding YouTube-sourced history rows (`ytmPlayId IS NOT NULL`) from its play deltas.
+
+The parent plan and both provider plans make assumptions about the Android side of the sync layer that aren't true in the current codebase. Before either external provider (YouTube Music, MusicBee plugin) can write compatible data into Firestore, Android's schema, settings UI, and push/pull behaviour need three concrete changes:
 
 1. **Schema hygiene** — the `SongFingerprint` Kdoc misrepresents the algorithm (audit A3), `FirestorePlaylist.deletedAt` is inconsistently treated (audit H3), and no conformance fixture exists for cross-port ports to gate against (audit M1).
 2. **`providers/` subcollection** — no per-provider connection-state document exists, and the Settings screen has no UI for showing one. Both provider plans depend on this as a visible surface.
@@ -28,12 +30,12 @@ The parent plan audit A1 prescribes a "delta merge" where every source tracks `p
 
 | Kind                | Example                   | How it knows about plays                                                               |
 |---------------------|---------------------------|----------------------------------------------------------------------------------------|
-| **Observing**       | SyncPlayer, YTM extension | Sees each play as it happens; has a durable queue of play events                       |
+| **Observing**       | SyncPlayer                | Sees each play as it happens; has a durable queue of play events                       |
 | **Counter-syncing** | MusicBee plugin           | Only sees a pre-existing counter value; can't retroactively enumerate historical plays |
 
 Observing sources don't need `playsAtLastSync`. They can push `FieldValue.increment(1)` per observed play (or batch as `increment(N)` for N plays of the same song since last sync). Counter-syncing sources need `playsAtLastSync` because they can only reason about the delta between the counter's current value and its value at last sync.
 
-This plan covers only the observing path. Android and YTM are observing sources. MusicBee will be addressed in [[musicbee-plugin-plan]].
+This plan covers only the observing path. Android is an observing source; YouTube Music is neither kind (see the note above). MusicBee will be addressed in [[musicbee-plugin-plan]].
 
 ---
 
@@ -41,12 +43,12 @@ This plan covers only the observing path. Android and YTM are observing sources.
 
 - `users/{uid}/providers/{providerId}` subcollection exists, is written on every successful Android sync, and renders in the Android Settings screen.
 - `playCount` mutations are safe under concurrent multi-source writes — Android's push uses `FieldValue.increment` instead of absolute values.
-- Fingerprint conformance fixture is emitted from a Kotlin test task and lives in `shared/fingerprint-vectors.json`, ready for JS (YTM) and C# (MusicBee) ports to consume.
+- Fingerprint conformance fixture is emitted from a Kotlin test task and lives in `shared/fingerprint-vectors.json`, ready for the C# (MusicBee) port to consume.
 - `ConflictResolver` and `SyncOrchestrator` behaviours are documented and tested end-to-end with the new push semantics.
 
 ## Non-goals
 
-- Implementing either external provider (YTM extension, MusicBee plugin). Each has its own plan.
+- Implementing either external provider (YouTube Music, MusicBee plugin). Each has its own plan.
 - Introducing the `playsAtLastSync` Room table. Deferred to MusicBee plan.
 - Changing the `FirestoreSongMetadata` wire shape — only the write path changes. Field names and types stay identical.
 - Firebase project changes, new OAuth client IDs, or new auth flows.
@@ -198,8 +200,8 @@ sealed interface ProviderAction {
 
 Per-provider display in `SettingsScreenContent`:
 - **android**: status icon, "Last sync: 3 min ago", device name. No actions (this is the device you're holding).
-- **ytm**: "Not connected" when status is null; otherwise connection state + last sync time. Action: deep-link to install/open the extension's store listing. No in-app Connect button (the auth flow lives in the extension).
-- **musicbee**: same shape as ytm; link to the MusicBee plugin download / setup docs.
+- **ytm**: "Not connected" when status is null; otherwise connection state + last pull time. Action: Connect / Disconnect in the app, plus the Takeout import entry; both are wired in [[ytm-sync-plan]] Phase 1.
+- **musicbee**: same status shape; no in-app Connect, link to the MusicBee plugin download / setup docs.
 
 Layout: stack the three cards in a new "Connected sources" section below the existing sync status card in Settings.
 
@@ -438,7 +440,7 @@ Rating, `lastPlayed`, and `lastModified` rules are unchanged.
 ### T6 — Plan doc updates
 
 - T6a — `sync-providers-plan.md`: resolve open questions 1 (clamp negative deltas — MusicBee only), 2 (storage shape — Android uses `history` table; MusicBee uses its own). Close audits A1, A3, H1, H3, H7 as "resolved for observing sources; counter-syncing deferred." Add "observing vs counter-syncing" framing.
-- T6b — `ytm-extension-plan.md`: update "Sync Logic" section to note atomic-increment-per-play model for YTM plays too (Phase 1 scope now includes play count).
+- ~~T6b — update the YTM extension plan~~ — dropped: [[ytm-sync-plan]] does not increment `playCount`.
 - T6c — Add this plan's exit criteria to the parent plan's "Phase 8 prerequisites" checklist.
 
 ---
@@ -503,7 +505,7 @@ Between each PR, run a manual sync on two paired Android devices to ensure no re
 ## References
 
 - Parent plan: [[sync-providers-plan]]
-- Sibling plans: [[ytm-extension-plan]], [[musicbee-plugin-plan]]
+- Sibling plans: [[ytm-sync-plan]], [[musicbee-plugin-plan]]
 - Source under audit: `app/src/main/java/com/jpishimwe/syncplayer/data/sync/`
   - `SongFingerprint.kt` (1a)
   - `FirestoreModels.kt` (1b, 2a)
