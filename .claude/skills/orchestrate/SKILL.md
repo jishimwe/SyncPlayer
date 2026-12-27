@@ -116,8 +116,7 @@ tier 2, and tier 3 if it cannot wait for the PR.
 
 ## 5. Tier 3: ask on the Decisions page
 
-`git config --get syncplayer.decisionsPage` prints the page's slug; the guard denies it without
-`--get`. The page is one private artifact holding every decision; `decision-page.html` beside this file
+`git config --get syncplayer.decisionsPage` prints the page's slug. The page is one private artifact holding every decision; `decision-page.html` beside this file
 is its source.
 
 **Look first.** `db_get` both `decisions/issue-<n>` and `answers/issue-<n>`. A decision whose `status` is
