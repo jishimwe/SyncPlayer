@@ -37,6 +37,9 @@ class FakeSongRepository : SongRepository {
     var searchAlbumsCallCount = 0
     var searchArtistsCallCount = 0
 
+    /** What the three searches were asked for, in call order. */
+    val searchedQueries = mutableListOf<String>()
+
     var refreshError: Exception? = null
     var refreshCallCount = 0
     var refreshGate: CompletableDeferred<Unit>? = null
@@ -156,16 +159,19 @@ class FakeSongRepository : SongRepository {
 
     override fun searchSongs(query: String): Flow<List<Song>> {
         searchSongsCallCount++
+        searchedQueries += query
         return songsFlow
     }
 
     override fun searchAlbums(query: String): Flow<List<Album>> {
         searchAlbumsCallCount++
+        searchedQueries += query
         return albumsFlow
     }
 
     override fun searchArtists(query: String): Flow<List<Artist>> {
         searchArtistsCallCount++
+        searchedQueries += query
         return artistsFlow
     }
 

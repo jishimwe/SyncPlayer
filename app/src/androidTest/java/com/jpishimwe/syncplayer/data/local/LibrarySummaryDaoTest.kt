@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.escapedForLike
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -385,6 +386,48 @@ class LibrarySummaryDaoTest {
                     .map { it.id }
                     .toSet(),
             )
+        }
+
+    // #182: `%`, `_` and `\` are ordinary characters, in the album name and in both artist columns.
+    @Test
+    fun searchAlbums_treatsWildcardsAndBackslashAsOrdinaryCharacters() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", album = """1%_\ Name""", albumId = 1),
+                    testSong(2, "B", artist = """2%_\""", albumArtist = "V", album = "Two", albumId = 2),
+                    testSong(3, "C", artist = "x", albumArtist = """3%_\""", album = "Three", albumId = 3),
+                    testSong(4, "D", album = "Plain", albumId = 4),
+                ),
+            )
+
+            suspend fun ids(typed: String) =
+                summaryDao
+                    .searchAlbums(typed.escapedForLike())
+                    .first()
+                    .map { it.id }
+                    .toSet()
+
+            for (typed in listOf("%", "_", """\""", """%_\""")) {
+                assertEquals(typed, setOf(1L, 2L, 3L), ids(typed))
+            }
+            assertEquals(setOf(2L), ids("""2%_\"""))
+        }
+
+    @Test
+    fun searchArtists_treatsWildcardsAndBackslashAsOrdinaryCharacters() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "A", artist = """AC%_\DC"""),
+                    testSong(2, "B", artist = "ACxxDC"),
+                ),
+            )
+
+            for (typed in listOf("%", "_", """\""", """C%_\D""")) {
+                val names = summaryDao.searchArtists(typed.escapedForLike()).first().map { it.name }
+                assertEquals(typed, listOf("""AC%_\DC"""), names)
+            }
         }
 
     @Test

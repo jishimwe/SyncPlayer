@@ -57,6 +57,9 @@ interface LibrarySummaryDao {
      * and matches both `artist` and `albumArtist`, so it is a superset of what either version
      * found alone.
      *
+     * [searchAlbums] and [searchArtists] take text that has been through
+     * [com.jpishimwe.syncplayer.util.escapedForLike], as [SongDao.searchSongs] does.
+     *
      * The subquery ties a song to its tile by the tile's grouping key `(name, artist)`, not by
      * `id` (B12, #129): the tile's `id` is only its lowest member `albumId`, so `id IN (...)`
      * would miss every album whose matching track sits under another of its ids.
@@ -64,16 +67,17 @@ interface LibrarySummaryDao {
     @Query(
         """
         SELECT * FROM album_summaries a
-        WHERE a.name LIKE '%' || :query || '%'
+        WHERE a.name LIKE '%' || :escapedQuery || '%' ESCAPE '\'
         OR EXISTS (
             SELECT 1 FROM songs_resolved r
             WHERE r.album = a.name AND r.albumArtist = a.artist AND r.hiddenAt = 0
-            AND (r.artist LIKE '%' || :query || '%' OR r.albumArtist LIKE '%' || :query || '%')
+            AND (r.artist LIKE '%' || :escapedQuery || '%' ESCAPE '\'
+                OR r.albumArtist LIKE '%' || :escapedQuery || '%' ESCAPE '\')
         )
         ORDER BY a.name ASC
         """,
     )
-    fun searchAlbums(query: String): Flow<List<Album>>
+    fun searchAlbums(escapedQuery: String): Flow<List<Album>>
 
     /**
      * Mirrors [getAllArtists]'s population and ordering exactly, because both now read the
@@ -84,11 +88,11 @@ interface LibrarySummaryDao {
     @Query(
         """
         SELECT * FROM artist_summaries
-        WHERE name LIKE '%' || :query || '%'
+        WHERE name LIKE '%' || :escapedQuery || '%' ESCAPE '\'
         ORDER BY name ASC
         """,
     )
-    fun searchArtists(query: String): Flow<List<Artist>>
+    fun searchArtists(escapedQuery: String): Flow<List<Artist>>
 
     /**
      * Albums this artist appears on, whether as the album artist or a featured/guest track

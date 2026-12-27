@@ -61,6 +61,13 @@ class SongFilterTest {
     }
 
     @Test
+    fun `percent, underscore and backslash are plain text, as in the escaped SQL`() {
+        assertFalse(song.matchesFilter("%"))
+        assertFalse(song.matchesFilter("Que_n"))
+        assertTrue(song.copy(title = """100% a_b c\d""").matchesFilter("""% a_b c\"""))
+    }
+
+    @Test
     fun `no match is no match`() {
         assertFalse(song.matchesFilter("Beatles"))
     }
