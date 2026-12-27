@@ -2,12 +2,12 @@ package com.jpishimwe.syncplayer.model
 
 import androidx.room.DatabaseView
 
-/** The `songs_resolved` view name -- shared with `SyncPlayerDatabase.MIGRATION_11_12`. */
+/** The `songs_resolved` view name -- shared with `MIGRATION_13_14`. */
 const val SONGS_RESOLVED_VIEW_NAME = "songs_resolved"
 
 /**
- * The `songs_resolved` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_11_12` for the
- * same reason as [ALBUM_SUMMARIES_VIEW_SQL]: Room validates a view's DDL verbatim, so the
+ * The `songs_resolved` view's `SELECT`, shared with `MIGRATION_13_14` for the same reason
+ * as [ALBUM_SUMMARIES_VIEW_SQL]: Room validates a view's DDL verbatim, so the
  * migration must create it from this exact constant, never from a retyped copy (#158).
  *
  * The column list is exactly `songs`' columns, same names and order, so `SELECT * FROM
@@ -18,9 +18,9 @@ const val SONGS_RESOLVED_VIEW_SQL =
         SELECT
             s.id AS id,
             COALESCE(o.title, s.title) AS title,
-            COALESCE(a2.canonical, o.artist, s.artist) AS artist,
-            COALESCE(a1.canonical, o.albumArtist, s.albumArtist) AS albumArtist,
-            COALESCE(o.album, s.album) AS album,
+            COALESCE(a2.canonical, n2.shown, o.artist, s.artist) AS artist,
+            COALESCE(a1.canonical, n1.shown, o.albumArtist, s.albumArtist) AS albumArtist,
+            COALESCE(n3.shown, o.album, s.album) AS album,
             s.albumId AS albumId,
             s.duration AS duration,
             s.trackNumber AS trackNumber,
@@ -41,17 +41,24 @@ const val SONGS_RESOLVED_VIEW_SQL =
         FROM songs s
         LEFT JOIN song_override o
             ON o.songId = s.id AND o.deletedAt = 0
+        LEFT JOIN artist_spelling n1
+            ON n1.raw = COALESCE(o.albumArtist, s.albumArtist)
+        LEFT JOIN artist_spelling n2
+            ON n2.raw = COALESCE(o.artist, s.artist)
         LEFT JOIN artist_alias a1
-            ON a1.variant = COALESCE(o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
+            ON a1.variant = COALESCE(n1.shown, o.albumArtist, s.albumArtist) AND a1.deletedAt = 0
         LEFT JOIN artist_alias a2
-            ON a2.variant = COALESCE(o.artist, s.artist) AND a2.deletedAt = 0
+            ON a2.variant = COALESCE(n2.shown, o.artist, s.artist) AND a2.deletedAt = 0
+        LEFT JOIN album_spelling n3
+            ON n3.raw = COALESCE(o.album, s.album)
+            AND n3.albumArtist = COALESCE(a1.canonical, n1.shown, o.albumArtist, s.albumArtist)
         WHERE s.deletedAt = 0
     """
 
 /**
- * The display model (#93): every live song with its tag overrides and artist aliases applied.
- * Overrides compose first, then aliases over the coalesced result, so overriding a song's artist
- * to a name that itself has an alias resolves through both.
+ * The display model (#93): every live song with its tag overrides, name spellings and artist
+ * aliases applied. Overrides compose first, then the joined spelling (#168), then aliases over the
+ * result, so a merge made by hand wins. A name without a spelling row shows as it is tagged.
  *
  * Tombstones are filtered here; **hidden rows are not** (#146, #147). Hiding is a browse filter,
  * not an existence one: a live lookup (Now Playing's `getSongById`) and the hygiene screen's

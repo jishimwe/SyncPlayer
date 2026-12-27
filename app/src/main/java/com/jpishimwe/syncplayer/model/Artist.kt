@@ -6,33 +6,34 @@ import androidx.room.DatabaseView
 const val ARTIST_SUMMARIES_VIEW_NAME = "artist_summaries"
 
 /**
- * The `artist_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_11_12` so a
- * migration cannot hand-retype this and drift from what Room actually expects on the class
+ * The `artist_summaries` view's `SELECT`, shared with `MIGRATION_13_14` so a migration
+ * cannot hand-retype this and drift from what Room actually expects on the class
  * below. `@DatabaseView.value` requires a compile-time constant, and this is a `const val`
  * precisely so it can be that single shared source rather than two copies of the same string.
  */
 const val ARTIST_SUMMARIES_VIEW_SQL =
     """
-        SELECT albumArtist AS name, COUNT(*) AS songCount,
-               COUNT(DISTINCT album) AS albumCount,
-               COALESCE(ai.imageUrl,
-                   (SELECT albumArtUri FROM songs_resolved s2
-                    WHERE s2.albumArtist = songs_resolved.albumArtist
-                    AND s2.albumArtUri IS NOT NULL
-                    AND s2.hiddenAt = 0
-                    ORDER BY s2.dateAdded DESC LIMIT 1)
-               ) AS artUri
-        FROM songs_resolved
-        LEFT JOIN artist_images ai ON ai.artistName = songs_resolved.albumArtist
-        WHERE hiddenAt = 0
-        GROUP BY albumArtist
+        SELECT r.albumArtist AS name, COUNT(*) AS songCount,
+               COUNT(DISTINCT r.album) AS albumCount,
+               COALESCE(ai.imageUrl, MAX(r.art)) AS artUri
+        FROM (
+            SELECT album, albumArtist,
+                   FIRST_VALUE(albumArtUri) OVER (
+                       PARTITION BY albumArtist
+                       ORDER BY albumArtUri IS NULL, dateAdded DESC, id
+                   ) AS art
+            FROM songs_resolved
+            WHERE hiddenAt = 0
+        ) r
+        LEFT JOIN artist_images ai ON ai.artistName = r.albumArtist
+        GROUP BY r.albumArtist
     """
 
 /**
  * One artist, grouped by `songs.albumArtist` -- the same key every `SongDao` album/artist
  * query now agrees on (#158). `artUri` prefers a manually fetched
  * [ArtistImage][com.jpishimwe.syncplayer.model.ArtistImage] and otherwise falls back to the
- * most recently added album art among songs sharing this same `albumArtist` (correlated on
+ * most recently added album art among songs sharing this same `albumArtist` (partitioned on
  * `albumArtist`, not the unrelated per-track `artist`, so the fallback cannot pick art from a
  * same-named track artist that isn't part of this group).
  *

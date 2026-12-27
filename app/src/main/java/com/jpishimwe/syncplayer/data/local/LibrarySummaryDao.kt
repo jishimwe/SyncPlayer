@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
  * `artist_summaries` views (#158) and the counts that must agree with them. Split out of
  * [SongDao], which keeps the per-song reads and writes. Both views sit on `songs_resolved` with
  * their own `hiddenAt = 0` (#93), and albums group on the resolved `(album, albumArtist)`
- * (B12, #129) -- the counts and the `EXISTS` matches below follow the same grouping.
+ * (B12, #129) -- the counts and the `IN` matches below follow the same grouping.
  */
 @Dao
 interface LibrarySummaryDao {
@@ -44,8 +44,8 @@ interface LibrarySummaryDao {
     @Query("SELECT * FROM artist_summaries ORDER BY name ASC")
     fun getAllArtists(): Flow<List<Artist>>
 
-    @Query("SELECT * FROM artist_summaries WHERE name = :name LIMIT 1")
-    fun getArtistByName(name: String): Flow<Artist?>
+    @Query("SELECT * FROM artist_summaries WHERE name = $SHOWN_ARTIST_SQL LIMIT 1")
+    fun getArtistByName(artist: String): Flow<Artist?>
 
     /**
      * The projection comes from `album_summaries`, but the *match* deliberately reaches past it
@@ -62,15 +62,16 @@ interface LibrarySummaryDao {
      *
      * The subquery ties a song to its tile by the tile's grouping key `(name, artist)`, not by
      * `id` (B12, #129): the tile's `id` is only its lowest member `albumId`, so `id IN (...)`
-     * would miss every album whose matching track sits under another of its ids.
+     * would miss every album whose matching track sits under another of its ids. `IN` rather than a
+     * correlated `EXISTS`, so the library is read once and not once per album (#168).
      */
     @Query(
         """
         SELECT * FROM album_summaries a
         WHERE a.name LIKE '%' || :escapedQuery || '%' ESCAPE '\'
-        OR EXISTS (
-            SELECT 1 FROM songs_resolved r
-            WHERE r.album = a.name AND r.albumArtist = a.artist AND r.hiddenAt = 0
+        OR (a.name, a.artist) IN (
+            SELECT r.album, r.albumArtist FROM songs_resolved r
+            WHERE r.hiddenAt = 0
             AND (r.artist LIKE '%' || :escapedQuery || '%' ESCAPE '\'
                 OR r.albumArtist LIKE '%' || :escapedQuery || '%' ESCAPE '\')
         )
@@ -106,10 +107,9 @@ interface LibrarySummaryDao {
     @Query(
         """
         SELECT * FROM album_summaries a
-        WHERE EXISTS (
-            SELECT 1 FROM songs_resolved r
-            WHERE r.album = a.name AND r.albumArtist = a.artist AND r.hiddenAt = 0
-            AND (r.artist = :artist OR r.albumArtist = :artist)
+        WHERE (a.name, a.artist) IN (
+            SELECT r.album, r.albumArtist FROM songs_resolved r
+            WHERE r.hiddenAt = 0 AND $SHOWN_ARTIST_SQL IN (r.artist, r.albumArtist)
         )
         ORDER BY a.name ASC
         """,

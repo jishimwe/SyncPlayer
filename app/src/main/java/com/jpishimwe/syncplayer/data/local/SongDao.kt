@@ -44,7 +44,7 @@ interface SongDao {
     @Query(
         """
         SELECT * FROM songs_resolved
-        WHERE hiddenAt = 0 AND album = :album AND albumArtist = :albumArtist
+        WHERE hiddenAt = 0 AND album = $SHOWN_ALBUM_SQL AND albumArtist = $SHOWN_ALBUM_ARTIST_SQL
         ORDER BY disc ASC, trackNumber ASC
         """,
     )
@@ -74,7 +74,7 @@ interface SongDao {
     fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
 
     @Query(
-        "SELECT * FROM songs_resolved WHERE (artist = :artist OR albumArtist = :artist) " +
+        "SELECT * FROM songs_resolved WHERE $SHOWN_ARTIST_SQL IN (artist, albumArtist) " +
             "AND hiddenAt = 0 ORDER BY album ASC, disc ASC, trackNumber ASC",
     )
     fun getSongsByArtist(artist: String): Flow<List<Song>>
@@ -249,14 +249,14 @@ interface SongDao {
     /**
      * Hides (or, with `at = 0`, un-hides) exactly what the album tile shows (N3): the resolved
      * `(album, albumArtist)` group, by key (B12, #129), overrides and aliases applied. Matching raw
-     * tags instead would miss every member regrouped by an override. `songs_resolved` keeps hidden
-     * rows, so the same query un-hides.
+     * tags would miss members regrouped by an override. The view keeps hidden rows, so this un-hides.
      */
     @Query(
         """
         UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt
         WHERE id IN (
-            SELECT id FROM songs_resolved WHERE album = :album AND albumArtist = :albumArtist
+            SELECT id FROM songs_resolved
+            WHERE album = $SHOWN_ALBUM_SQL AND albumArtist = $SHOWN_ALBUM_ARTIST_SQL
         )
         """,
     )
@@ -276,12 +276,12 @@ interface SongDao {
         """
         UPDATE songs SET hiddenAt = :at, hiddenModifiedAt = :modifiedAt
         WHERE id IN (
-            SELECT id FROM songs_resolved WHERE artist = :name OR albumArtist = :name
+            SELECT id FROM songs_resolved WHERE $SHOWN_ARTIST_SQL IN (artist, albumArtist)
         )
         """,
     )
     suspend fun hideAllForArtist(
-        name: String,
+        artist: String,
         at: Long,
         modifiedAt: Long,
     )
