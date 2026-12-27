@@ -10,6 +10,7 @@ import com.jpishimwe.syncplayer.model.Song
  * case-insensitive for ASCII, hence `ignoreCase`. Screens whose list never goes through that query
  * — Faves reads `MetadataUiState.favorites` — filter in memory with this instead, so that typing
  * into the strip on one tab and swiping to another does not silently change what "matches" means.
+ * The query reaches the SQL through [escapedForLike], so `%`, `_` and `\` are plain text in both.
  *
  * A blank query matches everything, which is what makes it safe to apply unconditionally.
  */

@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.escapedForLike
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -300,6 +301,43 @@ class SongDaoTest {
             dao.insertAll(listOf(testSong(1, "Bohemian Rhapsody")))
 
             assertTrue(dao.searchSongs("xyz123").first().isEmpty())
+        }
+
+    // #182: `%`, `_` and `\` are ordinary characters. Each case puts one in each of the three columns
+    // and keeps a row that only the unescaped wildcard would also find.
+    @Test
+    fun searchSongs_treatsWildcardsAndBackslashAsOrdinaryCharacters() =
+        runTest {
+            dao.insertAll(
+                listOf(
+                    testSong(1, "100% Pure"),
+                    testSong(2, "Two", artist = "100% Band"),
+                    testSong(3, "Three", album = "100% Hits"),
+                    testSong(4, "100 Miles"),
+                    testSong(5, "a_b"),
+                    testSong(6, "Six", artist = "a_b"),
+                    testSong(7, "Seven", album = "a_b"),
+                    testSong(8, "axb"),
+                    testSong(9, """c\d"""),
+                    testSong(10, "Ten", artist = """c\d"""),
+                    testSong(11, "Eleven", album = """c\d"""),
+                    testSong(12, "cd"),
+                ),
+            )
+
+            suspend fun ids(typed: String) =
+                dao
+                    .searchSongs(typed.escapedForLike())
+                    .first()
+                    .map { it.id }
+                    .toSet()
+
+            assertEquals(setOf(1L, 2L, 3L), ids("100%"))
+            assertEquals(setOf(1L, 2L, 3L), ids("%"))
+            assertEquals(setOf(5L, 6L, 7L), ids("a_b"))
+            assertEquals(setOf(5L, 6L, 7L), ids("_"))
+            assertEquals(setOf(9L, 10L, 11L), ids("""c\d"""))
+            assertEquals(setOf(9L, 10L, 11L), ids("""\"""))
         }
 
     // ── tombstones (#91) ──────────────────────────────────────────────────────

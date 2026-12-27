@@ -7,14 +7,33 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.sortedByLocale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 
 // The per-tab list flows behind LibraryViewModel.uiState, split out of LibraryViewModel.kt
 // (issue #135). The ViewModel owns the query and sort-order state and hands each tab's to its flow.
+
+private const val SEARCH_DEBOUNCE_MS = 200L
+
+/**
+ * Waits for typing to pause before passing a query on (#182). A blank query (the box was cleared)
+ * and the query already there on subscription go straight through.
+ */
+@OptIn(FlowPreview::class)
+private fun Flow<String>.debounceTyping(): Flow<String> =
+    withIndex()
+        .debounce { (index, query) ->
+            if (index == 0 || query.isBlank()) 0L else SEARCH_DEBOUNCE_MS
+        }.map { it.value }
+        // Typing and undoing within the wait must not restart the same search.
+        .distinctUntilChanged()
 
 /**
  * The Songs tab's list: every song, or the matches when the query is not blank, sorted.
@@ -28,7 +47,7 @@ internal fun librarySongsFlow(
     sortOrderFlow: Flow<SortOrder>,
     defaultDispatcher: CoroutineDispatcher,
 ): Flow<List<Song>> =
-    combine(queryFlow, sortOrderFlow) { query, sortOrder ->
+    combine(queryFlow.debounceTyping(), sortOrderFlow) { query, sortOrder ->
         Pair(query, sortOrder)
     }.flatMapLatest { (query, sortOrder) ->
         val flow =
@@ -60,7 +79,7 @@ internal fun libraryAlbumsFlow(
     sortOrderFlow: Flow<SortOrder>,
     defaultDispatcher: CoroutineDispatcher,
 ): Flow<List<Album>> =
-    combine(queryFlow, sortOrderFlow) { query, sortOrder ->
+    combine(queryFlow.debounceTyping(), sortOrderFlow) { query, sortOrder ->
         Pair(query, sortOrder)
     }.flatMapLatest { (query, sortOrder) ->
         val flow =
@@ -90,7 +109,7 @@ internal fun libraryArtistsFlow(
     sortOrderFlow: Flow<SortOrder>,
     defaultDispatcher: CoroutineDispatcher,
 ): Flow<List<Artist>> =
-    combine(queryFlow, sortOrderFlow) { query, sortOrder ->
+    combine(queryFlow.debounceTyping(), sortOrderFlow) { query, sortOrder ->
         Pair(query, sortOrder)
     }.flatMapLatest { (query, sortOrder) ->
         val flow =

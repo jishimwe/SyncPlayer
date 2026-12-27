@@ -298,11 +298,11 @@ interface SongDao {
         """
             SELECT * FROM songs_resolved
             WHERE hiddenAt = 0
-            AND (title LIKE '%' || :query || '%' OR
-                 artist LIKE '%' || :query || '%' OR
-                 album LIKE '%' || :query || '%')
+            AND (title LIKE '%' || :escapedQuery || '%' ESCAPE '\' OR
+                 artist LIKE '%' || :escapedQuery || '%' ESCAPE '\' OR
+                 album LIKE '%' || :escapedQuery || '%' ESCAPE '\')
             ORDER BY title ASC
             """,
     )
-    fun searchSongs(query: String): Flow<List<Song>>
+    fun searchSongs(escapedQuery: String): Flow<List<Song>>
 }
