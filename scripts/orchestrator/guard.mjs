@@ -6,6 +6,7 @@ import { realpathSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { activeRun, git, mainCheckout } from "./lib.mjs";
+import { sign } from "./record.mjs";
 import { ATTENDED, floorFor } from "./tiers.mjs";
 
 const BRANCH = /^(?:HEAD|(?:feat|fix|docs|refactor|test|chore|build)\/\d+-[a-z0-9-]+)$/;
@@ -213,6 +214,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const input = JSON.parse(readFileSync(0, "utf8"));
       // With a damaged run file nobody knows whose run it is, so the limits hold for everyone.
       if (active.damaged || input.session_id === active.session) {
+        try {
+          sign("command", { at: Date.now() }, project);
+        } catch {
+          // a sign of life that cannot be written is no reason to refuse the command
+        }
         const reason = problem(input, mainCheckout(project));
         if (reason) deny(active.damaged ? `${reason} (run.json is damaged; the maintainer can clear it with run.mjs stop --force in a terminal.)` : reason);
       }
