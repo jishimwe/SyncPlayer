@@ -102,6 +102,22 @@ data class SongView(
     fun toInt(rating: Rating): Int = rating.value
 }
 `;
+  // The word `class` inside the annotation must not end the declaration before its columns.
+  const keyed = `@Entity(
+    tableName = "song_override",
+    foreignKeys = [ForeignKey(entity = Song::class, parentColumns = ["id"], childColumns = ["songId"])],
+)
+data class SongOverrideEntity(
+    @PrimaryKey val songId: Long,
+)
+`;
+  const stored = `${table}
+enum class Rating(
+    val value: Int,
+) {
+    EXCELLENT(5),
+}
+`;
   const replaceQueue = dao.replace("suspend fun clearQueue()", "suspend fun clearQueue()\n\n    @Transaction\n    suspend fun replaceQueue() = clearQueue()");
   const schema = [
     [1, "a DAO change beside the table (#228)", table + dao, table + replaceQueue],
@@ -112,6 +128,8 @@ data class SongView(
     [2, "a new index or table name", table, table.replace('"queue"', '"play_queue"')],
     [2, "the SQL behind a view", view, view.replace("FROM songs", "FROM songs WHERE hiddenAt = 0")],
     [2, "what a converter stores", converter, converter.replace("rating.value", "rating.ordinal")],
+    [2, "a new column below a foreign key", keyed, keyed.replace("    @PrimaryKey", "    val year: Int,\n    @PrimaryKey")],
+    [2, "the number an enum stores", stored, stored.replace("EXCELLENT(5)", "EXCELLENT(10)")],
     [2, "a table that is new", "", table],
     [2, "a table that is gone", table + dao, dao],
   ];

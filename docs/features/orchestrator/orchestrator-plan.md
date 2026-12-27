@@ -70,7 +70,7 @@ handling, run reports, and the scripts, hook and skill that carry them.
 | Release workflows (`bump.yml`, `release.yml`, `recover-keystore.yml`), tags, signing | Never |
 
 A "schema change" is a difference in a file's `@Entity`, `@DatabaseView` or `@TypeConverter` declarations,
-or in the constants beside them. A DAO method or a comment in such a file is not one (#252).
+or in the constants and enums beside them. A DAO method or a comment in such a file is not one (#252).
 
 A script can check the path rows. The "deletes user data", "scope change" and "redesign" rows need
 judgement, so the code review is asked about them explicitly.

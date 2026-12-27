@@ -41,22 +41,28 @@ const TOKEN = /"""[\s\S]*?"""(?!")|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|\/\/[
 
 /**
  * What a Kotlin file says about the database: its declarations that are a table, a view or a type
- * converter. A file that has one also counts its constants, which hold the SQL of the views. Comments
- * and spacing are left out. A new declaration starts at the left margin, as ktlint writes it.
+ * converter. A file that has one also counts its constants, which hold the SQL of the views, and its
+ * enums, whose values get stored. Comments and spacing are left out. A new declaration starts at the
+ * left margin, as ktlint writes it.
  */
 function schemaOf(source) {
   const declarations = [[]];
   let depth = 0;
   let atMargin = true;
+  let complete = false; // the keyword of the current declaration has been seen
   for (const [token] of source.matchAll(TOKEN)) {
     if (token === "\n") atMargin = true;
     else if (/^\s|^\/[/*]/.test(token)) atMargin = false;
     else {
       // Annotations stay with what they annotate: split only after the keyword has been seen.
-      const complete = declarations.at(-1).some((word) => /^(class|object|interface|fun|va[lr]|import|package)$/.test(word));
-      if (atMargin && depth === 0 && complete) declarations.push([]);
+      if (atMargin && depth === 0 && complete) {
+        declarations.push([]);
+        complete = false;
+      }
       if ("({[".includes(token)) depth++;
       if (")}]".includes(token)) depth--;
+      // Not the `class` of `Song::class` inside an annotation's brackets.
+      if (depth === 0 && /^(class|object|interface|fun|va[lr]|import|package)$/.test(token)) complete = true;
       declarations.at(-1).push(token);
       atMargin = false;
     }
@@ -64,7 +70,7 @@ function schemaOf(source) {
   const texts = declarations.map((words) => words.join(" "));
   const tables = texts.filter((text) => /@ (androidx \. room \. )?(Entity|DatabaseView|TypeConverter)\b/.test(text));
   if (!tables.length) return "";
-  return [...tables, ...texts.filter((text) => /\bconst val\b/.test(text) && !tables.includes(text))].sort().join("\n");
+  return [...tables, ...texts.filter((text) => /\b(const val|enum class)\b/.test(text) && !tables.includes(text))].sort().join("\n");
 }
 
 /** files: paths. read: path -> its text before and after, to spot schema changes outside data/local. */
