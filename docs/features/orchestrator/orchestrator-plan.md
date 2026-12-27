@@ -239,7 +239,7 @@ beside the work brought faults of its own in review (#245).
 |--------------------------|---------------------|--------|
 | Approves, asks for changes, merges, closes or comments on GitHub | `wait.mjs` reads GitHub; no Claude usage | About 1 minute |
 | Answers on the Decisions page | Claude looks at the page, only while a decision is open | Waiting: 5 minutes in the first hour of waiting, or after a newer question, then about 30. Building: between two issues |
-| Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | At once, not yet shown |
+| Sends a comment to Claude on the Decisions page | The run published the page, so the comment should arrive in its session | Seconds when tried with attended sessions; not yet tried with a run |
 
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
 - The app must stay open and the PC awake. If the session is closed while waiting, the run is still
@@ -250,7 +250,9 @@ beside the work brought faults of its own in review (#245).
 - A comment sent to Claude reaches the session that published the page: on 2026-12-24 two went there and
   not to the run. Another session can `watch` the page only when the maintainer names it in their own
   message (tried 2026-12-26, a comment arrived in about 11 seconds), so the run publishes the page itself.
-  That this is enough to wake a run has not been shown yet.
+  Publishing was enough on 2026-12-27: an attended session that had just published the page got a comment
+  without `watch`. An older session got the same comment and answered it first, so more than one session can
+  receive one, and the run's reply may be refused. No unattended run has tried it.
 
 ## The run report
 
