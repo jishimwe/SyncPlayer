@@ -395,8 +395,22 @@ class LibrarySummaryDaoTest {
             dao.insertAll(
                 listOf(
                     testSong(1, "A", album = """1%_\ Name""", albumId = 1),
-                    testSong(2, "B", artist = """2%_\""", albumArtist = "V", album = "Two", albumId = 2),
-                    testSong(3, "C", artist = "x", albumArtist = """3%_\""", album = "Three", albumId = 3),
+                    testSong(
+                        2,
+                        "B",
+                        artist = """2%_\""",
+                        albumArtist = "V",
+                        album = "Two",
+                        albumId = 2,
+                    ),
+                    testSong(
+                        3,
+                        "C",
+                        artist = "x",
+                        albumArtist = """3%_\""",
+                        album = "Three",
+                        albumId = 3,
+                    ),
                     testSong(4, "D", album = "Plain", albumId = 4),
                 ),
             )
