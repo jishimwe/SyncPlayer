@@ -192,6 +192,10 @@ question that is still open. For each answer, step 5 **Read**.
    log entries in the same place: put yours below an older entry. Found after the review, it costs a second
    review and emulator run.
 4. Tablet work: `DEVICE_WAIT=1800 bash scripts/device-test.sh run orch-<issue>`, or with `-- <command>`.
+   To open screens, tap and take pictures, the command is `python scripts/device/drive.py <out folder>
+   <step> : <step> ...`, never tapping code of your own; `drive.py` lists the steps at its top. When a step
+   fails, look at `fail.png` and `fail.txt` in that folder before trying again. If it lacks a step, add it
+   there with a test, or import its `Tablet`, and say so in the report.
    Exit 3 means the tablet was **not** restored: run `recover`, and if that fails, stop all tablet work
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
 5. **If the maintainer will owe a check after the merge, add a row for it to "Open gates" in
