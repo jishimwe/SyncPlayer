@@ -13,8 +13,12 @@ import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -240,6 +244,75 @@ class LibraryViewModelTest {
             assertEquals("abc", viewModel.searchQueries.value[LibraryTab.SONGS])
             assertEquals("xyz", viewModel.searchQueries.value[LibraryTab.ARTISTS])
             assertEquals(null, viewModel.searchQueries.value[LibraryTab.ALBUMS])
+        }
+
+    // ── Debounce (#182) ───────────────────────────────────────────────────────
+
+    @Test
+    fun `typing waits 200ms and searches once, for what was typed`() =
+        runTest {
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+
+            for (tab in listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS)) {
+                repository.searchedQueries.clear()
+                viewModel.onSearchQueryChanged(tab, "b")
+                advanceTimeBy(150)
+                viewModel.onSearchQueryChanged(tab, "be")
+                advanceTimeBy(199)
+                runCurrent()
+                assertEquals(emptyList<String>(), repository.searchedQueries, "$tab, at 199ms")
+
+                advanceTimeBy(1)
+                runCurrent()
+                assertEquals(listOf("be"), repository.searchedQueries, "$tab, at 200ms")
+            }
+        }
+
+    @Test
+    fun `a query already there on subscription is searched at once`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "beat")
+
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+
+            assertEquals(listOf("beat"), repository.searchedQueries)
+        }
+
+    @Test
+    fun `clearing the box is instant, and drops the search still waiting`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "beat")
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "beatl")
+            advanceTimeBy(100)
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "")
+            runCurrent()
+            assertEquals(2, repository.getAllSongsCallCount + repository.searchSongsCallCount)
+            assertEquals(1, repository.getAllSongsCallCount)
+
+            advanceUntilIdle()
+            assertEquals(listOf("beat"), repository.searchedQueries)
+        }
+
+    @Test
+    fun `changing the sort is instant, with a query or without`() =
+        runTest {
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "beat")
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+
+            viewModel.onSortOrder(SortOrder.BY_DURATION)
+            runCurrent()
+            assertEquals(listOf("beat", "beat"), repository.searchedQueries)
+
+            viewModel.onSearchQueryChanged(LibraryTab.SONGS, "")
+            viewModel.onSortOrder(SortOrder.BY_TITLE)
+            runCurrent()
+            assertEquals(2, repository.getAllSongsCallCount)
         }
 
     // ── Sort ──────────────────────────────────────────────────────────────────

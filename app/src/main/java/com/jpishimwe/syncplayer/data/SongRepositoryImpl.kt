@@ -14,6 +14,7 @@ import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
+import com.jpishimwe.syncplayer.util.escapedForLike
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -143,13 +144,14 @@ class SongRepositoryImpl
                 logD("refreshLibrary: $summary totalMs=$tookMs")
             }
 
-        override fun searchSongs(query: String): Flow<List<Song>> = songDao.searchSongs(query)
+        override fun searchSongs(query: String): Flow<List<Song>> =
+            songDao.searchSongs(query.escapedForLike())
 
         override fun searchAlbums(query: String): Flow<List<Album>> =
-            librarySummaryDao.searchAlbums(query)
+            librarySummaryDao.searchAlbums(query.escapedForLike())
 
         override fun searchArtists(query: String): Flow<List<Artist>> =
-            librarySummaryDao.searchArtists(query)
+            librarySummaryDao.searchArtists(query.escapedForLike())
 
         override fun getRecentlyPlayedAlbums(): Flow<List<Album>> =
             listeningHistoryDao.getRecentlyPlayedAlbums()
