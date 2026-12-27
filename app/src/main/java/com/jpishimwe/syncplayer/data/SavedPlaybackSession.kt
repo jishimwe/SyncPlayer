@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.data.local.QueueEntity
+import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import kotlinx.coroutines.flow.first
@@ -111,7 +113,8 @@ class SavedPlaybackSessionReader
     }
 
 /**
- * Writes back *where in the queue* playback has reached, from the service.
+ * Writes back *where in the queue* playback has reached, from the service, and the queue itself
+ * when the service is the one that built it.
  *
  * [PlayerRepositoryImpl] already persists this, but only while the app's UI is alive to own a
  * `MediaController`. Playback driven from the home-screen widget has no UI, so before this existed
@@ -120,17 +123,51 @@ class SavedPlaybackSessionReader
  * 2026-09-15: three widget skips, then a relaunch, and the player returned to the track from before
  * the skips.
  *
- * Deliberately does not touch `QUEUE_IDS`. The queue's *contents* are Room's, written by
- * [PlayerRepositoryImpl] whenever the queue is actually mutated, and the widget never mutates it;
- * writing the ids from here would only risk disagreeing with Room. When both writers are live they
+ * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue,
+ * and writing the ids there would only risk disagreeing with Room. When both writers are live they
  * write the same values from the same player, so the pair is at worst redundant, never stale --
  * the property the position-persist path already relies on.
+ *
+ * [replaceQueue] is the one place the service changes the queue's *contents*: a song tapped in
+ * Android Auto, expanded to its album (#273). The app's own changes are saved by
+ * [PlayerRepositoryImpl].
  */
 class SavedPlaybackSessionWriter
     @Inject
     constructor(
+        private val queueDao: QueueDao,
         private val dataStore: DataStore<Preferences>,
     ) {
+        /**
+         * Saves [mediaItems] as the whole queue, to resume from the start of the one at
+         * [startIndex]. Each item must carry the queue id stamped by [toMediaItem]: the app removes
+         * and reorders only slots whose id is also a saved row's.
+         *
+         * An empty list is ignored, so that it cannot wipe a queue that can still be resumed.
+         */
+        suspend fun replaceQueue(
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+        ) {
+            if (mediaItems.isEmpty()) return
+            val rows =
+                mediaItems.mapIndexed { position, item ->
+                    QueueEntity(
+                        id = requireNotNull(item.queueItemId()) { "no queue id at $position" },
+                        songId = item.mediaId.toLong(),
+                        position = position,
+                    )
+                }
+            queueDao.replaceQueue(rows)
+            // With the rows, not left to the next track change: the reader trusts the saved index
+            // only while these ids match Room's.
+            dataStore.edit { prefs ->
+                prefs[PlaybackStateKeys.QUEUE_IDS] = rows.joinToString(",") { "${it.songId}" }
+                prefs[PlaybackStateKeys.QUEUE_INDEX] = startIndex
+                prefs[PlaybackStateKeys.POSITION] = 0L
+            }
+        }
+
         suspend fun persist(
             queueIndex: Int,
             positionMs: Long,

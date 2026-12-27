@@ -82,6 +82,7 @@ class PlaybackService : MediaLibraryService() {
                     PlaybackLibrarySessionCallback(
                         browseTree = browseTree,
                         savedSession = savedSession,
+                        savedSessionWriter = savedSessionWriter,
                         player = player,
                         serviceScope = serviceScope,
                     ),
