@@ -3,7 +3,7 @@
 //   node scripts/orchestrator/run.mjs start | stop | status
 //   node scripts/orchestrator/run.mjs stop --force     # maintainer only: end another session's run
 //   node scripts/orchestrator/run.mjs note <issue> <event> [<when it happened, as GitHub gives it>]
-//   node scripts/orchestrator/run.mjs report           # the main checkout's changes and the time sheet
+//   node scripts/orchestrator/run.mjs report           # the time sheet, for the report on GitHub
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { activeRun, mainCheckout, stateDir } from "./lib.mjs";
@@ -28,7 +28,7 @@ function mainChanges() {
     if (!current.main) return "Main folder: not compared, because the run holds no record of it.";
     const lines = differences(current.main, snapshot(mainCheckout()));
     if (!lines.length) return "Main folder: as it was at the start.";
-    return ["**Main folder**, changed since the start:", ...lines.map((line) => `- ${line}`)].join("\n");
+    return ["Main folder, changed since the start:", ...lines.map((line) => `- ${line}`)].join("\n");
   } catch (error) {
     return `Main folder: could not be compared (${error.message.split("\n")[0]}).`;
   }
@@ -73,9 +73,9 @@ switch (process.argv[2]) {
     note(...process.argv.slice(3));
     break;
   case "report": {
+    // It goes on a public page, so it names no file of the main folder: only stop does, on this PC.
     // After stop there is no run left, so the sheet is that of the last one that noted something.
     const notes = readNotes();
-    if (current) console.log(`${mainChanges()}\n`);
     console.log(timeSheet(notes, current?.started ?? notes.at(-1)?.run));
     break;
   }

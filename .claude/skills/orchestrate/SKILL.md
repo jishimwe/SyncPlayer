@@ -28,8 +28,9 @@ guard stays on and the next run cannot start.
 2. `node scripts/orchestrator/run.mjs start`, then run `gh pr merge --help`. **It must be denied.** If
    it prints help, the guard is not loaded: run `run.mjs stop` and end here. If another session's run is
    still recorded, end here too, and tell the maintainer what `run.mjs status` says. **Waiting** or
-   **working**: it is alive, and they can go on in that session. **Silent**: it is dead, or paused at a
-   usage limit. Once they are sure it is dead, they run
+   **working**: it is alive, and they can go on in that session, if it is still there, because a wait can
+   outlive it. **Silent**: it may be dead, or alive and quiet: waiting for an answer in its chat, paused
+   at a usage limit, or in a long job. Once they have looked at that session and are sure, they run
    `node scripts/orchestrator/run.mjs stop --force` in a terminal; a new run then continues its work from step 2.
 3. `node scripts/orchestrator/app-token.mjs --check`.
 4. `gh run list --workflow ci-main.yml --branch main --limit 3`: the newest finished run must be green.
@@ -64,6 +65,7 @@ The report's time sheet is made from these notes and nothing else.
 
 | Event | When |
 |---|---|
+| `asked` | you put a question about it on the Decisions page |
 | `taken` | you label it `agent-working` (step 6) |
 | `ready` | its PR is green, to be merged or approved; again after a change |
 | `approved` | the maintainer approved it |
@@ -337,7 +339,7 @@ If it asks for something else, say in the reply to put that on the issue.
    **Needs you** (PRs and decisions, with links), **Broken**, **Merged** (one line each, with the
    decision), **Checks you owe** (every row this run added to "Open gates"), **Blocked or waiting for the
    tablet**, **Usage**. End it with the output of `node scripts/orchestrator/run.mjs report`, unchanged:
-   what differs in the main folder since the start, and the time sheet. If you are going to wait (item 2), say under **Needs you** how to reach you: a
+   the time sheet. If you are going to wait (item 2), say under **Needs you** how to reach you: a
    comment on the GitHub issue wakes you within a minute. With a decision open, add that you look at the page
    every 4 minutes for the first hour and every 30 after that, and, unless step 1 could not publish the page,
    that a comment sent to Claude there may wake you sooner.
@@ -367,6 +369,8 @@ Do not take new `agent-ready` issues while waiting; those are for the next run.
 1. The tablet is restored and no issue is still `agent-working`.
 2. If anything happened since the report, add a comment with the same parts, covering only that. Say what
    is still waiting: the next run picks it up. This one too ends with `run.mjs report`.
-3. `node scripts/orchestrator/run.mjs stop`. It names what differs in the main folder; if your last
-   comment does not have that, add it. A wait still running then ends with exit code 1, which needs
-   nothing. Send one notification that starts with what needs them, unless the last one already said the same.
+3. `node scripts/orchestrator/run.mjs stop`. It names what differs in the main folder since the start.
+   Give the maintainer those names in your last message here, **never on GitHub**, which is public: if
+   anything differs, comment only how many things do. A wait still running then ends with exit code 1,
+   which needs nothing. Send one notification that starts with what needs them, unless the last one
+   already said the same.

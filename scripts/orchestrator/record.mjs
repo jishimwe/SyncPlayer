@@ -47,12 +47,12 @@ const ago = (time, now) => {
 };
 
 export function describe({ state, since, last }, now) {
-  if (state === "waiting") return `waiting since ${when(since)} UTC (looked at GitHub ${ago(last, now)})`;
+  if (state === "waiting") return `waiting since ${when(since)} UTC (its last look was ${ago(last, now)})`;
   if (state === "working") return `working since ${when(since)} UTC (last command ${ago(last, now)})`;
-  return `silent since ${when(since)} UTC (${ago(since, now)}): no command or look since. It is dead, or paused at a usage limit`;
+  return `silent since ${when(since)} UTC (${ago(since, now)}): no command or look since. It may be dead, or alive and quiet: waiting for an answer in its chat, paused at a usage limit, or in a long job`;
 }
 
-export const EVENTS = ["taken", "ready", "approved", "merged", "review-failed", "on-hold", "blocked"];
+export const EVENTS = ["asked", "taken", "ready", "approved", "merged", "review-failed", "on-hold", "blocked"];
 const ENDS = ["merged", "on-hold", "blocked"];
 const timesFile = (cwd) => join(stateDir(cwd), "times.jsonl");
 
@@ -99,7 +99,7 @@ export function timeSheet(notes, run) {
     return `| ${cells.join(" | ")} |`;
   });
   return [
-    "**Time sheet** (UTC)",
+    `**Time sheet** of the run started ${when(Date.parse(run))} (UTC)`,
     "",
     "| Ticket | Taken | Ready | Approved | Merged | Failed reviews | Ended |",
     "|---|---|---|---|---|---|---|",

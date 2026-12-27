@@ -266,7 +266,7 @@ that only when something new needs them. The comment holds:
 3. **Merged**: issue, PR, and the decision in one line.
 4. **Blocked or waiting for the device**: what was tried and what would unblock it.
 5. Budget used.
-6. What differs in the main folder since the start, and the time sheet, as `run.mjs report` prints them.
+6. The time sheet, as `run.mjs report` prints it.
 
 ## What a run leaves behind
 
@@ -280,19 +280,20 @@ guard on, and a command rewriting it could switch a stopped run back on. `run.mj
 |---|---|
 | waiting | `wait.mjs` looked in the last 5 minutes |
 | working | a command in the last 45 minutes *(tunable)* |
-| silent | neither: the run is dead, or paused at a usage limit |
+| silent | neither: the run may be dead, or alive and quiet (waiting for an answer in its chat, paused at a usage limit, in a long job) |
 
 The guard sees shell commands, edits and MCP tools, not reads or a model thinking. A wait that outlived
 its session would still read as waiting, for at most its 12 hours.
 
-**Time sheet.** `run.mjs note <issue> <event>` adds a line when a ticket is taken, ready, approved,
-merged, put on hold or blocked, and for each failed review. The file is kept across runs, so a ticket
+**Time sheet.** `run.mjs note <issue> <event>` adds a line when a ticket is asked about, taken, ready,
+approved, merged, put on hold or blocked, and for each failed review. The file is kept across runs, so a ticket
 merged by a later run keeps its first times. The report shows the tickets the run touched. The agent
 calls it: nothing checks that it did.
 
 **Main folder.** `run.mjs start` stores `HEAD`, `git status` and a hash of each file it names.
-`report` and `stop` compare and name what differs. It replaces comparing by eye. It does not say who
-made a change, and does not see ignored files.
+`stop` compares and names what differs. It replaces comparing by eye. It does not say who made a change,
+and does not see ignored files. The names stay on this PC: the repository is public, so the report on
+GitHub gives at most how many things differ.
 
 ## What gets built
 

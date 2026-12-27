@@ -70,7 +70,8 @@ describe("liveness", () => {
 describe("time sheet", () => {
   const at = (minute) => Date.parse("2026-12-24T08:00:00Z") + minute * 60_000;
   const note = (issue, event, minute, run = "now") => ({ run, issue, event, at: at(minute) });
-  const rows = (notes) => timeSheet(notes, "now").split("\n").slice(4);
+  const rows = (notes) => timeSheet(notes.map((each) => ({ ...each, run: each.run === "now" ? NOW : each.run })), NOW).split("\n").slice(4);
+  const NOW = "2026-12-24T07:00:00.000Z";
 
   test("shows each time, the failed reviews and the end", () => {
     const notes = [note(5, "taken", 0), note(5, "review-failed", 5), note(5, "review-failed", 9), note(5, "ready", 20), note(5, "approved", 30), note(5, "merged", 31)];
@@ -89,6 +90,10 @@ describe("time sheet", () => {
     assert.deepEqual(rows(notes), ["| #1 | 12-24 08:00 | - | - | 12-24 09:30 | 0 | merged |"]);
   });
   test("says so when there is nothing", () => assert.match(timeSheet([], "now"), /nothing was noted/));
+  test("names its run, so that an old sheet is not taken for this one", () => {
+    const run = "2026-12-24T08:00:00.000Z";
+    assert.match(timeSheet([note(1, "asked", 0, run)], run), /run started 2026-12-24 08:00 \(UTC\)[^]*\| #1 \| - \|.*\| open \|/);
+  });
 });
 
 describe("main folder", () => {
@@ -106,21 +111,26 @@ describe("main folder", () => {
     assert.deepEqual(differences(before, before), []);
   });
 
-  test("is stored at the start and compared by report and stop", () => {
+  test("is stored at the start and compared by stop, and left out of the report", () => {
     const root = project("main");
     write(root, "kept.txt", "already changed\n");
     write(root, "notes with space/à côté.txt", "already there\n");
     assert.equal(runIn(root, "me", "start").status, 0);
-    assert.match(runIn(root, "me", "report").text, /as it was at the start/);
     // The same status line as before: only the hash tells.
     write(root, "kept.txt", "changed once more\n");
     write(root, ".design/logo/new.html", "x\n");
-    for (const command of ["report", "stop"]) {
-      const { text } = runIn(root, "me", command);
-      assert.match(text, /changed again: kept\.txt/, command);
-      assert.match(text, /new file: \.design\/logo\/new\.html/, command);
-      assert.doesNotMatch(text, /à côté/, command);
-    }
+    assert.doesNotMatch(runIn(root, "me", "report").text, /kept|new\.html|Main folder/, "the report is public");
+    const { text } = runIn(root, "me", "stop");
+    assert.match(text, /changed again: kept\.txt/);
+    assert.match(text, /new file: \.design\/logo\/new\.html/);
+    assert.doesNotMatch(text, /à côté/);
+  });
+
+  test("stop says so when nothing differs", () => {
+    const root = project("unchanged");
+    write(root, "kept.txt", "already changed\n");
+    runIn(root, "me", "start");
+    assert.match(runIn(root, "me", "stop").text, /as it was at the start/);
   });
 
   test("a run with no record of it can still be stopped", () => {
