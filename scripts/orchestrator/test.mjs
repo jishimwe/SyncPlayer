@@ -1,9 +1,9 @@
-// Tests for the orchestrator's scripts. Uses throwaway repositories; needs no network.
+// Tests for the orchestrator's scripts, and for the size of its skill. Uses throwaway repositories; needs no network.
 //
 //   node --test scripts/orchestrator/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -730,5 +730,27 @@ describe("wait", () => {
     const other = wait();
     assert.equal(other.status, 1);
     assert.match(other.stderr, /no run in progress/);
+  });
+});
+
+describe("skill", () => {
+  const folder = join(here, "../../.claude/skills/orchestrate");
+  const skill = readFileSync(join(folder, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
+  // After a summary of the conversation, Claude Code promises to put back only the first 5,000 tokens of a
+  // skill (https://code.claude.com/docs/en/skills). It does not say how it counts. In this project's sessions
+  // its own count came to about 3.9 characters for a token, so this stays a little under 5,000 of those.
+  const KEPT = 19_000;
+
+  test("SKILL.md is short enough to come back whole after a summary", () => {
+    const over = skill.length - KEPT;
+    assert.ok(over <= 0, `SKILL.md has ${skill.length} characters, ${over} too many. Move a part that is needed at one moment only to a file beside it, and say in SKILL.md when to read it.`);
+  });
+  test("SKILL.md says to read it again after a summary, before step 1", () => {
+    assert.match(skill.split("\n## ")[0], /After every summary of this conversation, read this file again in full/);
+  });
+  test("SKILL.md names every part beside it, and each one it names is there", () => {
+    const named = new Set([...skill.matchAll(/`([a-z-]+\.md)`/g)].map(([, name]) => name));
+    const parts = readdirSync(folder).filter((name) => name.endsWith(".md") && name !== "SKILL.md");
+    assert.deepEqual([...named].sort(), parts.sort());
   });
 });

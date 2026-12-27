@@ -303,6 +303,7 @@ GitHub gives at most how many things differ.
 | Piece | Job |
 |-------|-----|
 | `.claude/skills/orchestrate/SKILL.md` | The loop: pick, triage, delegate to one fresh worker, land, report |
+| `start.md`, `decisions.md`, `failed-review.md` and `report-and-wait.md` beside it | The parts of the loop that a run needs at one moment only |
 | `scripts/orchestrator/tiers.mjs` | Minimum tier from a diff. The enforced version of the table above |
 | `scripts/orchestrator/worktree.mjs` | Create and remove an issue's worktree |
 | `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off; its status, notes and report |
@@ -411,6 +412,25 @@ saved a few minutes and brought a new fault. The earlier run reports have no tim
 | #239 failed its first review because two hard cases posted before the code described playback the app never had (shuffle, Repeat One) | Not caused by two workers. Read each hard case in the code before posting it |
 | The guard does not let a run add `agent-ready` | As designed. A watched run needs its labels before `run.mjs start` |
 | The tablet was not connected after the start, so #239's speed was never measured | Not caused by two workers. Owed in `docs/gates/` |
+
+## What a summary keeps of the skill
+
+Added 2026-12-27. Claude Code summarises a long session, four times in the first three unattended runs. It then
+puts the skill back, but its [docs](https://code.claude.com/docs/en/skills) promise only the first 5,000 tokens.
+`SKILL.md` had grown past that, so a run could have lost its last steps, such as when to stop and how to report.
+
+| Rule now | Held by |
+|----------|---------|
+| `SKILL.md` opens with the rule to read it again in full after every summary | The skill. `test.mjs` checks that the rule is there |
+| What a run needs at one moment only is a file beside `SKILL.md`, which says when to read it. No summary brings these files back | The skill. `test.mjs` checks the names |
+| `SKILL.md` stays under 19,000 characters | `test.mjs`. Neither the gates nor CI runs it |
+
+- 19,000 characters is a little under 5,000 tokens as Claude Code seems to count them. The docs do not say how
+  it counts. Over 30 summaries in this project, its own figures came to about 3.9 characters for a token.
+- The model's real tokens are shorter, about 2.8 characters in this file. A cut by those would fall in step 7,
+  and then only the first rule helps.
+- The cut has not been seen here. On 2026-12-27 version 2.1.358 put the whole file back, when it still had
+  25,884 characters.
 
 ## Changes to existing rules
 
