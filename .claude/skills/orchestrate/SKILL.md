@@ -27,10 +27,12 @@ guard stays on and the next run cannot start.
    nothing, or this folder holds other versions of the guard and scripts. The maintainer updates it.
 2. `node scripts/orchestrator/run.mjs start`, then run `gh pr merge --help`. **It must be denied.** If
    it prints help, the guard is not loaded: run `run.mjs stop` and end here. If another session's run is
-   still recorded, end here too, and tell the maintainer what `run.mjs status` says. **Waiting** or
-   **working**: it is alive, and they can go on in that session, if it is still there, because a wait can
-   outlive it. **Silent**: it may be dead, or alive and quiet: waiting for an answer in its chat, paused
-   at a usage limit, or in a long job. Once they have looked at that session and are sure, they run
+   still recorded, end here too, and tell the maintainer what `run.mjs status` says, with its times.
+   **Waiting**: its wait is still looking. **Working**: it ran a command in the last 45 minutes. Either
+   way it is probably alive, and they can go on in that session. **Silent**: it may be dead, or alive and
+   quiet: waiting for an answer in its chat, paused at a usage limit, or in a long job. Whatever it says,
+   a session that has just died still looks alive for a while. Once they have looked at that session and
+   are sure it is dead, they run
    `node scripts/orchestrator/run.mjs stop --force` in a terminal; a new run then continues its work from step 2.
 3. `node scripts/orchestrator/app-token.mjs --check`.
 4. `gh run list --workflow ci-main.yml --branch main --limit 3`: the newest finished run must be green.
@@ -371,6 +373,6 @@ Do not take new `agent-ready` issues while waiting; those are for the next run.
    is still waiting: the next run picks it up. This one too ends with `run.mjs report`.
 3. `node scripts/orchestrator/run.mjs stop`. It names what differs in the main folder since the start.
    Give the maintainer those names in your last message here, **never on GitHub**, which is public: if
-   anything differs, comment only how many things do. A wait still running then ends with exit code 1,
+   anything differs, comment only how many things do, and end that comment with `run.mjs report` too. A wait still running then ends with exit code 1,
    which needs nothing. Send one notification that starts with what needs them, unless the last one
    already said the same.

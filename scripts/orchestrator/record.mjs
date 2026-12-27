@@ -85,8 +85,9 @@ export function timeSheet(notes, run) {
     const own = notes.filter((note) => note.issue === issue).sort((a, b) => a.at - b.at);
     const all = (event) => own.filter((note) => note.event === event);
     const shown = (note) => (note ? when(note.at).slice(5) : "-");
-    // A ticket taken again is open again.
-    const end = own.slice(own.findLastIndex((note) => note.event === "taken") + 1).findLast(({ event }) => ENDS.includes(event));
+    // A ticket taken or asked about again is open again.
+    const since = own.findLastIndex(({ event }) => event === "taken" || event === "asked") + 1;
+    const end = own.slice(since).findLast(({ event }) => ENDS.includes(event));
     const cells = [
       `#${issue}`,
       shown(all("taken")[0]),

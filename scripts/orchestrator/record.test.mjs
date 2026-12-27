@@ -85,6 +85,10 @@ describe("time sheet", () => {
     const [row] = rows([note(1, "taken", 0), note(1, "blocked", 1), note(1, "taken", 50)]);
     assert.match(row, /^\| #1 \| 12-24 08:00 .*\| open \|$/);
   });
+  test("a ticket asked about again is no longer on hold", () => {
+    const [row] = rows([note(1, "taken", 0), note(1, "on-hold", 1), note(1, "asked", 50)]);
+    assert.match(row, /\| open \|$/);
+  });
   test("keeps what an earlier run noted, and leaves out tickets this one did not touch", () => {
     const notes = [note(1, "taken", 0, "before"), note(2, "taken", 1, "before"), note(1, "merged", 90)];
     assert.deepEqual(rows(notes), ["| #1 | 12-24 08:00 | - | - | 12-24 09:30 | 0 | merged |"]);

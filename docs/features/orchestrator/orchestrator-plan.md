@@ -292,7 +292,7 @@ calls it: nothing checks that it did.
 
 **Main folder.** `run.mjs start` stores `HEAD`, `git status` and a hash of each file it names.
 `stop` compares and names what differs. It replaces comparing by eye. It does not say who made a change,
-and does not see ignored files. The names stay on this PC: the repository is public, so the report on
+and sees neither ignored files nor changes inside an untracked repository in the folder. The names stay on this PC: the repository is public, so the report on
 GitHub gives at most how many things differ.
 
 ## What gets built
