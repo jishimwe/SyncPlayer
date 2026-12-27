@@ -166,7 +166,7 @@ class PlayerViewModel
                     lastRemovedQueueItem = null
                     _queueRemovalSignal.value = null
                     viewModelScope.launch {
-                        event.queueItemIds.forEach { playerRepository.removeFromQueue(it) }
+                        playerRepository.removeFromQueue(event.queueItemIds)
                     }
                 }
 
