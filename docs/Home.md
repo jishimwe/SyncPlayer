@@ -8,7 +8,7 @@ tags:
 
 Local Android music player that syncs metadata (play counts, playlists, favorites) across devices through Firebase. Syncing with other music players (MusicBee, YouTube Music) via a `SyncProvider` plugin interface is planned for Phase 8.
 
-> **Where things stand right now → [[status]]** — current focus, what shipped, open gates, known defects.
+> **Where things stand right now → [[status]]** — current focus, what is next, known defects. Checks still owed: [[open-gates]], built by `node scripts/pages.mjs`.
 >
 > **Where it is going → [[daily-driver-roadmap]]** — the plan to make SyncPlayer the phone's only music app. Measured review, five phases, tracked as issue #99.
 
@@ -94,7 +94,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 - [[library-restyle-plan]] / [[library-restyle-design]] ✅ *Direction E — square flat library on a 16dp spine, seven waves*
 
 ### Screen Refinement 🔨 — current focus
-> Canvas → decide → spike in a worktree → COMPARE on device. The workflow is [[screen-refinement-prompt]] and it is **not optional**. Live status, open gates and commit ranges: [[status]].
+> Canvas → decide → spike in a worktree → COMPARE on device. The workflow is [[screen-refinement-prompt]] and it is **not optional**. Live status and commit ranges: [[status]]; checks still owed: [[open-gates]].
 
 | Screen | Direction | Doc | Status |
 | ------ | --------- | --- | ------ |

@@ -7,7 +7,7 @@ tags:
 # SyncPlayer — Current Status
 
 What is true now, what is still owed, and what comes next. **Kept under 150 lines.** History goes in
-the monthly log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
+the log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
 
 **Last checked**: 2026-12-24.
 
@@ -30,25 +30,9 @@ the monthly log, defects go in GitHub issues, and counts come from `scripts/fact
 
 ## Open gates
 
-Work that is on `main` but not yet accepted. When a row closes, delete it and add a log line.
-
-| Item | What is owed |
-|------|--------------|
-| #179, phone calls | A real call on the phone with v1.3.0-1, ideally also over car Bluetooth: music pauses, then comes back |
-| #171, song picker | On the phone with v1.3.0-1: tap **+** on a playlist; Confirm is visible without dragging the sheet |
-| #93, sync half | The two-device round trip, once a screen can make those edits (#154) |
-| #131, play counts | Bluetooth and Android Auto starts were not tried; the other starts passed. Resume after a kill was fixed by #207 |
-| #93, library hygiene | Also: release-build timing of the album and artist grid queries |
-| #125, track-change stalls | A Perfetto trace. Work in progress in the `perf/125-trace` worktree, uncommitted |
-| #165, opening from the widget | Cold-start sheet motion on a release build; matrix rows R2, R10, R12, R13 |
-| #163, shuffle | A listen for a hitch when shuffle turns back on |
-| History tab | Its COMPARE. **Blocked**: the artboard `Synthesis.dc.html` was never committed; export it by hand from canvas artifact `eae2940e` |
-| List rows, step 2 | Playlist Remove, real play counts, History select mode, and queue Remove were never checked on a device ([[list-row-plan]]) |
-| Player, split screen | Rotation is verified, split screen is not |
-| #245, asking first | On the next unattended run: every question before the first code, the first notification within 2 minutes, a page answer seen within 5 in its first hour of waiting, and whether a comment sent to Claude on the page reaches it |
-| #251, a run's own record | On the next unattended run: `run.mjs status` from another session says working or waiting, the report ends with a time sheet that misses no event, and a change in the main folder is named |
-| #215, rating from the lists | On the phone, with the next release: open Details from a song's menu, rate a few songs in select mode, tap Undo |
-| Launcher icon | On the phone, with the next release: the icon in the app drawer, and the themed icon with themed icons turned on. Before that release: a search for similar logos and trademarks |
+Work that is on `main` but not yet accepted. Each owed check is one file in `docs/gates/`, and
+`node scripts/pages.mjs` prints them as one table and writes it to [[open-gates]]. When a check passes, delete its file
+and add a log entry.
 
 ## Known gaps without an issue
 
@@ -81,7 +65,7 @@ Found in passing and never filed. File one before working on it.
 
 | Looking for | Go to |
 |-------------|-------|
-| What landed, month by month | [[2026-12]], [[2026-11]], [[2026-10]], [[2026-09]] |
+| What landed, month by month | [[2026-12]], [[2026-11]], [[2026-10]], [[2026-09]]. From December, `node scripts/pages.mjs` builds the month's page in `docs/built/` |
 | A `status.md` section cited by an older plan | [[2026-09]], which holds the whole file as of 2026-09-27 |
 | Why each screen looks the way it does | Its plan in `docs/features/screen-refinement/`, and [[2026-09]] |
 | Test counts, schema version, files over the cap | `bash scripts/facts.sh` |
