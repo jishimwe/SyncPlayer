@@ -73,8 +73,59 @@ describe("tiers", () => {
   ];
   for (const [tier, path] of cases) test(`${path} is ${tier}`, () => assert.equal(floorFor([path]).tier, tier));
   test("the strictest file decides", () => assert.equal(floorFor(["docs/a.md", "firestore.rules"]).tier, 3));
-  test("a schema class outside data/local is 2", () =>
-    assert.equal(floorFor([`${main}/model/Song.kt`], () => "@Entity(\n").tier, 2));
+  // QueueDao.kt declares the queue table beside its DAO. #228 added a transaction and left the table alone.
+  const table = `@Entity(tableName = "queue")
+data class QueueEntity(
+    @PrimaryKey val id: String,
+    var position: Int,
+)
+`;
+  const dao = `
+@Dao
+interface QueueDao {
+    @Query("DELETE FROM queue")
+    suspend fun clearQueue()
+}
+`;
+  const view = `const val SONGS_VIEW_SQL =
+    """
+SELECT * FROM songs
+    """
+
+@DatabaseView(viewName = "v", value = SONGS_VIEW_SQL)
+data class SongView(
+    val id: Long,
+)
+`;
+  const converter = `class RatingConverter {
+    @TypeConverter
+    fun toInt(rating: Rating): Int = rating.value
+}
+`;
+  const replaceQueue = dao.replace("suspend fun clearQueue()", "suspend fun clearQueue()\n\n    @Transaction\n    suspend fun replaceQueue() = clearQueue()");
+  const schema = [
+    [1, "a DAO change beside the table (#228)", table + dao, table + replaceQueue],
+    [1, "a comment and new spacing on the table", table + dao, `// The queue.\n${table.replace("    var", "    // Order.\n    var  ")}${dao}`],
+    [1, "a function beside a view", view, `${view}\nfun helper() = 1\n`],
+    [1, "a constant in a file with no table", 'const val KEY = "a"\n', 'const val KEY = "b"\n'],
+    [2, "a new column", table + dao, table.replace("    var", "    val songId: Long,\n    var") + dao],
+    [2, "a new index or table name", table, table.replace('"queue"', '"play_queue"')],
+    [2, "the SQL behind a view", view, view.replace("FROM songs", "FROM songs WHERE hiddenAt = 0")],
+    [2, "what a converter stores", converter, converter.replace("rating.value", "rating.ordinal")],
+    [2, "a table that is new", "", table],
+    [2, "a table that is gone", table + dao, dao],
+  ];
+  for (const [tier, name, before, after] of schema) {
+    test(`${name} is ${tier}`, () => assert.equal(floorFor([`${main}/data/local/QueueDao.kt`], () => [before, after]).tier, tier));
+  }
+  test("the diff is read on both sides", () => {
+    const root = project("schema");
+    const path = `${main}/data/local/QueueDao.kt`;
+    const base = commit(root, path, table + dao);
+    const changed = commit(root, path, table + replaceQueue);
+    assert.equal(floorOfDiff(root, base, changed).tier, 1);
+    assert.equal(floorOfDiff(root, changed, commit(root, path, table.replace("Int", "Long") + replaceQueue)).tier, 2);
+  });
   test("moving or deleting a sync file still counts", () => {
     const root = project("tiers");
     commit(root, `${main}/data/sync/A.kt`, "a long enough body to be seen as a rename\n");
@@ -168,6 +219,11 @@ describe("land", () => {
     ["the database without an emulator run", "wait", facts({ files: [`${main}/data/local/SongDao.kt`] })],
     ["the reconciler without an emulator run", "wait", facts({ files: [`${main}/data/LibraryReconciler.kt`] })],
     ["an entity without an emulator run", "wait", facts({ files: [`${main}/model/Song.kt`] })],
+    ["a library without an emulator run", "wait", facts({ files: ["gradle/libs.versions.toml"] })],
+    ["a build file without an emulator run", "wait", facts({ files: ["app/build.gradle.kts"] })],
+    ["the settings build file without an emulator run", "wait", facts({ files: ["settings.gradle.kts"] })],
+    ["the manifest without an emulator run", "wait", facts({ files: ["app/src/main/AndroidManifest.xml"] })],
+    ["dependency wiring without an emulator run", "wait", facts({ files: [`${main}/di/AppModule.kt`] })],
     ["unit tests need no emulator", "merge", facts({ files: ["app/src/test/java/com/jpishimwe/syncplayer/ui/ATest.kt"] })],
     ["conflicts", "refuse", facts({}, { mergeable: "CONFLICTING" })],
     ["already merged", "refuse", facts({}, { state: "MERGED" })],

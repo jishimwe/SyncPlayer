@@ -69,6 +69,9 @@ handling, run reports, and the scripts, hook and skill that carry them.
 | A path no rule covers | 2 |
 | Release workflows (`bump.yml`, `release.yml`, `recover-keystore.yml`), tags, signing | Never |
 
+A "schema change" is a difference in a file's `@Entity`, `@DatabaseView` or `@TypeConverter` declarations,
+or in the constants beside them. A DAO method or a comment in such a file is not one (#252).
+
 A script can check the path rows. The "deletes user data", "scope change" and "redesign" rows need
 judgement, so the code review is asked about them explicitly.
 
@@ -333,6 +336,8 @@ Added 2026-12-24, after reading back the run on #183, #179 and #216.
 | #216 met cases its decision did not cover, and changed something the answer said would stay | Gaps are listed in the PR. What goes against the answer is asked again | The skill, the reviewer and the PR template |
 | The phone call owed for #179 was only in the issue and the log | Every owed check gets its own file in `docs/gates/`, in the same PR | The skill and the PR template |
 
+- Since #252 the emulator rule also covers `di/`, `gradle/`, `*.gradle.kts` and `AndroidManifest.xml`: a new
+  library or a changed manifest can break the device tests without touching them.
 - The emulator rule holds only for merges through `land.mjs`. The maintainer's own merge is not checked, so
   the agent asks for approval only after the run is green.
 - An emulator result survives a clean merge of `main` only if `main` brought in none of those files.

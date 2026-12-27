@@ -36,11 +36,42 @@ const RULES = [
   [1, /^scripts\/facts\.sh$/, "facts script"],
 ];
 
-/** files: paths. read: path -> every version of its text, to spot schema changes outside data/local. */
-export function floorFor(files, read = () => "") {
+// Strings, comments, line breaks, other space, words, symbols.
+const TOKEN = /"""[\s\S]*?"""(?!")|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|\n|[^\S\n]+|\w+|\S/g;
+
+/**
+ * What a Kotlin file says about the database: its declarations that are a table, a view or a type
+ * converter. A file that has one also counts its constants, which hold the SQL of the views. Comments
+ * and spacing are left out. A new declaration starts at the left margin, as ktlint writes it.
+ */
+function schemaOf(source) {
+  const declarations = [[]];
+  let depth = 0;
+  let atMargin = true;
+  for (const [token] of source.matchAll(TOKEN)) {
+    if (token === "\n") atMargin = true;
+    else if (/^\s|^\/[/*]/.test(token)) atMargin = false;
+    else {
+      // Annotations stay with what they annotate: split only after the keyword has been seen.
+      const complete = declarations.at(-1).some((word) => /^(class|object|interface|fun|va[lr]|import|package)$/.test(word));
+      if (atMargin && depth === 0 && complete) declarations.push([]);
+      if ("({[".includes(token)) depth++;
+      if (")}]".includes(token)) depth--;
+      declarations.at(-1).push(token);
+      atMargin = false;
+    }
+  }
+  const texts = declarations.map((words) => words.join(" "));
+  const tables = texts.filter((text) => /@ (androidx \. room \. )?(Entity|DatabaseView|TypeConverter)\b/.test(text));
+  if (!tables.length) return "";
+  return [...tables, ...texts.filter((text) => /\bconst val\b/.test(text) && !tables.includes(text))].sort().join("\n");
+}
+
+/** files: paths. read: path -> its text before and after, to spot schema changes outside data/local. */
+export function floorFor(files, read = () => ["", ""]) {
   const reasons = files.map((path) => {
     const [tier, , why] = RULES.find(([, pattern]) => pattern.test(path)) ?? [2, null, "no rule covers this path"];
-    const isSchema = tier < 2 && path.startsWith(`${main}/`) && /@(Entity|DatabaseView)\b/.test(read(path));
+    const isSchema = tier < 2 && path.startsWith(`${main}/`) && new Set(read(path).map(schemaOf)).size > 1;
     return isSchema ? { path, tier: 2, why: "database schema" } : { path, tier, why };
   });
   return { tier: Math.max(1, ...reasons.map((reason) => reason.tier)), reasons };
@@ -60,7 +91,7 @@ export function floorOfDiff(cwd, base, head) {
       return ""; // added or deleted
     }
   };
-  return floorFor(changedFiles(cwd, base, head), (path) => show(from, path) + show(head, path));
+  return floorFor(changedFiles(cwd, base, head), (path) => [show(from, path), show(head, path)]);
 }
 
 export const tierName = (tier) =>
