@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/device-test.sh against a fake tablet: what it must refuse, and that it always puts
-# the app back. Touches no real device.
+# the app back. Also runs test-drive.sh. Touches no real device.
 #
 #   bash scripts/device/test-device-test.sh
 set -u
@@ -243,6 +243,8 @@ group_locks() {
     check "queued jobs: everything back" yes "$(intact)"
 }
 
+. "$here/test-drive.sh" # group_drive: the step list in drive.py
+
 if [ $# -gt 0 ]; then
     "group_$1"
     echo "$1: $pass passed, $fail failed"
@@ -251,6 +253,6 @@ if [ $# -gt 0 ]; then
 fi
 # Each group has its own fake tablet and repository, so they can run side by side.
 status=0
-for group in refusals restores settings manual locks; do bash "$here/test-device-test.sh" "$group" & pids="${pids:-} $!"; done
+for group in refusals restores settings manual locks drive; do bash "$here/test-device-test.sh" "$group" & pids="${pids:-} $!"; done
 for pid in $pids; do wait "$pid" || status=1; done
 exit "$status"
