@@ -2,14 +2,10 @@
 .gradle
 /.kotlin
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-/.idea/conventionalCommit.xml
-/.idea/planningMode.xml
+# IDE and Obsidian settings are personal. Only the shared code style is tracked.
+/.idea/*
+!/.idea/codeStyles/
+/.obsidian/
 .DS_Store
 /build
 /captures
@@ -27,6 +23,4 @@ __pycache__/
 
 # Per-machine state: paths, devices, open panes. Never shared.
 /.claude/settings.local.json
-/.obsidian/workspace.json
-/.idea/deploymentTargetSelector.xml
 *.log
