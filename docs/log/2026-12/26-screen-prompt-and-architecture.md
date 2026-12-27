@@ -4,3 +4,5 @@ only, through `device-test.sh`, and everything lands by PR. Its workflow, design
 [[architecture]], the package tree named 13 deleted files and the routes were out of date; the tree is now shorter, so that it
 goes stale less easily. [[docs/PLAN]] points there instead of describing the old bottom navigation. This reached
 `main` only on 2026-12-27: #256 had merged into the branch of #255, after #255 was already on `main`.
+
+<!-- order: 29 -->

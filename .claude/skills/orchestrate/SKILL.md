@@ -185,8 +185,8 @@ question that is still open. For each answer, step 5 **Read**.
    on the old code, what it doubts, and any choice it made for you. If the
    decision leaves a case open, it reports that; it does not go against the decision. If it writes device
    tests: the emulator's screen is only 320x640 dp, so a test must scroll to a row before it taps it.
-3. Read the diff yourself. Add the log entry as a new file, `docs/log/YYYY-MM/DD-ticket-short-name.md`, and
-   commit it. Then run
+3. Read the diff yourself. Add the log entry as a new file, `docs/log/YYYY-MM/DD-ticket-short-name.md`. Run
+   `node scripts/pages.mjs`, which must succeed, and commit the entry. Then run
    `bash scripts/gates.sh` in the worktree; the worker's word is not proof.
    **If another bot PR is open, look for a conflict now**: `git fetch origin`, then
    `git -C <worktree> merge-tree --write-tree --name-only HEAD origin/<its branch>` for each. Exit 1 means a conflict: merge
@@ -200,8 +200,8 @@ question that is still open. For each answer, step 5 **Read**.
    Exit 3 means the tablet was **not** restored: run `recover`, and if that fails, stop all tablet work
    and put it first in the report. Afterwards run `node scripts/orchestrator/prune-backups.mjs`.
 5. **If the maintainer will owe a check after the merge, add a file for it in `docs/gates/`**: what to do,
-   and on which device (format in `CLAUDE.md`, Documentation). Commit it before the review, so the review
-   covers it.
+   and on which device (format in `CLAUDE.md`, Documentation). Run `node scripts/pages.mjs` again, and commit it
+   before the review, so the review covers it.
 6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote
    the brief. Set the Agent tool's `effort`: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly

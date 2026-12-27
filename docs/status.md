@@ -31,7 +31,7 @@ the log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
 ## Open gates
 
 Work that is on `main` but not yet accepted. Each owed check is one file in `docs/gates/`, and
-`node scripts/pages.mjs` puts them into one table, [[open-gates]]. When a check passes, delete its file
+`node scripts/pages.mjs` prints them as one table and writes it to [[open-gates]]. When a check passes, delete its file
 and add a log entry.
 
 ## Known gaps without an issue
@@ -65,7 +65,7 @@ Found in passing and never filed. File one before working on it.
 
 | Looking for | Go to |
 |-------------|-------|
-| What landed, month by month | [[2026-12]], [[2026-11]], [[2026-10]], [[2026-09]]. From December, `node scripts/pages.mjs` builds the month's page |
+| What landed, month by month | [[2026-12]], [[2026-11]], [[2026-10]], [[2026-09]]. From December, `node scripts/pages.mjs` builds the month's page in `docs/built/` |
 | A `status.md` section cited by an older plan | [[2026-09]], which holds the whole file as of 2026-09-27 |
 | Why each screen looks the way it does | Its plan in `docs/features/screen-refinement/`, and [[2026-09]] |
 | Test counts, schema version, files over the cap | `bash scripts/facts.sh` |

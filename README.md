@@ -218,8 +218,7 @@ are tracked as issues. Next, Phase 8 designs a `SyncProvider` plugin interface s
 (MusicBee, YouTube Music, later Last.fm or Jellyfin) can be added without touching the core sync
 logic.
 
-The live record — open gates, known defects, per-phase detail — is
-[`docs/status.md`](docs/status.md).
+The live record is [`docs/status.md`](docs/status.md). Checks still owed are in [`docs/gates/`](docs/gates/).
 
 ## Documentation
 

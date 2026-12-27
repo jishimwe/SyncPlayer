@@ -3,3 +3,5 @@ resources or device tests now need a green emulator run on the branch, and `land
 agent does the code review, at a set effort per tier. Choices a decision left open are listed in the PR,
 and anything against the decision is asked again. Every check still owed gets a row in [[status]]; the
 phone checks for #179 and #171 were missing there.
+
+<!-- order: 19 -->

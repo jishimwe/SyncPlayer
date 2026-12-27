@@ -14,3 +14,5 @@ together afterwards with no playlist issues. Device roles from now on: the phone
 builds only, the tablet takes debug. The live Firestore rules are scoped to `users/{uid}/**` and
 now live in `firestore.rules`; the collections are documented in [[firestore-schema]]. Still open:
 SY-4 to SY-8 and the rating clock (SY-6), see [[audit-2026-10-07]].
+
+<!-- order: 1 -->

@@ -151,8 +151,9 @@ Use `Closes #n` when the change finishes an issue, and `Refs #n` when device acc
   leave the ticket out if there is none). It starts with a bold `**YYYY-MM-DD — title.**`.
 - `docs/gates/ticket-short-name.md`: one check still owed on `main`. First line: what is waiting; then a
   blank line and what to do, on which device. Delete the file when it passes.
-- `node scripts/pages.mjs` builds `docs/log/YYYY-MM.md` and `docs/open-gates.md` from those files. The built
-  pages are not committed: never edit them.
+- `node scripts/pages.mjs` builds `docs/built/YYYY-MM.md` and `docs/built/open-gates.md` from those files.
+  The built pages are not committed: never edit them. Run it after adding a file, because it refuses a bad
+  name or an empty file, and no check on GitHub does.
 - `docs/features/<feature>/`: `<feature>-plan.md` before implementation, `<feature>-design.md` after. A
   long-running programme may hold several plans in one directory; `screen-refinement/` has one per screen.
 - `.design/<screen>/`: screen-refinement canvases (`.dc.html` artboards + `canvas.json`).

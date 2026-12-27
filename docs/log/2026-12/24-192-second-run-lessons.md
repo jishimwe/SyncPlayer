@@ -3,3 +3,5 @@ density, text size and rotation. A waiting run looks at the Decisions page every
 question, and the page says how to wake it sooner. Conflicts between open bot PRs are looked for before the
 review, `agent-ready` counts only when the maintainer's login set it, and removing a worktree that is in use
 explains itself. Table in [[orchestrator-plan]].
+
+<!-- order: 23 -->

@@ -5,3 +5,5 @@ sign, but the earliest pair ends at the third review, where the run stops anyway
 maintainer's request: list the hard cases first for sync, database and queue work; add other problems to the issue
 that covers them; see a bug fix's test fail on the old code; and link the docs for an outside service's limit. The
 last two hold in normal sessions too.
+
+<!-- order: 26 -->

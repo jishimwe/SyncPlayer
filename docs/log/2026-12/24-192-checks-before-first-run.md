@@ -4,3 +4,5 @@ no new session has picked up a dead run's work yet. A real tablet job was killed
 restored the tablet, and a third waited its turn. Fixed on the way: `device-test.sh check` said "ready"
 while a restore was owed, and the skill now looks for an existing decision before it asks. The `main`
 ruleset now blocks force pushes and deletion.
+
+<!-- order: 14 -->

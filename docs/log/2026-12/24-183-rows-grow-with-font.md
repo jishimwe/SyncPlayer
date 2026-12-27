@@ -3,3 +3,5 @@ subtitle in half and the figure column lost its last digit ("3:17" read "3:1"). 
 and track-number width are now minimums. Checked on the tablet at 200% on seven screens; at 100%, songs,
 album and artist detail have identical bounds before and after. Durations of an hour or more now show in
 full at 100% too.
+
+<!-- order: 15 -->
