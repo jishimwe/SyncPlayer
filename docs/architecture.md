@@ -356,7 +356,7 @@ Defined in `ui/navigation/Screens.kt`:
 | `playlist_detail/{playlistId}/{playlistName}` | PlaylistDetailScreen | Songs in a playlist with reorder/add/remove |
 | `settings` | SettingsScreen | Sign-in, sync status, manual sync trigger |
 
-`NavGraph` draws two things over the current route:
+`NavGraph` keeps two pieces of persistent chrome over the current route:
 
 - **On Home only**, unless the sheet is open or select mode is on: a `LibraryStatusLine` showing sync state, above a `CustomTabRow` that provides scrollable tab switching. Search is an inline filter field in `LibraryStrip`, above each list.
 - **On every screen, while there is a current song**: the `PlayerSheetPanel`. Collapsed, it is the `MiniPlayer`; dragged or tapped open, it is `NowPlayingScreen`. `PlayerSheetState` holds how far open it is. In select mode the action bar takes the mini player's place.
