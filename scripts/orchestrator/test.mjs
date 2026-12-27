@@ -750,7 +750,7 @@ describe("skill", () => {
   });
   // A part that SKILL.md only mentions, without saying to read it, would never be read.
   test("SKILL.md says to read every part beside it, and each of those is there", () => {
-    const toRead = new Set([...skill.matchAll(/read `([\w-]+\.md)` beside this file/g)].map(([, name]) => name));
+    const toRead = new Set([...skill.matchAll(/read\s+`([\w-]+\.md)`\s+beside\s+this\s+file/gi)].map(([, name]) => name));
     const parts = readdirSync(folder).filter((name) => name.endsWith(".md") && name !== "SKILL.md");
     assert.deepEqual([...toRead].sort(), parts.sort());
   });

@@ -9,7 +9,7 @@ For step 10 of `SKILL.md`. Steps named here are steps of `SKILL.md`.
    the time sheet. If you are going to wait (item 2), say under **Needs you** how to reach you: a
    comment on the GitHub issue wakes you within a minute. With a decision open, add that you look at the page
    every 4 minutes for the first hour and every 30 after that, and, unless step 1 could not publish the page,
-   that a comment sent to Claude there may wake you sooner.
+   that a comment sent to Claude there may wake you sooner. If step 1 could not keep the PC awake, say that too.
 2. If no bot PR is open and no issue is `needs-decision`, go to step 11. Do the same if step 9 stopped
    you for weekly usage or a private repository, or the maintainer said stop.
 3. Send one notification that starts with what needs them, and says that you are waiting.

@@ -119,6 +119,8 @@ for an answer, act on one or change a decision's `status`. Its parts are **Look 
 
 An approved approach does not approve the PR. That still lands by its own tier.
 
+Set a decision's `status` to `done` when its issue closes, by a merge or in any other way.
+
 **When the answer does not settle something.** Work often meets a case the question left out.
 
 - A small gap that fits the answer: choose, and list it in the PR under **Not covered by your decision**.
@@ -220,7 +222,7 @@ to its question: change the plan, make it smaller, put it on hold or keep going.
    first. Docs-only merges have no run.
 2. Comment on the issue: what landed, the decision taken and why, and anything still owed. Check that
    it closed, or stayed open if a device check is owed, and that each owed check has its file in `docs/gates/`.
-   Remove the run's labels. When the issue closes, set its decision's `status`, if it has one, to `done`.
+   Remove the run's labels.
 3. From the folder the session was opened in, never from the worktree: `node scripts/orchestrator/worktree.mjs remove <issue>`. Windows
    does not delete a folder that a shell or `wait.mjs` was started in.
 
@@ -249,8 +251,7 @@ private, so it is theirs. Look for answers as for `page:` in `report-and-wait.md
 with what you found. If you are building, act on an answer between two issues. The comment is not an answer
 and approves nothing. If it asks for something else, say in the reply to put that on the issue.
 
-**When you are out of work or step 9 stops you, read `report-and-wait.md` beside this file and follow it.** If
-the report is posted already and you were acting on what the wait found, go on at its item 6.
+**When you are out of work or step 9 stops you, read `report-and-wait.md` beside this file and follow it.**
 
 ## 11. Finish
 
