@@ -35,7 +35,7 @@ other's gaps:
 | Repeats | ❌ **one entry per track per UTC day** (measured) | ✅ every play |
 | Skips | Inferred from the gap to the next entry | ✅ seen directly |
 | Track identity | ✅ `videoId` | `videoId` in the browser; title, artist and duration on the phone |
-| Effort | Request an export by hand, or schedule one every 2 months | None once set up |
+| Effort | **Manual**: request an export, then pick the file in the app | None once set up |
 
 Dropped: the internal API's recent-history feed. It cannot see skips, so on the real data it would
 have counted about 47% too many plays, on top of being unofficial.
@@ -44,7 +44,7 @@ have counted about 47% too many plays, on top of being unofficial.
 
 | # | Decision | By |
 |---|----------|----|
-| D1 | **Takeout is the backfill and the cross-check; live capture is the day-to-day source.** Replaces the earlier "pull only" decision. | user, 2026-12-24 |
+| D1 | **Takeout is the backfill and the cross-check; live capture is the day-to-day source.** Replaces the earlier "pull only" decision. The import is by hand, normally **once** (see [[#Automating Takeout]]). | user, 2026-12-24; manual import 2026-12-27 |
 | D2 | **Android does the matching**, on the device that holds the library, with the answer remembered. | user, 2026-09-26 |
 | D3 | **One ledger.** Live capture decides what it saw; Takeout adds only what no observer saw. | proposed |
 | D4 | **Official APIs and exports only.** No internal YouTube API, and no pasted browser headers ([[audit-2026-10-07]] SEC-4). | user, 2026-12-22; internal API dropped 2026-12-24 |
@@ -238,6 +238,18 @@ Recently Played on other devices does not show YouTube listens (Q2).
 - **Not concurrent with a sync.** `sync()` saves `lastSyncTime` as the time it *finishes*, so a
   value stamped while it runs would never be pushed. Share a mutex.
 
+### Automating Takeout
+
+There is no API that downloads a Takeout. What exists:
+
+- **Scheduled exports**: Google can make one every 2 months for a year and put it in Drive. Each file is
+  still picked by hand in the app, and the schedule renewed yearly. Fine as an occasional cross-check.
+- **Fetching from Drive**: needs broad read access to the user's whole Drive, for six files a year. No.
+- **Data Portability API**: has a YouTube activity scope, but it is *restricted*, needs Google's app
+  verification, is not offered everywhere, and brand accounts are untested. Not worth it here.
+
+So Takeout is imported once for the past, and again only to pick up plays no observer saw.
+
 ### Live capture on the phone
 
 The media controls Chrome shows for every tab have an Android equivalent: each player publishes a
@@ -330,11 +342,13 @@ library, unless it was set by hand. A match whose song row no longer exists is l
 `SyncPlayer-ytm-spike`, because they sit beside personal data.
 
 **Phase 0b — short checks before the phase that needs each.**
-- *Before Phase 1*: read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
+- **First, before building anything**: a throwaway listener on the tablet. Does YouTube Music's
+  session give title, artist, duration and a usable position? Does it expose a `videoId`? What do
+  ads look like? How close is its start time to Takeout's? **Phase 2 depends on the answer.**
+  Without it, regular Takeout exports are the main source again, and whether the feature is still
+  worth building is an open question.
+- *Before Phase 1*, read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
   three times in a day and export: which of the three does Takeout keep?
-- *Before Phase 3*: a throwaway listener on the tablet. Does YouTube Music's session give title,
-  artist, duration and a usable position? Does it expose a `videoId`? What do ads look like? How
-  close is its start time to Takeout's?
 - *Before Phase 4*: a Takeout with playlists and the music library ticked. Are likes in it? Can
   Android's sign-in pick the brand account?
 
@@ -345,14 +359,15 @@ Settings entry. **Exit**: each matched song's `ytmPlayCount` equals its counted 
 overlapping export adds only new plays; a second device shows the same totals, and a local play there
 during the import survives.
 
-**Phase 2 — suggestions**, from plays alone. **Exit**: the list matches the spike's for the same
+**Phase 2 — live capture on the phone.** Ahead of suggestions because it cannot wait: repeats that
+nobody captured are gone for good, while the suggestions list can be built at any time. **Exit**: on
+a release build, one song played twice and another skipped in YouTube Music show +2 and +0 without an
+import; a Takeout covering that day changes neither; playing in SyncPlayer itself adds nothing to
+`ytmPlayCount`; revoking the permission leaves the rest working.
+
+**Phase 3 — suggestions**, from plays alone. **Exit**: the list matches the spike's for the same
 export; "I have this" moves the plays to the chosen song; a dismissed song stays gone after a new
 import; adding a matching file removes the song and gives it its past plays.
-
-**Phase 3 — live capture on the phone.** **Exit**: on a release build, one song played twice and
-another skipped in YouTube Music show +2 and +0 without an import; a Takeout covering that day changes
-neither; playing in SyncPlayer itself adds nothing to `ytmPlayCount`; revoking the permission leaves
-the rest working.
 
 **Phase 4 — playlists and likes.** The mirror, plus both signals added to suggestions. A like raises an
 owned song to **`Rating.FAVES_THRESHOLD`** if it is rated lower ([[faves-threshold-design]]), and never
@@ -361,7 +376,7 @@ it; deleting tombstones it; a second device links instead of duplicating; a like
 suggested.
 
 **Phase 5 — browser extension.** Worth building if much listening happens on desktop, which Takeout
-cannot tell: compare unpaired Takeout entries after a month of Phase 3. **Exit**: a desktop song played
+cannot tell: compare unpaired Takeout entries after a month of Phase 2. **Exit**: a desktop song played
 twice shows +2 after a sync, and a later Takeout changes nothing.
 
 ## Sequencing against other work
