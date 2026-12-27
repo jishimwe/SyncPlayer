@@ -542,6 +542,7 @@ class PlayerRepositoryImpl
         // queue ids again on top of this call. Both calls recompute from the controller's
         // then-current state and go through the same persistCurrentState() -> repositoryScope
         // dataStore.edit path, so the pair is at worst a redundant write, never a stale one.
+        // Under Repeat One the transition is a SEEK (see removeSlots), so only this call does it.
         override suspend fun removeFromQueue(queueItemIds: Set<String>) {
             val queue = queueDao.getQueue()
             // Slots are looked up after the query: the controller can move on while it runs.
@@ -568,29 +569,6 @@ class PlayerRepositoryImpl
             )
             persistCurrentState()
             syncQueueState()
-        }
-
-        /**
-         * Removes the items at [indices], with one controller call per run of neighbours: each call
-         * makes a new timeline on both sides of the session.
-         *
-         * The playing item goes last, on its own, so that playback moves at most once, and never
-         * onto an item that is about to go.
-         */
-        private fun Player.removeSlots(indices: Set<Int>) {
-            val current = currentMediaItemIndex
-            val runs = mutableListOf<IntRange>()
-            indices.filter { it != current }.sorted().forEach { index ->
-                val run = runs.lastOrNull()
-                if (run != null && run.last == index - 1) {
-                    runs[runs.lastIndex] = run.first..index
-                } else {
-                    runs.add(index..index)
-                }
-            }
-            // From the end, so that the earlier runs keep their indices.
-            runs.asReversed().forEach { removeMediaItems(it.first, it.last + 1) }
-            if (current in indices) removeMediaItem(current - indices.count { it < current })
         }
 
         /**
