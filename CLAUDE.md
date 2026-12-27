@@ -47,7 +47,7 @@ finds nothing). Never `./gradlew`.
 bash scripts/device-test.sh run          # Run instrumented tests on the tablet, then restore it
 .\gradlew.bat :app:generateReleaseBaselineProfile  # Regenerate the baseline profile (needs a device)
 .\gradlew.bat --stop                     # Kill daemons (file locks); not while another session builds
-android preview render app --fqn=<name> --output=build\previews   # @Preview to PNG; `android preview list app` names them
+android preview render app --fqn=<name> --output=build/previews   # @Preview to PNG; `android preview list app` names them
 ```
 
 **The four offline gates** must pass before any work is called complete:
