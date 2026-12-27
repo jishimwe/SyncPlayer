@@ -278,7 +278,7 @@ that only when something new needs them. The comment holds:
 | `scripts/orchestrator/app-token.mjs` | Short-lived App token |
 | `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI, emulator tests and freshness |
 | `scripts/device-test.sh` | The tablet job above |
-| `scripts/orchestrator/guard.mjs` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, and edits to the orchestrator's own files |
+| `scripts/orchestrator/guard.mjs` | During a run, blocks direct merges, pushes to `main`, force-pushes, tags, approving reviews, deletions on GitHub, and edits to the orchestrator's own files |
 | `.claude/skills/orchestrate/decision-page.html` | The tier 3 page |
 | `scripts/orchestrator/decision.mjs` | Checks a decision before it is asked, and turns the answer into the issue comment |
 | `scripts/orchestrator/prune-backups.mjs` | Keeps the newest three of the orchestrator's own tablet backups |

@@ -9,16 +9,19 @@ import { activeRun, git, mainCheckout } from "./lib.mjs";
 import { ATTENDED, floorFor } from "./tiers.mjs";
 
 const BRANCH = /^(?:HEAD|(?:feat|fix|docs|refactor|test|chore|build)\/\d+-[a-z0-9-]+)$/;
+/** After "git config": a name with no value, which only reads it. */
+const CONFIG_NAME_ONLY = String.raw`(["']?)[A-Za-z][\w-]*\.[^\s;&|<>()"'\`\\]+\1(?:[ \t]*\d?>>?(?:&\d|[ \t]*[^\s;&|<>()]+))*(?=\`|[ \t]*(?:$|[;&|)\r\n])|[ \t]+#)`;
 const BLOCKED = [
   [/\bgh\b[^;&|\n]*?\bpr\s+(merge|review)\b/, "Merge with: node scripts/orchestrator/land.mjs <pr>. Agents never review as the maintainer."],
   [/\bgh\b[^;&|\n]*?\b(release|secret|variable|auth|ssh-key|gpg-key|ruleset)\s+(?!list\b|view\b|status\b)\w/, "Releases, secrets and sign-in are the maintainer's."],
+  [/\bgh\b[^;&|\n]*?\b(issue|label|run|cache)\s+delete\b/, "A deletion on GitHub cannot be undone."],
   [/\bgh\b[^;&|\n]*?\brepo\s+(edit|delete|rename|archive|deploy-key)\b/, "Repository settings are the maintainer's."],
   [/\bgh\b[^;&|\n]*?\bworkflow\s+(run|enable|disable)\s+(?!["']?instrumented\.yml\b)/, "Only instrumented.yml may be started during a run."],
   [/\bgh\s+api\b[^;&|\n]*(\s-X\s*["']?(?!GET\b)\w|--method[\s=]+["']?(?!GET\b)\w|\s-[fF]\b|--(raw-)?field\b|--input\b|\bgraphql\b)/, "gh api is read-only during a run. Use the gh commands instead."],
   [/\bgh\b[^;&|\n]*?\bissue\s+(edit|create|new)\b[^;&|\n]*(--add-label|--label|\s-l)[\s=]*("[^"]*|'[^']*|[^\s"']*)agent-ready\b/i, "Only the maintainer adds work to the queue."],
   [/\bgit\b[^;&|\n]*?\stag\s+(?!-l\b|--list\b|--points-at\b|--contains\b)\S/, "Tags belong to releases, which are the maintainer's."],
   [/\bgit\b[^;&|\n]*?\b(commit|merge)\b[^;&|\n]*--no-verify\b/, "Hooks stay on."],
-  [/\bgit\b[^;&|\n]*?\sconfig\s+(?!--get|--list|-l\b|get\b|list\b)/, "Git settings are shared by every worktree."],
+  [new RegExp(String.raw`\bgit\b[^;&|\n]*?\sconfig\s+(?!--get|--list|-l\b|get\b|list\b|${CONFIG_NAME_ONLY})`), "Git settings are shared by every worktree."],
   [/\bgit\b[^;&|\n]*?\sstash\b(?!\s+list\b)/, "The stash is shared by every session. Commit to the branch instead."],
   [/\bgit\b[^;&|\n]*?\sworktree\s+(add|remove|move|prune)\b/, "Use scripts/orchestrator/worktree.mjs."],
   [/(gradlew|gradle)\b[^;&|\n]*\s--stop\b/, "That kills other sessions' builds."],
@@ -51,7 +54,7 @@ function withoutProse(command) {
 const ARG = `(?:"[^"]*"|'[^']*'|[^\\s;&|"']+)`;
 /** "git", its options, then the verb. Group 1 is the options, group 2 the verb, group 3 the rest. */
 const GIT = `\\bgit(?:\\.exe)?["']?((?:\\s+(?:-[cC]\\s+${ARG}|--(?:git-dir|work-tree|namespace|exec-path)\\s+${ARG}|--?[a-zA-Z][\\w-]*(?:=${ARG})?))*)\\s+`;
-const WRITES = "add|am|apply|checkout|cherry-pick|clean|commit|merge|mv|pull|rebase|reset|restore|revert|rm|switch";
+const WRITES = "add|am|apply|checkout|cherry-pick|clean|commit|merge(?!-base|-tree)|mv|pull|rebase|reset|restore|revert|rm|switch";
 const DEVICE = /^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?(?:bash\s+)?["']?[^\s"']*\bdevice-test\.sh["']?\s+run\b/;
 const ADB = /(?:^|[\s"'`\\/${(=:])adb(?:\.exe)?(?=$|[\s"'`})])/i;
 const ONLY_READS = /^\s*(?:grep|rg|echo|printf|ls|cat|head|tail|which|where|type|gh|git|command\s+-v|Get-Command|Test-Path|Select-String|Write-Output)\s/i;
