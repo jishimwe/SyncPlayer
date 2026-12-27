@@ -148,9 +148,11 @@ Use `Closes #n` when the change finishes an issue, and `Refs #n` when device acc
 
 - `docs/status.md`: what is true now and what is next. Under 150 lines.
 - `docs/log/YYYY-MM/DD-ticket-short-name.md`: what landed, one new file per entry (`24-215-song-details.md`;
-  leave the ticket out if there is none). It starts with a bold `**YYYY-MM-DD — title.**`.
+  leave the ticket out if there is none). It starts with a bold `**YYYY-MM-DD — title.**`. Do not copy the
+  `<!-- order: N -->` line of the entries moved out of `2026-12.md`.
 - `docs/gates/ticket-short-name.md`: one check still owed on `main`. First line: what is waiting; then a
-  blank line and what to do, on which device. Delete the file when it passes.
+  blank line and what to do, on which device. Leave the ticket out if there is none. Delete the file when it
+  passes.
 - `node scripts/pages.mjs` builds `docs/built/YYYY-MM.md` and `docs/built/open-gates.md` from those files.
   The built pages are not committed: never edit them. Run it after adding a file, because it refuses a bad
   name or an empty file, and no check on GitHub does.
