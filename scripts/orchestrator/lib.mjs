@@ -33,8 +33,8 @@ export function mainCheckout(cwd = process.cwd()) {
 export function activeRun(cwd = process.cwd()) {
   const file = join(stateDir(cwd), "run.json");
   try {
-    const { session, started } = JSON.parse(readFileSync(file, "utf8"));
-    if (typeof session === "string" && session) return { session, started };
+    const { session, started, main } = JSON.parse(readFileSync(file, "utf8"));
+    if (typeof session === "string" && session) return { session, started, main };
   } catch (error) {
     if (error.code === "ENOENT") return null;
   }

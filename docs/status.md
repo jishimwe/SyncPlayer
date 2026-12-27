@@ -46,6 +46,7 @@ Work that is on `main` but not yet accepted. When a row closes, delete it and ad
 | List rows, step 2 | Playlist Remove, real play counts, History select mode, and queue Remove were never checked on a device ([[list-row-plan]]) |
 | Player, split screen | Rotation is verified, split screen is not |
 | #245, asking first | On the next unattended run: every question before the first code, the first notification within 2 minutes, a page answer seen within 5 in its first hour of waiting, and whether a comment sent to Claude on the page reaches it |
+| #251, a run's own record | On the next unattended run: `run.mjs status` from another session says working or waiting, the report ends with a time sheet that misses no event, and a change in the main folder is named |
 | #215, rating from the lists | On the phone, with the next release: open Details from a song's menu, rate a few songs in select mode, tap Undo |
 | Launcher icon | On the phone, with the next release: the icon in the app drawer, and the themed icon with themed icons turned on. Before that release: a search for similar logos and trademarks |
 

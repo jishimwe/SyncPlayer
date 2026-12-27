@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { activeRun, here, run, stateDir } from "./lib.mjs";
+import { sign } from "./record.mjs";
 
 const MAINTAINER = "jishimwe";
 const BOT_AS_AUTHOR = "app/syncplayer-bot"; // gh pr list
@@ -114,6 +115,11 @@ async function main() {
   let failures = 0;
   for (;;) {
     if (mine()?.started !== active.started) throw new Error("the run was ended while this was waiting");
+    try {
+      sign("look", { since: startedWaiting, at: Date.now() }); // even if GitHub cannot be read: this is alive
+    } catch {
+      // the next look is a minute away
+    }
     let result = null;
     try {
       if (Date.now() - tokenAt >= NEW_TOKEN_EVERY) {

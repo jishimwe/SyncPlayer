@@ -244,6 +244,7 @@ beside the work brought faults of its own in review (#245).
 - It waits at most 12 hours *(tunable)*, counted from the run's first wait. The next run picks up the rest.
 - The app must stay open and the PC awake. If the session is closed while waiting, the run is still
   recorded, and the maintainer clears it (`run.mjs stop --force`) before starting another.
+  `run.mjs status` tells whether it is alive (see "What a run leaves behind").
 - It finishes work it already took. New `agent-ready` issues are for the next run.
 - The guard stays on while it waits.
 - The page's Approve button wakes nothing. The timed look is what finds an answer.
@@ -265,6 +266,33 @@ that only when something new needs them. The comment holds:
 3. **Merged**: issue, PR, and the decision in one line.
 4. **Blocked or waiting for the device**: what was tried and what would unblock it.
 5. Budget used.
+6. What differs in the main folder since the start, and the time sheet, as `run.mjs report` prints them.
+
+## What a run leaves behind
+
+Added with #251. All of it is in the shared git directory, under `orchestrator/`.
+
+**Signs of life.** `guard.mjs` notes the time of each command it sees from the run's session, and
+`wait.mjs` the time of each look. They go into their own files, not `run.json`: that file switches the
+guard on, and a command rewriting it could switch a stopped run back on. `run.mjs status` then says:
+
+| State | Means |
+|---|---|
+| waiting | `wait.mjs` looked in the last 5 minutes |
+| working | a command in the last 45 minutes *(tunable)* |
+| silent | neither: the run is dead, or paused at a usage limit |
+
+The guard sees shell commands, edits and MCP tools, not reads or a model thinking. A wait that outlived
+its session would still read as waiting, for at most its 12 hours.
+
+**Time sheet.** `run.mjs note <issue> <event>` adds a line when a ticket is taken, ready, approved,
+merged, put on hold or blocked, and for each failed review. The file is kept across runs, so a ticket
+merged by a later run keeps its first times. The report shows the tickets the run touched. The agent
+calls it: nothing checks that it did.
+
+**Main folder.** `run.mjs start` stores `HEAD`, `git status` and a hash of each file it names.
+`report` and `stop` compare and name what differs. It replaces comparing by eye. It does not say who
+made a change, and does not see ignored files.
 
 ## What gets built
 
@@ -273,7 +301,8 @@ that only when something new needs them. The comment holds:
 | `.claude/skills/orchestrate/SKILL.md` | The loop: pick, triage, delegate to one fresh worker, land, report |
 | `scripts/orchestrator/tiers.mjs` | Minimum tier from a diff. The enforced version of the table above |
 | `scripts/orchestrator/worktree.mjs` | Create and remove an issue's worktree |
-| `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off |
+| `scripts/orchestrator/run.mjs` | Start and stop a run, which switches the guard on and off; its status, notes and report |
+| `scripts/orchestrator/record.mjs` | Signs of life, the time sheet and the main folder's comparison |
 | `scripts/orchestrator/wait.mjs` | Waits for the maintainer without using Claude, and wakes the run |
 | `scripts/orchestrator/app-token.mjs` | Short-lived App token |
 | `scripts/orchestrator/land.mjs` | The only way to merge: checks tier, review, CI, emulator tests and freshness |
@@ -380,7 +409,8 @@ Added 2026-12-26 with #245.
 ## Verification
 
 Before the first unattended run, each of these must be shown to happen. Checked on 2026-12-24; "tests"
-are the offline suites (`test.mjs`, `test-device-test.sh`).
+are the offline suites (`test.mjs`, `test-device-test.sh`). `record.test.mjs` covers what a run leaves
+behind (#251); no real run has used it yet.
 
 - [x] `land.mjs` refuses: red CI, no approval, an approval on an older commit, a branch behind
       `main`, and a tier 1 claim on a tier 2 path. *Tests; the missing approval also on #217 and #220.*
