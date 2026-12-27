@@ -35,11 +35,11 @@ widget, R8 output, the manifest and the DI graph** — and that is where everyth
 | Phase | State |
 |-------|-------|
 | **A** — stop it feeling slow | ✅ **#84–#90 all landed and verified.** Not closable: the p99 acceptance number has never been re-measured, **A8** is still unfixed and deliberately untracked pending that number, and the second pass added **A9–A13** (A9/A10 filed as **#128**). **A11 fixed 2026-09-11** by #94. |
-| **B** — make the library trustworthy | 🔨 **Half.** B1/B2 (#91/#92, PR #121) and B3 (#96, closed out by #123) landed. **B6 (#94) shipped 2026-09-11** (PR #132) — WorkManager, and it closed **A11** and **S9** with it — but #94 stays open on box 1 (see #134 → #131). **#93 now has a full plan** ([[library-hygiene-plan]], 2026-09-10, uncommitted) — read S1 (#127) and S6 before starting it. **#97** open; **B7–B12** added, and **B12 (#129) is duplicate albums back on the device.** |
+| **B** — make the library trustworthy | 🔨 **Half.** B1/B2 (#91/#92, PR #121) and B3 (#96, closed out by #123) landed. **B6 (#94) shipped 2026-09-11** (PR #132) — WorkManager, and it closed **A11** and **S9** with it. Its box 1 passed on two devices 2026-12-23, and #94 is closed. **#93 now has a full plan** ([[library-hygiene-plan]], 2026-09-10, uncommitted) — read S1 (#127) and S6 before starting it. **#97** open; **B7–B12** added, and **B12 (#129) is duplicate albums back on the device.** |
 | **C** — the features a daily driver needs | 🔲 **Not started.** #95 open; every feature in the table below still returns zero matches across the main source set. One entry (gapless) is probably mis-stated — see C4. |
 | **D** — the streaming question | ✅ **Decided** 2026-09-06 — stay local-only, #98 closed. |
 | **E** — polish | ✅ **Empty.** All eight issues listed here have closed, #78 and #67 included. |
-| **S** — the sync layer *(new)* | 🔨 **S1 is code-complete**: keep rules (`531a651`), the minified-build gate (`7d8d434`), and its hardening (`12afba1`, 2026-09-22) so the gate discovers its own subjects. #127 stays open only for the **two-device round-trip**. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
+| **S** — the sync layer *(new)* | 🔨 **S1 is done**: keep rules (`531a651`), the minified-build gate (`7d8d434`), and its hardening (`12afba1`, 2026-09-22) so the gate discovers its own subjects. The **two-device round-trip** passed 2026-12-23, and #127 is closed. **S9 closed** and **S3 half-closed** by #94. **S2, S4–S8 untouched** — S4 now has a number: **~106 s to push 1,330 songs**, measured on device. |
 | **G** — release engineering *(new)* | 🔲 Not started. Lint has never gated anything; there is no crash reporting. Backup is decided (#180, G5). |
 
 **The three things that should happen next, in order:**
@@ -47,8 +47,8 @@ widget, R8 output, the manifest and the DI graph** — and that is where everyth
 1. ✅ **S1 (#127) — code-complete 2026-09-22.** R8 obfuscated the app's own Firestore model classes,
    so every `pull()` in a release build deserialised to defaults. Keep rules `531a651`, gate
    `7d8d434`, gate hardening `12afba1`. **It no longer blocks [[library-hygiene-plan]]**, whose five
-   extra fields and new synced collection are now gated automatically. **The issue stays open for
-   the two-device round-trip** — see S1 below.
+   extra fields and new synced collection are now gated automatically. **The two-device round-trip
+   passed 2026-12-23**, and the issue is closed — see S1 below.
 2. ✅ **A9 (#128) — fixed 2026-09-13.** The widget's full-resolution album art decode is now
    downsampled, cached and pre-warmed off `Dispatchers.Main`; jank measured back to the
    widget-removed baseline. It did **not** reproduce #125's ~460ms drought, so #125 stays open.
@@ -598,13 +598,13 @@ at all. See B11. The plan's per-song "Hide all" works without it; a folder rule 
 own open question 3 (a junk `albumId` re-acquiring tracks on a later scan) is the case a path
 column would answer cleanly.
 
-### B6 · Sync only runs while you are looking at the app — #94 — 🔨 **landed 2026-09-11, box 1 open**
+### B6 · Sync only runs while you are looking at the app — #94 — ✅ **landed 2026-09-11, accepted 2026-12-23**
 
 **Shipped in `918143c` (PR #132).** A `SyncWorker` on a 12h periodic job carrying scan *and* sync, a
 throttled one-shot on resume, and an expedited one-shot when playback stops; every trigger routes
 through WorkManager. This also closed **A11** and **S9**, and part of **S3**. Tests 402 → **433**.
-**#94 stays open**: 3 of 4 acceptance boxes pass, and box 1 ("play counts reach the other device")
-is blocked on #134 → #131 and on a two-device test that has never been run.
+**All 4 acceptance boxes pass**: box 1 ("play counts reach the other device") was the last, on two
+devices with a release build 2026-12-23 ([[two-device-runbook]], step 4.6). #94 is closed.
 
 > **Correction to the finding below.** "No WorkManager dependency in the project at all" was a grep
 > of the **source**, not of the resolved classpath. `androidx.work:work-runtime:2.7.1` was already
@@ -805,7 +805,7 @@ The first pass never opened this directory. It is the app's distinctive value �
 SyncPlayer exists rather than being one more local player — and it has **one unit-test class
 against fakes** and no release-build verification of any kind.
 
-### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127 — 🔨 **code-complete 2026-09-22, awaiting a two-device test**
+### S1 · R8 strips the Firestore models, so every pull deserialises to defaults — #127 — ✅ **code-complete 2026-09-22, accepted 2026-12-23**
 
 > **The keep rules shipped in `531a651`** (ahead of #94, so background sync would never run the
 > destructive playlist pull unattended). Verified against a fresh release `mapping.txt`:
@@ -820,9 +820,9 @@ against fakes** and no release-build verification of any kind.
 > now discovers `Firestore*` data classes and their constructor properties from source, asserts the
 > no-arg constructor, and fails on a model declared outside the package the keep rule covers.
 >
-> **What is still open on #127 is the two-device round-trip.** The failure is asymmetric — the
-> pushing device always looked healthy — so one device has never been able to show either the bug
-> or its fix. Until that runs, S1 is verified against R8's *output*, not against a real pull.
+> **The two-device round-trip passed 2026-12-23** on minified builds ([[two-device-runbook]]), and
+> #127 is closed. It needed two devices: the failure was asymmetric — the pushing device always
+> looked healthy — so one device could show neither the bug nor its fix.
 
 `SyncRepositoryImpl` reads remote documents with Firestore's reflective mapper:
 
@@ -1300,8 +1300,8 @@ One annotation now, before Phase B and Phase C both add injectors.
 `MediaController` is released and `repositoryScope` cancelled). Found complete and tested in a
 worktree that had sat unmerged since 2026-09-11/12 — from an untracked earlier session — and
 surfaced only during a 2026-09-13 branch-cleanup pass; this file had not recorded it as done.
-Re-verified against current `main` before merging: clean merge, all four gates pass. **#131 is now
-the only thing standing between #94's box 1 and a two-device verification.**
+Re-verified against current `main` before merging: clean merge, all four gates pass. That left
+#131 as the only thing between #94's box 1 and a two-device verification, which passed 2026-12-23.
 
 ### G5 · Backup and restore have never been specified
 
@@ -1361,10 +1361,11 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
 0. ✅ **Done 2026-09-11** — **S1's keep rules** (`531a651`) and **A11 + B6 (#94)** (`918143c`, PR #132).
    What those spawned, in order: **#134 (G4)** → **#131** (play-count capture) → re-test **#94's box 1**
    on two devices. #134 first, or a service-side counter and a leaked repository will both count one play.
+   Box 1 passed 2026-12-23.
 1. ✅ **S1's second half (#127) — done.** The minified-build gate landed `7d8d434` and was hardened
    `12afba1` (2026-09-22) to discover its own subjects, so #93's fifth model and five new fields
-   are gated the day they merge. **#127 itself stays open for the two-device round-trip**, which is
-   a manual acceptance step, not code. #133 (widget) was fixed `b5e0466` and is on `main`.
+   are gated the day they merge. **The two-device round-trip passed 2026-12-23**, and #127 is
+   closed. #133 (widget) was fixed `b5e0466` and is on `main`.
 2. ✅ **A9 — experiment and fix done 2026-09-13.** Experiment confirmed the widget as a real,
    repeatable contributor (roughly 2x the legacy jank rate, 3x the missed vsyncs) but did **not**
    reproduce #125's ~460ms drought at this sample size. Fix landed (downsample + cache + pre-warm
@@ -1418,12 +1419,11 @@ put in it.
 
 ## Acceptance for the phase as a whole
 
-- [ ] **Sync round-trips on a release build** — a play count set on one device arrives on another,
+- [x] **Sync round-trips on a release build** — a play count set on one device arrives on another,
       verified on a minified APK, with a gate that would catch it regressing *(S1, #127)*.
       **The gate landed 2026-09-13** (`checkFirestoreKeepRules` in CI) and was **hardened
       2026-09-22** (`12afba1`) to discover its own subjects; **the two-device round-trip
-      itself is still unverified** — G4/#134 (blocking) is now fixed, so #131 is the only thing
-      left in the way of running it
+      passed 2026-12-23** on v1.2.1-1
 - [ ] Cold-launch-then-scroll p99 under 40ms on the S22 Ultra, from ~95ms at the start — **not
       re-measured since A1**, which left it at ~44ms with A4/A5/A7 still to come
 - [ ] **A track change draws frames for its whole duration** — #125 either fixed or attributed,
