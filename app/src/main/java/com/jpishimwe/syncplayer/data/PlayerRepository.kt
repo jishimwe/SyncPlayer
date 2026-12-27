@@ -54,6 +54,13 @@ interface PlayerRepository {
 
     suspend fun removeFromQueue(queueItemId: String)
 
+    /**
+     * Removes every slot in [queueItemIds] as one change, with a single write of the saved queue.
+     * If the playing slot is among them, the player picks what follows, as for a single removal: the
+     * next slot that stays, or a stop at the first one when none follows or under Repeat One (#274).
+     */
+    suspend fun removeFromQueue(queueItemIds: Set<String>)
+
     /** Re-inserts [song] as a new queue slot at [index] (clamped). Used to undo a removal. */
     suspend fun insertIntoQueue(
         song: Song,

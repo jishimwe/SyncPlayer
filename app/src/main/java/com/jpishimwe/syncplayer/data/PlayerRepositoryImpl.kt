@@ -530,26 +530,67 @@ class PlayerRepositoryImpl
             syncQueueState()
         }
 
+        override suspend fun removeFromQueue(queueItemId: String) {
+            removeFromQueue(setOf(queueItemId))
+        }
+
+        // One read, one write and one re-sync however many slots go: a call per slot rewrote the
+        // whole table each time, which took minutes on a long queue (#239).
+        //
         // Removing the currently-playing item also fires onMediaItemTransition with
         // PLAYLIST_CHANGED (the item Media3 auto-advances to becomes current), which persists the
         // queue ids again on top of this call. Both calls recompute from the controller's
         // then-current state and go through the same persistCurrentState() -> repositoryScope
         // dataStore.edit path, so the pair is at worst a redundant write, never a stale one.
-        override suspend fun removeFromQueue(queueItemId: String) {
-            val mediaIndex = mediaIndexForQueueItem(queueItemId)
-
+        override suspend fun removeFromQueue(queueItemIds: Set<String>) {
             val queue = queueDao.getQueue()
-            val removedPosition = queue.find { it.id == queueItemId }?.position ?: -1
-            if (removedPosition < 0 || mediaIndex < 0) {
-                return
-            }
+            // Slots are looked up after the query: the controller can move on while it runs.
+            val controller = mediaController ?: return
+            val savedIds = queue.mapTo(HashSet()) { it.id }
+            val removed =
+                (0 until controller.mediaItemCount)
+                    .mapNotNull { index ->
+                        controller
+                            .getMediaItemAt(index)
+                            .queueItemId()
+                            ?.takeIf { it in queueItemIds && it in savedIds }
+                            ?.let { index to it }
+                    }.toMap()
+            if (removed.isEmpty()) return
 
-            mediaController?.removeMediaItem(mediaIndex)
+            controller.removeSlots(removed.keys)
 
-            queue.filter { it.position > removedPosition }.forEach { it.position-- }
-            replaceQueueRows(queue.filter { it.id != queueItemId })
+            val removedIds = removed.values.toHashSet()
+            replaceQueueRows(
+                queue
+                    .filterNot { it.id in removedIds }
+                    .mapIndexed { position, row -> row.copy(position = position) },
+            )
             persistCurrentState()
             syncQueueState()
+        }
+
+        /**
+         * Removes the items at [indices], with one controller call per run of neighbours: each call
+         * makes a new timeline on both sides of the session.
+         *
+         * The playing item goes last, on its own, so that playback moves at most once, and never
+         * onto an item that is about to go.
+         */
+        private fun Player.removeSlots(indices: Set<Int>) {
+            val current = currentMediaItemIndex
+            val runs = mutableListOf<IntRange>()
+            indices.filter { it != current }.sorted().forEach { index ->
+                val run = runs.lastOrNull()
+                if (run != null && run.last == index - 1) {
+                    runs[runs.lastIndex] = run.first..index
+                } else {
+                    runs.add(index..index)
+                }
+            }
+            // From the end, so that the earlier runs keep their indices.
+            runs.asReversed().forEach { removeMediaItems(it.first, it.last + 1) }
+            if (current in indices) removeMediaItem(current - indices.count { it < current })
         }
 
         /**
@@ -592,8 +633,7 @@ class PlayerRepositoryImpl
 
         /**
          * The controller-side index of the queue item tagged [queueItemId] (see [QueueItem.id]),
-         * or -1 if it's not currently loaded -- the shared MediaItem scan behind removeFromQueue()
-         * and reorderQueue().
+         * or -1 if it's not currently loaded -- the MediaItem scan behind reorderQueue().
          */
         private fun mediaIndexForQueueItem(queueItemId: String): Int =
             (0 until (mediaController?.mediaItemCount ?: 0)).find {

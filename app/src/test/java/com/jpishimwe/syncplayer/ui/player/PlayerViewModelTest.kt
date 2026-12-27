@@ -226,6 +226,27 @@ class PlayerViewModelTest {
         }
 
     @Test
+    fun `RemoveQueueItems removes the selection in one call and drops any pending Undo`() =
+        runTest {
+            val q0 = queueItem(0L)
+            val q1 = queueItem(1L)
+            val q2 = queueItem(2L)
+            repository.emitState(
+                PlayerUiState(queue = listOf(q0, q1, q2), currentQueueIndex = 0),
+            )
+            viewModel.onEvent(PlayerEvent.RemoveFromQueue(q0.id))
+            advanceUntilIdle()
+
+            viewModel.onEvent(PlayerEvent.RemoveQueueItems(setOf(q1.id, q2.id)))
+            viewModel.onEvent(PlayerEvent.UndoQueueRemoval)
+            advanceUntilIdle()
+
+            assertEquals(listOf(setOf(q1.id, q2.id)), repository.removedBatches)
+            assertEquals(null, viewModel.queueRemovalSignal.value)
+            assertEquals(0, repository.insertIntoQueueCallCount)
+        }
+
+    @Test
     fun `UndoQueueRemoval re-inserts the removed slot at its original index`() =
         runTest {
             val q0 = queueItem(0L)

@@ -26,6 +26,7 @@ class FakePlayerRepository : PlayerRepository {
     var addSongsToQueueCallCount = 0
     var lastPlayNextSong: Song? = null
     var lastRemovedId: String? = null
+    val removedBatches = mutableListOf<Set<String>>()
     var insertIntoQueueCallCount = 0
     var lastInsertedSong: Song? = null
     var lastInsertedIndex: Int? = null
@@ -109,6 +110,13 @@ class FakePlayerRepository : PlayerRepository {
         lastRemovedId = queueItemId
         _playbackState.update { state ->
             state.copy(queue = state.queue.filterNot { it.id == queueItemId })
+        }
+    }
+
+    override suspend fun removeFromQueue(queueItemIds: Set<String>) {
+        removedBatches.add(queueItemIds)
+        _playbackState.update { state ->
+            state.copy(queue = state.queue.filterNot { it.id in queueItemIds })
         }
     }
 
