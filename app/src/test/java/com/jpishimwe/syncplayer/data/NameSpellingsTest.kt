@@ -110,6 +110,24 @@ class NameSpellingsTest {
     }
 
     @Test
+    fun `a name shown without its spaces is still found once another spelling wins`() {
+        val map =
+            spellings(
+                names("Abba ", album = "Gold ", songs = 2),
+                names("ABBA", album = "GOLD", songs = 3),
+            )
+
+        assertEquals(
+            setOf(ArtistSpelling("Abba ", "ABBA"), ArtistSpelling("Abba", "ABBA")),
+            map.artists,
+        )
+        assertEquals(
+            setOf(AlbumSpelling("Gold ", "ABBA", "GOLD"), AlbumSpelling("Gold", "ABBA", "GOLD")),
+            map.albums,
+        )
+    }
+
+    @Test
     fun `hidden songs do not vote but still get the shown spelling`() {
         val map =
             spellings(

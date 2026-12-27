@@ -74,5 +74,6 @@ that brings a new spelling. The gap has not been measured on a device.
 - There is no switch yet (#155). `NameSpellingUpdater` is the one place to add it: store an empty map.
 - Two artists whose names differ only in capitals cannot be told apart.
 - A detail screen opened by an old spelling shows the right songs, but its title is the name it was opened with.
-- A queued song keeps the spelling it was queued with until it plays.
+- A queued song keeps the spelling it was queued with. The app's own screens correct it when the song
+  plays; the notification and Android Auto keep it until the song is queued again.
 - The timings on a device are still to be taken.

@@ -31,10 +31,13 @@ object NameSpellings {
         val live = aliases.filter { it.deletedAt == 0L }
         val shownArtist = artistNames(names, live)
         // What songs_resolved shows without a spelling row; a row is needed only to change that.
+        // The trimmed form gets one too: it may be on screen without being any file's exact tag, and
+        // an open page or an undo must still find its songs once another spelling wins.
         val byHand = live.associate { it.variant to it.canonical }
         val artists =
             names
                 .flatMap { listOf(it.artist, it.albumArtist) }
+                .flatMap { listOf(it, it.trim()) }
                 .distinct()
                 .map { ArtistSpelling(raw = it, shown = shownArtist(it)) }
                 .filter { it.shown != (byHand[it.raw] ?: it.raw) }
@@ -43,9 +46,10 @@ object NameSpellings {
         for (row in names) votes.add(albumGroup(row, shownArtist), row.album, row)
         val albums =
             names
-                .map { row ->
+                .flatMap { row ->
                     val group = albumGroup(row, shownArtist)
-                    AlbumSpelling(row.album, group.albumArtist, votes.winner(group))
+                    listOf(row.album, row.album.trim())
+                        .map { AlbumSpelling(it, group.albumArtist, votes.winner(group)) }
                 }.filter { it.shown != it.raw }
         return SpellingMap(artists.toSet(), albums.toSet())
     }

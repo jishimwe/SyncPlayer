@@ -48,7 +48,7 @@ internal fun createViewSql(
  * [SyncPlayerDatabase.MIGRATION_10_11] must keep creating *this* shape: the live constants now
  * read `songs_resolved`, which does not exist until [SyncPlayerDatabase.MIGRATION_11_12]. Room
  * never validates a v11 schema in this build -- every upgrade runs straight on to v12, which drops
- * and recreates both views from the live constants -- so these only need to be valid SQL at v11.
+ * and recreates both views from its own frozen text -- so these only need to be valid SQL at v11.
  * Frozen history; never edit them.
  */
 private const val ALBUM_SUMMARIES_V11_VIEW_SQL =
