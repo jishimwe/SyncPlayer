@@ -275,8 +275,8 @@ Read the answer as in step 5. Then:
 ## 7. Open the PR and land it
 
 1. Push with `git push -u origin HEAD`. If the change touches `ui/`, `model/`, `data/local/`, `di/`,
-   `LibraryReconciler.kt`, `res/`, `androidTest/`, `gradle/`, a `*.gradle.kts` or an `AndroidManifest.xml`, start
-   the emulator tests at once, beside CI:
+   `LibraryReconciler.kt`, `res/`, `androidTest/`, `gradle/`, `gradle.properties`, a `*.gradle.kts` or an
+   `AndroidManifest.xml`, start the emulator tests at once, beside CI:
    `gh workflow run instrumented.yml --ref <branch>`, with your normal login, because the bot may not
    start workflows. CI only compiles these tests, and the tablet's wide screen hides failures. Repeat it
    after new commits; `land.mjs` says when a run is missing.

@@ -27,6 +27,8 @@ const RULES = [
   [2, /(^|\/)AndroidManifest\.xml$/, "manifest"],
   [2, new RegExp(`^${main}/data/local/(SyncPlayerDatabase|Migration[^/]*)\\.kt$`), "database schema"],
   [2, new RegExp(`^${main}/data/(LibraryReconciler|local/(SongDao|PlaylistDao|ListeningHistoryDao))\\.kt$`), "holds data that sync relies on"],
+  // Also decides what a rescan writes and which songs keep their plays and rating, so any change is asked about.
+  [2, new RegExp(`^${main}/model/Song\\.kt$`), "holds data that sync relies on"],
   [2, /^gradle\/|\.gradle\.kts$|^gradle\.properties$|^gradlew(\.bat)?$|^app\/proguard-rules\.pro$/, "build or dependencies"],
   [2, /^\.github\//, "CI"],
   [2, /^(CLAUDE|AGENTS)\.md$|^docs\/process\.md$|^docs\/features\/orchestrator\//, "working rules"],

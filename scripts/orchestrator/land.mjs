@@ -15,9 +15,9 @@ const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
 const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
 // Code with instrumented tests, the tests, and what can break either without touching them: libraries, build
-// files, the manifest and dependency wiring. CI only compiles the tests; instrumented.yml runs them on an emulator.
+// files and settings, the manifest and dependency wiring. CI only compiles the tests; instrumented.yml runs them on an emulator.
 const ON_DEVICE =
-  /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui\/|model\/|di\/|data\/local\/|data\/LibraryReconciler\.kt$))|^gradle\/|\.gradle\.kts$|(^|\/)AndroidManifest\.xml$/;
+  /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui\/|model\/|di\/|data\/local\/|data\/LibraryReconciler\.kt$))|^gradle\/|^gradle\.properties$|\.gradle\.kts$|(^|\/)AndroidManifest\.xml$/;
 // How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
 const BOT_AS_AUTHOR = `app/${BOT}`; // gh pr view
 const BOT_AS_COMMENTER = `${BOT}[bot]`; // REST API
