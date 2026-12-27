@@ -110,6 +110,23 @@ class PlayerRepositoryImplRepeatOneRemovalTest {
         }
 
     @Test
+    fun `once playback has ended, removing the current slot does not start the next one`() =
+        runTest {
+            val queue = repeatOneQueue(size = 4, current = 3)
+            val repository = queueRepository(queue)
+            repository.remove("q4")
+            runCurrent()
+            assertTrue(queue.ended)
+
+            repository.remove("q1")
+            runCurrent()
+
+            assertEquals(emptyList<String>(), queue.seeks)
+            assertTrue(queue.ended)
+            assertEquals(listOf("q2", "q3"), queue.slots)
+        }
+
+    @Test
     fun `removing the only slot empties the queue`() =
         runTest {
             val queue = repeatOneQueue(size = 1, current = 0)

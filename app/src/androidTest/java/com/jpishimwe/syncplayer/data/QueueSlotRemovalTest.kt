@@ -101,6 +101,26 @@ class QueueSlotRemovalTest {
         assertPlaying("a", queue = listOf("a", "c", "d"))
     }
 
+    @Test
+    fun removeSlots_does_not_wake_a_player_that_has_ended() {
+        onMain {
+            player.seekToDefaultPosition(4)
+            player.removeSlots(setOf(4))
+            player.playWhenReady = true
+        }
+        awaitState(Player.STATE_ENDED)
+        onMain { states.clear() }
+
+        onMain { player.removeSlots(setOf(0)) }
+
+        SystemClock.sleep(SETTLE_MS)
+        onMain {
+            assertEquals(Player.STATE_ENDED, player.playbackState)
+            assertEquals(emptyList<Int>(), states)
+            assertEquals(3, player.mediaItemCount)
+        }
+    }
+
     private fun shuffle(vararg order: Int) =
         onMain {
             player.setShuffleOrder(DefaultShuffleOrder(order, 0L))
@@ -162,5 +182,6 @@ class QueueSlotRemovalTest {
         const val ITEM_DURATION_US = 60_000_000L
         const val TIMEOUT_MS = 10_000L
         const val POLL_MS = 20L
+        const val SETTLE_MS = 500L
     }
 }

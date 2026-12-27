@@ -75,9 +75,14 @@ internal class FakeQueue(
             every { controller.currentMediaItemIndex } answers { current }
             every { controller.currentTimeline } returns timeline
             every { controller.repeatMode } returns repeatMode
+            every { controller.playbackState } answers {
+                if (ended) Player.STATE_ENDED else Player.STATE_READY
+            }
             every { controller.shuffleModeEnabled } returns (shuffleOrder != null)
             every { controller.seekToDefaultPosition(any()) } answers {
                 current = firstArg()
+                // As Media3 does: a seek wakes an ended player.
+                ended = false
                 seeks.add(slots[current])
             }
             every { controller.removeMediaItem(any()) } answers {

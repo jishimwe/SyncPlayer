@@ -12,14 +12,19 @@ import androidx.media3.common.Player
  *
  * Under Repeat One, playback is moved to the following item before the playing one is removed.
  * Media3 looks for a removed item's successor with the current repeat mode, which here is the
- * removed item itself, so it would end playback at the top of the queue (#274).
+ * removed item itself, so it would end playback at the top of the queue (#274). Not once playback
+ * has ended: a seek wakes an ended player, and the next song would start by itself.
  */
 internal fun Player.removeSlots(indices: Set<Int>) {
     val current = currentMediaItemIndex
     // Before any removal: a MediaController answers one with a placeholder timeline that has lost
     // the shuffle order.
     val following =
-        if (current in indices && repeatMode == Player.REPEAT_MODE_ONE) {
+        if (
+            current in indices &&
+            repeatMode == Player.REPEAT_MODE_ONE &&
+            playbackState != Player.STATE_ENDED
+        ) {
             followingSlotOutside(indices)
         } else {
             C.INDEX_UNSET
@@ -47,7 +52,8 @@ internal fun Player.removeSlots(indices: Set<Int>) {
 
 /**
  * The first item after the playing one, in play order, that is not in [indices], or
- * [C.INDEX_UNSET]. Repeat One is walked as off, the way a next-press treats it.
+ * [C.INDEX_UNSET]. Repeat One is walked as off, the way a next-press treats it. For the ~300ms a
+ * MediaController still holds a placeholder timeline after an earlier change, that is list order.
  */
 private fun Player.followingSlotOutside(indices: Set<Int>): Int {
     val timeline = currentTimeline
