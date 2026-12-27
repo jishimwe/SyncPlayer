@@ -163,7 +163,7 @@
     <string name="cd_add_songs">Add songs to %1$s</string>
     <string name="cd_add_songs_picker">Add songs</string>
     <string name="cd_no_album_art">No album art</string>
-    <string name="cd_pause_playlist">Pause playlist</string>
+    <string name="cd_pause_playlist">Pause %1$s</string>
 
     <!-- Widget -->
     <!-- The receiver's android:label. This is the name the host widget picker lists and searches
