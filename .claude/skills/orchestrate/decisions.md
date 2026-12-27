@@ -36,9 +36,8 @@ page, so the answer cannot change under you. Then get both documents with `db_ge
 to a file, and run `node scripts/orchestrator/decision.mjs comment <decision> <answer>`. If it fails, the
 answer cannot be used (exit 2: it is for an older version), so set `status` back to `open` and leave it
 waiting. Otherwise post the output unchanged on the issue, unless it is there already. On approval, the
-issue goes on your list: step 6 takes it up in its turn, once step 3 has posted its questions. Set `status`
-to `done` when the issue closes. If the options were turned down, write better ones from the comment, raise
-`rev` and set `status` to `open`.
+issue goes on your list: step 6 takes it up in its turn, once step 3 has posted its questions. If the options
+were turned down, write better ones from the comment, raise `rev` and set `status` to `open`.
 
 If the question was the one asked after three failed reviews, `failed-review.md` beside this file says what
 to do with each answer.

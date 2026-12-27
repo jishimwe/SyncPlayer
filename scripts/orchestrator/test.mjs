@@ -748,9 +748,10 @@ describe("skill", () => {
   test("SKILL.md says to read it again after a summary, before step 1", () => {
     assert.match(skill.split("\n## ")[0], /After every summary of this conversation, read this file again in full/);
   });
-  test("SKILL.md names every part beside it, and each one it names is there", () => {
-    const named = new Set([...skill.matchAll(/`([a-z-]+\.md)`/g)].map(([, name]) => name));
+  // A part that SKILL.md only mentions, without saying to read it, would never be read.
+  test("SKILL.md says to read every part beside it, and each of those is there", () => {
+    const toRead = new Set([...skill.matchAll(/read `([\w-]+\.md)` beside this file/g)].map(([, name]) => name));
     const parts = readdirSync(folder).filter((name) => name.endsWith(".md") && name !== "SKILL.md");
-    assert.deepEqual([...named].sort(), parts.sort());
+    assert.deepEqual([...toRead].sort(), parts.sort());
   });
 });

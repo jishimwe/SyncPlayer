@@ -422,8 +422,8 @@ puts the skill back, but its [docs](https://code.claude.com/docs/en/skills) prom
 | Rule now | Held by |
 |----------|---------|
 | `SKILL.md` opens with the rule to read it again in full after every summary | The skill. `test.mjs` checks that the rule is there |
-| What a run needs at one moment only is a file beside `SKILL.md`, which says when to read it. No summary brings these files back | The skill. `test.mjs` checks the names |
-| `SKILL.md` stays under 19,000 characters | `test.mjs`. Neither the gates nor CI runs it |
+| What a run needs at one moment only is a file beside `SKILL.md`, which says when to read it. No summary brings these files back | The skill. `test.mjs` checks that it says to read each |
+| `SKILL.md` has at most 19,000 characters | `test.mjs`. Neither the gates nor CI runs it |
 
 - 19,000 characters is a little under 5,000 tokens as Claude Code seems to count them. The docs do not say how
   it counts. Over 30 summaries in this project, its own figures came to about 3.9 characters for a token.
