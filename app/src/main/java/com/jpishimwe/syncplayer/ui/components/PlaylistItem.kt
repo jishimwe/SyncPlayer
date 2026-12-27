@@ -166,9 +166,9 @@ fun PlaylistItem(
                     },
                 contentDescription =
                     if (playbackState == PlaylistPlaybackState.Playing) {
-                        stringResource(R.string.cd_pause_playlist)
+                        stringResource(R.string.cd_pause_playlist, playlist.name)
                     } else {
-                        stringResource(R.string.cd_play_playlist)
+                        stringResource(R.string.cd_play_playlist, playlist.name)
                     },
                 tint = iconTint,
             )
@@ -181,7 +181,7 @@ fun PlaylistItem(
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.cd_item_options),
+                    contentDescription = stringResource(R.string.cd_item_options, playlist.name),
                     tint = iconTint,
                 )
             }
