@@ -56,7 +56,8 @@ interface PlayerRepository {
 
     /**
      * Removes every slot in [queueItemIds] as one change, with a single write of the saved queue.
-     * If the playing slot is among them, playback moves to the next slot that stays.
+     * If the playing slot is among them, the player picks what follows, as for a single removal: the
+     * next slot that stays, or a stop at the first one when none follows or under Repeat One (#274).
      */
     suspend fun removeFromQueue(queueItemIds: Set<String>)
 

@@ -574,8 +574,8 @@ class PlayerRepositoryImpl
          * Removes the items at [indices], with one controller call per run of neighbours: each call
          * makes a new timeline on both sides of the session.
          *
-         * The playing item goes last, on its own, so that playback moves once, straight to an item
-         * that stays.
+         * The playing item goes last, on its own, so that playback moves at most once, and never
+         * onto an item that is about to go.
          */
         private fun Player.removeSlots(indices: Set<Int>) {
             val current = currentMediaItemIndex
