@@ -440,6 +440,30 @@ twice shows +2 after a sync, and a later Takeout changes nothing.
 7. **What does an unlike do?** Leaning: nothing. Clearing a rating the user may have set by hand is
    worse than a stale one.
 
+8. **Should ListenBrainz replace our own capture?** See below; undecided.
+
+### Option under consideration: ListenBrainz
+
+Noted 2026-12-28; the user has not decided. Scrobblers already do what Phases 2 and 5 would build. They
+send each finished play to ListenBrainz, which has an open API, and SyncPlayer would pull new plays from
+it: Pano Scrobbler for the YouTube Music app, Web Scrobbler for the browser, and built in for clients
+such as Limusic.
+
+- **For**: one importer instead of a capture service *and* an extension. It runs by itself, covers
+  desktop from the start, and should keep same-day repeats, which Takeout drops. Takeout stays the
+  backfill.
+- **Against**: it needs a third-party service and two extra apps. Listening history leaves the user's
+  devices. Its counting rule differs (Limusic sends at half the track or 4 minutes; SyncPlayer counts at
+  70% or 2.5 minutes). Only plays arrive, not skips.
+- **Check first**: whether listens can be private; how plays are identified (`videoId`, or only title
+  and artist); that a real repeat arrives twice; and that SyncPlayer's own plays are never scrobbled,
+  or they would count twice.
+- **Phase 0b's probe still matters**: Pano reads the same media session, so whatever YouTube Music does
+  not share, Pano cannot send either.
+
+Rejected at the same time: **embedding a YouTube Music client**, as Limusic does. It means keeping up
+with YouTube's private API, stream protection and bot checks, and it breaks the scope boundary (#98).
+
 ## Findings
 
 Phase 0a, 2026-12-24, on the real account. The library is the 2026-11-14 backup (1 330 songs).
