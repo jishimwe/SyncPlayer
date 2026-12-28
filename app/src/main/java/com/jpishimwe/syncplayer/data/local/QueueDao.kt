@@ -41,7 +41,4 @@ interface QueueDao {
         clearQueue()
         insertList(queueEntities)
     }
-
-    @Query("DELETE FROM queue WHERE position > :currentPosition")
-    suspend fun clearUpcoming(currentPosition: Int)
 }

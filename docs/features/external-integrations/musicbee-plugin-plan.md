@@ -15,7 +15,7 @@ tags:
 
 Parent plan: [[sync-providers-plan]]. This is the concrete design for the second of the two first external providers: a **bidirectional** MusicBee plugin that reads and writes the same Firestore schema SyncPlayer (Android) uses, so play counts, ratings, and playlists stay consistent whether you listen in MusicBee on the desktop or SyncPlayer on the phone.
 
-MusicBee is fundamentally different from the YTM extension ([[ytm-extension-plan]]) in one dimension that drives almost every decision: **writes flow in both directions**. MusicBee has a rich native plugin SDK (`MusicBeeApiInterface`) that lets us both observe tag changes (play count increments, rating changes, playlist edits) and write back to the library (tags, playlists, metadata). YTM's phase 1 is read-only; MusicBee's phase 1 is full bidirectional sync. Everything downstream — event model, delta merging, conflict resolution on pull-back — is shaped by that.
+MusicBee is fundamentally different from YouTube Music ([[ytm-sync-plan]]) in one dimension that drives almost every decision: **writes flow in both directions**. MusicBee has a rich native plugin SDK (`MusicBeeApiInterface`) that lets us both observe tag changes (play count increments, rating changes, playlist edits) and write back to the library (tags, playlists, metadata). YTM's phase 1 is read-only; MusicBee's phase 1 is full bidirectional sync. Everything downstream — event model, delta merging, conflict resolution on pull-back — is shaped by that.
 
 ### Constraints that shape the design
 
@@ -252,7 +252,7 @@ Each non-trivial decision with *why chosen*, *alternatives*, and *tradeoff taken
 ### Repo layout — monorepo
 
 - **Chosen because** the fingerprint algorithm and Firestore schema have three implementations (Kotlin, JS, C#) that must agree byte-for-byte. Monorepo makes this a single CI gate: `shared/fingerprint-vectors.json` is produced by the Kotlin tests and consumed by the JS and C# tests in the same build. Schema changes land atomically in one PR touching all three DTOs — no coordinated three-repo migrations.
-- **Layout:** `app/` (existing Android), `musicbee-plugin/` (this plugin, .NET 4.7.2), `ytm-extension/` (TS + Vite), `shared/fingerprint-vectors.json`, per-path workflows in `.github/workflows/`. Full tree in [[ytm-extension-plan#Repo layout — monorepo]].
+- **Layout:** `app/` (existing Android), `musicbee-plugin/` (this plugin, .NET 4.7.2), `ytm-extension/` (TS + Vite), `shared/fingerprint-vectors.json`, per-path workflows in `.github/workflows/`. `ytm-extension/` exists only if [[ytm-sync-plan]] Phase 5 is built.
 - **Alternatives:**
   - **Separate repos** (one per component): cleaner write-access scoping for external maintainers; Gradle, MSBuild, and Vite never coexist in one clone. Rejected because (a) solo maintainer — no access-scoping win, (b) toolchain disjointness is solvable with `paths:` filters, (c) every schema change becomes a three-repo migration.
   - **Git submodule:** half the coordination tax of separate repos with submodule-update friction on top.
@@ -286,7 +286,7 @@ public static class SongFingerprint
 }
 ```
 
-**Conformance tests:** shared `fingerprint-vectors.json` fixture produced by the Kotlin test suite. The C# test project reads the same file and asserts every vector round-trips. Same fixture consumed by the JS port in the YTM extension.
+**Conformance tests:** shared `fingerprint-vectors.json` fixture produced by the Kotlin test suite. The C# test project reads the same file and asserts every vector round-trips.
 
 **Pitfalls documented for C# port authors:**
 - **`ToLower` vs. `ToLowerInvariant`:** Turkish and Azeri locales apply "İ/I/ı" folding in `ToLower` that breaks cross-platform parity. Kotlin's `lowercase()` with no args is locale-insensitive (Unicode default case-fold). Use `ToLowerInvariant` in C# to match — verified via fixture.
@@ -753,7 +753,7 @@ Android has no per-sync action for MusicBee (no "sync MusicBee from Android" but
 ## References
 
 - Parent plan: [[sync-providers-plan]]
-- Sibling plan: [[ytm-extension-plan]]
+- Sibling plan: [[ytm-sync-plan]]
 - Fingerprint source: `app/src/main/java/com/jpishimwe/syncplayer/data/sync/SongFingerprint.kt`
 - Conflict rules: `app/src/main/java/com/jpishimwe/syncplayer/data/sync/ConflictResolver.kt`
 - Firestore schema: `app/src/main/java/com/jpishimwe/syncplayer/data/sync/FirestoreModels.kt`

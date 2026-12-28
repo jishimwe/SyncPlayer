@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -14,7 +15,9 @@ import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.flow.first
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -48,6 +51,57 @@ data class SavedPlaybackSession(
     val shuffleEnabled: Boolean,
 )
 
+/** The saved [rows] that can be played, in order, and the [place] to resume from if it is known. */
+internal data class ResumableQueue(
+    val rows: List<QueueEntity>,
+    val place: Place?,
+) {
+    data class Place(
+        val index: Int,
+        val positionMs: Long,
+    )
+}
+
+/**
+ * The one rule for what comes back from disk, for the app and for the paths without its UI.
+ *
+ * [rows] are walked, not the distinct songs, so a track queued twice comes back as two slots, each
+ * with its own row id. Rows whose song is not in [playable] are left out, and do not cost the place.
+ *
+ * The saved ids were read off the player, so when they name the same songs they also decide the
+ * order: older versions could save two rows on one position. Rows they do not name, such as a song
+ * that was missing and is back, are kept by position. When they name a song that has no row, Room has
+ * moved on since (a queue edit that raced a process death): the rows alone decide the order, and there
+ * is no place to resume from.
+ */
+internal fun resumableQueue(
+    rows: List<QueueEntity>,
+    playable: Set<Long?>,
+    prefs: Preferences,
+): ResumableQueue {
+    val found = rows.filter { it.songId in playable }.sortedBy { it.position }
+    // An id that is not a number stays in the list, as null, so that the index still counts it.
+    val savedIds =
+        prefs[PlaybackStateKeys.QUEUE_IDS]?.split(",")?.map { it.toLongOrNull() }.orEmpty()
+
+    val waiting = found.groupByTo(HashMap()) { it.songId }
+    val named = savedIds.filter { it in playable }.map { waiting[it]?.removeFirstOrNull() }
+    val queued = rows.mapTo(HashSet()) { it.songId }
+    val allHaveRows = null !in named && savedIds.all { it == null || it in queued }
+    val ordered = if (allHaveRows && named.size == found.size) named.filterNotNull() else found
+
+    val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
+    val playing = savedIds.getOrNull(savedIndex)
+    // A playing song that is gone gives its place to the next one, which starts from its beginning.
+    val row = named.getOrNull(savedIds.take(savedIndex.coerceAtLeast(0)).count { it in playable })
+    val savedMs = prefs[PlaybackStateKeys.POSITION]?.coerceAtLeast(0L) ?: 0L
+    val place =
+        ResumableQueue
+            .Place(ordered.indexOf(row), if (playing in playable) savedMs else 0L)
+            .takeIf { allHaveRows && savedIndex in savedIds.indices && row != null }
+    return ResumableQueue(ordered.mapIndexed { i, row -> row.copy(position = i) }, place)
+}
+
 /**
  * Rebuilds the last playback session from Room + DataStore, for the paths that have to restore
  * playback **without the app's UI ever opening**: the home-screen widget's transports, Android
@@ -67,40 +121,24 @@ class SavedPlaybackSessionReader
     ) {
         /** The saved session, or `null` when there is nothing playable to resume. */
         suspend fun read(): SavedPlaybackSession? {
-            val queue = queueDao.getQueue().sortedBy { it.position }
-            if (queue.isEmpty()) return null
+            val rows = queueDao.getQueue()
+            if (rows.isEmpty()) return null
 
             val songsById =
                 songRepository
-                    .getSongsByIds(queue.map { it.songId })
+                    .getSongsByIds(rows.map { it.songId })
                     .first()
                     .associateBy { it.id }
-
-            // Walk the queue rows, not the deduped song list, so a track queued twice restores as
-            // two MediaItems each stamped with its own row id -- the rule restoreQueue() follows.
-            val mediaItems = queue.mapNotNull { row -> songsById[row.songId]?.toMediaItem(row.id) }
-            if (mediaItems.isEmpty()) return null
-
             val prefs = dataStore.data.first()
-            // The DataStore snapshot only describes *this* queue. If Room has moved on since it was
-            // written (a queue edit that raced a process death) the saved index points at a track
-            // that is no longer there, so fall back to the top rather than resume the wrong song.
-            val savedIds =
-                prefs[PlaybackStateKeys.QUEUE_IDS]
-                    ?.split(",")
-                    ?.mapNotNull { it.toLongOrNull() }
-            val describesThisQueue = savedIds != null && savedIds == queue.map { it.songId }
-
-            val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
-            val inRange = describesThisQueue && savedIndex in mediaItems.indices
-            val startIndex = if (inRange) savedIndex else 0
-            val startPositionMs = if (inRange) prefs[PlaybackStateKeys.POSITION] ?: 0L else 0L
+            val saved = resumableQueue(rows, songsById.keys, prefs)
+            if (saved.rows.isEmpty()) return null
 
             val repeatOrdinal = prefs[PlaybackStateKeys.REPEAT_MODE] ?: RepeatMode.OFF.ordinal
             return SavedPlaybackSession(
-                mediaItems = mediaItems,
-                startIndex = startIndex,
-                startPositionMs = startPositionMs.coerceAtLeast(0L),
+                mediaItems =
+                    saved.rows.map { songsById.getValue(it.songId).toMediaItem(it.id) },
+                startIndex = saved.place?.index ?: 0,
+                startPositionMs = saved.place?.positionMs ?: 0L,
                 repeatMode =
                     when (RepeatMode.entries.getOrElse(repeatOrdinal) { RepeatMode.OFF }) {
                         RepeatMode.OFF -> Player.REPEAT_MODE_OFF
@@ -123,10 +161,10 @@ class SavedPlaybackSessionReader
  * 2026-09-15: three widget skips, then a relaunch, and the player returned to the track from before
  * the skips.
  *
- * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue,
- * and writing the ids there would only risk disagreeing with Room. When both writers are live they
- * write the same values from the same player, so the pair is at worst redundant, never stale --
- * the property the position-persist path already relies on.
+ * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue. A
+ * restore can hand the player a shorter queue than the saved one, so it calls [persistRestored] first,
+ * and the index and the ids keep describing the same list. When both writers are live they write
+ * from the same player, each after every change, so the last write is up to date.
  *
  * [replaceQueue] is the one place the service changes the queue's *contents*: a song tapped in
  * Android Auto, expanded to its album (#273). The app's own changes are saved by
@@ -141,7 +179,7 @@ class SavedPlaybackSessionWriter
         /**
          * Saves [mediaItems] as the whole queue, to resume from the start of the one at
          * [startIndex]. Each item must carry the queue id stamped by [toMediaItem]: the app removes
-         * and reorders only slots whose id is also a saved row's.
+         * only slots whose id is also a saved row's, and finds the slot to reorder by it.
          *
          * An empty list is ignored, so that it cannot wipe a queue that can still be resumed.
          */
@@ -168,6 +206,16 @@ class SavedPlaybackSessionWriter
             }
         }
 
+        /** Saves the queue and place that [session] is about to give the player, in one write. */
+        suspend fun persistRestored(session: SavedPlaybackSession) {
+            editOrLog { prefs ->
+                prefs[PlaybackStateKeys.QUEUE_IDS] =
+                    session.mediaItems.joinToString(",") { it.mediaId }
+                prefs[PlaybackStateKeys.QUEUE_INDEX] = session.startIndex
+                prefs[PlaybackStateKeys.POSITION] = session.startPositionMs
+            }
+        }
+
         suspend fun persist(
             queueIndex: Int,
             positionMs: Long,
@@ -175,7 +223,7 @@ class SavedPlaybackSessionWriter
             shuffleEnabled: Boolean,
         ) {
             if (queueIndex < 0) return
-            dataStore.edit { prefs ->
+            editOrLog { prefs ->
                 prefs[PlaybackStateKeys.QUEUE_INDEX] = queueIndex
                 prefs[PlaybackStateKeys.POSITION] = positionMs.coerceAtLeast(0L)
                 prefs[PlaybackStateKeys.REPEAT_MODE] =
@@ -185,6 +233,15 @@ class SavedPlaybackSessionWriter
                         else -> RepeatMode.OFF.ordinal
                     }
                 prefs[PlaybackStateKeys.SHUFFLE] = shuffleEnabled
+            }
+        }
+
+        /** A place that cannot be saved (a full disk, for example) must not stop the music. */
+        private suspend fun editOrLog(transform: (MutablePreferences) -> Unit) {
+            try {
+                dataStore.edit { transform(it) }
+            } catch (e: IOException) {
+                logE("The playback state was not saved", e)
             }
         }
     }

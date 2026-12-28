@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 class WidgetPlaybackCommandHandlerTest {
     private val player = mockk<Player>(relaxed = true)
     private val savedSession = mockk<SavedPlaybackSessionReader>()
-    private val handler = WidgetPlaybackCommandHandler(player, savedSession)
+    private val handler = WidgetPlaybackCommandHandler(player, savedSession, mockk(relaxed = true))
 
     private fun saved(
         count: Int = 4,

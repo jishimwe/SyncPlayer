@@ -58,7 +58,10 @@ internal fun HomeScreenPager(
 ) {
     val currentSongId = playerUiState.currentSong?.id
     val currentAlbumKey = playerUiState.currentSong?.albumKey
-    val currentArtistName = playerUiState.currentSong?.artist
+    val currentArtists =
+        remember(playerUiState.currentSong?.artist, playerUiState.currentSong?.albumArtist) {
+            playerUiState.currentSong.artistTiles()
+        }
     val isCurrentlyPlaying = playerUiState.playbackState == PlaybackState.PLAYING
 
     // One [onEvent] handler, adapted once to the focused callback shapes every tab expects.
@@ -167,7 +170,7 @@ internal fun HomeScreenPager(
                         artists = libraryUiState.artists,
                         allSongs = libraryUiState.songs,
                         songsByArtist = libraryUiState.songsByArtist,
-                        currentArtistName = currentArtistName,
+                        currentArtists = currentArtists,
                         isCurrentlyPlaying = isCurrentlyPlaying,
                         sortOrder = sortOrders.artists,
                         onSortOrderChanged = sortChanged(LibraryTab.ARTISTS),
@@ -222,7 +225,7 @@ internal fun HomeScreenPager(
                         recentArtists = metadataUiState.recentlyPlayedArtists,
                         currentSongId = currentSongId,
                         currentAlbumKey = currentAlbumKey,
-                        currentArtistName = currentArtistName,
+                        currentArtists = currentArtists,
                         isPlaying = isCurrentlyPlaying,
                         onSongClick = onSongs,
                         onShufflePlay = onShuffle,

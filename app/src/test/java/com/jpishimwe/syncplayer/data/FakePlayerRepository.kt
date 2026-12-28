@@ -3,7 +3,6 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
-import com.jpishimwe.syncplayer.ui.player.RepeatMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,11 +38,6 @@ class FakePlayerRepository : PlayerRepository {
     var clearQueueCallCount = 0
     var initializeCallCount = 0
     var releaseCallCount = 0
-    var restoreSavedStateCallCount = 0
-    var lastRestoredQueueIndex: Int? = null
-    var lastRestoredPositionMs: Long? = null
-    var lastRestoredRepeatMode: RepeatMode? = null
-    var lastRestoredShuffleEnabled: Boolean? = null
 
     override suspend fun initialize() {
         initializeCallCount++
@@ -149,19 +143,6 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun clearQueue() {
         clearQueueCallCount++
-    }
-
-    override suspend fun restoreSavedState(
-        queueIndex: Int,
-        positionMs: Long,
-        repeatMode: RepeatMode,
-        shuffleEnabled: Boolean,
-    ) {
-        restoreSavedStateCallCount++
-        lastRestoredQueueIndex = queueIndex
-        lastRestoredPositionMs = positionMs
-        lastRestoredRepeatMode = repeatMode
-        lastRestoredShuffleEnabled = shuffleEnabled
     }
 
     // Test helpers

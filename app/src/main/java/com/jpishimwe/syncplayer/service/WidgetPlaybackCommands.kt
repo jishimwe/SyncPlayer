@@ -5,6 +5,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.SessionCommand
 import com.jpishimwe.syncplayer.data.SavedPlaybackSession
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
+import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
 import com.jpishimwe.syncplayer.util.logD
 
 /**
@@ -41,6 +42,7 @@ internal object WidgetPlaybackCommands {
 internal class WidgetPlaybackCommandHandler(
     private val player: Player,
     private val savedSession: SavedPlaybackSessionReader,
+    private val savedSessionWriter: SavedPlaybackSessionWriter,
 ) {
     /** Runs [action]; returns false if it is not one of ours, so the caller can refuse it. */
     suspend fun handle(action: String): Boolean {
@@ -87,6 +89,7 @@ internal class WidgetPlaybackCommandHandler(
             logD("Widget: nothing saved to resume")
             return
         }
+        savedSessionWriter.persistRestored(saved)
         val (index, positionMs) = startAt(saved)
         player.repeatMode = saved.repeatMode
         player.shuffleModeEnabled = saved.shuffleEnabled

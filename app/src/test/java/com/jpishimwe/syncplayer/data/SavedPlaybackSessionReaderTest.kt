@@ -109,6 +109,33 @@ class SavedPlaybackSessionReaderTest {
         }
 
     @Test
+    fun `falls back to the top when the saved ids name a song the queue no longer has`() =
+        runTest {
+            val saved =
+                reader(rows(50L, 11L, 51L)) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 0
+                    prefs[PlaybackStateKeys.POSITION] = 9_000L
+                }.read()
+
+            assertEquals(0, saved!!.startIndex)
+            assertEquals(0L, saved.startPositionMs)
+        }
+
+    @Test
+    fun `an album taken from the old queue keeps its own order`() =
+        runTest {
+            val saved =
+                reader(rows(12L, 10L)) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 1
+                }.read()
+
+            assertEquals(listOf("12", "10"), saved!!.mediaItems.map { it.mediaId })
+            assertEquals(0, saved.startIndex)
+        }
+
+    @Test
     fun `falls back to the top when the saved index is out of range`() =
         runTest {
             val saved =
@@ -150,7 +177,7 @@ class SavedPlaybackSessionReaderTest {
     @Test
     fun `a track queued twice restores as two items`() =
         runTest {
-            // Walks the queue rows, not the deduped song list -- the rule restoreQueue() follows,
+            // Walks the queue rows, not the deduped song list -- the rule the app follows,
             // so a duplicate in the queue survives a process death instead of collapsing.
             val saved =
                 reader(rows(10L, 10L, 11L)) { prefs ->
@@ -182,5 +209,40 @@ class SavedPlaybackSessionReaderTest {
                 saved?.mediaItems?.map { it.mediaId },
             )
             assertEquals(1, saved?.startIndex)
+        }
+
+    @Test
+    fun `keeps the place when a song before it is gone`() =
+        runTest {
+            val saved =
+                reader(rows(10L, 11L, 12L), songs = listOf(song(10L), song(12L))) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 2
+                    prefs[PlaybackStateKeys.POSITION] = 52_108L
+                }.read()
+
+            assertEquals(listOf("10", "12"), saved?.mediaItems?.map { it.mediaId })
+            assertEquals(1, saved?.startIndex)
+            assertEquals(52_108L, saved?.startPositionMs)
+        }
+
+    @Test
+    fun `follows the saved ids when an older version saved two rows on one position`() =
+        runTest {
+            val clashing =
+                listOf(
+                    QueueEntity(id = "a", songId = 10L, position = 0),
+                    QueueEntity(id = "b", songId = 11L, position = 2),
+                    QueueEntity(id = "c", songId = 12L, position = 2),
+                )
+            val saved =
+                reader(clashing) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,12,11"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 2
+                    prefs[PlaybackStateKeys.POSITION] = 52_108L
+                }.read()
+
+            assertEquals(listOf("10", "12", "11"), saved?.mediaItems?.map { it.mediaId })
+            assertEquals(2, saved?.startIndex)
         }
 }

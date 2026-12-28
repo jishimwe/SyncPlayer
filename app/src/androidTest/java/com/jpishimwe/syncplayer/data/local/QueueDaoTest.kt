@@ -102,24 +102,6 @@ class QueueDaoTest {
         }
 
     @Test
-    fun clearUpcoming_removesOnlyRowsAfterCurrentPosition() =
-        runTest {
-            dao.insertList(
-                listOf(
-                    QueueEntity(id = "a", songId = 1L, position = 0),
-                    QueueEntity(id = "b", songId = 2L, position = 1),
-                    QueueEntity(id = "c", songId = 3L, position = 2),
-                ),
-            )
-
-            dao.clearUpcoming(0)
-
-            val queue = dao.getQueue()
-            assertEquals(1, queue.size)
-            assertEquals("a", queue[0].id)
-        }
-
-    @Test
     fun replaceQueue_leavesOnlyTheNewRows() =
         runTest {
             dao.insertList(

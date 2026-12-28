@@ -12,6 +12,10 @@ tags:
 
 ## Overview
 
+> **Changed 2026-12-28.** `restoreQueue()`, `restorePlayerState()` and `restoreSavedState()`, named below, are now one
+> private `restoreSavedSession()`. It loads the queue and its place in one command, by the rule in `resumableQueue`
+> (`SavedPlaybackSession.kt`), which the widget and Android Auto share. Queue edits wait until it is finished.
+
 Player and library tab state now survive all forms of process death — including user-initiated dismissal (swipe from Recents) — via DataStore Preferences (disk-backed). `PlayerRepositoryImpl` writes queue IDs, queue index, playback position, repeat mode, and shuffle on every meaningful playback event, then restores them in `initialize()` after loading the queue from Room. `LibraryViewModel` writes and reads the selected tab ordinal from DataStore. The live-service case is handled by a guard in `restoreQueue()` that skips clearing the MediaController when it already has items.
 
 ## What was built
