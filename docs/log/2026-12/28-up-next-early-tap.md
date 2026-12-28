@@ -5,5 +5,6 @@ The app deals a shuffle order, shows it, and hands it to the service (`ShuffleDe
 the restored queue and one for the tapped one, before the service ran either. The service asked first for the restored
 queue, and an order that did not fit was thrown away. It is now kept until its own queue arrives.
 
-Known, not changed: when the tapped queue has the same length and starts at the same place as the restored one, the
-service still uses the order too early, and "Up next" can still be wrong for that one song.
+Known, not changed: when two queues in a row have the same length and starting place, the service still uses the second
+order too early, and "Up next" can still be wrong for that one song. Tapping the same song twice while the app is starting
+is one way to get there.

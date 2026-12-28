@@ -18,7 +18,8 @@ import kotlin.random.Random
  *
  * This works because `PlaybackService` runs in the app's process -- it is an in-memory hand-off,
  * both sides on the main thread. A path the app did not start (a widget restore, Android Auto,
- * playback resumption) finds nothing prepared, or one that no longer fits, and gets a fresh deal.
+ * playback resumption) finds nothing prepared, or one that does not fit, and gets a fresh deal. If
+ * an unused order happens to fit, it gets that one, which is as random as a fresh one.
  */
 @Singleton
 class ShuffleDealer(
