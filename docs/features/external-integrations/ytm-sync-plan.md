@@ -47,7 +47,7 @@ have counted about 47% too many plays, on top of being unofficial.
 | D1 | **Takeout is the backfill and the cross-check; live capture is the day-to-day source.** Replaces the earlier "pull only" decision. The import is by hand, normally **once** (see [[#Automating Takeout]]). | user, 2026-12-24; manual import 2026-12-27 |
 | D2 | **Android does the matching**, on the device that holds the library, with the answer remembered. | user, 2026-09-26 |
 | D3 | **One ledger.** Live capture decides what it saw; Takeout adds only what no observer saw. | proposed |
-| D4 | **Official APIs and exports only.** No internal YouTube API, and no pasted browser headers ([[audit-2026-10-07]] SEC-4). | user, 2026-12-22; internal API dropped 2026-12-24 |
+| D4 | **Official APIs and exports only.** No internal YouTube API, and no pasted browser headers: they are a full sign-in session. | user, 2026-12-22; internal API dropped 2026-12-24 |
 | D5 | **One owner device ingests**, recorded in `providers/ytm.ownerInstallId`. The others receive the result through song sync. | proposed |
 | D6 | **YouTube plays get their own field**, `ytmPlayCount`, with its own sync clock. Never added into `playCount`. | user, 2026-12-22 |
 | D7 | **YouTube history rows stay on the owner device** (see [[#History rows]]). | proposed |
