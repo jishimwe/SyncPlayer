@@ -10,9 +10,11 @@ import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_SQL
 import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_SQL
 import com.jpishimwe.syncplayer.model.Album
+import com.jpishimwe.syncplayer.model.AlbumSpelling
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.ArtistImage
+import com.jpishimwe.syncplayer.model.ArtistSpelling
 import com.jpishimwe.syncplayer.model.RatingConverter
 import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_NAME
 import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_SQL
@@ -36,7 +38,7 @@ import com.jpishimwe.syncplayer.model.SongResolved
  * [Album] / [Artist] and this function both reference, so the annotation and the migration
  * literally cannot drift apart the way the six `SongDao` queries drifted from each other (#158).
  */
-private fun createViewSql(
+internal fun createViewSql(
     viewName: String,
     selectSql: String,
 ): String = "CREATE VIEW `$viewName` AS ${selectSql.trim()}"
@@ -46,7 +48,7 @@ private fun createViewSql(
  * [SyncPlayerDatabase.MIGRATION_10_11] must keep creating *this* shape: the live constants now
  * read `songs_resolved`, which does not exist until [SyncPlayerDatabase.MIGRATION_11_12]. Room
  * never validates a v11 schema in this build -- every upgrade runs straight on to v12, which drops
- * and recreates both views from the live constants -- so these only need to be valid SQL at v11.
+ * and recreates both views from its own frozen text -- so these only need to be valid SQL at v11.
  * Frozen history; never edit them.
  */
 private const val ALBUM_SUMMARIES_V11_VIEW_SQL =
@@ -84,9 +86,11 @@ private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
         ArtistImage::class,
         ArtistAliasEntity::class,
         SongOverrideEntity::class,
+        ArtistSpelling::class,
+        AlbumSpelling::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -110,6 +114,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun songRatingDao(): SongRatingDao
 
     abstract fun librarySummaryDao(): LibrarySummaryDao
+
+    abstract fun nameSpellingDao(): NameSpellingDao
 
     companion object {
         val MIGRATION_4_5 =
@@ -274,9 +280,13 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
                     db.execSQL("DROP VIEW IF EXISTS `$ALBUM_SUMMARIES_VIEW_NAME`")
                     db.execSQL("DROP VIEW IF EXISTS `$ARTIST_SUMMARIES_VIEW_NAME`")
                     db.execSQL("DROP VIEW IF EXISTS `$SONGS_RESOLVED_VIEW_NAME`")
-                    db.execSQL(createViewSql(SONGS_RESOLVED_VIEW_NAME, SONGS_RESOLVED_VIEW_SQL))
-                    db.execSQL(createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_VIEW_SQL))
-                    db.execSQL(createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_VIEW_SQL))
+                    db.execSQL(createViewSql(SONGS_RESOLVED_VIEW_NAME, SONGS_RESOLVED_V12_VIEW_SQL))
+                    db.execSQL(
+                        createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_V12_VIEW_SQL),
+                    )
+                    db.execSQL(
+                        createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V12_VIEW_SQL),
+                    )
                 }
             }
     }

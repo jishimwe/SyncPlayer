@@ -75,24 +75,22 @@ interface ListeningHistoryDao {
      * Grouped exactly as `album_summaries` groups (B12, #129): on the resolved `(album,
      * albumArtist)`, with `artist` meaning `albumArtist` (#158) and `id` the lowest member
      * `albumId`. Grouping on `albumId` showed an album MediaStore split across three ids up to
-     * three times. The art is picked the way the Albums grid picks it -- lowest `(disc,
-     * trackNumber)` member with art -- so a tile shows the same cover in both places.
+     * three times. The art is the Albums grid's own, so a tile shows the same cover in both places.
      */
     @Query(
         """
-        SELECT MIN(s.albumId) AS id, s.album AS name, s.albumArtist AS artist,
-               COUNT(DISTINCT s.id) AS songCount,
-               (SELECT s2.albumArtUri FROM songs_resolved s2
-                WHERE s2.album = s.album
-                AND s2.albumArtist = s.albumArtist
-                AND s2.albumArtUri IS NOT NULL
-                AND s2.hiddenAt = 0
-                ORDER BY s2.disc ASC, s2.trackNumber ASC, s2.id ASC LIMIT 1) AS albumArtUri
-        FROM listening_history h
-        INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
-        GROUP BY s.album, s.albumArtist
-        ORDER BY MAX(h.playedAt) DESC
-        LIMIT :limit
+        SELECT g.id, g.name, g.artist, g.songCount, a.albumArtUri
+        FROM (
+            SELECT MIN(s.albumId) AS id, s.album AS name, s.albumArtist AS artist,
+                   COUNT(DISTINCT s.id) AS songCount, MAX(h.playedAt) AS lastPlayedAt
+            FROM listening_history h
+            INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
+            GROUP BY s.album, s.albumArtist
+            ORDER BY lastPlayedAt DESC
+            LIMIT :limit
+        ) g
+        LEFT JOIN album_summaries a ON a.name = g.name AND a.artist = g.artist
+        ORDER BY g.lastPlayedAt DESC
     """,
     )
     fun getRecentlyPlayedAlbums(limit: Int = 20): Flow<List<Album>>
@@ -100,26 +98,30 @@ interface ListeningHistoryDao {
     /**
      * Returns the most recently played distinct artists, ordered by last play time.
      * artUri mirrors SongDao.getAllArtists(): prefers Deezer image from artist_images,
-     * falls back to the most recently added album art for the artist.
+     * falls back to the most recently added album art for the artist. The limit comes first, so
+     * that art is looked up only for the artists returned.
      */
     @Query(
         """
-        SELECT s.artist AS name,
-               COUNT(DISTINCT s.id) AS songCount,
-               COUNT(DISTINCT s.album) AS albumCount,
+        SELECT g.name, g.songCount, g.albumCount,
                COALESCE(ai.imageUrl,
                    (SELECT s2.albumArtUri FROM songs_resolved s2
-                    WHERE s2.artist = s.artist
+                    WHERE s2.artist = g.name
                     AND s2.albumArtUri IS NOT NULL
                     AND s2.hiddenAt = 0
                     ORDER BY s2.dateAdded DESC LIMIT 1)
                ) AS artUri
-        FROM listening_history h
-        INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
-        LEFT JOIN artist_images ai ON ai.artistName = s.artist
-        GROUP BY s.artist
-        ORDER BY MAX(h.playedAt) DESC
-        LIMIT :limit
+        FROM (
+            SELECT s.artist AS name, COUNT(DISTINCT s.id) AS songCount,
+                   COUNT(DISTINCT s.album) AS albumCount, MAX(h.playedAt) AS lastPlayedAt
+            FROM listening_history h
+            INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
+            GROUP BY s.artist
+            ORDER BY lastPlayedAt DESC
+            LIMIT :limit
+        ) g
+        LEFT JOIN artist_images ai ON ai.artistName = g.name
+        ORDER BY g.lastPlayedAt DESC
         """,
     )
     fun getRecentlyPlayedArtists(limit: Int = 20): Flow<List<Artist>>

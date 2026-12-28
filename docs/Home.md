@@ -40,6 +40,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 
 ### Phase 1 — Library ✅
 - [[library-browsing-plan]] / [[library-browsing-design]]
+- [[name-spellings-design]]
 
 ### Phase 2 — Playback ✅
 - [[playback-plan]] / [[playback-design]]

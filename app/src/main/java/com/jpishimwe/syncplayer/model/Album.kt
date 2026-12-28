@@ -6,23 +6,24 @@ import androidx.room.DatabaseView
 const val ALBUM_SUMMARIES_VIEW_NAME = "album_summaries"
 
 /**
- * The `album_summaries` view's `SELECT`, shared with `SyncPlayerDatabase.MIGRATION_11_12` so a
- * migration cannot hand-retype this and drift from what Room actually expects on the class
+ * The `album_summaries` view's `SELECT`, shared with `MIGRATION_13_14` so a migration
+ * cannot hand-retype this and drift from what Room actually expects on the class
  * below. `@DatabaseView.value` requires a compile-time constant, and this is a `const val`
  * precisely so it can be that single shared source rather than two copies of the same string.
  */
 const val ALBUM_SUMMARIES_VIEW_SQL =
     """
         SELECT MIN(albumId) AS id, album AS name, albumArtist AS artist,
-               COUNT(*) AS songCount,
-               (SELECT s2.albumArtUri FROM songs_resolved s2
-                WHERE s2.album = songs_resolved.album
-                AND s2.albumArtist = songs_resolved.albumArtist
-                AND s2.albumArtUri IS NOT NULL
-                AND s2.hiddenAt = 0
-                ORDER BY s2.disc ASC, s2.trackNumber ASC, s2.id ASC LIMIT 1) AS albumArtUri
-        FROM songs_resolved
-        WHERE hiddenAt = 0
+               COUNT(*) AS songCount, MAX(art) AS albumArtUri
+        FROM (
+            SELECT album, albumArtist, albumId,
+                   FIRST_VALUE(albumArtUri) OVER (
+                       PARTITION BY album, albumArtist
+                       ORDER BY albumArtUri IS NULL, disc, trackNumber, id
+                   ) AS art
+            FROM songs_resolved
+            WHERE hiddenAt = 0
+        )
         GROUP BY album, albumArtist
     """
 
@@ -49,7 +50,9 @@ const val ALBUM_SUMMARIES_VIEW_SQL =
  * No result depends on which row within the group SQLite chooses -- a bare column under
  * `GROUP BY` is otherwise unspecified: [name] and [artist] are the grouping key itself, [id] is
  * `MIN()`, and the art is picked by lowest `(disc, trackNumber)` among members that have art, so
- * it is stable across rescans and a member with no art cannot blank the tile.
+ * it is stable across rescans and a member with no art cannot blank the tile. That art comes from
+ * a window function, so the view reads the library once; a subquery per album read it once per
+ * tile, which the joins of #168 made nearly three times slower.
  */
 @DatabaseView(
     viewName = ALBUM_SUMMARIES_VIEW_NAME,
