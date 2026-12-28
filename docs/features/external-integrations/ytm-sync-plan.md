@@ -267,6 +267,8 @@ The media controls Chrome shows for every tab have an Android equivalent: each p
 - The permission is broad and is granted in system settings. A sideloaded app may first need
   "Allow restricted settings". The app has to say plainly what it reads, and work without it.
 - Only the owner device captures. Listening on another Android device is left to Takeout.
+- **Skipping ahead makes live capture and Takeout disagree**: capture goes by position and counts the
+  song, Takeout goes by the gap and calls it a skip. For a listen both saw, live capture decides (D3).
 - **A track change arrives in pieces** (measured, see [[#Findings]]): the title comes first, the artist,
   album and duration up to about half a second later, and the position resets about a second after the
   title. Ignore samples until artist and duration are present, and take the start time from the first
@@ -352,9 +354,9 @@ library, unless it was set by hand. A match whose song row no longer exists is l
 `SyncPlayer-ytm-spike`, because they sit beside personal data.
 
 **Phase 0b — short checks before the phase that needs each.**
-- **Media session test: run 2026-12-28 on the tablet, passed so far.** Phase 2 can work; see
-  [[#Findings]]. Still open: a song change **with the screen off**, and how close the
-  captured start time is to Takeout's (needs an export covering 2026-12-28).
+- **Media session test: run 2026-12-28 on the tablet, passed.** Phase 2 can work; see
+  [[#Phone capture]]. Left for Phase 2: long listening with the screen off **on battery**, on the phone.
+  Still open: how close the captured start time is to Takeout's (needs an export covering 2026-12-28).
 - *Before Phase 1*, read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
   three times in a day and export: which of the three does Takeout keep?
 - **Browser test: run 2026-12-28 in Chrome, passed.** Phase 3 can work; see [[#Browser capture]]. Not
@@ -374,7 +376,8 @@ during the import survives.
 nobody captured are gone for good, while the suggestions list can be built at any time. **Exit**: on
 a release build, one song played twice and another skipped in YouTube Music show +2 and +0 without an
 import; a Takeout covering that day changes neither; playing in SyncPlayer itself adds nothing to
-`ytmPlayCount`; revoking the permission leaves the rest working.
+`ytmPlayCount`; revoking the permission leaves the rest working; an
+hour of listening on the phone, on battery with the screen off, misses nothing.
 
 **Phase 3 — live capture in the browser.** Moved up from last on 2026-12-28: much of the user's YouTube
 Music listening is in the browser, which Phase 2 cannot see, and its uncaptured repeats are lost the same
@@ -512,10 +515,11 @@ Phase 0b, 2026-12-28: a throwaway notification listener on the tablet (Android 1
 | Position | Yes, usable while playing and across a 10 s pause |
 | `videoId` | **No**, neither in the metadata nor in the queue |
 | Repeats | One song on repeat gave 4 plays, a second gave 2. Takeout keeps one per day |
-| Play or skip | All 13 finished listens agreed with the play rule. The closest was a skip at 98 s, just under its 98.8 s threshold |
+| Play or skip | All 18 finished listens agreed with the play rule. The closest was a skip at 98 s, just under its 98.8 s threshold |
 | Likes | Liking a song changed its rating to thumbs up within a second |
 | Start time | Correct on all 4 listens logged after the fix for the late position reset |
-| Screen off | **Partly**: 75 s in the middle of a song, which was still counted. No song changed while it was off |
+| Screen off | Yes: a song change 21 s after the screen went off was logged within 0.1 s, and the next song counted. The screen was off for 92 s, **with the tablet plugged in** |
+| Skipping ahead | Counts once past the threshold, as in SyncPlayer. A song heard for about 59 s of 353 s counted |
 | Ads | Not applicable: the user has YouTube Premium |
 | Survives in the background | Same process after 27 hours, although the tablet kept trying to freeze it |
 
