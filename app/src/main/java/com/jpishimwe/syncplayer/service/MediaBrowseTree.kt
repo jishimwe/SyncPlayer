@@ -13,6 +13,7 @@ import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.albumKey
 import com.jpishimwe.syncplayer.model.key
+import com.jpishimwe.syncplayer.model.toMediaItem
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -99,6 +100,8 @@ class MediaBrowseTree
          * Returns all songs in the same album as [songId], in disc-then-track order, plus the
          * index of [songId] within that list. Used by onSetMediaItems to expand a single
          * tapped song into its full album context so next/prev work in Android Auto.
+         * These become the queue, so unlike the browse lists each item carries its own queue id:
+         * the app removes and reorders by that id (#273).
          * Returns null if the song can't be found.
          */
         suspend fun getAlbumContext(songId: Long): Pair<List<MediaItem>, Int>? {
@@ -107,7 +110,7 @@ class MediaBrowseTree
                 songRepository
                     .getSongsByAlbum(song.albumKey)
                     .first()
-                    .map { it.toAutoMediaItem() }
+                    .map { it.toMediaItem() }
             val startIndex = items.indexOfFirst { it.mediaId == songId.toString() }.coerceAtLeast(0)
             return Pair(items, startIndex)
         }

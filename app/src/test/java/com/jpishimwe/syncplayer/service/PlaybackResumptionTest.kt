@@ -35,6 +35,7 @@ class PlaybackResumptionTest {
         PlaybackLibrarySessionCallback(
             browseTree = mockk(relaxed = true),
             savedSession = savedSession,
+            savedSessionWriter = mockk(relaxed = true),
             player = player,
             serviceScope = scope,
         )

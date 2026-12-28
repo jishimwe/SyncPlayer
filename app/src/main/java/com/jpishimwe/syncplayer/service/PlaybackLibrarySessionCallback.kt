@@ -16,7 +16,10 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
+import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
 import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logE
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.guava.future
 
@@ -33,6 +36,7 @@ import kotlinx.coroutines.guava.future
 internal class PlaybackLibrarySessionCallback(
     private val browseTree: MediaBrowseTree,
     private val savedSession: SavedPlaybackSessionReader,
+    private val savedSessionWriter: SavedPlaybackSessionWriter,
     private val player: Player,
     private val serviceScope: CoroutineScope,
 ) : MediaLibrarySession.Callback {
@@ -195,8 +199,25 @@ internal class PlaybackLibrarySessionCallback(
                 logD(
                     "onSetMediaItems: expanding song $songId → ${items.size} album tracks, start=$index",
                 )
+                // Before the items reach the player: an open app reacts to the new queue at once,
+                // and must find its rows already saved (#273).
+                saveQueue(items, index)
                 MediaSession.MediaItemsWithStartPosition(items, index, 0L)
             }
+        }
+    }
+
+    /** A queue that cannot be saved (a full disk, for example) must still play. */
+    private suspend fun saveQueue(
+        items: List<MediaItem>,
+        startIndex: Int,
+    ) {
+        try {
+            savedSessionWriter.replaceQueue(items, startIndex)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logE("onSetMediaItems: the expanded queue was not saved", e)
         }
     }
 
