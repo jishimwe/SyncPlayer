@@ -411,7 +411,7 @@ lacks the songs this device does not have, and every sync still reads everything
 | Shared clock (S6), lost plays, identical tags | 4 |
 | Songs a device lacks, two playlist edits | 5 |
 | Last writer wins | 4, 5 and 6, for each kind of data |
-| One bad document stops sync (SY-8) | Fixed on `main` for songs and playlists (`f3bd3f7`). For history in step 3 |
+| One bad document stops sync (SY-8) | Fixed on `main` for songs and playlists (`f3bd3f7`), and history skips a bad one too. Remembering and retrying a skipped history document is step 3 |
 | Unreadable documents overwritten | 3 to 6. A device never writes another's document |
 | Serial pushes (S4), repeated positions (S7) | Already on `main` since `f3bd3f7`, except that playlists are still sent one by one |
 
