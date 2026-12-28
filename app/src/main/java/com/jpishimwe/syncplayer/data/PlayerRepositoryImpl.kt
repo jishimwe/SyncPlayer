@@ -174,6 +174,22 @@ class PlayerRepositoryImpl
                     syncNeighbourIndices()
                 }
 
+                // A song tapped in Android Auto replaces the queue from outside. When it is the song
+                // already playing, Media3 reports no transition: two items that differ only in their
+                // extras, where the queue id is, are equal to it. One comparison finds that case,
+                // so an ordinary timeline change still costs no walk over the queue (#273).
+                override fun onEvents(
+                    player: Player,
+                    events: Player.Events,
+                ) {
+                    val transitioned = events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+                    if (events.contains(Player.EVENT_TIMELINE_CHANGED) && !transitioned) {
+                        val shown = _playbackState.value.run { queue.getOrNull(currentQueueIndex) }
+                        val currentId = player.currentMediaItem?.queueSlotId()
+                        if (currentId != null && currentId != shown?.id) syncQueueState()
+                    }
+                }
+
                 override fun onRepeatModeChanged(repeatMode: Int) {
                     _playbackState.update {
                         it.copy(
@@ -773,12 +789,7 @@ class PlayerRepositoryImpl
             val items =
                 (0 until controller.mediaItemCount).mapNotNull { index ->
                     val mediaItem = controller.getMediaItemAt(index)
-                    // Falls back to the (stable, but song-id-collision-prone) mediaId only for
-                    // MediaItems that never went through Song.toMediaItem() -- e.g. Android Auto's
-                    // own browse-tree items. Either way the id is read, never regenerated, so an
-                    // unchanged queue rebuilds into an equal PlayerUiState (QUE-01).
-                    val queueId = mediaItem.queueItemId() ?: mediaItem.mediaId
-                    mediaItem.toSong()?.let { QueueItem(it, index, queueId) }
+                    mediaItem.toSong()?.let { QueueItem(it, index, mediaItem.queueSlotId()) }
                 }
 
             val (nextIndex, previousIndex) = controller.neighbourIndices()
@@ -792,6 +803,15 @@ class PlayerRepositoryImpl
                 )
             }
         }
+
+        /**
+         * The id the queue list knows this item by. Falls back to the (stable, but
+         * song-id-collision-prone) mediaId only for MediaItems that never went through
+         * Song.toMediaItem() -- e.g. a queue of several songs sent by another app. Either way the id
+         * is read, never regenerated, so an unchanged queue rebuilds into an equal PlayerUiState
+         * (QUE-01).
+         */
+        private fun MediaItem.queueSlotId(): String = queueItemId() ?: mediaId
 
         /**
          * Refresh only the neighbour slots.
