@@ -14,8 +14,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 /**
  * Verifies PlayerViewModel initialization behaviour after the state-restoration
  * refactor.  Restore logic (DataStore read → seek) now lives entirely inside
- * PlayerRepositoryImpl.initialize(), so the ViewModel no longer calls
- * restoreSavedState() directly.
+ * PlayerRepositoryImpl.initialize(), so that one call is all the ViewModel does.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelSavedStateTest {
@@ -40,13 +39,5 @@ class PlayerViewModelSavedStateTest {
             val viewModel = PlayerViewModel(repository, songRepository)
             advanceUntilIdle()
             assertEquals(1, repository.initializeCallCount)
-        }
-
-    @Test
-    fun `ViewModel does not call restoreSavedState directly`() =
-        runTest {
-            val viewModel = PlayerViewModel(repository, songRepository)
-            advanceUntilIdle()
-            assertEquals(0, repository.restoreSavedStateCallCount)
         }
 }

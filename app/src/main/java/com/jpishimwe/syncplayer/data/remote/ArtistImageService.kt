@@ -35,7 +35,11 @@ open class ArtistImageService
                     if (responseCode != 200) throw IOException("HTTP $responseCode")
                     val body = connection.inputStream.bufferedReader().readText()
                     parseArtistImageUrl(body).also {
-                        if (it == null) logW("No picture for '$artistName'")
+                        if (it == null) {
+                            logW("No picture for '$artistName'")
+                        } else {
+                            logD("Got image for '$artistName': $it")
+                        }
                     }
                 } finally {
                     connection.disconnect()

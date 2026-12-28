@@ -1,9 +1,13 @@
 package com.jpishimwe.syncplayer.data
 
 import androidx.datastore.preferences.core.preferencesOf
+import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.local.QueueEntity
+import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -106,6 +110,107 @@ class PlayerRepositoryImplRestoreTest {
             assertEquals(4, queue.dao.getQueue().size)
         }
 
+    @Test
+    fun `the place is saved again after a restore, also in the first song`() =
+        runTest {
+            val queue = saved(ids = "1,2,3,4", index = 0)
+
+            coldStart(queue)
+            queue.die()
+            coldStart(queue)
+
+            assertEquals("q1", queue.currentSlot)
+            assertEquals(30_000L, queue.position)
+        }
+
+    @Test
+    fun `a missing song stays saved, and comes back to its old slot`() =
+        runTest {
+            val queue = saved(ids = "1,2,3,4", index = 3)
+            queue.missingSongs = setOf(2L)
+            coldStart(queue)
+            assertEquals(listOf("q1", "q2", "q3", "q4"), queue.dao.getQueue().map { it.id })
+
+            queue.die()
+            queue.missingSongs = emptySet()
+            coldStart(queue)
+
+            assertEquals(listOf("q1", "q2", "q3", "q4"), queue.slots)
+            assertEquals("q4", queue.currentSlot)
+            assertEquals(30_000L, queue.position)
+        }
+
+    @Test
+    fun `an edit made during the restore is added to the queue that comes back`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val queue = saved(ids = "1,2,3,4", index = 1).apply { readGate = gate }
+            val repository = queueRepository(queue)
+            launch { repository.connectWith { queue.controller } }
+            runCurrent()
+
+            launch { repository.playNext(queueSong(8)) }
+            runCurrent()
+            launch { repository.addToQueue(queueSong(9)) }
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+
+            val expected = listOf(1L, 2L, 8L, 3L, 4L, 9L)
+            assertEquals(expected.map { "q$it" }, queue.slots)
+            assertEquals(expected, queue.dao.getQueue().map { it.songId })
+            repository.release()
+        }
+
+    @Test
+    fun `play next before the app is connected waits for the queue`() =
+        runTest {
+            val connected = CompletableDeferred<Unit>()
+            val queue = saved(ids = "1,2,3,4", index = 1)
+            val repository = queueRepository(queue)
+            repository.release() // no controller yet
+            launch {
+                repository.connectWith {
+                    connected.await()
+                    queue.controller
+                }
+            }
+            launch { repository.playNext(queueSong(8)) }
+            runCurrent()
+
+            connected.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("q1", "q2", "q8", "q3", "q4"), queue.slots)
+            repository.release()
+        }
+
+    @Test
+    fun `an edit goes ahead when connecting failed`() =
+        runTest {
+            val repository = queueRepository(FakeQueue(size = 4, current = 0))
+            runCatching { repository.connectWith { error("no service") } }
+
+            repository.addToQueue(queueSong(9))
+        }
+
+    @Test
+    fun `repeat and shuffle come back even when the place is not known`() =
+        runTest {
+            val queue = saved(ids = "77,88", index = 1)
+            queue.preferences =
+                queue.preferences.toMutablePreferences().apply {
+                    set(PlaybackStateKeys.REPEAT_MODE, RepeatMode.ALL.ordinal)
+                    set(PlaybackStateKeys.SHUFFLE, true)
+                }
+
+            coldStart(queue)
+
+            assertEquals("q1", queue.currentSlot)
+            assertEquals(Player.REPEAT_MODE_ALL, queue.repeat)
+            assertEquals(true, queue.shuffled)
+        }
+
     /** Four saved songs, 30 seconds into the one at [index]. */
     private fun saved(
         ids: String,
@@ -122,7 +227,7 @@ class PlayerRepositoryImplRestoreTest {
 
     private suspend fun TestScope.coldStart(queue: FakeQueue) {
         val repository = queueRepository(queue)
-        repository.onControllerConnected(queue.controller)
+        repository.connectWith { queue.controller }
         runCurrent()
         repository.release()
     }

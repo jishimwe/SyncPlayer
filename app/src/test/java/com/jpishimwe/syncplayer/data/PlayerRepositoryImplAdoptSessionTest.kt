@@ -86,6 +86,7 @@ class PlayerRepositoryImplAdoptSessionTest {
         verify(exactly = 0) { controller.seekTo(any<Int>(), any()) }
         verify(exactly = 0) { controller.clearMediaItems() }
         verify(exactly = 0) { controller.addMediaItems(any()) }
+        verify(exactly = 0) { controller.setMediaItems(any(), any(), any()) }
     }
 
     @Test
@@ -96,7 +97,7 @@ class PlayerRepositoryImplAdoptSessionTest {
             val controller =
                 controller(itemCount = 3, index = 1, playing = true, position = 57_000L)
 
-            repository.onControllerConnected(controller)
+            repository.connectWith { controller }
             val state = repository.playbackState.value
             repository.release()
 
@@ -120,7 +121,7 @@ class PlayerRepositoryImplAdoptSessionTest {
             every { controller.shuffleModeEnabled } returns true
             every { controller.repeatMode } returns Player.REPEAT_MODE_ALL
 
-            repository.onControllerConnected(controller)
+            repository.connectWith { controller }
             val state = repository.playbackState.value
             repository.release()
 
@@ -136,11 +137,11 @@ class PlayerRepositoryImplAdoptSessionTest {
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val repository = repository()
-            repository.onControllerConnected(controller(itemCount = 3, index = 0))
+            repository.connectWith { controller(itemCount = 3, index = 0) }
             repository.release()
             assertFalse(repository.playbackState.value.isSessionReady)
 
-            repository.onControllerConnected(controller(itemCount = 3, index = 2))
+            repository.connectWith { controller(itemCount = 3, index = 2) }
             val state = repository.playbackState.value
             repository.release()
 
@@ -160,14 +161,14 @@ class PlayerRepositoryImplAdoptSessionTest {
             coEvery { queueDao.getQueue() } returns listOf(QueueEntity("a", 7L, 0))
             val repository = repository(saved)
             val controller = controller(itemCount = 0, position = 30_000L)
-            // Empty when connected, one item once restoreQueue() has added it.
+            // Empty when connected, one item once the restore has added it.
             every { controller.mediaItemCount } returnsMany listOf(0, 0, 1)
 
-            repository.onControllerConnected(controller)
+            repository.connectWith { controller }
             val state = repository.playbackState.value
             repository.release()
 
-            verify { controller.seekTo(0, 30_000L) }
+            verify { controller.setMediaItems(any(), 0, 30_000L) }
             assertEquals(30_000L, state.currentPosition)
             assertTrue(state.isSessionReady)
         }

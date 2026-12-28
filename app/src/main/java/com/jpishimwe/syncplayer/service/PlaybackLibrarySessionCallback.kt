@@ -42,7 +42,8 @@ internal class PlaybackLibrarySessionCallback(
 ) : MediaLibrarySession.Callback {
     private var searchResults: List<MediaItem> = emptyList()
 
-    private val widgetCommands = WidgetPlaybackCommandHandler(player, savedSession)
+    private val widgetCommands =
+        WidgetPlaybackCommandHandler(player, savedSession, savedSessionWriter)
 
     // Explicitly accept all connections and expose the full command set so
     // Android Auto's browse UI and hardware buttons both work.
@@ -115,6 +116,7 @@ internal class PlaybackLibrarySessionCallback(
                 )
             }
 
+            savedSessionWriter.persistRestored(saved)
             // Sanctioned by the callback's contract: "any additional initial setup like setting
             // playback speed, repeat mode or shuffle mode can be done from within this callback".
             player.repeatMode = saved.repeatMode

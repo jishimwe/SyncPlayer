@@ -17,6 +17,7 @@ import com.jpishimwe.syncplayer.model.Song
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -55,14 +56,28 @@ internal class FakeQueue(
     var missingSongs: Set<Long> = emptySet()
     var position = 0L
 
+    /** Holds back every read of the saved rows until it completes, as a slow disk would. */
+    var readGate: CompletableDeferred<Unit>? = null
+
+    /** The app's listener. Told of each change of the playing slot, as a real controller does. */
+    private var listener: Player.Listener? = null
+    var repeat = repeatMode
+        private set
+    var shuffled = shuffleOrder != null
+        private set
+
     val dao =
         mockk<QueueDao>(relaxed = true).also { dao ->
             var rows = (1..size).map { QueueEntity("q$it", it.toLong(), it - 1) }
-            coEvery { dao.getQueue() } answers { rows.map { it.copy() } }
+            coEvery { dao.getQueue() } coAnswers {
+                readGate?.await()
+                rows.map { it.copy() }
+            }
             coEvery { dao.replaceQueue(any()) } answers {
                 rows = firstArg<List<QueueEntity>>().sortedBy { it.position }
                 replacements.add(rows)
             }
+            coEvery { dao.addToQueue(any()) } answers { rows = rows + firstArg<QueueEntity>() }
         }
 
     private val timeline =
@@ -79,13 +94,16 @@ internal class FakeQueue(
             every { controller.getMediaItemAt(any()) } answers { items[firstArg<Int>()] }
             every { controller.currentMediaItemIndex } answers { current }
             every { controller.currentTimeline } returns timeline
-            every { controller.repeatMode } returns repeatMode
+            every { controller.addListener(any()) } answers { listener = firstArg() }
+            every { controller.repeatMode } answers { repeat }
+            every { controller.repeatMode = any() } answers { repeat = firstArg() }
+            every { controller.shuffleModeEnabled = any() } answers { shuffled = firstArg() }
             every { controller.playbackState } answers {
                 if (ended) Player.STATE_ENDED else Player.STATE_READY
             }
-            every { controller.shuffleModeEnabled } returns (shuffleOrder != null)
+            every { controller.shuffleModeEnabled } answers { shuffled }
             every { controller.seekToDefaultPosition(any()) } answers {
-                current = firstArg()
+                goTo(firstArg(), 0L)
                 // As Media3 does: a seek wakes an ended player.
                 ended = false
                 slots.getOrNull(current)?.let { seeks.add(it) }
@@ -99,16 +117,25 @@ internal class FakeQueue(
             every { controller.currentPosition } answers { position }
             every { controller.currentMediaItem } answers { items.getOrNull(current) }
             every { controller.clearMediaItems() } answers { items.clear() }
-            every { controller.addMediaItems(any()) } answers {
+            every { controller.setMediaItems(any(), any(), any()) } answers {
+                items.clear()
                 items.addAll(firstArg<List<MediaItem>>())
+                current = secondArg()
+                position = thirdArg<Long>().coerceAtLeast(0L)
+                transition(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
             }
+            every { controller.addMediaItems(any()) } answers {
+                val wasEmpty = items.isEmpty()
+                items.addAll(firstArg<List<MediaItem>>())
+                if (wasEmpty) transition(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+            }
+            every { controller.addMediaItem(any()) } answers { items.add(firstArg()) }
             every { controller.addMediaItem(any(), any()) } answers {
-                items.add(firstArg(), secondArg())
+                items.add(firstArg<Int>().coerceAtMost(items.size), secondArg())
                 if (firstArg<Int>() <= current) current++
             }
             every { controller.seekTo(any<Int>(), any()) } answers {
-                current = firstArg()
-                position = secondArg()
+                goTo(firstArg(), secondArg())
             }
             every { controller.moveMediaItem(any(), any()) } answers {
                 val playing = items.getOrNull(current)
@@ -130,6 +157,21 @@ internal class FakeQueue(
     fun savedSongs() = replacements.last().map { it.songId to it.position }
 
     fun savedRows() = replacements.last().map { it.id to it.position }
+
+    /** A seek is a transition only when it reaches another slot. */
+    private fun goTo(
+        index: Int,
+        positionMs: Long,
+    ) {
+        val moved = index != current
+        current = index
+        position = positionMs
+        if (moved) transition(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+    }
+
+    private fun transition(reason: Int) {
+        listener?.onMediaItemTransition(items.getOrNull(current), reason)
+    }
 
     private fun next(
         index: Int,

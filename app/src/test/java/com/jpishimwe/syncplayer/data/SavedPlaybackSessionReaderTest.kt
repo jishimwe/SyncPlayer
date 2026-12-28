@@ -150,7 +150,7 @@ class SavedPlaybackSessionReaderTest {
     @Test
     fun `a track queued twice restores as two items`() =
         runTest {
-            // Walks the queue rows, not the deduped song list -- the rule restoreQueue() follows,
+            // Walks the queue rows, not the deduped song list -- the rule the app follows,
             // so a duplicate in the queue survives a process death instead of collapsing.
             val saved =
                 reader(rows(10L, 10L, 11L)) { prefs ->

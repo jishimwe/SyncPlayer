@@ -66,34 +66,34 @@ internal data class ResumableQueue(
  * with its own row id. Rows whose song is not in [playable] are left out, and do not cost the place.
  *
  * The saved ids were read off the player, so when they name the same songs they also decide the
- * order: older versions could save two rows on one position. When they name other songs, Room
- * has moved on since (a queue edit that raced a process death), and the saved index could point at
- * the wrong song, so there is no place to resume from.
+ * order: older versions could save two rows on one position. Rows they do not name, such as a song
+ * that was missing and is back, are kept by position. When they name a song that has no row, Room has
+ * moved on since (a queue edit that raced a process death), and there is no place to resume from.
  */
 internal fun resumableQueue(
     rows: List<QueueEntity>,
-    playable: Set<Long>,
+    playable: Set<Long?>,
     prefs: Preferences,
 ): ResumableQueue {
     val found = rows.filter { it.songId in playable }.sortedBy { it.position }
+    // An id that is not a number stays in the list, as null, so that the index still counts it.
     val savedIds =
-        prefs[PlaybackStateKeys.QUEUE_IDS]?.split(",")?.mapNotNull { it.toLongOrNull() }.orEmpty()
+        prefs[PlaybackStateKeys.QUEUE_IDS]?.split(",")?.map { it.toLongOrNull() }.orEmpty()
 
     val waiting = found.groupByTo(HashMap()) { it.songId }
-    val inSavedOrder =
-        savedIds.filter { it in playable }.map { waiting[it]?.removeFirstOrNull() }
-    val sameSongs = inSavedOrder.size == found.size && null !in inSavedOrder
-    val ordered = if (sameSongs) inSavedOrder.filterNotNull() else found
+    val named = savedIds.filter { it in playable }.map { waiting[it]?.removeFirstOrNull() }
+    val allHaveRows = null !in named
+    val ordered = if (allHaveRows && named.size == found.size) named.filterNotNull() else found
 
     val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
     val playing = savedIds.getOrNull(savedIndex)
     // A playing song that is gone gives its place to the next one, which starts from its beginning.
-    val index = savedIds.take(savedIndex.coerceAtLeast(0)).count { it in playable }
+    val row = named.getOrNull(savedIds.take(savedIndex.coerceAtLeast(0)).count { it in playable })
     val savedMs = prefs[PlaybackStateKeys.POSITION]?.coerceAtLeast(0L) ?: 0L
     val place =
         ResumableQueue
-            .Place(index, if (playing in playable) savedMs else 0L)
-            .takeIf { sameSongs && playing != null && index in ordered.indices }
+            .Place(ordered.indexOf(row), if (playing in playable) savedMs else 0L)
+            .takeIf { allHaveRows && savedIndex in savedIds.indices && row != null }
     return ResumableQueue(ordered.mapIndexed { i, row -> row.copy(position = i) }, place)
 }
 
@@ -156,8 +156,9 @@ class SavedPlaybackSessionReader
  * 2026-09-15: three widget skips, then a relaunch, and the player returned to the track from before
  * the skips.
  *
- * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue,
- * and writing the ids there would only risk disagreeing with Room. When both writers are live they
+ * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue. A
+ * restore can hand the player a shorter queue than the saved one, so it calls [persistRestored] first,
+ * and the index and the ids keep describing the same list. When both writers are live they
  * write the same values from the same player, so the pair is at worst redundant, never stale --
  * the property the position-persist path already relies on.
  *
@@ -174,7 +175,7 @@ class SavedPlaybackSessionWriter
         /**
          * Saves [mediaItems] as the whole queue, to resume from the start of the one at
          * [startIndex]. Each item must carry the queue id stamped by [toMediaItem]: the app removes
-         * and reorders only slots whose id is also a saved row's.
+         * only slots whose id is also a saved row's, and finds the slot to reorder by it.
          *
          * An empty list is ignored, so that it cannot wipe a queue that can still be resumed.
          */
@@ -198,6 +199,16 @@ class SavedPlaybackSessionWriter
                 prefs[PlaybackStateKeys.QUEUE_IDS] = rows.joinToString(",") { "${it.songId}" }
                 prefs[PlaybackStateKeys.QUEUE_INDEX] = startIndex
                 prefs[PlaybackStateKeys.POSITION] = 0L
+            }
+        }
+
+        /** Saves the queue and place that [session] is about to give the player, in one write. */
+        suspend fun persistRestored(session: SavedPlaybackSession) {
+            dataStore.edit { prefs ->
+                prefs[PlaybackStateKeys.QUEUE_IDS] =
+                    session.mediaItems.joinToString(",") { it.mediaId }
+                prefs[PlaybackStateKeys.QUEUE_INDEX] = session.startIndex
+                prefs[PlaybackStateKeys.POSITION] = session.startPositionMs
             }
         }
 
