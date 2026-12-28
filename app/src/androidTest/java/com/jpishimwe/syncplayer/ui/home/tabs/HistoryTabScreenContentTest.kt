@@ -134,7 +134,7 @@ class HistoryTabScreenContentTest {
                     recentArtists = recentArtists,
                     currentSongId = null,
                     currentAlbumKey = null,
-                    currentArtistName = null,
+                    currentArtists = emptySet(),
                     isPlaying = false,
                     onSongClick = onSongClick,
                     onAlbumClick = {},

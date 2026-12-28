@@ -32,7 +32,7 @@ fun ArtistsTabScreenContent(
     artists: List<Artist>,
     allSongs: List<Song>,
     songsByArtist: Map<String, List<Song>>,
-    currentArtistName: String?,
+    currentArtists: Set<String>,
     isCurrentlyPlaying: Boolean,
     sortOrder: SortOrder,
     onSortOrderChanged: (SortOrder) -> Unit,
@@ -77,9 +77,9 @@ fun ArtistsTabScreenContent(
             ) { artist, tileModifier ->
                 val playbackState =
                     when {
-                        artist.name == currentArtistName && isCurrentlyPlaying ->
+                        artist.name in currentArtists && isCurrentlyPlaying ->
                             LibraryPlaybackState.Playing
-                        artist.name == currentArtistName -> LibraryPlaybackState.Paused
+                        artist.name in currentArtists -> LibraryPlaybackState.Paused
                         else -> LibraryPlaybackState.None
                     }
                 val artistSongs = songsByArtist[artist.name].orEmpty()
@@ -153,7 +153,7 @@ private fun ArtistsTabScreenPreview() {
                 ),
             allSongs = emptyList(),
             songsByArtist = emptyMap(),
-            currentArtistName = null,
+            currentArtists = emptySet(),
             isCurrentlyPlaying = false,
             sortOrder = SortOrder.BY_ARTIST,
             onSortOrderChanged = {},

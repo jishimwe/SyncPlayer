@@ -135,7 +135,7 @@ internal fun HistoryArtistsGrid(
     recentArtists: List<Artist>,
     artistSongs: List<Song>,
     state: LazyGridState,
-    currentArtistName: String?,
+    currentArtists: Set<String>,
     isPlaying: Boolean,
     isPlayerVisible: Boolean,
     onArtistClick: (artistName: String) -> Unit,
@@ -159,7 +159,7 @@ internal fun HistoryArtistsGrid(
             }
         val playbackState =
             when {
-                artist.name != currentArtistName -> LibraryPlaybackState.None
+                artist.name !in currentArtists -> LibraryPlaybackState.None
                 isPlaying -> LibraryPlaybackState.Playing
                 else -> LibraryPlaybackState.Paused
             }

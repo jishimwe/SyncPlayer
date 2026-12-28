@@ -22,7 +22,7 @@ import javax.inject.Inject
  *
  * [State.armed] tracks "this item was observed below the threshold at some point"; a count only
  * fires the first time the position is seen at or past the threshold *while armed*. That is what
- * makes a restore that lands past the threshold (see `restorePlayerState()` in
+ * makes a restore that lands past the threshold (see `restoreSavedSession()` in
  * `PlayerRepositoryImpl`) a no-count: it never observed the item below the threshold, so it is
  * never armed.
  */
