@@ -290,8 +290,8 @@ its session would still read as waiting, for at most its 12 hours.
 
 **Time sheet.** `run.mjs note <issue> <event>` adds a line when a ticket is asked about, taken, ready,
 approved, merged, put on hold or blocked, and for each failed review. The file is kept across runs, so a ticket
-merged by a later run keeps its first times. The report shows the tickets the run touched. The agent
-calls it: nothing checks that it did.
+merged by a later run keeps its first times. "Asked" shows every question about a ticket.
+The report shows the tickets the run touched. The agent calls it: nothing checks that it did.
 
 **Main folder.** `run.mjs start` stores `HEAD`, `git status` and a hash of each file it names.
 `stop` compares and names what differs. It replaces comparing by eye. It does not say who made a change,

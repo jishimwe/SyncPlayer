@@ -74,8 +74,8 @@ describe("time sheet", () => {
   const NOW = "2026-12-24T07:00:00.000Z";
 
   test("shows each time, the failed reviews and the end", () => {
-    const notes = [note(5, "taken", 0), note(5, "review-failed", 5), note(5, "review-failed", 9), note(5, "ready", 20), note(5, "approved", 30), note(5, "merged", 31)];
-    assert.deepEqual(rows(notes), ["| #5 | 12-24 08:00 | 12-24 08:20 | 12-24 08:30 | 12-24 08:31 | 2 | merged |"]);
+    const notes = [note(5, "asked", -10), note(5, "taken", 0), note(5, "review-failed", 5), note(5, "review-failed", 9), note(5, "ready", 20), note(5, "approved", 30), note(5, "merged", 31)];
+    assert.deepEqual(rows(notes), ["| #5 | 12-24 07:50 | 12-24 08:00 | 12-24 08:20 | 12-24 08:30 | 12-24 08:31 | 2 | merged |"]);
   });
   test("says on hold, blocked or open", () => {
     const notes = [note(1, "taken", 0), note(1, "on-hold", 1), note(2, "taken", 2), note(2, "blocked", 3), note(3, "taken", 4)];
@@ -83,7 +83,11 @@ describe("time sheet", () => {
   });
   test("a ticket taken again is open, and keeps its first time", () => {
     const [row] = rows([note(1, "taken", 0), note(1, "blocked", 1), note(1, "taken", 50)]);
-    assert.match(row, /^\| #1 \| 12-24 08:00 .*\| open \|$/);
+    assert.match(row, /^\| #1 \| - \| 12-24 08:00 .*\| open \|$/);
+  });
+  test("shows every question, also one asked after the work began", () => {
+    const [row] = rows([note(1, "asked", 0), note(1, "taken", 20), note(1, "asked", 60)]);
+    assert.match(row, /^\| #1 \| 12-24 08:00, 12-24 09:00 \| 12-24 08:20 \|/);
   });
   test("a ticket asked about again is no longer on hold", () => {
     const [row] = rows([note(1, "taken", 0), note(1, "on-hold", 1), note(1, "asked", 50)]);
@@ -91,12 +95,12 @@ describe("time sheet", () => {
   });
   test("keeps what an earlier run noted, and leaves out tickets this one did not touch", () => {
     const notes = [note(1, "taken", 0, "before"), note(2, "taken", 1, "before"), note(1, "merged", 90)];
-    assert.deepEqual(rows(notes), ["| #1 | 12-24 08:00 | - | - | 12-24 09:30 | 0 | merged |"]);
+    assert.deepEqual(rows(notes), ["| #1 | - | 12-24 08:00 | - | - | 12-24 09:30 | 0 | merged |"]);
   });
   test("says so when there is nothing", () => assert.match(timeSheet([], "now"), /nothing was noted/));
   test("names its run, so that an old sheet is not taken for this one", () => {
     const run = "2026-12-24T08:00:00.000Z";
-    assert.match(timeSheet([note(1, "asked", 0, run)], run), /run started 2026-12-24 08:00 \(UTC\)[^]*\| #1 \| - \|.*\| open \|/);
+    assert.match(timeSheet([note(1, "asked", 0, run)], run), /run started 2026-12-24 08:00 \(UTC\)[^]*\| #1 \| 12-24 08:00 \| - \|.*\| open \|/);
   });
 });
 

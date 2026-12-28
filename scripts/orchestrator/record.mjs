@@ -90,6 +90,7 @@ export function timeSheet(notes, run) {
     const end = own.slice(since).findLast(({ event }) => ENDS.includes(event));
     const cells = [
       `#${issue}`,
+      all("asked").map(shown).join(", ") || "-", // a ticket can be asked about again, after failed reviews
       shown(all("taken")[0]),
       shown(all("ready").at(-1)),
       shown(all("approved").at(-1)),
@@ -102,8 +103,8 @@ export function timeSheet(notes, run) {
   return [
     `**Time sheet** of the run started ${when(Date.parse(run))} (UTC)`,
     "",
-    "| Ticket | Taken | Ready | Approved | Merged | Failed reviews | Ended |",
-    "|---|---|---|---|---|---|---|",
+    "| Ticket | Asked | Taken | Ready | Approved | Merged | Failed reviews | Ended |",
+    "|---|---|---|---|---|---|---|---|",
     ...rows,
   ].join("\n");
 }
