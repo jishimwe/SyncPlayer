@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QueryDocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
@@ -141,6 +142,28 @@ class SyncRepositoryImplTest {
             every { playlists.get() } returns Tasks.forResult(snapshot)
 
             assertEquals(emptyMap<String, FirestorePlaylist>(), repository.pullAllPlaylists("u"))
+        }
+
+    @Test
+    fun `one unreadable history document is skipped and the rest still load`() =
+        runTest {
+            val history = mockk<CollectionReference>()
+            every { userDoc.collection("history") } returns history
+            val event = FirestoreHistoryEvent()
+            val good = mockk<QueryDocumentSnapshot>()
+            every { good.id } returns "good"
+            every { good.toObject(FirestoreHistoryEvent::class.java) } returns event
+            val bad = mockk<QueryDocumentSnapshot>()
+            every { bad.reference.path } returns "users/u/history/bad"
+            every { bad.toObject(FirestoreHistoryEvent::class.java) } throws
+                RuntimeException("Could not deserialize object")
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns listOf(bad, good)
+            val query = mockk<Query>()
+            every { history.whereGreaterThanOrEqualTo("playedAt", 0L) } returns query
+            every { query.get() } returns Tasks.forResult(snapshot)
+
+            assertEquals(listOf(event), repository.pullHistoryEvents("u", 0L))
         }
 
     /** `toObject` returns null for an empty document, but mockk types its stubs non-null. */
