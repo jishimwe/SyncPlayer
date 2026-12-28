@@ -267,6 +267,13 @@ The media controls Chrome shows for every tab have an Android equivalent: each p
 - The permission is broad and is granted in system settings. A sideloaded app may first need
   "Allow restricted settings". The app has to say plainly what it reads, and work without it.
 - Only the owner device captures. Listening on another Android device is left to Takeout.
+- **A track change arrives in pieces** (measured, see [[#Findings]]): the title comes first, the artist,
+  album and duration up to about half a second later, and the position resets about a second after the
+  title. Ignore samples until artist and duration are present, and take the start time from the first
+  position after the reset. Otherwise one song inherits the previous song's position.
+- **The rating is a like signal**: `METADATA_KEY_USER_RATING` is a thumbs up/down that follows the like
+  button. Read it from the metadata, not from the "Like" / "Undo like" action, which lags into the next
+  song. It only covers songs that are played, so it adds to Phase 4 and does not replace it.
 
 ### Live capture in the browser (Phase 5)
 
@@ -342,11 +349,9 @@ library, unless it was set by hand. A match whose song row no longer exists is l
 `SyncPlayer-ytm-spike`, because they sit beside personal data.
 
 **Phase 0b — short checks before the phase that needs each.**
-- **First, before building anything**: a throwaway listener on the tablet. Does YouTube Music's
-  session give title, artist, duration and a usable position? Does it expose a `videoId`? What do
-  ads look like? How close is its start time to Takeout's? **Phase 2 depends on the answer.**
-  Without it, regular Takeout exports are the main source again, and whether the feature is still
-  worth building is an open question.
+- **Media session test: run 2026-12-28 on the tablet, passed so far.** Phase 2 can work; see
+  [[#Findings]]. Still open: a song change **with the screen off**, what an ad looks like, and how close
+  the captured start time is to Takeout's (needs an export covering 2026-12-28).
 - *Before Phase 1*, read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
   three times in a day and export: which of the three does Takeout keep?
 - *Before Phase 4*: a Takeout with playlists and the music library ticked. Are likes in it? Can
@@ -487,4 +492,22 @@ Phase 0a, 2026-12-24, on the real account. The library is the 2026-11-14 backup 
   account's export was valid and nearly empty.
 - **The skip rule and the matches are not yet checked by hand** (Phase 0b). The 30% figure comes from a
   quick test whose matches were only sampled.
-- **Not tested**: playlists, likes, the Data API sign-in, phone capture.
+- **Not tested**: playlists and likes in an export, the Data API sign-in.
+
+### Phone capture
+
+Phase 0b, 2026-12-28: a throwaway notification listener on the tablet (Android 16, YouTube Music
+9.51.51, debug build), on the real account.
+
+| Question | Result |
+|---|---|
+| Title, artist, album, duration | Yes, duration to the millisecond |
+| Position | Yes, usable while playing and across a 10 s pause |
+| `videoId` | **No**, neither in the metadata nor in the queue |
+| Repeats | One song on repeat gave 4 plays, a second gave 2. Takeout keeps one per day |
+| Play or skip | All 13 finished listens agreed with the play rule. The closest was a skip at 98 s, just under its 98.8 s threshold |
+| Likes | Liking a song changed its rating to thumbs up within a second |
+| Start time | Correct on all 4 listens logged after the fix for the late position reset |
+| Screen off | **Partly**: 75 s in the middle of a song, which was still counted. No song changed while it was off |
+| Ads | None seen |
+| Survives in the background | Same process after 27 hours, although the tablet kept trying to freeze it |
