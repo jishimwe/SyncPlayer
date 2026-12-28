@@ -302,6 +302,9 @@ written with merge so a retry is a no-op:
 - **Permissions**: `storage`, `alarms`, `identity`, and hosts for `music.youtube.com`,
   `identitytoolkit`, `securetoken` and `firestore.googleapis.com`. Not `cookies`, `tabs`,
   `webRequest` or `<all_urls>`.
+- **Read the player, not the `<video>` element**: `#movie_player` gives `getVideoData().video_id`,
+  `getCurrentTime()` and `getDuration()`. This is undocumented and can change without notice.
+- **Keep the last album seen for a `videoId`**: the page drops the album when a song loops.
 - **Limits**: Chrome and Edge only; sees only the browser profile it is installed in; `pagehide` is
   best-effort.
 
@@ -354,9 +357,9 @@ library, unless it was set by hand. A match whose song row no longer exists is l
   captured start time is to Takeout's (needs an export covering 2026-12-28).
 - *Before Phase 1*, read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
   three times in a day and export: which of the three does Takeout keep?
-- *Before Phase 3*: a throwaway unpacked extension with no sign-in and no upload, run against the same
-  repeat, skip and pause cases as the tablet. Does the page give a `videoId` that matches the playing
-  track, and does it keep reporting in a background tab?
+- **Browser test: run 2026-12-28 in Chrome, passed.** Phase 3 can work; see [[#Browser capture]]. Not
+  covered: a like, closing the tab in the middle of a song on the real site, and moving on to a
+  *different* song in a background tab.
 - *Before Phase 5*: a Takeout with playlists and the music library ticked. Are likes in it? Can
   Android's sign-in pick the brand account?
 
@@ -515,3 +518,19 @@ Phase 0b, 2026-12-28: a throwaway notification listener on the tablet (Android 1
 | Screen off | **Partly**: 75 s in the middle of a song, which was still counted. No song changed while it was off |
 | Ads | Not applicable: the user has YouTube Premium |
 | Survives in the background | Same process after 27 hours, although the tablet kept trying to freeze it |
+
+### Browser capture
+
+Phase 0b, 2026-12-28: a throwaway Chrome extension on the user's own Chrome, with no sign-in or upload.
+
+| Question | Result |
+|---|---|
+| `videoId` | **Yes**, for every track |
+| Title, artist, duration, position | Yes. Duration is rounded to the second |
+| Album | Yes on the first play, usually **empty when the song loops** |
+| Repeats | One song left on repeat gave 16 plays, one after the other with none missed |
+| Play or skip | All 18 finished listens agreed with the play rule: 17 plays and 1 skip at 43 s |
+| Pause | A 10 s pause did not split the play |
+| Background tab | 17 of the 18 listens ended with the tab hidden, over about 45 minutes. No sampling gap was longer than 0.5 s |
+| Tab closed in the middle of a song | Saved, but only tested against a fake page |
+| Likes | The page exposes them. No song was liked during the test |
