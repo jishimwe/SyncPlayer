@@ -200,7 +200,7 @@ class SyncRepositoryImpl
                     .get()
                     .await()
             logD("pullHistoryEvents: fetched ${snapshot.documents.size} events since $since")
-            return snapshot.documents.mapNotNull { it.toObject(FirestoreHistoryEvent::class.java) }
+            return snapshot.documentsOf(FirestoreHistoryEvent::class.java).values.toList()
         }
     }
 
