@@ -44,6 +44,21 @@ class ShuffleDealerTest {
         assertEquals(4, second.first())
     }
 
+    /**
+     * A song tapped while the app restores a shuffled queue: both orders are dealt before the
+     * service runs its first command, and it still turns shuffle on for the restored queue first.
+     */
+    @Test
+    fun `an order that does not fit yet is kept for the queue it was dealt for`() {
+        val dealer = ShuffleDealer(Random(1))
+        dealer.deal(count = 20, currentIndex = 4)
+        val shown = dealer.deal(count = 12, currentIndex = 5)
+
+        dealer.take(count = 20, currentIndex = 4)
+
+        assertArrayEquals(shown, dealer.take(count = 12, currentIndex = 5))
+    }
+
     @Test
     fun `take deals afresh when the prepared order no longer fits`() {
         val dealer = ShuffleDealer(Random(1))

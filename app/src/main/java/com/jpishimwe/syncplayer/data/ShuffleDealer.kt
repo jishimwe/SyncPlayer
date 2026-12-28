@@ -18,7 +18,8 @@ import kotlin.random.Random
  *
  * This works because `PlaybackService` runs in the app's process -- it is an in-memory hand-off,
  * both sides on the main thread. A path the app did not start (a widget restore, Android Auto,
- * playback resumption) finds nothing prepared, or one that no longer fits, and gets a fresh deal.
+ * playback resumption) finds nothing prepared, or one that does not fit, and gets a fresh deal. If
+ * an unused order happens to fit, it gets that one, which is as random as a fresh one.
  */
 @Singleton
 class ShuffleDealer(
@@ -35,18 +36,21 @@ class ShuffleDealer(
         currentIndex: Int,
     ): IntArray = currentFirstOrder(count, currentIndex, random).also { prepared = it }
 
-    /** Service side: the prepared order if it fits this queue and track, else a fresh one. */
+    /**
+     * Service side: the prepared order if it fits this queue and track, else a fresh one. An order
+     * that does not fit is kept, because its queue may still be on the way: a song tapped while the
+     * app restores a shuffled queue is dealt for before the service has shuffled the restored one.
+     */
     fun take(
         count: Int,
         currentIndex: Int,
     ): IntArray {
         val order = prepared
-        prepared = null
-        return if (order != null && order.size == count && order.firstOrNull() == currentIndex) {
-            order
-        } else {
-            currentFirstOrder(count, currentIndex, random)
+        if (order == null || order.size != count || order.firstOrNull() != currentIndex) {
+            return currentFirstOrder(count, currentIndex, random)
         }
+        prepared = null
+        return order
     }
 }
 
