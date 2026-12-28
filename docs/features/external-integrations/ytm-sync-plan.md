@@ -52,7 +52,7 @@ have counted about 47% too many plays, on top of being unofficial.
 | D6 | **YouTube plays get their own field**, `ytmPlayCount`, with its own sync clock. Never added into `playCount`. | user, 2026-12-22 |
 | D7 | **YouTube history rows stay on the owner device** (see [[#History rows]]). | proposed |
 | D8 | **A section suggests songs to add to the library**: often played, liked, **or** on several playlists. | user, 2026-12-24 |
-| D9 | **Capture on the phone before the desktop.** It runs inside the app, with no extension, sign-in or cloud inbox. | proposed |
+| D9 | **Capture on the phone before the desktop.** It runs inside the app, with no extension, sign-in or cloud inbox. The browser comes **right after**, because much of the listening happens there. | proposed; browser use confirmed by the user 2026-12-28 |
 
 ## The ledger
 
@@ -170,7 +170,7 @@ A list of songs played on YouTube Music that the library does not hold.
 | `ytm_matches` | `trackKey` | `songId?` (null = remembered "no match"), `method` (exact / normalised / manual), `decidedAt` |
 | `ytm_plays` | `(source, trackKey, startedAt)` unique | One row per raw observation: `utcDay`, `source` (TAKEOUT / PHONE / BROWSER), and the gap to the next Takeout entry or the live verdict |
 | `ytm_buckets` | `(trackKey, utcDay)` | Cached effective count; rebuildable from `ytm_plays` |
-| `ytm_playlist_tracks` | `(playlist, trackKey)` | Which playlists hold a track, for suggestions and Phase 4 |
+| `ytm_playlist_tracks` | `(playlist, trackKey)` | Which playlists hold a track, for suggestions and Phase 5 |
 | `ytm_dismissed` | `songGroup` | Suggestions the user dismissed |
 | `listening_history` + `ytmPlayId` | — | Nullable; set on YouTube-sourced rows |
 | `playlists` + `ytmPlaylistId` | — | Nullable; links the mirror of a YouTube playlist |
@@ -195,7 +195,7 @@ clock as it does for the hidden group. Changing a match by hand recomputes both 
 - `FirestorePlaylist` gains `ytmPlaylistId`, so a second device links to an existing mirror.
   `pushPlaylist` replaces the whole document, so **every** device must carry the field through, and
   an older app version would erase it.
-- `users/{uid}/ytmLivePlays/{eventId}`: the browser extension's inbox, Phase 5 only.
+- `users/{uid}/ytmLivePlays/{eventId}`: the browser extension's inbox, Phase 3 on.
 - `firestore.rules` already covers all of these through `users/{userId}/{document=**}`.
   [[firestore-schema]] is updated with each phase that adds a field.
 
@@ -273,9 +273,9 @@ The media controls Chrome shows for every tab have an Android equivalent: each p
   position after the reset. Otherwise one song inherits the previous song's position.
 - **The rating is a like signal**: `METADATA_KEY_USER_RATING` is a thumbs up/down that follows the like
   button. Read it from the metadata, not from the "Like" / "Undo like" action, which lags into the next
-  song. It only covers songs that are played, so it adds to Phase 4 and does not replace it.
+  song. It only covers songs that are played, so it adds to Phase 5 and does not replace it.
 
-### Live capture in the browser (Phase 5)
+### Live capture in the browser (Phase 3)
 
 An extension reading `navigator.mediaSession` on `music.youtube.com`, the same data behind Chrome's
 media controls. Chrome offers extensions no way to read *that* panel itself, so it needs a script in
@@ -350,11 +350,14 @@ library, unless it was set by hand. A match whose song row no longer exists is l
 
 **Phase 0b — short checks before the phase that needs each.**
 - **Media session test: run 2026-12-28 on the tablet, passed so far.** Phase 2 can work; see
-  [[#Findings]]. Still open: a song change **with the screen off**, what an ad looks like, and how close
-  the captured start time is to Takeout's (needs an export covering 2026-12-28).
+  [[#Findings]]. Still open: a song change **with the screen off**, and how close the
+  captured start time is to Takeout's (needs an export covering 2026-12-28).
 - *Before Phase 1*, read the recent rows of `skips.csv` and `matched.csv` for mistakes. Play one song
   three times in a day and export: which of the three does Takeout keep?
-- *Before Phase 4*: a Takeout with playlists and the music library ticked. Are likes in it? Can
+- *Before Phase 3*: a throwaway unpacked extension with no sign-in and no upload, run against the same
+  repeat, skip and pause cases as the tablet. Does the page give a `videoId` that matches the playing
+  track, and does it keep reporting in a background tab?
+- *Before Phase 5*: a Takeout with playlists and the music library ticked. Are likes in it? Can
   Android's sign-in pick the brand account?
 
 **Phase 1 — Takeout import.** The importer, enrichment, the matcher, the ledger, the `ytm*` song
@@ -370,19 +373,20 @@ a release build, one song played twice and another skipped in YouTube Music show
 import; a Takeout covering that day changes neither; playing in SyncPlayer itself adds nothing to
 `ytmPlayCount`; revoking the permission leaves the rest working.
 
-**Phase 3 — suggestions**, from plays alone. **Exit**: the list matches the spike's for the same
+**Phase 3 — live capture in the browser.** Moved up from last on 2026-12-28: much of the user's YouTube
+Music listening is in the browser, which Phase 2 cannot see, and its uncaptured repeats are lost the same
+way. **Exit**: a browser song played twice shows +2 after a sync, a skipped one +0, and a later Takeout
+changes nothing.
+
+**Phase 4 — suggestions**, from plays alone. **Exit**: the list matches the spike's for the same
 export; "I have this" moves the plays to the chosen song; a dismissed song stays gone after a new
 import; adding a matching file removes the song and gives it its past plays.
 
-**Phase 4 — playlists and likes.** The mirror, plus both signals added to suggestions. A like raises an
+**Phase 5 — playlists and likes.** The mirror, plus both signals added to suggestions. A like raises an
 owned song to **`Rating.FAVES_THRESHOLD`** if it is rated lower ([[faves-threshold-design]]), and never
 lowers a higher rating. **Exit**: a chosen playlist appears with its matched tracks; renaming renames
 it; deleting tombstones it; a second device links instead of duplicating; a liked, unowned song is
 suggested.
-
-**Phase 5 — browser extension.** Worth building if much listening happens on desktop, which Takeout
-cannot tell: compare unpaired Takeout entries after a month of Phase 2. **Exit**: a desktop song played
-twice shows +2 after a sync, and a later Takeout changes nothing.
 
 ## Sequencing against other work
 
@@ -509,5 +513,5 @@ Phase 0b, 2026-12-28: a throwaway notification listener on the tablet (Android 1
 | Likes | Liking a song changed its rating to thumbs up within a second |
 | Start time | Correct on all 4 listens logged after the fix for the late position reset |
 | Screen off | **Partly**: 75 s in the middle of a song, which was still counted. No song changed while it was off |
-| Ads | None seen |
+| Ads | Not applicable: the user has YouTube Premium |
 | Survives in the background | Same process after 27 hours, although the tablet kept trying to freeze it |
