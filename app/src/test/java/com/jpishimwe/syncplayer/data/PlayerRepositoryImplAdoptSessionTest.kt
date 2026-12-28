@@ -45,7 +45,9 @@ class PlayerRepositoryImplAdoptSessionTest {
         every { dataStore.data } returns flowOf(saved)
         val songRepository = mockk<SongRepository>(relaxed = true)
         every { songRepository.getSongById(any()) } returns flowOf(null)
-        every { songRepository.getSongsByIds(any()) } returns flowOf(emptyList())
+        every { songRepository.getSongsByIds(any()) } answers {
+            flowOf(firstArg<List<Long>>().map { queueSong(it) })
+        }
         return PlayerRepositoryImpl(mockk(relaxed = true), queueDao, songRepository, dataStore)
     }
 

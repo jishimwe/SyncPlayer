@@ -51,7 +51,7 @@ class ArtistImageRepositoryImpl
         }
 
         private companion object {
-            /** One request per second, to respect Deezer's rate limit. */
+            /** One request per second, to go easy on Deezer. */
             const val REQUEST_INTERVAL_MS = 1_000L
         }
     }

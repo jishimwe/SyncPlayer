@@ -37,13 +37,32 @@ class HomeEventHandlerArtistTest {
 
     @Test
     fun `play on an idle artist tile plays the same songs`() {
-        val player = mockk<PlayerViewModel>(relaxed = true)
+        val player = playPause("Various Artists", PlayerUiState())
 
+        verify { player.onEvent(PlayerEvent.PlaySongs(listOf(onCompilation, other), 0)) }
+    }
+
+    @Test
+    fun `the button pauses a song that either of its artist tiles started`() {
+        listOf("MJ" to featuring, "Various Artists" to other, "MJ" to onCompilation)
+            .forEach { (tile, playing) ->
+                val player = playPause(tile, PlayerUiState(currentSong = playing))
+
+                verify { player.onEvent(PlayerEvent.PlayPause) }
+                verify(exactly = 0) { player.onEvent(ofType<PlayerEvent.PlaySongs>()) }
+            }
+    }
+
+    private fun playPause(
+        artistName: String,
+        playerUiState: PlayerUiState,
+    ): PlayerViewModel {
+        val player = mockk<PlayerViewModel>(relaxed = true)
         handleHomeEvent(
-            event = HomeEvent.ArtistPlayPause("Various Artists"),
+            event = HomeEvent.ArtistPlayPause(artistName),
             scope = TestScope(),
             libraryUiState = library,
-            playerUiState = PlayerUiState(),
+            playerUiState = playerUiState,
             libraryViewModel = mockk(relaxed = true),
             metadataViewModel = mockk(relaxed = true),
             playerViewModel = player,
@@ -55,8 +74,7 @@ class HomeEventHandlerArtistTest {
             onShowDetails = {},
             onRateSongs = {},
         )
-
-        verify { player.onEvent(PlayerEvent.PlaySongs(listOf(onCompilation, other), 0)) }
+        return player
     }
 
     private fun song(

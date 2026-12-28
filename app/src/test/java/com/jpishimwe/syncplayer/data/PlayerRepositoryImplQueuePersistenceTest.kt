@@ -112,6 +112,9 @@ class PlayerRepositoryImplQueuePersistenceTest {
             @Suppress("UNCHECKED_CAST")
             items.addAll(firstArg<List<MediaItem>>())
         }
+        every { controller.addMediaItem(any(), any()) } answers {
+            items.add(firstArg(), secondArg())
+        }
         every { controller.currentMediaItemIndex } returns 0
         every { controller.currentPosition } returns 0L
         every { controller.repeatMode } returns Player.REPEAT_MODE_OFF

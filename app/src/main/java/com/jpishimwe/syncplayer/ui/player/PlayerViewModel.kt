@@ -107,9 +107,11 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.PlaySongs -> {
-                    currentPlaylistId.value = null
-                    viewModelScope.launch {
-                        playerRepository.playSongs(event.songs, event.startIndex)
+                    if (event.songs.isNotEmpty()) {
+                        currentPlaylistId.value = null
+                        viewModelScope.launch {
+                            playerRepository.playSongs(event.songs, event.startIndex)
+                        }
                     }
                 }
 
@@ -129,9 +131,11 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.PlayPlaylist -> {
-                    currentPlaylistId.value = event.playlistId
-                    viewModelScope.launch {
-                        playerRepository.playSongs(event.songs, event.startIndex)
+                    if (event.songs.isNotEmpty()) {
+                        currentPlaylistId.value = event.playlistId
+                        viewModelScope.launch {
+                            playerRepository.playSongs(event.songs, event.startIndex)
+                        }
                     }
                 }
 

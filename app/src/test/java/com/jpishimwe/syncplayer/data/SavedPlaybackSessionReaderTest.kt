@@ -183,4 +183,39 @@ class SavedPlaybackSessionReaderTest {
             )
             assertEquals(1, saved?.startIndex)
         }
+
+    @Test
+    fun `keeps the place when a song before it is gone`() =
+        runTest {
+            val saved =
+                reader(rows(10L, 11L, 12L), songs = listOf(song(10L), song(12L))) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 2
+                    prefs[PlaybackStateKeys.POSITION] = 52_108L
+                }.read()
+
+            assertEquals(listOf("10", "12"), saved?.mediaItems?.map { it.mediaId })
+            assertEquals(1, saved?.startIndex)
+            assertEquals(52_108L, saved?.startPositionMs)
+        }
+
+    @Test
+    fun `follows the saved ids when an older version saved two rows on one position`() =
+        runTest {
+            val clashing =
+                listOf(
+                    QueueEntity(id = "a", songId = 10L, position = 0),
+                    QueueEntity(id = "b", songId = 11L, position = 2),
+                    QueueEntity(id = "c", songId = 12L, position = 2),
+                )
+            val saved =
+                reader(clashing) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,12,11"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 2
+                    prefs[PlaybackStateKeys.POSITION] = 52_108L
+                }.read()
+
+            assertEquals(listOf("10", "12", "11"), saved?.mediaItems?.map { it.mediaId })
+            assertEquals(2, saved?.startIndex)
+        }
 }

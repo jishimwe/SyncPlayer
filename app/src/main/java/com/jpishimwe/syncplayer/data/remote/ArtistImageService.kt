@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data.remote
 
 import com.jpishimwe.syncplayer.util.logD
+import com.jpishimwe.syncplayer.util.logW
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -33,7 +34,9 @@ open class ArtistImageService
                     val responseCode = connection.responseCode
                     if (responseCode != 200) throw IOException("HTTP $responseCode")
                     val body = connection.inputStream.bufferedReader().readText()
-                    parseArtistImageUrl(body).also { logD("Image for '$artistName': $it") }
+                    parseArtistImageUrl(body).also {
+                        if (it == null) logW("No picture for '$artistName'")
+                    }
                 } finally {
                     connection.disconnect()
                 }
@@ -42,7 +45,7 @@ open class ArtistImageService
 
 /**
  * The first match's picture, or null for no match. An answer without a result list is a failure:
- * Deezer reports errors, such as its request quota, as a 200 with an `error` object.
+ * Deezer answers a request it refuses with a 200 and an `error` object (seen 2026-12-28).
  */
 internal fun parseArtistImageUrl(body: String): String? {
     val matches =

@@ -88,7 +88,9 @@ internal fun handleHomeEvent(
             playPlaylist(event.playlistId, scope, playerUiState, playerViewModel, playlistViewModel)
 
         is HomeEvent.ArtistPlayPause ->
-            playerViewModel.toggleOrPlay(playerUiState.currentSong?.artist == event.artistName) {
+            playerViewModel.toggleOrPlay(
+                isCurrent = event.artistName in playerUiState.currentSong.artistTiles(),
+            ) {
                 loaded?.songsByArtist?.get(event.artistName).orEmpty()
             }
 
@@ -156,6 +158,12 @@ private fun playPlaylist(
         }
     }
 }
+
+/**
+ * The artist tiles this song belongs to: its track artist's and its album artist's, as
+ * [LibraryUiState.Loaded.songsByArtist] lists it. Both show as playing.
+ */
+internal fun Song?.artistTiles(): Set<String> = setOfNotNull(this?.artist, this?.albumArtist)
 
 /** Play/pause when [isCurrent], otherwise start [songs] from the top (nothing if it is empty). */
 private inline fun PlayerViewModel.toggleOrPlay(

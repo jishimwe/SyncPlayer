@@ -25,7 +25,7 @@ class ArtistImageParsingTest {
 
     @Test
     fun errorAnswer_isAFailureAndNotAMissingPicture() {
-        val body = """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}"""
+        val body = """{"error":{"type":"ParameterException","message":"refused"}}"""
         assertThrows(IOException::class.java) { parseArtistImageUrl(body) }
     }
 }

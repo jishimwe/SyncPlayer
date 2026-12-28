@@ -48,6 +48,55 @@ data class SavedPlaybackSession(
     val shuffleEnabled: Boolean,
 )
 
+/** The saved [rows] that can be played, in order, and the [place] to resume from if it is known. */
+internal data class ResumableQueue(
+    val rows: List<QueueEntity>,
+    val place: Place?,
+) {
+    data class Place(
+        val index: Int,
+        val positionMs: Long,
+    )
+}
+
+/**
+ * The one rule for what comes back from disk, for the app and for the paths without its UI.
+ *
+ * [rows] are walked, not the distinct songs, so a track queued twice comes back as two slots, each
+ * with its own row id. Rows whose song is not in [playable] are left out, and do not cost the place.
+ *
+ * The saved ids were read off the player, so when they name the same songs they also decide the
+ * order: older versions could save two rows on one position. When they name other songs, Room
+ * has moved on since (a queue edit that raced a process death), and the saved index could point at
+ * the wrong song, so there is no place to resume from.
+ */
+internal fun resumableQueue(
+    rows: List<QueueEntity>,
+    playable: Set<Long>,
+    prefs: Preferences,
+): ResumableQueue {
+    val found = rows.filter { it.songId in playable }.sortedBy { it.position }
+    val savedIds =
+        prefs[PlaybackStateKeys.QUEUE_IDS]?.split(",")?.mapNotNull { it.toLongOrNull() }.orEmpty()
+
+    val waiting = found.groupByTo(HashMap()) { it.songId }
+    val inSavedOrder =
+        savedIds.filter { it in playable }.map { waiting[it]?.removeFirstOrNull() }
+    val sameSongs = inSavedOrder.size == found.size && null !in inSavedOrder
+    val ordered = if (sameSongs) inSavedOrder.filterNotNull() else found
+
+    val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
+    val playing = savedIds.getOrNull(savedIndex)
+    // A playing song that is gone gives its place to the next one, which starts from its beginning.
+    val index = savedIds.take(savedIndex.coerceAtLeast(0)).count { it in playable }
+    val savedMs = prefs[PlaybackStateKeys.POSITION]?.coerceAtLeast(0L) ?: 0L
+    val place =
+        ResumableQueue
+            .Place(index, if (playing in playable) savedMs else 0L)
+            .takeIf { sameSongs && playing != null && index in ordered.indices }
+    return ResumableQueue(ordered.mapIndexed { i, row -> row.copy(position = i) }, place)
+}
+
 /**
  * Rebuilds the last playback session from Room + DataStore, for the paths that have to restore
  * playback **without the app's UI ever opening**: the home-screen widget's transports, Android
@@ -67,40 +116,24 @@ class SavedPlaybackSessionReader
     ) {
         /** The saved session, or `null` when there is nothing playable to resume. */
         suspend fun read(): SavedPlaybackSession? {
-            val queue = queueDao.getQueue().sortedBy { it.position }
-            if (queue.isEmpty()) return null
+            val rows = queueDao.getQueue()
+            if (rows.isEmpty()) return null
 
             val songsById =
                 songRepository
-                    .getSongsByIds(queue.map { it.songId })
+                    .getSongsByIds(rows.map { it.songId })
                     .first()
                     .associateBy { it.id }
-
-            // Walk the queue rows, not the deduped song list, so a track queued twice restores as
-            // two MediaItems each stamped with its own row id -- the rule restoreQueue() follows.
-            val mediaItems = queue.mapNotNull { row -> songsById[row.songId]?.toMediaItem(row.id) }
-            if (mediaItems.isEmpty()) return null
-
             val prefs = dataStore.data.first()
-            // The DataStore snapshot only describes *this* queue. If Room has moved on since it was
-            // written (a queue edit that raced a process death) the saved index points at a track
-            // that is no longer there, so fall back to the top rather than resume the wrong song.
-            val savedIds =
-                prefs[PlaybackStateKeys.QUEUE_IDS]
-                    ?.split(",")
-                    ?.mapNotNull { it.toLongOrNull() }
-            val describesThisQueue = savedIds != null && savedIds == queue.map { it.songId }
-
-            val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
-            val inRange = describesThisQueue && savedIndex in mediaItems.indices
-            val startIndex = if (inRange) savedIndex else 0
-            val startPositionMs = if (inRange) prefs[PlaybackStateKeys.POSITION] ?: 0L else 0L
+            val saved = resumableQueue(rows, songsById.keys, prefs)
+            if (saved.rows.isEmpty()) return null
 
             val repeatOrdinal = prefs[PlaybackStateKeys.REPEAT_MODE] ?: RepeatMode.OFF.ordinal
             return SavedPlaybackSession(
-                mediaItems = mediaItems,
-                startIndex = startIndex,
-                startPositionMs = startPositionMs.coerceAtLeast(0L),
+                mediaItems =
+                    saved.rows.map { songsById.getValue(it.songId).toMediaItem(it.id) },
+                startIndex = saved.place?.index ?: 0,
+                startPositionMs = saved.place?.positionMs ?: 0L,
                 repeatMode =
                     when (RepeatMode.entries.getOrElse(repeatOrdinal) { RepeatMode.OFF }) {
                         RepeatMode.OFF -> Player.REPEAT_MODE_OFF

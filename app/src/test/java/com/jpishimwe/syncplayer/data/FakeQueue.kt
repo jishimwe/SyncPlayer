@@ -13,6 +13,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
+import com.jpishimwe.syncplayer.model.Song
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -50,6 +51,10 @@ internal class FakeQueue(
     val replacements = mutableListOf<List<QueueEntity>>()
     var preferences: Preferences = emptyPreferences()
 
+    /** Songs whose file is gone: their rows are still saved, but the library has no such song. */
+    var missingSongs: Set<Long> = emptySet()
+    var position = 0L
+
     val dao =
         mockk<QueueDao>(relaxed = true).also { dao ->
             var rows = (1..size).map { QueueEntity("q$it", it.toLong(), it - 1) }
@@ -83,13 +88,27 @@ internal class FakeQueue(
                 current = firstArg()
                 // As Media3 does: a seek wakes an ended player.
                 ended = false
-                seeks.add(slots[current])
+                slots.getOrNull(current)?.let { seeks.add(it) }
             }
             every { controller.removeMediaItem(any()) } answers {
                 remove(firstArg<Int>(), firstArg<Int>() + 1)
             }
             every { controller.removeMediaItems(any(), any()) } answers {
                 remove(firstArg<Int>(), secondArg<Int>())
+            }
+            every { controller.currentPosition } answers { position }
+            every { controller.currentMediaItem } answers { items.getOrNull(current) }
+            every { controller.clearMediaItems() } answers { items.clear() }
+            every { controller.addMediaItems(any()) } answers {
+                items.addAll(firstArg<List<MediaItem>>())
+            }
+            every { controller.addMediaItem(any(), any()) } answers {
+                items.add(firstArg(), secondArg())
+                if (firstArg<Int>() <= current) current++
+            }
+            every { controller.seekTo(any<Int>(), any()) } answers {
+                current = firstArg()
+                position = secondArg()
             }
             every { controller.moveMediaItem(any(), any()) } answers {
                 val playing = items.getOrNull(current)
@@ -100,6 +119,15 @@ internal class FakeQueue(
 
     val slots get() = items.map { "q${it.mediaId}" }
     val currentSlot get() = slots.getOrNull(current)
+
+    /** The process is gone, and with it the player: only the rows and preferences are left. */
+    fun die() {
+        items.clear()
+        current = 0
+        position = 0L
+    }
+
+    fun savedSongs() = replacements.last().map { it.songId to it.position }
 
     fun savedRows() = replacements.last().map { it.id to it.position }
 
@@ -160,7 +188,11 @@ internal fun TestScope.queueRepository(queue: FakeQueue): PlayerRepositoryImpl {
     Dispatchers.setMain(StandardTestDispatcher(testScheduler))
     val songRepository = mockk<SongRepository>(relaxed = true)
     every { songRepository.getSongById(any()) } returns flowOf(null)
+    every { songRepository.getSongsByIds(any()) } answers {
+        flowOf((firstArg<List<Long>>() - queue.missingSongs).distinct().map { queueSong(it) })
+    }
     val dataStore = mockk<DataStore<Preferences>>()
+    every { dataStore.data } answers { flowOf(queue.preferences) }
     coEvery { dataStore.updateData(any()) } coAnswers {
         val transform = firstArg<suspend (Preferences) -> Preferences>()
         queue.preferences = transform(queue.preferences)
@@ -178,6 +210,22 @@ internal fun TestScope.queueRepository(queue: FakeQueue): PlayerRepositoryImpl {
     field.set(repository, queue.controller)
     return repository
 }
+
+internal fun queueSong(id: Long) =
+    Song(
+        id = id,
+        title = "Song $id",
+        artist = "Artist",
+        albumArtist = "Artist",
+        album = "Album",
+        albumId = 1L,
+        duration = 200_000L,
+        trackNumber = id.toInt(),
+        year = 2024,
+        dateAdded = 0L,
+        contentUri = null,
+        albumArtUri = null,
+    )
 
 internal suspend fun PlayerRepositoryImpl.remove(vararg slots: String) =
     removeFromQueue(slots.toSet())
