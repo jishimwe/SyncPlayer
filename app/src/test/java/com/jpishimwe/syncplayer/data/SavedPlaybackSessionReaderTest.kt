@@ -109,6 +109,33 @@ class SavedPlaybackSessionReaderTest {
         }
 
     @Test
+    fun `falls back to the top when the saved ids name a song the queue no longer has`() =
+        runTest {
+            val saved =
+                reader(rows(50L, 11L, 51L)) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 0
+                    prefs[PlaybackStateKeys.POSITION] = 9_000L
+                }.read()
+
+            assertEquals(0, saved!!.startIndex)
+            assertEquals(0L, saved.startPositionMs)
+        }
+
+    @Test
+    fun `an album taken from the old queue keeps its own order`() =
+        runTest {
+            val saved =
+                reader(rows(12L, 10L)) { prefs ->
+                    prefs[PlaybackStateKeys.QUEUE_IDS] = "10,11,12"
+                    prefs[PlaybackStateKeys.QUEUE_INDEX] = 1
+                }.read()
+
+            assertEquals(listOf("12", "10"), saved!!.mediaItems.map { it.mediaId })
+            assertEquals(0, saved.startIndex)
+        }
+
+    @Test
     fun `falls back to the top when the saved index is out of range`() =
         runTest {
             val saved =

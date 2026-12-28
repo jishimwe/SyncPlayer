@@ -90,6 +90,7 @@ class PlaybackService : MediaLibraryService() {
                 .build()
 
         player.addListener(widgetListener)
+        player.addListener(PlaybackStateSaver(player, savedSessionWriter, serviceScope))
         player.addListener(syncAfterPlaybackListener)
         // #163: turning shuffle back on reused the same ShuffleOrder as last time -- see
         // ShuffleReshuffler's KDoc.
@@ -141,19 +142,10 @@ class PlaybackService : MediaLibraryService() {
 
     // ─── Widget ───────────────────────────────────────────────────────────────
 
-    // Refreshes the widget, and records where playback has reached.
-    //
-    // The second job used to belong to PlayerRepositoryImpl alone, which only exists while the
-    // app's UI does. Playback driven from the widget has no UI, so a widget skip was never written
-    // down and the next restore rewound to whatever the app last saw (widget-plan.md, W2 follow-on;
-    // measured on device 2026-09-15). Writing from here covers both cases -- when the app is also
-    // open the two writers write the same values from the same player.
     private val widgetListener =
         object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updateWidget()
-                // On pause especially: this is the position a later cold resume starts from.
-                persistPlaybackPosition()
             }
 
             override fun onMediaItemTransition(
@@ -161,7 +153,6 @@ class PlaybackService : MediaLibraryService() {
                 reason: Int,
             ) {
                 updateWidget()
-                persistPlaybackPosition()
             }
 
             // The three below exist for the NEXT band (round-2 canvas, F2). Up-next was picked
@@ -193,16 +184,6 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         }
-
-    private fun persistPlaybackPosition() {
-        val queueIndex = player.currentMediaItemIndex
-        val positionMs = player.currentPosition
-        val repeatMode = player.repeatMode
-        val shuffleEnabled = player.shuffleModeEnabled
-        serviceScope.launch {
-            savedSessionWriter.persist(queueIndex, positionMs, repeatMode, shuffleEnabled)
-        }
-    }
 
     // ─── Background sync (#94) ───────────────────────────────────────────────
 

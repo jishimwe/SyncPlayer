@@ -1,5 +1,7 @@
 package com.jpishimwe.syncplayer.service
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -14,6 +16,7 @@ import com.jpishimwe.syncplayer.data.queueSong
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -22,6 +25,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 /**
  * Cold starts without the app's UI, one after the other, with a song missing from the queue. The
@@ -77,6 +81,48 @@ class ColdStartPlaceTest {
             playing = start.startIndex
             start.mediaItems[start.startIndex].mediaId to start.startPositionMs
         }
+
+    @Test
+    fun `the widget plays also when the queue cannot be saved`() =
+        runTest {
+            val player = mockk<Player>(relaxed = true)
+
+            WidgetPlaybackCommandHandler(
+                player,
+                reader,
+                fullDisk,
+            ).handle(WidgetPlaybackCommands.PLAY_PAUSE)
+
+            verify { player.play() }
+            // The service saves again as soon as it plays.
+            fullDisk.persist(0, 0L, Player.REPEAT_MODE_OFF, shuffleEnabled = false)
+        }
+
+    @Test
+    fun `a headset or a car plays also when the queue cannot be saved`() =
+        runTest {
+            val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+
+            val start =
+                PlaybackLibrarySessionCallback(
+                    mockk(),
+                    reader,
+                    fullDisk,
+                    mockk(relaxed = true),
+                    scope,
+                ).onPlaybackResumption(mockk(), mockk(), isForPlayback = true)
+                    .get()
+
+            assertEquals(3, start.mediaItems.size)
+        }
+
+    private val fullDisk =
+        SavedPlaybackSessionWriter(
+            queueDao,
+            mockk<DataStore<Preferences>>().also { store ->
+                coEvery { store.updateData(any()) } throws IOException("disk full")
+            },
+        )
 
     private var playing = 0
 

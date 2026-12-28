@@ -345,8 +345,9 @@ class PlayerRepositoryImpl
             connecting.withLock { onControllerConnected(connect()) }
 
         /**
-         * Every queue edit waits here first. An edit made while the player is still empty would be
-         * saved as the whole queue, over the one that is about to come back.
+         * Every queue edit waits here first, and so does a tapped song. An edit made while the player
+         * is still empty would be saved as the whole queue, over the one that is about to come back,
+         * and a song tapped before there is a player would not play.
          */
         private suspend fun awaitSession() = connecting.withLock {}
 
@@ -474,20 +475,22 @@ class PlayerRepositoryImpl
             songs: List<Song>,
             startIndex: Int,
         ) {
+            awaitSession()
+            val controller = mediaController ?: return
             val queueIds = songs.map { UUID.randomUUID().toString() }
-            if (mediaController?.shuffleModeEnabled == true) {
+            if (controller.shuffleModeEnabled) {
                 dealtOrder = PlayOrder(shuffleDealer.deal(songs.size, startIndex))
             }
             // One replace that lands on startIndex, not clear + add + seek: the service's
             // ShuffleReshuffler deals its current-first order on the queue-replacing transition,
             // and with clear + add that transition landed on item 0, before the seek (#164).
-            mediaController?.setMediaItems(
+            controller.setMediaItems(
                 songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
                 startIndex,
                 C.TIME_UNSET,
             )
-            mediaController?.prepare()
-            mediaController?.play()
+            controller.prepare()
+            controller.play()
             _playbackState.update {
                 it.copy(
                     queue = songs.mapIndexed { i, song -> QueueItem(song, i, queueIds[i]) },

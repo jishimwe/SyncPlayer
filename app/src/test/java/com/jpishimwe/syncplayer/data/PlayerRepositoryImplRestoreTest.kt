@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -182,6 +183,32 @@ class PlayerRepositoryImplRestoreTest {
             runCurrent()
 
             assertEquals(listOf("q1", "q2", "q8", "q3", "q4"), queue.slots)
+            repository.release()
+        }
+
+    @Test
+    fun `a song tapped before the app is connected plays, with its own queue`() =
+        runTest {
+            val connected = CompletableDeferred<Unit>()
+            val queue = saved(ids = "1,2,3,4", index = 1)
+            val repository = queueRepository(queue)
+            repository.release() // no controller yet
+            launch {
+                repository.connectWith {
+                    connected.await()
+                    queue.controller
+                }
+            }
+            launch { repository.playSongs(listOf(queueSong(9), queueSong(3), queueSong(2)), 1) }
+            runCurrent()
+
+            connected.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("q9", "q3", "q2"), queue.slots)
+            assertEquals("q3", queue.currentSlot)
+            assertEquals(listOf(9L, 3L, 2L), queue.dao.getQueue().map { it.songId })
+            verify { queue.controller.play() }
             repository.release()
         }
 

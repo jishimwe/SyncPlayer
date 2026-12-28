@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -14,7 +15,9 @@ import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.flow.first
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -68,7 +71,8 @@ internal data class ResumableQueue(
  * The saved ids were read off the player, so when they name the same songs they also decide the
  * order: older versions could save two rows on one position. Rows they do not name, such as a song
  * that was missing and is back, are kept by position. When they name a song that has no row, Room has
- * moved on since (a queue edit that raced a process death), and there is no place to resume from.
+ * moved on since (a queue edit that raced a process death): the rows alone decide the order, and there
+ * is no place to resume from.
  */
 internal fun resumableQueue(
     rows: List<QueueEntity>,
@@ -82,7 +86,8 @@ internal fun resumableQueue(
 
     val waiting = found.groupByTo(HashMap()) { it.songId }
     val named = savedIds.filter { it in playable }.map { waiting[it]?.removeFirstOrNull() }
-    val allHaveRows = null !in named
+    val queued = rows.mapTo(HashSet()) { it.songId }
+    val allHaveRows = null !in named && savedIds.all { it == null || it in queued }
     val ordered = if (allHaveRows && named.size == found.size) named.filterNotNull() else found
 
     val savedIndex = prefs[PlaybackStateKeys.QUEUE_INDEX] ?: 0
@@ -158,9 +163,8 @@ class SavedPlaybackSessionReader
  *
  * [persist] deliberately does not touch `QUEUE_IDS`: it records a move within an unchanged queue. A
  * restore can hand the player a shorter queue than the saved one, so it calls [persistRestored] first,
- * and the index and the ids keep describing the same list. When both writers are live they
- * write the same values from the same player, so the pair is at worst redundant, never stale --
- * the property the position-persist path already relies on.
+ * and the index and the ids keep describing the same list. When both writers are live they write
+ * from the same player, each after every change, so the last write is up to date.
  *
  * [replaceQueue] is the one place the service changes the queue's *contents*: a song tapped in
  * Android Auto, expanded to its album (#273). The app's own changes are saved by
@@ -204,7 +208,7 @@ class SavedPlaybackSessionWriter
 
         /** Saves the queue and place that [session] is about to give the player, in one write. */
         suspend fun persistRestored(session: SavedPlaybackSession) {
-            dataStore.edit { prefs ->
+            editOrLog { prefs ->
                 prefs[PlaybackStateKeys.QUEUE_IDS] =
                     session.mediaItems.joinToString(",") { it.mediaId }
                 prefs[PlaybackStateKeys.QUEUE_INDEX] = session.startIndex
@@ -219,7 +223,7 @@ class SavedPlaybackSessionWriter
             shuffleEnabled: Boolean,
         ) {
             if (queueIndex < 0) return
-            dataStore.edit { prefs ->
+            editOrLog { prefs ->
                 prefs[PlaybackStateKeys.QUEUE_INDEX] = queueIndex
                 prefs[PlaybackStateKeys.POSITION] = positionMs.coerceAtLeast(0L)
                 prefs[PlaybackStateKeys.REPEAT_MODE] =
@@ -229,6 +233,15 @@ class SavedPlaybackSessionWriter
                         else -> RepeatMode.OFF.ordinal
                     }
                 prefs[PlaybackStateKeys.SHUFFLE] = shuffleEnabled
+            }
+        }
+
+        /** A place that cannot be saved (a full disk, for example) must not stop the music. */
+        private suspend fun editOrLog(transform: (MutablePreferences) -> Unit) {
+            try {
+                dataStore.edit { transform(it) }
+            } catch (e: IOException) {
+                logE("The playback state was not saved", e)
             }
         }
     }
