@@ -89,7 +89,7 @@ internal fun handleHomeEvent(
 
         is HomeEvent.ArtistPlayPause ->
             playerViewModel.toggleOrPlay(playerUiState.currentSong?.artist == event.artistName) {
-                loaded?.songs?.filter { it.artist == event.artistName }.orEmpty()
+                loaded?.songsByArtist?.get(event.artistName).orEmpty()
             }
 
         is HomeEvent.AlbumPlayPause ->

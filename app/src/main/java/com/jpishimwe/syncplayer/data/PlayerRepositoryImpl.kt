@@ -605,16 +605,12 @@ class PlayerRepositoryImpl
             mediaController?.moveMediaItem(mediaIndex, newPosition)
 
             val queue = queueDao.getQueue()
-            queue.find { it.id == queueItemId }?.let { entity ->
-                val oldPosition = entity.position
-                if (oldPosition == newPosition) return
-                if (oldPosition > newPosition) {
-                    moveUp(queue, oldPosition, newPosition)
-                } else {
-                    moveDown(queue, oldPosition, newPosition)
-                }
-                entity.position = newPosition
-                replaceQueueRows(queue)
+            queue.find { it.id == queueItemId }?.let { moved ->
+                // The same list move the player just made, then every row numbered again, so two
+                // rows can never share a position.
+                val reordered = (queue - moved).toMutableList()
+                reordered.add(newPosition.coerceIn(0, reordered.size), moved)
+                replaceQueueRows(reordered.mapIndexed { i, row -> row.copy(position = i) })
             }
             persistCurrentState()
             syncQueueState()
@@ -657,26 +653,6 @@ class PlayerRepositoryImpl
         ) {
             queue.filter { it.position >= position }.forEach { it.position++ }
             replaceQueueRows(queue + QueueEntity(queueId, songId, position))
-        }
-
-        fun moveUp(
-            queue: List<QueueEntity>,
-            oldPosition: Int,
-            newPosition: Int,
-        ) {
-            queue.filter { it.position in newPosition until oldPosition }.forEach {
-                it.position++
-            }
-        }
-
-        fun moveDown(
-            queue: List<QueueEntity>,
-            oldPosition: Int,
-            newPosition: Int,
-        ) {
-            queue.filter { it.position in oldPosition until newPosition }.forEach {
-                it.position--
-            }
         }
 
         override fun toggleShuffle() {

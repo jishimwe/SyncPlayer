@@ -91,6 +91,11 @@ internal class FakeQueue(
             every { controller.removeMediaItems(any(), any()) } answers {
                 remove(firstArg<Int>(), secondArg<Int>())
             }
+            every { controller.moveMediaItem(any(), any()) } answers {
+                val playing = items.getOrNull(current)
+                items.add(secondArg(), items.removeAt(firstArg()))
+                current = items.indexOf(playing)
+            }
         }
 
     val slots get() = items.map { "q${it.mediaId}" }

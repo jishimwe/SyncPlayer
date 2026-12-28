@@ -18,9 +18,9 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,13 +69,18 @@ sealed interface LibraryUiState {
         val artists: List<Artist>,
     ) : LibraryUiState {
         /**
-         * [songs] grouped by artist name. The Artists tab's tile menu needs one artist's songs
+         * [songs] by artist name, each under its track artist and its album artist, as the artist
+         * page lists them. The Artists tab's tile menu needs one artist's songs
          * per tile; scanning [songs] with `filter` inside each tile was O(artists × songs) and
          * re-ran on every recomposition. Grouped once per [Loaded] instance (lazily, on first
          * tile), then a map lookup. Built from the already-filtered [songs] so an active search
          * query narrows an artist's "Play all" exactly as it did before (GRID-6, issue #42).
          */
-        val songsByArtist: Map<String, List<Song>> by lazy { songs.groupBy { it.artist } }
+        val songsByArtist: Map<String, List<Song>> by lazy {
+            songs
+                .flatMap { song -> setOf(song.artist, song.albumArtist).map { it to song } }
+                .groupBy({ it.first }, { it.second })
+        }
     }
 
     data class Error(
@@ -275,20 +280,20 @@ class LibraryViewModel
             fetchArtistImagesJob?.cancel()
             fetchArtistImagesJob =
                 viewModelScope.launch {
-                    // Wait until artists are actually loaded (non-empty after scan)
                     val artists =
                         songRepository
                             .getAllArtists()
                             .filter { it.isNotEmpty() }
                             .first()
-                    // Call repo for every artist — it returns immediately for cached entries
+                    // Every artist: the repository answers from its cache, and paces its requests
                     for (artist in artists) {
                         try {
                             artistImageRepository.getArtistImageUrl(artist.name)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (_: Exception) {
                             // Skip failed fetches — don't abort remaining artists
                         }
-                        delay(1_000) // throttle: 1 req/sec to respect Deezer rate limits
                     }
                 }
         }

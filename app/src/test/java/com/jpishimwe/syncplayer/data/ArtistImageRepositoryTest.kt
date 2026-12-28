@@ -3,14 +3,19 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.remote.ArtistImageService
 import com.jpishimwe.syncplayer.model.ArtistImage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ArtistImageRepositoryTest {
     private lateinit var dao: FakeArtistImageDao
     private lateinit var service: FakeArtistImageService
@@ -75,16 +80,81 @@ class ArtistImageRepositoryTest {
         }
 
     @Test
-    fun `service returns null caches null`() =
+    fun `an artist without a match is remembered and not asked for again the same day`() =
         runTest {
             service.nextResult = null
 
-            val result = repository.getArtistImageUrl("Unknown")
+            assertNull(repository.getArtistImageUrl("Unknown"))
+            assertNull(repository.getArtistImageUrl("Unknown"))
 
-            assertNull(result)
             assertEquals(1, service.fetchCount)
-            assertNull(dao.getByArtistName("Unknown")?.imageUrl)
+            assertNotNull(dao.getByArtistName("Unknown"))
         }
+
+    @Test
+    fun `an artist without a match is asked for again after a day`() =
+        runTest {
+            dao.insertOrReplace(ArtistImage("Unknown", imageUrl = null, fetchedAt = daysAgo(2)))
+            service.nextResult = "https://example.com/found.jpg"
+
+            assertEquals("https://example.com/found.jpg", repository.getArtistImageUrl("Unknown"))
+        }
+
+    @Test
+    fun `a failed request is not remembered as an artist without a match`() =
+        runTest {
+            service.failure = IOException("offline")
+            assertNull(repository.getArtistImageUrl("NMIXX"))
+            assertNull(dao.getByArtistName("NMIXX"))
+
+            service.failure = null
+            service.nextResult = "https://example.com/nmixx.jpg"
+            assertEquals("https://example.com/nmixx.jpg", repository.getArtistImageUrl("NMIXX"))
+        }
+
+    @Test
+    fun `a failed refresh keeps the picture already stored`() =
+        runTest {
+            val stale = ArtistImage("NMIXX", "https://example.com/old.jpg", daysAgo(8))
+            dao.insertOrReplace(stale)
+            service.failure = IOException("offline")
+
+            assertEquals("https://example.com/old.jpg", repository.getArtistImageUrl("NMIXX"))
+            assertEquals(stale, dao.getByArtistName("NMIXX"))
+        }
+
+    @Test
+    fun `a refresh without a match keeps the picture already stored`() =
+        runTest {
+            dao.insertOrReplace(ArtistImage("NMIXX", "https://example.com/old.jpg", daysAgo(8)))
+            service.nextResult = null
+
+            assertEquals("https://example.com/old.jpg", repository.getArtistImageUrl("NMIXX"))
+            assertEquals("https://example.com/old.jpg", dao.getByArtistName("NMIXX")?.imageUrl)
+        }
+
+    @Test
+    fun `only requests wait for the rate limit, stored answers do not`() =
+        runTest {
+            service.nextResult = "https://example.com/a.jpg"
+            repository.getArtistImageUrl("A")
+            repository.getArtistImageUrl("B")
+            assertEquals(2_000L, currentTime)
+
+            repository.getArtistImageUrl("A")
+            repository.getArtistImageUrl("B")
+            assertEquals(2_000L, currentTime)
+        }
+
+    @Test
+    fun `a failed request waits for the rate limit too`() =
+        runTest {
+            service.failure = IOException("offline")
+            repository.getArtistImageUrl("A")
+            assertEquals(1_000L, currentTime)
+        }
+
+    private fun daysAgo(days: Int) = System.currentTimeMillis() - days * 24 * 60 * 60 * 1000L
 }
 
 private class FakeArtistImageDao : ArtistImageDao {
@@ -101,10 +171,12 @@ private class FakeArtistImageDao : ArtistImageDao {
 
 private class FakeArtistImageService : ArtistImageService() {
     var nextResult: String? = null
+    var failure: Exception? = null
     var fetchCount = 0
 
     override suspend fun fetchArtistImageUrl(artistName: String): String? {
         fetchCount++
+        failure?.let { throw it }
         return nextResult
     }
 }
