@@ -1,18 +1,15 @@
 package com.jpishimwe.syncplayer.ui.player
 
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.saveable.SaverScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-
-// Note: expand(), collapse(), and onDragEnd() call animateTo() which requires a
-// MonotonicFrameClock not available in plain JVM unit tests. Those paths are covered
-// by manual testing. Tests here cover onDragDelta (uses snapTo — no frame clock needed)
-// and all pure derived properties.
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerSheetStateTest {
@@ -217,37 +214,65 @@ class PlayerSheetStateTest {
             assertEquals(expected, state.cornerRadius.value, 0.001f)
         }
 
-    // ── Saver restore path (process death) ──────────────────────────────────
+    // ── onDragEnd: a fling wins over position ───────────────────────────────
 
     @Test
-    fun `restored collapsed state has correct translateY immediately (before updateDimensions)`() {
-        val saver = createPlayerSheetStateSaver(screenHeightPx, miniPeekPx)
-        val restoredState = saver.restore(false)!!
-        val expected = screenHeightPx - miniPeekPx
-        assertEquals(expected, restoredState.translateY, 0.001f)
+    fun `a fast fling up opens the sheet from below halfway`() =
+        assertSettles(from = 0.1f, velocityY = -801f, to = 1f)
+
+    @Test
+    fun `a fast fling down closes the sheet from above halfway`() =
+        assertSettles(from = 0.9f, velocityY = 801f, to = 0f)
+
+    @Test
+    fun `a slow release goes to the nearer end, whichever way it moves`() {
+        assertSettles(from = 0.49f, velocityY = -800f, to = 0f)
+        assertSettles(from = 0.51f, velocityY = 800f, to = 1f)
     }
 
     @Test
-    fun `restored expanded state has correct translateY immediately (before updateDimensions)`() {
-        val saver = createPlayerSheetStateSaver(screenHeightPx, miniPeekPx)
-        val restoredState = saver.restore(true)!!
-        assertEquals(0f, restoredState.translateY, 0.001f)
+    fun `a release at exactly halfway opens the sheet`() =
+        assertSettles(from = 0.5f, velocityY = 0f, to = 1f)
+
+    /** Runs the real settle animation to its end, on a clock that ticks as fast as it is asked. */
+    private fun assertSettles(
+        from: Float,
+        velocityY: Float,
+        to: Float,
+    ) = runTest {
+        state.progress.snapTo(from)
+        withContext(InstantFrameClock()) { state.onDragEnd(velocityY) }
+        assertEquals(to, state.progress.value, 0.001f)
     }
 
-    // ── Helper function for saver testing ──────────────────────────────────
+    private class InstantFrameClock : MonotonicFrameClock {
+        private var nanos = 0L
 
-    private fun createPlayerSheetStateSaver(
-        screenHeightPx: Float,
-        miniPeekPx: Float,
-    ): Saver<PlayerSheetState, Boolean> =
-        Saver(
-            save = { it.isExpanded },
-            restore = { wasExpanded ->
-                PlayerSheetState(
-                    screenHeightPx = screenHeightPx,
-                    miniPeekPx = miniPeekPx,
-                    initialProgress = if (wasExpanded) 1f else 0f,
-                )
-            },
-        )
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+            nanos += 16_000_000L
+            return onFrame(nanos)
+        }
+    }
+
+    // ── Saver: rotation and process death ───────────────────────────────────
+
+    @Test
+    fun `a collapsed sheet comes back collapsed, before updateDimensions`() =
+        runTest {
+            state.progress.snapTo(0f)
+            assertEquals(screenHeightPx - miniPeekPx, saveAndRestore().translateY, 0.001f)
+        }
+
+    @Test
+    fun `an expanded sheet comes back expanded, before updateDimensions`() =
+        runTest {
+            state.progress.snapTo(1f)
+            assertEquals(0f, saveAndRestore().translateY, 0.001f)
+        }
+
+    private fun saveAndRestore(): PlayerSheetState {
+        val saver = playerSheetStateSaver(screenHeightPx, miniPeekPx)
+        val saved = with(saver) { SaverScope { true }.save(state) }
+        return saver.restore(saved!!)!!
+    }
 }

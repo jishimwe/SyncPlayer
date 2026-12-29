@@ -135,7 +135,7 @@ class PlayerSheetState(
     }
 }
 
-private fun playerSheetStateSaver(
+internal fun playerSheetStateSaver(
     screenHeightPx: Float,
     miniPeekPx: Float,
 ): Saver<PlayerSheetState, Boolean> =
