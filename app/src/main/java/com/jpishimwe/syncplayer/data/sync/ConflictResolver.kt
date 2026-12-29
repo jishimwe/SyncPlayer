@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
 
@@ -123,31 +122,4 @@ object ConflictResolver {
         local: Long,
         remote: Long,
     ): Boolean = remoteWins(local, remote)
-
-    /**
-     * Merges local listening history with remote history events.
-     *
-     * This function combines both sets of history, maps remote fingerprints to local song IDs,
-     * and removes duplicates based on the combination of song ID and timestamp.
-     *
-     * @param local The list of listening history records currently stored locally.
-     * @param remote The list of history events retrieved from the remote source.
-     * @param fingerPrintToSongId A mapping used to resolve remote song fingerprints to local database IDs.
-     * @return A consolidated list of unique [ListeningHistoryEntity] records.
-     */
-    fun mergeHistoryEvent(
-        local: List<ListeningHistoryEntity>,
-        remote: List<FirestoreHistoryEvent>,
-        fingerPrintToSongId: Map<String, Long>,
-    ): List<ListeningHistoryEntity> {
-        val remoteHistoryEntity =
-            remote.mapNotNull {
-                ListeningHistoryEntity(
-                    songId = fingerPrintToSongId[it.fingerprint] ?: return@mapNotNull null,
-                    playedAt = it.playedAt,
-                )
-            }
-
-        return (local + remoteHistoryEntity).distinctBy { Pair(it.songId, it.playedAt) }
-    }
 }

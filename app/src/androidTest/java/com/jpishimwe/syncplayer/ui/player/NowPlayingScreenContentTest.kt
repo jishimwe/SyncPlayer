@@ -22,9 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The suite that actually runs against this screen. Its `src/test` namesake is compiled but never
- * executed -- the module runs `useJUnitPlatform()` with no vintage engine, so its JUnit 4 cases
- * produce no result XML at all. Anything that must hold has to be asserted here.
+ * The only suite for this screen. Compose UI tests need JUnit 4, which `src/test` does not run.
  */
 class NowPlayingScreenContentTest {
     @get:Rule

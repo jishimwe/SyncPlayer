@@ -70,7 +70,7 @@ class PlaylistRepositoryImpl
             songId: Long,
         ) {
             if (playlistDao.isSongInPlaylist(playlistId, songId)) return
-            val position = playlistDao.getSongCountForPlaylist(playlistId).first()
+            val position = playlistDao.getNextPosition(playlistId)
             playlistDao.addSongToPlaylist(
                 PlaylistSongCrossRef(
                     playlistId = playlistId,

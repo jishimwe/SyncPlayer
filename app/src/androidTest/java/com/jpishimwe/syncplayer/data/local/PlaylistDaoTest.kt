@@ -292,6 +292,35 @@ class PlaylistDaoTest {
             assertEquals(2, dao.getSongCountForPlaylist(playlistId).first())
         }
 
+    // ── getNextPosition ───────────────────────────────────────────────────────
+
+    @Test
+    fun getNextPosition_isZeroForAnEmptyPlaylist() =
+        runTest {
+            val playlistId = dao.insertPlaylist(PlaylistEntity(name = "Mix", createdAt = 1000L))
+
+            assertEquals(0, dao.getNextPosition(playlistId))
+        }
+
+    @Test
+    fun getNextPosition_isPastTheLastMember_despiteAGapAMissingSongAndAnotherPlaylist() =
+        runTest {
+            songDao.insertAll(listOf(testSong(1, "A"), testSong(2, "B"), testSong(3, "C")))
+            val playlistId =
+                dao.createPlaylistWithSongs(
+                    PlaylistEntity(name = "Mix", createdAt = 1000L),
+                    listOf(1L, 2L, 3L),
+                )
+            dao.createPlaylistWithSongs(
+                PlaylistEntity(name = "Other", createdAt = 1000L),
+                listOf(1L),
+            )
+            dao.removeSongFromPlaylist(playlistId, 1L)
+            songDao.softDeleteSongs(listOf(3L), at = 1L)
+
+            assertEquals(3, dao.getNextPosition(playlistId))
+        }
+
     // ── getAllPlaylistsWithCount ───────────────────────────────────────────────
 
     @Test

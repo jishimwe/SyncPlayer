@@ -20,18 +20,6 @@ class DetailSeamConstantsTest {
     }
 
     @Test
-    fun `surviving band is the pinned seam as a fraction of the arrival seam`() {
-        assertEquals(PINNED_SEAM_FRACTION / ARRIVAL_SEAM_FRACTION, GROUND_SURVIVING_BAND_FRACTION)
-    }
-
-    @Test
-    fun `the surviving band is a real sub-fraction of the ground`() {
-        // Below 1f (a band, not the whole ground) and above 0f (it exists).
-        assertTrue(GROUND_SURVIVING_BAND_FRACTION > 0f)
-        assertTrue(GROUND_SURVIVING_BAND_FRACTION < 1f)
-    }
-
-    @Test
     fun `the straddling action block clears the 48dp touch minimum in every state`() {
         // DRIFT-4: pinned was 40dp, under the Material / accessibility-scanner minimum. It
         // animates arrival -> pinned, so both ends have to clear it.

@@ -574,7 +574,7 @@ private class GatedInitDataStore : DataStore<Preferences> {
 
 // ── Fake DAOs ──────────────────────────────────────────────────────────────────
 
-class FakePlaylistDao : PlaylistDao {
+open class FakePlaylistDao : PlaylistDao {
     var playlists: List<PlaylistEntity> = emptyList()
     var insertPlaylistCallCount = 0
     var updatePlaylistCallCount = 0
@@ -613,6 +613,8 @@ class FakePlaylistDao : PlaylistDao {
         MutableStateFlow(emptyList())
 
     override fun getSongCountForPlaylist(playlistId: Long): Flow<Int> = MutableStateFlow(0)
+
+    override suspend fun getNextPosition(playlistId: Long): Int = 0
 
     override fun getPlaylistById(playlistId: Long): Flow<PlaylistEntity?> =
         MutableStateFlow(

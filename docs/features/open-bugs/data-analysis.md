@@ -205,6 +205,8 @@ if (cached != null) {
 ---
 
 ### I3 — `PlaylistRepositoryImpl.addSongToPlaylist` uses count as position
+**Fixed 2026-12-29**: it uses `PlaylistDao.getNextPosition`, one past the highest saved position.
+
 **File**: `PlaylistRepositoryImpl.kt:57`
 
 ```kotlin
@@ -218,6 +220,8 @@ Uses song count as the new position. If songs are removed mid-playlist, position
 ---
 
 ### I4 — `ConflictResolver.mergeHistoryEvent` is unused in current sync flow
+**Removed 2026-12-29** with its tests: `SyncPullApplier` removes duplicate history itself.
+
 **File**: `ConflictResolver.kt:66`
 
 The function exists and is tested (7 tests) but never called by `SyncOrchestrator`. The design doc explicitly notes this: "available for a batch-reconcile use case in a future phase." Not dead code per se, but should be documented in-file to prevent accidental deletion.

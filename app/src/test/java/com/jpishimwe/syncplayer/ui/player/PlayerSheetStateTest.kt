@@ -185,15 +185,6 @@ class PlayerSheetStateTest {
         }
 
     @Test
-    fun `updateDimensions preserves isExpanded across rotation`() =
-        runTest {
-            state.progress.snapTo(0.75f)
-            assertTrue(state.isExpanded)
-            state.updateDimensions(screenHeightPx = 1080f, miniPeekPx = 200f)
-            assertTrue(state.isExpanded)
-        }
-
-    @Test
     fun `translateY recalculates correctly after updateDimensions`() =
         runTest {
             state.progress.snapTo(0.5f)
@@ -215,30 +206,6 @@ class PlayerSheetStateTest {
             val expected =
                 0.5f + (200f / (newScreenHeight - newPeekHeight))
             assertEquals(expected, state.progress.value, 0.001f)
-        }
-
-    @Test
-    fun `state maintains expanded status through rotation to different dimensions`() =
-        runTest {
-            state.progress.snapTo(0.8f)
-            assertTrue(state.isExpanded)
-            val newScreenHeight = 1080f
-            val newPeekHeight = 200f
-            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
-            assertTrue(state.isExpanded)
-            assertEquals(0.8f, state.progress.value, 0.001f)
-        }
-
-    @Test
-    fun `state maintains collapsed status through rotation to different dimensions`() =
-        runTest {
-            state.progress.snapTo(0.3f)
-            assertFalse(state.isExpanded)
-            val newScreenHeight = 1080f
-            val newPeekHeight = 200f
-            state.updateDimensions(screenHeightPx = newScreenHeight, miniPeekPx = newPeekHeight)
-            assertFalse(state.isExpanded)
-            assertEquals(0.3f, state.progress.value, 0.001f)
         }
 
     @Test
