@@ -165,7 +165,6 @@ dependencies {
     "baselineProfile"(project(":baselineprofile"))
 
     // Unit tests
-    testImplementation(libs.junit)
     testImplementation(libs.junit5.api)
     testRuntimeOnly(libs.junit5.engine)
     testRuntimeOnly(libs.junit5.launcher)
@@ -173,7 +172,6 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
     testImplementation(platform(libs.androidx.compose.bom))
-    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Instrumented tests
     androidTestImplementation(libs.androidx.junit)

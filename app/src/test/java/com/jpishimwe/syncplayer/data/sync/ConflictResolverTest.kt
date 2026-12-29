@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.model.Song
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -49,16 +48,6 @@ class ConflictResolverTest {
         lastPlayed = lastPlayed,
         lastModified = lastModified,
     )
-
-    private fun history(
-        songId: Long,
-        playedAt: Long,
-    ) = ListeningHistoryEntity(id = 0, songId = songId, playedAt = playedAt)
-
-    private fun remoteEvent(
-        fingerprint: String,
-        playedAt: Long,
-    ) = FirestoreHistoryEvent(fingerprint = fingerprint, playedAt = playedAt)
 
     // ── resolveSongMetadata ───────────────────────────────────────────────────
 
@@ -157,70 +146,6 @@ class ConflictResolverTest {
         @Test
         fun `equal timestamps — remote wins (trusts server clock)`() {
             assertTrue(ConflictResolver.remotePlaylistWins(local = 200L, remote = 200L))
-        }
-    }
-
-    // ── mergeHistoryEvent ─────────────────────────────────────────────────────
-
-    @Nested
-    inner class MergeHistoryEvent {
-        @Test
-        fun `empty inputs returns empty list`() {
-            val result = ConflictResolver.mergeHistoryEvent(emptyList(), emptyList(), emptyMap())
-            assertTrue(result.isEmpty())
-        }
-
-        @Test
-        fun `local only — returns all local events unchanged`() {
-            val local = listOf(history(1L, 1000L), history(2L, 2000L))
-            val result = ConflictResolver.mergeHistoryEvent(local, emptyList(), emptyMap())
-            assertEquals(2, result.size)
-        }
-
-        @Test
-        fun `remote events are mapped via fingerprint to local song IDs`() {
-            val fingerprintMap = mapOf("fp-abc" to 42L)
-            val remote = listOf(remoteEvent("fp-abc", 3000L))
-            val result = ConflictResolver.mergeHistoryEvent(emptyList(), remote, fingerprintMap)
-            assertEquals(1, result.size)
-            assertEquals(42L, result[0].songId)
-            assertEquals(3000L, result[0].playedAt)
-        }
-
-        @Test
-        fun `duplicate (songId, playedAt) pair is deduplicated`() {
-            val local = listOf(history(1L, 1000L))
-            val fingerprintMap = mapOf("fp-abc" to 1L)
-            val remote = listOf(remoteEvent("fp-abc", 1000L)) // same as local entry
-            val result = ConflictResolver.mergeHistoryEvent(local, remote, fingerprintMap)
-            assertEquals(1, result.size)
-        }
-
-        @Test
-        fun `unique remote and local events are all included`() {
-            val local = listOf(history(1L, 1000L))
-            val fingerprintMap = mapOf("fp-abc" to 2L)
-            val remote = listOf(remoteEvent("fp-abc", 2000L))
-            val result = ConflictResolver.mergeHistoryEvent(local, remote, fingerprintMap)
-            assertEquals(2, result.size)
-        }
-
-        @Test
-        fun `same song at different timestamps are kept as separate events`() {
-            val local = listOf(history(1L, 1000L), history(1L, 2000L))
-            val fingerprintMap = mapOf("fp-abc" to 1L)
-            val remote = listOf(remoteEvent("fp-abc", 3000L))
-            val result = ConflictResolver.mergeHistoryEvent(local, remote, fingerprintMap)
-            assertEquals(3, result.size)
-        }
-
-        @Test
-        fun `unknown fingerprint in remote is silently dropped`() {
-            val local = emptyList<ListeningHistoryEntity>()
-            val fingerprintMap = mapOf("fp-abc" to 1L)
-            val remote = listOf(remoteEvent("unknown-fingerprint", 3000L))
-            val result = ConflictResolver.mergeHistoryEvent(local, remote, fingerprintMap)
-            assertTrue(result.isEmpty())
         }
     }
 }

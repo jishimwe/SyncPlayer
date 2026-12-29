@@ -82,6 +82,15 @@ interface PlaylistDao {
     )
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
 
+    /**
+     * The position after the playlist's last member. Not the song count: a removal leaves a gap,
+     * and hidden or missing songs keep their rows, so a count can fall in the middle.
+     */
+    @Query(
+        "SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_songs WHERE playlistId = :playlistId",
+    )
+    suspend fun getNextPosition(playlistId: Long): Int
+
     @Query(
         "SELECT COUNT(*) > 0 FROM playlist_songs WHERE playlistId = :playlistId AND songId = :songId",
     )

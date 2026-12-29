@@ -162,7 +162,7 @@ below differs from it, the catalog is right.
 | Turbine                    | 1.2.1     | app.cash.turbine        | For testing Flows                                     |
 | Kotlin Coroutines Test     | 1.11.0    | org.jetbrains.kotlinx   |                                                       |
 | MockK                      | 1.14.13   | io.mockk                | Mocking concrete classes with Android deps            |
-| JUnit 4                    | 4.13.2    | junit                   | For instrumented tests only                           |
+| JUnit 4                    | -         | (transitive)            | For instrumented tests only, through `androidx-junit` |
 | Compose UI Test JUnit4     | BOM       | androidx.compose.ui     | `createAndroidComposeRule`                            |
 | Compose UI Test Manifest   | BOM       | androidx.compose.ui     | Debug only                                            |
 

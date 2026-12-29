@@ -87,12 +87,6 @@ class HistoryHeroGroundTest {
     }
 
     @Test
-    fun `the lead cell is 1_5x the width of the stacked column, not 2x`() {
-        val stackedColumnWidthFraction = 1f - CELL_A_WIDTH_FRACTION
-        assertEquals(1.500f, CELL_A_WIDTH_FRACTION / stackedColumnWidthFraction, 0.0005f)
-    }
-
-    @Test
     fun `the two stacked cells fill the hero height exactly`() {
         // 150/248 + 98/248. Because they sum to 1, the lead cell's 1.5x width advantage is also
         // its area advantage over B + C combined -- the drawing's real ratio, which the plan

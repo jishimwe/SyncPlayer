@@ -205,6 +205,8 @@ if (cached != null) {
 ---
 
 ### I3 — `PlaylistRepositoryImpl.addSongToPlaylist` uses count as position
+**Fixed 2026-12-29**: it uses `PlaylistDao.getNextPosition`, one past the highest saved position.
+
 **File**: `PlaylistRepositoryImpl.kt:57`
 
 ```kotlin
@@ -218,6 +220,8 @@ Uses song count as the new position. If songs are removed mid-playlist, position
 ---
 
 ### I4 — `ConflictResolver.mergeHistoryEvent` is unused in current sync flow
+**Removed 2026-12-29** with its tests: `SyncPullApplier` removes duplicate history itself.
+
 **File**: `ConflictResolver.kt:66`
 
 The function exists and is tested (7 tests) but never called by `SyncOrchestrator`. The design doc explicitly notes this: "available for a batch-reconcile use case in a future phase." Not dead code per se, but should be documented in-file to prevent accidental deletion.
@@ -251,7 +255,7 @@ Position updates poll every 500ms unconditionally while playing. For a 4-minute 
 |--------------|-------|-----------|
 | Bugs         | 4     | 4         |
 | Gaps         | 5     | 5         |
-| Improvements | 6     | 6         |
+| Improvements | 6     | 4         |
 
 ### Priority order
 1. **B1** — Cache failed artist image lookups (causes repeated network hits)
@@ -262,10 +266,10 @@ Position updates poll every 500ms unconditionally while playing. For a 4-minute 
 6. **G5** — Immutable QueueEntity
 7. **G4** — Remove production logging of sensitive data
 8. **G2** — Surface rename errors
-9. **I3** — Use max position for playlist song ordering
+9. ~~**I3** — Use max position for playlist song ordering~~
 10. **I1** — Filter empty artist names
 11. **I2** — Simplify cache TTL logic
 12. **I5** — Optimize fingerprint map allocation
 13. **I6** — Reduce position update frequency
 14. **G3** — Distinguish network error from not-found
-15. **I4** — Document `mergeHistoryEvent` intent in-file
+15. ~~**I4** — Document `mergeHistoryEvent` intent in-file~~

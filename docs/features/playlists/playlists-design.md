@@ -22,7 +22,7 @@ Added playlist management to SyncPlayer: users can create, rename, and delete pl
 - `data/local/PlaylistDao.kt`: `PlaylistEntity`, `PlaylistSongCrossRef` entities and `PlaylistDao` (9 methods). No `@ForeignKey` — deletion is handled manually in the repository. Song retrieval uses `INNER JOIN` ordered by `position ASC`.
 - `model/Playlist.kt`: Domain model with `id`, `name`, `createdAt`, `songCount`.
 - `data/PlaylistRepository.kt`: Interface — `Flow` reads, `suspend` writes.
-- `data/PlaylistRepositoryImpl.kt`: Thin delegation over `PlaylistDao`. `deletePlaylist` clears songs then deletes the playlist. `addSongToPlaylist` appends at `getSongCountForPlaylist().first()`. `reorderSongs` uses clear-then-replace.
+- `data/PlaylistRepositoryImpl.kt`: Thin delegation over `PlaylistDao`. `deletePlaylist` clears songs then deletes the playlist. `addSongToPlaylist` appends at `getNextPosition()`, one past the highest saved position. `reorderSongs` uses clear-then-replace.
 - `data/local/SyncPlayerDatabase.kt`: Added `PlaylistEntity` and `PlaylistSongCrossRef` to entities, bumped version to 3 (destructive migration).
 - `di/DatabaseModule.kt`: Added `providePlaylistDao`.
 - `di/AppModule.kt`: Added `@Binds` for `PlaylistRepository`.
