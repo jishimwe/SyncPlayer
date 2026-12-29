@@ -255,7 +255,7 @@ Position updates poll every 500ms unconditionally while playing. For a 4-minute 
 |--------------|-------|-----------|
 | Bugs         | 4     | 4         |
 | Gaps         | 5     | 5         |
-| Improvements | 6     | 6         |
+| Improvements | 6     | 4         |
 
 ### Priority order
 1. **B1** — Cache failed artist image lookups (causes repeated network hits)
@@ -266,10 +266,10 @@ Position updates poll every 500ms unconditionally while playing. For a 4-minute 
 6. **G5** — Immutable QueueEntity
 7. **G4** — Remove production logging of sensitive data
 8. **G2** — Surface rename errors
-9. **I3** — Use max position for playlist song ordering
+9. ~~**I3** — Use max position for playlist song ordering~~
 10. **I1** — Filter empty artist names
 11. **I2** — Simplify cache TTL logic
 12. **I5** — Optimize fingerprint map allocation
 13. **I6** — Reduce position update frequency
 14. **G3** — Distinguish network error from not-found
-15. **I4** — Document `mergeHistoryEvent` intent in-file
+15. ~~**I4** — Document `mergeHistoryEvent` intent in-file~~

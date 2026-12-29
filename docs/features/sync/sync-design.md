@@ -82,14 +82,13 @@ Phase 6 adds cross-device metadata sync to SyncPlayer. Users sign in with Google
 
 - **Incremental push via `lastSyncTime`** — only songs and playlists modified since the last successful sync are pushed, keeping Firestore write costs proportional to activity rather than library size.
 
-- **Listening history pull without conflict resolver** — the `SyncOrchestrator.pull()` inserts remote history events directly via `listeningHistoryDao.insertListeningHistory`, relying on the DAO to deduplicate. `ConflictResolver.mergeHistoryEvent` was built but is not called in the current push/pull path; it is available for a batch-reconcile use case in a future phase.
+- **Listening history pull without conflict resolver** — `SyncPullApplier` skips any remote event whose `(songId, playedAt)` is already stored, and first deletes duplicate local rows. `ConflictResolver.mergeHistoryEvent`, never called, was removed on 2026-12-29.
 
 ---
 
 ## Known gaps
 
 - **Playlist deletion is not synced** — `deletedAt` field exists on `FirestorePlaylist` but delete events are never written or acted on. A deleted playlist on one device will reappear on pull from another.
-- **`ConflictResolver.mergeHistoryEvent` uses `!!`** — unknown fingerprints cause a `NullPointerException`. The calling code in `SyncOrchestrator` filters unknowns with `?: continue` before inserting; the resolver itself does not guard against this, so callers must ensure the fingerprint map is complete.
 - **Sign-in errors are Logcat-only** — `SettingsEvent.SignInError` is a no-op in the ViewModel. A snackbar or error state slot is deferred to Phase 7.
 - **No retry logic on sync failure** — `SyncStatus.Error` is emitted and the user must tap "Sync Now" to retry. Exponential back-off retry is deferred.
 - **No per-song merge for playlists** — when remote wins, the full song list is replaced. Songs present locally but not on the remote snapshot (e.g. due to the song not existing on the remote device) are dropped from the playlist.

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 class WidgetStateKeysTest {
     @Test
-    fun `key names are stable and distinct`() {
+    fun `key names are distinct`() {
         val keys =
             listOf(
                 WidgetStateKeys.TITLE,

@@ -935,7 +935,9 @@ The loop is self-feeding:
 Everything downstream reads that table: the History tab hero, recently-played albums, recently-
 played artists. B8 notes it has no index and no retention policy.
 
-Fix: wire `mergeHistoryEvent` in (it is written and tested), give the Firestore history document a
+*(2026-12-29: `mergeHistoryEvent` is gone. `SyncPullApplier` now skips plays it already has.)*
+
+Fix, as first written: wire `mergeHistoryEvent` in (it is written and tested), give the Firestore history document a
 deterministic id — `"$fingerprint:$playedAt"` — so a re-push is an idempotent overwrite rather than
 a new row, and pull with `playedAt > lastSyncTime` strictly, or after the prefs write.
 
