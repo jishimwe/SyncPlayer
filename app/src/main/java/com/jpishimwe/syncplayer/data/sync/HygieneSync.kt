@@ -73,7 +73,7 @@ class HygieneSync
          * normalising the same way everywhere converges instead of diverging. Rewritten rows carry
          * a newer clock and go out with the next push.
          */
-        suspend fun applyAliases(remoteAliases: Map<String, FirestoreArtistAlias>) {
+        suspend fun applyAliases(remoteAliases: Map<String, FirestoreArtistAlias>): List<String> {
             for ((_, remote) in remoteAliases) {
                 val local = artistAliasDao.getByVariant(remote.variant)
                 if (ConflictResolver.remoteWins(local?.lastModified ?: 0L, remote.lastModified)) {
@@ -89,6 +89,7 @@ class HygieneSync
             }
             val normalized = artistAliasDao.normalize()
             logD("pull(): alias graph normalised, ${normalized.size} rows rewritten")
+            return normalized.map { it.variant }
         }
 
         /**

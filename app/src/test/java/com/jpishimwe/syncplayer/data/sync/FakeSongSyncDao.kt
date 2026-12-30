@@ -20,6 +20,8 @@ class FakeSongSyncDao : SongSyncDao {
 
     override suspend fun getLiveRows(): List<Song> = songs.filter { it.deletedAt == 0L }
 
+    override suspend fun getAllRowsForSync(): List<Song> = songs
+
     override suspend fun getPlaylistSongRows(playlistId: Long): List<Song> =
         playlistMembers[playlistId].orEmpty().mapNotNull { id ->
             songs.find { it.id == id && it.deletedAt == 0L }
@@ -30,6 +32,9 @@ class FakeSongSyncDao : SongSyncDao {
             it.deletedAt == 0L &&
                 (it.hasMetadataToPush(lastSync) || it.hiddenModifiedAt > lastSync)
         }
+
+    override suspend fun getPlaylistNoteRows(playlistId: Long): List<Song> =
+        playlistMembers[playlistId].orEmpty().mapNotNull { id -> songs.find { it.id == id } }
 
     override suspend fun applySyncDelta(
         songId: Long,

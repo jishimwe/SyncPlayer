@@ -8,14 +8,17 @@ import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.MIGRATION_12_13
 import com.jpishimwe.syncplayer.data.local.MIGRATION_13_14
+import com.jpishimwe.syncplayer.data.local.MIGRATION_14_15
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
+import com.jpishimwe.syncplayer.data.local.PlaylistEditDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongRatingDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
+import com.jpishimwe.syncplayer.data.local.SyncChangeDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_10_11
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase.Companion.MIGRATION_11_12
@@ -56,6 +59,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_11_12)
             .addMigrations(MIGRATION_12_13)
             .addMigrations(MIGRATION_13_14)
+            .addMigrations(MIGRATION_14_15)
             .build()
 
     @Provides
@@ -71,6 +75,13 @@ object DatabaseModule {
 
     @Provides
     fun providePlaylistDao(database: SyncPlayerDatabase): PlaylistDao = database.playlistDao()
+
+    @Provides
+    fun providePlaylistEditDao(database: SyncPlayerDatabase): PlaylistEditDao =
+        database.playlistEditDao()
+
+    @Provides
+    fun provideSyncChangeDao(database: SyncPlayerDatabase): SyncChangeDao = database.syncChangeDao()
 
     @Provides
     fun provideListeningHistoryDao(database: SyncPlayerDatabase): ListeningHistoryDao =

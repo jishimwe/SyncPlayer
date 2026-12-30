@@ -343,7 +343,7 @@ class SongDaoTest {
     // ── tombstones (#91) ──────────────────────────────────────────────────────
 
     @Test
-    fun softDeleteSongs_setsDeletedAtAndLastModified() =
+    fun softDeleteSongs_setsDeletedAtWithoutMovingLastModified() =
         runTest {
             dao.insertAll(listOf(testSong(1, "Gone"), testSong(2, "Here")))
 
@@ -351,8 +351,7 @@ class SongDaoTest {
 
             val rows = dao.getAllSongRowsIncludingDeleted().associateBy { it.id }
             assertEquals(5_000L, rows.getValue(1L).deletedAt)
-            // lastModified moves too, or sync's last-write-wins would never see the change.
-            assertEquals(5_000L, rows.getValue(1L).lastModified)
+            assertEquals(0L, rows.getValue(1L).lastModified)
             assertEquals(0L, rows.getValue(2L).deletedAt)
         }
 

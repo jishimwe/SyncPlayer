@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.sync.FakeTransactionRunner
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Test
@@ -23,6 +24,8 @@ class SongRepositorySearchTest {
             artistAliasDao = mockk(relaxed = true),
             songOverrideDao = mockk(relaxed = true),
             songRatingDao = mockk(relaxed = true),
+            transactions = FakeTransactionRunner(),
+            changes = mockk(relaxed = true),
         )
 
     @Test

@@ -121,5 +121,5 @@ object ConflictResolver {
     fun remotePlaylistWins(
         local: Long,
         remote: Long,
-    ): Boolean = remoteWins(local, remote)
+    ): Boolean = remote > local
 }

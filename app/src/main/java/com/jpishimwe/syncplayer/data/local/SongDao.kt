@@ -31,6 +31,9 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAllSongRowsIncludingDeleted(): List<Song>
 
+    @Query("SELECT * FROM songs WHERE id = :id")
+    suspend fun getRawSongRow(id: Long): Song?
+
     /** Unfiltered totals for the library strip's `n of N` count (task 14c) -- visible songs. */
     @Query("SELECT COUNT(*) FROM songs_resolved WHERE hiddenAt = 0")
     fun getSongCount(): Flow<Int>
@@ -115,10 +118,9 @@ interface SongDao {
     )
 
     /**
-     * Tombstones rows whose miss streak has outlived the grace period. `lastModified` moves too,
-     * so the change is visible to sync's last-write-wins comparison.
+     * Tombstones rows whose miss streak has outlived the grace period.
      */
-    @Query("UPDATE songs SET deletedAt = :at, lastModified = :at WHERE id IN (:ids)")
+    @Query("UPDATE songs SET deletedAt = :at WHERE id IN (:ids)")
     suspend fun softDeleteSongs(
         ids: List<Long>,
         at: Long,

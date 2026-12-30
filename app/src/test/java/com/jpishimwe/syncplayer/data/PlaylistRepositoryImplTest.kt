@@ -3,7 +3,13 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.sync.FakePlaylistDao
+import com.jpishimwe.syncplayer.data.sync.FakePlaylistEdits
+import com.jpishimwe.syncplayer.data.sync.FakeSyncChanges
+import com.jpishimwe.syncplayer.data.sync.FakeTransactionRunner
+import com.jpishimwe.syncplayer.data.sync.PlaylistEditRecorder
 import com.jpishimwe.syncplayer.model.Song
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -13,7 +19,18 @@ import org.junit.jupiter.api.Test
 /** `PlaylistDaoTest` checks the SQL behind these on a device. */
 class PlaylistRepositoryImplTest {
     private val dao = MembershipDao()
-    private val repository = PlaylistRepositoryImpl(dao)
+    private val changes = FakeSyncChanges()
+    private val notes = FakePlaylistEdits()
+    private val repository =
+        PlaylistRepositoryImpl(
+            dao,
+            mockk {
+                coEvery { getPlaylistNoteRows(any()) } coAnswers
+                    { dao.getSongsForPlaylistList(firstArg()) }
+            },
+            FakeTransactionRunner(),
+            PlaylistEditRecorder(changes, notes),
+        )
 
     @Test
     fun `a song added after a removal goes last`() =

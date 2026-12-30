@@ -3,16 +3,24 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
+import com.jpishimwe.syncplayer.data.local.SongSyncDao
+import com.jpishimwe.syncplayer.data.local.TransactionRunner
+import com.jpishimwe.syncplayer.data.sync.PlaylistEdit
+import com.jpishimwe.syncplayer.data.sync.PlaylistEditRecorder
+import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import com.jpishimwe.syncplayer.model.Playlist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import java.util.UUID
 import javax.inject.Inject
 
 class PlaylistRepositoryImpl
     @Inject
     constructor(
         private val playlistDao: PlaylistDao,
+        private val songSyncDao: SongSyncDao,
+        private val transactions: TransactionRunner,
+        private val edits: PlaylistEditRecorder,
     ) : PlaylistRepository {
         override fun getAllPlaylists(): Flow<List<Playlist>> =
             playlistDao.getAllPlaylistsWithCount()
@@ -26,75 +34,95 @@ class PlaylistRepositoryImpl
         override fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>> =
             playlistDao.getArtUrisForPlaylist(playlistId)
 
-        override suspend fun createPlaylist(name: String): Long {
-            val now = System.currentTimeMillis()
-            return playlistDao.insertPlaylist(
-                PlaylistEntity(
-                    name = name,
-                    createdAt = now,
-                    lastModified = now,
-                ),
-            )
-        }
+        override suspend fun createPlaylist(name: String): Long =
+            createPlaylistWithSongs(name, emptyList())
 
         override suspend fun createPlaylistWithSongs(
             name: String,
             songIds: List<Long>,
+        ): Long = transactions.run { insertPlaylist(name, songIds) }
+
+        private suspend fun insertPlaylist(
+            name: String,
+            songIds: List<Long>,
         ): Long {
             val now = System.currentTimeMillis()
-            return playlistDao.createPlaylistWithSongs(
-                PlaylistEntity(
-                    name = name,
-                    createdAt = now,
-                    lastModified = now,
-                ),
-                songIds,
+            val id =
+                playlistDao.createPlaylistWithSongs(
+                    PlaylistEntity(
+                        name = name,
+                        createdAt = now,
+                        remoteId = UUID.randomUUID().toString(),
+                        lastModified = now,
+                    ),
+                    songIds,
+                )
+            val members = songSyncDao.getPlaylistNoteRows(id).map { it.fingerprint() }
+            edits.record(
+                id,
+                buildList {
+                    add(PlaylistEdit("create", name))
+                    members.forEach { add(PlaylistEdit("add", it)) }
+                    if (members.isNotEmpty()) add(PlaylistEdit("order", members.joinToString(",")))
+                },
             )
+            return id
         }
 
         override suspend fun renamePlaylist(
             playlistId: Long,
             newName: String,
         ) {
-            val now = System.currentTimeMillis()
-            val entity = playlistDao.getPlaylistById(playlistId).first()
-            playlistDao.updatePlaylist(entity?.copy(name = newName, lastModified = now) ?: return)
+            transactions.run {
+                if (playlistDao.renamePlaylist(playlistId, newName, System.currentTimeMillis()) >
+                    0
+                ) {
+                    edits.record(playlistId, "rename", newName)
+                }
+            }
         }
 
         override suspend fun deletePlaylist(playlistId: Long) {
-            playlistDao.softDeletePlaylist(playlistId, System.currentTimeMillis())
+            transactions.run {
+                playlistDao.softDeletePlaylist(playlistId, System.currentTimeMillis())
+                edits.record(playlistId, "delete")
+            }
         }
 
         override suspend fun addSongToPlaylist(
             playlistId: Long,
             songId: Long,
-        ) {
-            if (playlistDao.isSongInPlaylist(playlistId, songId)) return
-            val position = playlistDao.getNextPosition(playlistId)
-            playlistDao.addSongToPlaylist(
-                PlaylistSongCrossRef(
-                    playlistId = playlistId,
-                    songId = songId,
-                    position = position,
-                ),
-            )
-            playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
-        }
+        ): Unit =
+            transactions.run {
+                if (playlistDao.isSongInPlaylist(playlistId, songId)) return@run
+                val position = playlistDao.getNextPosition(playlistId)
+                playlistDao.addSongToPlaylist(
+                    PlaylistSongCrossRef(
+                        playlistId = playlistId,
+                        songId = songId,
+                        position = position,
+                    ),
+                )
+                playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
+                memberEdit(playlistId, songId, "add")?.let { edits.record(playlistId, listOf(it)) }
+            }
 
         override suspend fun removeSongFromPlaylist(
             playlistId: Long,
             songId: Long,
-        ) {
+        ) = transactions.run {
+            val removal = memberEdit(playlistId, songId, "remove")
             playlistDao.removeSongFromPlaylist(playlistId, songId)
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
+            if (removal != null) edits.record(playlistId, listOf(removal))
         }
 
         override suspend fun addSongToPlaylistAtPosition(
             playlistId: Long,
             songId: Long,
             position: Int,
-        ) {
-            if (playlistDao.isSongInPlaylist(playlistId, songId)) return
+        ) = transactions.run {
+            if (playlistDao.isSongInPlaylist(playlistId, songId)) return@run
             val orderedIds =
                 playlistDao
                     .getSongsForPlaylistList(playlistId)
@@ -113,12 +141,15 @@ class PlaylistRepositoryImpl
                 },
             )
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
+            val added = memberEdit(playlistId, songId, "add")
+            val order = PlaylistEdit("order", orderedFingerprints(playlistId))
+            edits.record(playlistId, listOfNotNull(added, order))
         }
 
         override suspend fun reorderSongs(
             playlistId: Long,
             orderedSongsId: List<Long>,
-        ) {
+        ) = transactions.run {
             playlistDao.reorderPlaylistSongs(
                 playlistId,
                 orderedSongsId.mapIndexed { index, songId ->
@@ -130,39 +161,39 @@ class PlaylistRepositoryImpl
                 },
             )
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
+            edits.record(playlistId, "order", orderedFingerprints(playlistId))
         }
 
         override suspend fun importM3uPlaylist(
             name: String,
             songIds: List<Long>,
-        ): Long {
-            val existingNames =
-                playlistDao
-                    .getAllPlaylistsList()
-                    .filter { it.deletedAt == 0L }
-                    .map { it.name }
-                    .toSet()
-            val uniqueName = uniquePlaylistName(name, existingNames)
-            val now = System.currentTimeMillis()
-            val playlistId =
-                playlistDao.insertPlaylist(
-                    PlaylistEntity(
-                        name = uniqueName,
-                        createdAt = now,
-                        lastModified = now,
-                    ),
-                )
-            songIds.forEachIndexed { index, songId ->
-                playlistDao.addSongToPlaylist(
-                    PlaylistSongCrossRef(
-                        playlistId = playlistId,
-                        songId = songId,
-                        position = index,
-                    ),
-                )
+        ): Long =
+            transactions.run {
+                val existingNames =
+                    playlistDao
+                        .getAllPlaylistsList()
+                        .filter { it.deletedAt == 0L }
+                        .map { it.name }
+                        .toSet()
+                val uniqueName = uniquePlaylistName(name, existingNames)
+                insertPlaylist(uniqueName, songIds)
             }
-            return playlistId
-        }
+
+        private suspend fun memberEdit(
+            playlistId: Long,
+            songId: Long,
+            operation: String,
+        ): PlaylistEdit? =
+            songSyncDao
+                .getPlaylistNoteRows(playlistId)
+                .firstOrNull { it.id == songId }
+                ?.let { PlaylistEdit(operation, it.fingerprint()) }
+
+        private suspend fun orderedFingerprints(playlistId: Long): String =
+            songSyncDao.getPlaylistNoteRows(playlistId).joinToString(",") { it.fingerprint() }
+
+        private fun Song.fingerprint(): String =
+            SongFingerprint.compute(title, artist, album, duration)
 
         override suspend fun getSongIdsForPlaylist(playlistId: Long): List<Long> =
             playlistDao.getSongsForPlaylistList(playlistId).map { it.id }

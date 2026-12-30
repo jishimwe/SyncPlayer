@@ -7,6 +7,10 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongRatingDao
+import com.jpishimwe.syncplayer.data.local.SyncChange
+import com.jpishimwe.syncplayer.data.local.SyncChangeDao
+import com.jpishimwe.syncplayer.data.local.TransactionRunner
+import com.jpishimwe.syncplayer.data.sync.SongEditRecorder
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
@@ -33,11 +37,14 @@ class SongRepositoryImpl
         private val artistAliasDao: ArtistAliasDao,
         private val songOverrideDao: SongOverrideDao,
         private val songRatingDao: SongRatingDao,
+        private val transactions: TransactionRunner,
+        private val changes: SyncChangeDao,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
         // the reconciler's scan-and-write on interleaved threads against the same tables.
         private val refreshMutex = Mutex()
+        private val edits = SongEditRecorder(songDao, changes, transactions)
 
         override fun getSongById(id: Long): Flow<Song?> = songDao.getSongById(id)
 
@@ -72,7 +79,9 @@ class SongRepositoryImpl
             librarySummaryDao.getAlbumsByArtist(artist)
 
         override suspend fun incrementPlayCount(songId: Long) {
-            songDao.incrementPlayCount(songId, System.currentTimeMillis())
+            edits.edit(SyncChange.SONG_METADATA, songId) {
+                songDao.incrementPlayCount(songId, System.currentTimeMillis())
+            }
         }
 
         override suspend fun setRating(
@@ -80,7 +89,9 @@ class SongRepositoryImpl
             rating: Rating,
         ) {
             val now = System.currentTimeMillis()
-            songDao.setRating(songId, rating.value, modifiedAt = now)
+            edits.edit(SyncChange.SONG_RATING, songId) {
+                songDao.setRating(songId, rating.value, modifiedAt = now)
+            }
         }
 
         override suspend fun setRatings(
@@ -88,7 +99,12 @@ class SongRepositoryImpl
             rating: Rating,
         ): RatingBatch {
             val now = System.currentTimeMillis()
-            val previous = songRatingDao.rateAll(songIds, rating.value, modifiedAt = now)
+            val previous =
+                transactions.run {
+                    songRatingDao.rateAll(songIds, rating.value, modifiedAt = now).also {
+                        edits.record(SyncChange.SONG_RATING, it.keys)
+                    }
+                }
             return RatingBatch(previous.mapValues { Rating.fromInt(it.value) }, rating, now)
         }
 
@@ -96,11 +112,20 @@ class SongRepositoryImpl
             // Strictly later than the batch, even if the wall clock stood still or stepped back:
             // on another device the restored rating has to win over the one it undoes.
             val now = maxOf(System.currentTimeMillis(), batch.ratedAt + 1)
-            songRatingDao.restoreAll(
-                ratings = batch.previous.mapValues { it.value.value },
-                batchRating = batch.rating.value,
-                modifiedAt = now,
-            )
+            transactions.run {
+                val eligibleIds =
+                    batch.previous.keys
+                        .chunked(SongRatingDao.ID_CHUNK)
+                        .flatMap { songRatingDao.getRatings(it) }
+                        .filter { it.rating == batch.rating.value }
+                        .map { it.id }
+                songRatingDao.restoreAll(
+                    ratings = batch.previous.mapValues { it.value.value },
+                    batchRating = batch.rating.value,
+                    modifiedAt = now,
+                )
+                edits.record(SyncChange.SONG_RATING, eligibleIds)
+            }
         }
 
         // Faves is a rating threshold, not a stored flag (#97) -- the constant is the one place
@@ -171,49 +196,49 @@ class SongRepositoryImpl
             val fields =
                 listOf(title, artist, albumArtist, album).map { it?.takeIf(String::isNotBlank) }
             if (fields.all { it == null }) return clearSongTagOverride(songId)
-            songOverrideDao.upsert(
-                SongOverrideEntity(
-                    songId = songId,
-                    title = fields[0],
-                    artist = fields[1],
-                    albumArtist = fields[2],
-                    album = fields[3],
-                    lastModified = System.currentTimeMillis(),
-                ),
-            )
+            edits.edit(SyncChange.SONG_OVERRIDE, songId) {
+                songOverrideDao.upsert(
+                    SongOverrideEntity(
+                        songId = songId,
+                        title = fields[0],
+                        artist = fields[1],
+                        albumArtist = fields[2],
+                        album = fields[3],
+                        lastModified = System.currentTimeMillis(),
+                    ),
+                )
+            }
         }
 
-        override suspend fun clearSongTagOverride(songId: Long) =
-            songOverrideDao.tombstone(songId, System.currentTimeMillis())
+        override suspend fun clearSongTagOverride(songId: Long) {
+            transactions.run {
+                if (songOverrideDao.getRow(songId) != null) {
+                    songOverrideDao.tombstone(songId, System.currentTimeMillis())
+                    edits.record(SyncChange.SONG_OVERRIDE, listOf(songId))
+                }
+            }
+        }
 
         override suspend fun hideSong(songId: Long) {
             val now = System.currentTimeMillis()
-            songDao.setHidden(songId, at = now, modifiedAt = now)
+            edits.edit(
+                SyncChange.SONG_HIDDEN,
+                songId,
+            ) { songDao.setHidden(songId, at = now, modifiedAt = now) }
         }
 
         override suspend fun unhideSong(songId: Long) =
-            songDao.setHidden(songId, at = 0L, modifiedAt = System.currentTimeMillis())
+            edits.edit(SyncChange.SONG_HIDDEN, songId) {
+                songDao.setHidden(songId, at = 0L, modifiedAt = System.currentTimeMillis())
+            }
 
-        override suspend fun hideAlbum(key: AlbumKey) {
-            val now = System.currentTimeMillis()
-            songDao.hideAllInAlbum(key.album, key.albumArtist, at = now, modifiedAt = now)
-        }
+        override suspend fun hideAlbum(key: AlbumKey) = edits.setAlbumHidden(key, true)
 
-        override suspend fun unhideAlbum(key: AlbumKey) =
-            songDao.hideAllInAlbum(
-                key.album,
-                key.albumArtist,
-                at = 0L,
-                modifiedAt = System.currentTimeMillis(),
-            )
+        override suspend fun unhideAlbum(key: AlbumKey) = edits.setAlbumHidden(key, false)
 
-        override suspend fun hideArtist(name: String) {
-            val now = System.currentTimeMillis()
-            songDao.hideAllForArtist(name, at = now, modifiedAt = now)
-        }
+        override suspend fun hideArtist(name: String) = edits.setArtistHidden(name, true)
 
-        override suspend fun unhideArtist(name: String) =
-            songDao.hideAllForArtist(name, at = 0L, modifiedAt = System.currentTimeMillis())
+        override suspend fun unhideArtist(name: String) = edits.setArtistHidden(name, false)
 
         /**
          * Flattens rather than rejects (#151): merging B into C while A is merged into B leaves
@@ -226,17 +251,33 @@ class SongRepositoryImpl
             canonical: String,
         ) {
             if (variant == canonical) return
-            artistAliasDao.merge(
-                ArtistAliasEntity(
-                    variant = variant,
-                    canonical = canonical,
-                    lastModified = System.currentTimeMillis(),
-                ),
-            )
+            transactions.run {
+                val before = artistAliasDao.getAllRows().associateBy { it.variant }
+                artistAliasDao.merge(
+                    ArtistAliasEntity(
+                        variant = variant,
+                        canonical = canonical,
+                        lastModified = System.currentTimeMillis(),
+                    ),
+                )
+                for (alias in artistAliasDao.getAllRows()) {
+                    if (alias !=
+                        before[alias.variant]
+                    ) {
+                        changes.record(SyncChange.ARTIST_ALIAS, alias.variant)
+                    }
+                }
+            }
         }
 
-        override suspend fun unmergeArtist(variant: String) =
-            artistAliasDao.tombstone(variant, System.currentTimeMillis())
+        override suspend fun unmergeArtist(variant: String) {
+            transactions.run {
+                if (artistAliasDao.getByVariant(variant) != null) {
+                    artistAliasDao.tombstone(variant, System.currentTimeMillis())
+                    changes.record(SyncChange.ARTIST_ALIAS, variant)
+                }
+            }
+        }
 
         override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = artistAliasDao.getAll()
 

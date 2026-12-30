@@ -41,6 +41,21 @@ interface PlaylistDao {
     @Update
     suspend fun updatePlaylist(playlist: PlaylistEntity)
 
+    @Query("UPDATE playlists SET remoteId = :remoteId WHERE id = :playlistId")
+    suspend fun setRemoteId(
+        playlistId: Long,
+        remoteId: String,
+    )
+
+    @Query(
+        "UPDATE playlists SET name = :name, lastModified = :modifiedAt WHERE id = :playlistId AND deletedAt = 0",
+    )
+    suspend fun renamePlaylist(
+        playlistId: Long,
+        name: String,
+        modifiedAt: Long,
+    ): Int
+
     @Query("DELETE FROM playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)
 

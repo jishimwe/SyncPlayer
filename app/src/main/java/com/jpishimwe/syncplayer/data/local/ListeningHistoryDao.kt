@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -15,6 +16,7 @@ data class ListeningHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val songId: Long,
     val playedAt: Long,
+    @ColumnInfo(defaultValue = "0") val syncSent: Boolean = false,
 )
 
 @Dao
@@ -68,6 +70,15 @@ interface ListeningHistoryDao {
      */
     @Query("SELECT EXISTS(SELECT 1 FROM listening_history WHERE playedAt > :lastSync)")
     suspend fun hasPendingHistoryChanges(lastSync: Long): Boolean
+
+    @Query("SELECT * FROM listening_history WHERE syncSent = 0 ORDER BY id")
+    suspend fun pendingForSync(): List<ListeningHistoryEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM listening_history WHERE syncSent = 0)")
+    suspend fun hasUnsentHistory(): Boolean
+
+    @Query("UPDATE listening_history SET syncSent = 1 WHERE id IN (:ids)")
+    suspend fun acknowledgeSync(ids: List<Long>)
 
     /**
      * Returns the most recently played distinct albums, ordered by last play time.

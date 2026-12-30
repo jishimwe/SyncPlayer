@@ -29,15 +29,25 @@ class SyncPullApplier
         private val listeningHistoryDao: ListeningHistoryDao,
         private val hygieneSync: HygieneSync,
     ) {
-        suspend fun apply(snapshot: RemoteSnapshot) {
+        suspend fun apply(
+            snapshot: RemoteSnapshot,
+            onPlaylistReplaced: suspend (Long) -> Unit = {},
+            onAliasesNormalized: suspend (List<String>) -> Unit = {},
+        ) {
             // Raw rows, the same identity push uses -- a remote doc is matched on raw tags.
-            val fingerprintToSong: Map<String, Song> =
-                songSyncDao.getLiveRows().associateBy { it.fingerprint() }
+            val (present, missing) =
+                songSyncDao.getAllRowsForSync().partition {
+                    it.deletedAt == 0L
+                }
+            val fingerprintToSong = present.associateBy { it.fingerprint() }
+            val fingerprintToMissingSong = missing.associateBy { it.fingerprint() }
 
             // Song metadata and conflict resolution
             val localOverrides = hygieneSync.localOverrides()
             for ((fingerprint, remote) in snapshot.songs) {
-                val local = fingerprintToSong[fingerprint] ?: continue // not on this device
+                val local =
+                    fingerprintToSong[fingerprint] ?: fingerprintToMissingSong[fingerprint]
+                        ?: continue
                 ConflictResolver.resolveSongMetadata(local, remote)?.let { delta ->
                     songSyncDao.applySyncDelta(
                         local.id,
@@ -49,7 +59,7 @@ class SyncPullApplier
                 }
                 hygieneSync.applyPulled(local, remote, localOverrides[local.id])
             }
-            hygieneSync.applyAliases(snapshot.aliases)
+            onAliasesNormalized(hygieneSync.applyAliases(snapshot.aliases))
 
             // Playlists
             val localPlaylists = playlistDao.getAllPlaylistsList()
@@ -93,6 +103,7 @@ class SyncPullApplier
                             deletedAt = normalizedDeletedAt,
                         ),
                     )
+                    onPlaylistReplaced(local.id)
 
                     if (!remote.isDeleted) {
                         val crossRefs =
@@ -124,7 +135,11 @@ class SyncPullApplier
                 val song = fingerprintToSong[event.fingerprint] ?: continue
                 if (!seen.add(song.id to event.playedAt)) continue
                 listeningHistoryDao.insertListeningHistory(
-                    ListeningHistoryEntity(songId = song.id, playedAt = event.playedAt),
+                    ListeningHistoryEntity(
+                        songId = song.id,
+                        playedAt = event.playedAt,
+                        syncSent = true,
+                    ),
                 )
             }
         }

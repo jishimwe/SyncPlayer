@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.MainDispatcherRule
+import com.jpishimwe.syncplayer.data.local.SyncChange
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -127,6 +128,7 @@ class HygieneGroupSyncTest {
 
             // The clear lands after A's last sync, which stored the real clock as lastSync.
             a.overrides.tombstone(1L, at = System.currentTimeMillis() + 1_000)
+            a.changes.record(SyncChange.SONG_OVERRIDE, "1")
             a.orchestrator.sync()
             b.orchestrator.sync()
 

@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data.sync
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
@@ -60,7 +61,7 @@ class SyncRepositoryImpl
                     .collection("users")
                     .document(userId)
                     .collection("songs")
-                    .get()
+                    .get(Source.SERVER)
                     .await()
             logD("pullAllSongMetadata: fetched ${snapshot.documents.size} documents")
             return snapshot.documentsOf(FirestoreSongMetadata::class.java)
@@ -95,7 +96,7 @@ class SyncRepositoryImpl
                     .collection("users")
                     .document(userId)
                     .collection("artistAliases")
-                    .get()
+                    .get(Source.SERVER)
                     .await()
             logD("pullAllAliases: fetched ${snapshot.documents.size} documents")
             return snapshot.documentsOf(FirestoreArtistAlias::class.java)
@@ -106,28 +107,7 @@ class SyncRepositoryImpl
             playlist: PlaylistEntity,
             songs: List<Song>,
         ): String {
-            val firestoreSongs =
-                songs.mapIndexed { index, song ->
-                    FirestorePlaylistSong(
-                        fingerprint =
-                            SongFingerprint.compute(
-                                song.title,
-                                song.artist,
-                                song.album,
-                                song.duration,
-                            ),
-                        position = index,
-                    )
-                }
-
-            val data =
-                FirestorePlaylist(
-                    name = playlist.name,
-                    createdAt = playlist.createdAt,
-                    lastModified = playlist.lastModified,
-                    songs = firestoreSongs,
-                    deletedAt = playlist.deletedAt,
-                )
+            val data = playlist.toFirestorePlaylist(songs)
 
             val remoteId =
                 playlist.remoteId ?: db
@@ -157,7 +137,7 @@ class SyncRepositoryImpl
                     .collection("users")
                     .document(userId)
                     .collection("playlists")
-                    .get()
+                    .get(Source.SERVER)
                     .await()
 
             logD("pullAllPlaylists: fetched ${snapshot.documents.size} documents")
@@ -169,22 +149,21 @@ class SyncRepositoryImpl
             events: List<ListeningHistoryEntity>,
             fingerprintMap: Map<Long, String>,
         ) {
-            val batch = db.batch()
-            for (event in events) {
-                val fingerprint = fingerprintMap[event.songId] ?: continue
-                // Id from the play itself, so a retried or repeated push overwrites the same
-                // document instead of adding another (SY-2).
-                val ref =
-                    db
-                        .collection("users")
-                        .document(userId)
-                        .collection("history")
-                        .document("$fingerprint-${event.playedAt}")
-                batch.set(ref, FirestoreHistoryEvent(fingerprint, event.playedAt))
+            val history = db.collection("users").document(userId).collection("history")
+            val writable = events.filter { it.songId in fingerprintMap }
+            for (chunk in writable.chunked(BATCH_LIMIT)) {
+                val batch = db.batch()
+                for (event in chunk) {
+                    val fingerprint = fingerprintMap.getValue(event.songId)
+                    // Id from the play itself, so a retried or repeated push overwrites the same
+                    // document instead of adding another (SY-2).
+                    val ref = history.document("$fingerprint-${event.playedAt}")
+                    batch.set(ref, FirestoreHistoryEvent(fingerprint, event.playedAt))
+                }
+                logD("pushHistoryEvents: committing batch of ${chunk.size} events")
+                batch.commit().await()
+                logD("pushHistoryEvents: batch committed successfully")
             }
-            logD("pushHistoryEvents: committing batch of ${events.size} events")
-            batch.commit().await()
-            logD("pushHistoryEvents: batch committed successfully")
         }
 
         override suspend fun pullHistoryEvents(
@@ -197,7 +176,7 @@ class SyncRepositoryImpl
                     .document(userId)
                     .collection("history")
                     .whereGreaterThanOrEqualTo("playedAt", since)
-                    .get()
+                    .get(Source.SERVER)
                     .await()
             logD("pullHistoryEvents: fetched ${snapshot.documents.size} events since $since")
             return snapshot.documentsOf(FirestoreHistoryEvent::class.java).values.toList()
@@ -213,6 +192,7 @@ private const val BATCH_LIMIT = 500
  */
 private fun <T : Any> QuerySnapshot.documentsOf(type: Class<T>): Map<String, T> =
     documents
+        .filterNot { it.metadata.hasPendingWrites() }
         .mapNotNull { doc ->
             val value =
                 try {

@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
@@ -10,6 +11,7 @@ import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
+import com.jpishimwe.syncplayer.data.local.SyncChange
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
@@ -285,15 +287,35 @@ class LibraryReconcilerTest {
         }
 
     @Test
-    fun relink_setsLastModifiedToNow() =
+    fun relink_preservesLastModifiedAndThePendingRevision() =
         runTest {
             songDao.insertAll(listOf(song(1, "Moved").copy(lastModified = 5L)))
+            val scanDao =
+                object : SongDao by songDao {
+                    override suspend fun getAllSongRowsIncludingDeleted(): List<Song> {
+                        val beforeEdit = songDao.getAllSongRowsIncludingDeleted()
+                        database.withTransaction {
+                            songDao.setRating(1, 5, modifiedAt = 10L)
+                            database.syncChangeDao().record(SyncChange.SONG_RATING, "1")
+                        }
+                        return beforeEdit
+                    }
+                }
+            val scan =
+                LibraryReconciler(database, scanDao, historyDao, playlistDao, songOverrideDao)
+            scan.reconcile(listOf(song(9, "Moved")), now = t0)
 
-            reconciler.reconcile(listOf(song(9, "Moved")), now = t0)
-
-            // Required, or the merged row's lastModified could predate lastSyncTime and
-            // SyncOrchestrator.push would never send it at all.
-            assertEquals(t0, songDao.getSongById(9L).first()!!.lastModified)
+            val after = songDao.getRawSongRow(9L)!!
+            assertEquals(10L, after.lastModified)
+            assertEquals(5, after.rating)
+            assertEquals(
+                "9",
+                database
+                    .syncChangeDao()
+                    .pending()
+                    .single()
+                    .itemKey,
+            )
         }
 
     @Test

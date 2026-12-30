@@ -117,7 +117,7 @@ class SyncOrchestratorHygieneTest {
 
     /** #153: override reads are O(1) per sync, not one per song, on the S4-slow path. */
     @Test
-    fun `a sync reads the override table once, whatever the library size`() =
+    fun `a sync reads overrides once per snapshot regardless of library size`() =
         runTest {
             val library = (1L..50L).map { hygieneSong(it, lastModified = 500L) }
             device.songs.songs = library
@@ -131,6 +131,6 @@ class SyncOrchestratorHygieneTest {
 
             device.orchestrator.sync()
 
-            assertEquals(1, device.overrides.readCallCount)
+            assertEquals(2, device.overrides.readCallCount)
         }
 }

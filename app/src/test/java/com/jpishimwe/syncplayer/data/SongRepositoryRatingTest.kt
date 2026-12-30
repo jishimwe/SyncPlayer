@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.data.local.SongRatingDao
+import com.jpishimwe.syncplayer.data.sync.FakeTransactionRunner
 import com.jpishimwe.syncplayer.model.Rating
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -23,6 +24,8 @@ class SongRepositoryRatingTest {
             artistAliasDao = mockk(relaxed = true),
             songOverrideDao = mockk(relaxed = true),
             songRatingDao = ratingDao,
+            transactions = FakeTransactionRunner(),
+            changes = mockk(relaxed = true),
         )
 
     @Test
