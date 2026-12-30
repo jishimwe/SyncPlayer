@@ -139,6 +139,7 @@ class SyncPullApplier
                         songId = song.id,
                         playedAt = event.playedAt,
                         syncSent = true,
+                        fingerprint = event.fingerprint,
                     ),
                 )
             }

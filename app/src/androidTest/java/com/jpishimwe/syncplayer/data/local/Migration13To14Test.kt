@@ -8,6 +8,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.syncplayer.data.NameSpellingUpdater
+import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_NAME
@@ -71,9 +72,19 @@ class Migration13To14Test {
                     ).build()
             try {
                 val oldPlay = migrated.listeningHistoryDao().pendingForSync().single()
-                fresh.listeningHistoryDao().insertListeningHistory(
-                    ListeningHistoryEntity(songId = 1, playedAt = 50),
-                )
+                val oldSong = checkNotNull(migrated.songDao().getRawSongRow(1L))
+                val expected =
+                    SongFingerprint.compute(
+                        oldSong.title,
+                        oldSong.artist,
+                        oldSong.album,
+                        oldSong.duration,
+                    )
+                assertEquals(expected, migrated.songFingerprintDao().get(1L))
+                assertEquals(expected, oldPlay.fingerprint)
+                fresh.songDao().insertAll(listOf(oldSong))
+                fresh.songFingerprintDao().put(listOf(SongFingerprintRow(1L, expected)))
+                fresh.listeningHistoryDao().recordLocalPlay(1L, 50L)
                 assertEquals(fresh.listeningHistoryDao().pendingForSync().single(), oldPlay)
                 assertEquals(
                     7,
@@ -224,6 +235,7 @@ class Migration13To14Test {
                 MIGRATION_12_13,
                 MIGRATION_13_14,
                 MIGRATION_14_15,
+                MIGRATION_15_16,
             ).build()
 
     private fun create(

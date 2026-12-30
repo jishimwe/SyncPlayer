@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data.local
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
@@ -11,18 +12,33 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "listening_history")
+@Entity(tableName = "listening_history", indices = [Index("fingerprint")])
 data class ListeningHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val songId: Long,
     val playedAt: Long,
     @ColumnInfo(defaultValue = "0") val syncSent: Boolean = false,
+    val fingerprint: String? = null,
 )
 
 @Dao
 interface ListeningHistoryDao {
     @Insert
     suspend fun insertListeningHistory(history: ListeningHistoryEntity)
+
+    @Query(
+        """
+        INSERT INTO listening_history (songId, playedAt, syncSent, fingerprint)
+        VALUES (
+            :songId, :playedAt, 0,
+            (SELECT fingerprint FROM song_fingerprints WHERE songId = :songId)
+        )
+        """,
+    )
+    suspend fun recordLocalPlay(
+        songId: Long,
+        playedAt: Long,
+    )
 
     @Query(
         """

@@ -3,7 +3,6 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
-import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongRatingDao
@@ -149,9 +148,7 @@ class SongRepositoryImpl
                 .getSongsByMinRating(minRating.value)
 
         override suspend fun recordListeningEvent(songId: Long) {
-            listeningHistoryDao.insertListeningHistory(
-                ListeningHistoryEntity(songId = songId, playedAt = System.currentTimeMillis()),
-            )
+            listeningHistoryDao.recordLocalPlay(songId, System.currentTimeMillis())
         }
 
         override suspend fun refreshLibrary() =

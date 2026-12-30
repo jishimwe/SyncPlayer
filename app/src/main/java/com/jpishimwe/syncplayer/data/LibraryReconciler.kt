@@ -4,8 +4,10 @@ import androidx.room.withTransaction
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongFingerprintRow
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
+import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.audioMetadataEquals
 import com.jpishimwe.syncplayer.model.relinkKey
@@ -104,6 +106,7 @@ class LibraryReconciler
 
             db.withTransaction {
                 songDao.insertAllIgnore(toInsert)
+                storeScanFingerprints(toInsert, toUpdate, now)
                 toUpdate.forEach { songDao.writeProviderColumns(it) }
                 toClearMiss.chunked(ID_CHUNK).forEach { songDao.clearMissing(it) }
 
@@ -147,6 +150,43 @@ class LibraryReconciler
                 }
             }
         }
+
+        private suspend fun storeScanFingerprints(
+            inserted: List<Song>,
+            updated: List<Song>,
+            now: Long,
+        ) {
+            if (inserted.isEmpty() && updated.isEmpty()) return
+            val fingerprints = db.songFingerprintDao()
+            val rows =
+                inserted
+                    .distinctBy {
+                        it.id
+                    }.map { SongFingerprintRow(it.id, it.rawFingerprint()) }
+                    .toMutableList()
+            // Read the old identities and their clocks before changing any fingerprint in this scan.
+            for (song in updated) {
+                val old = songDao.getRawSongRow(song.id) ?: continue
+                val previous = fingerprints.get(old.id) ?: old.rawFingerprint()
+                val current = song.rawFingerprint()
+                if (previous != current) {
+                    val through =
+                        maxOf(
+                            now,
+                            old.lastModified,
+                            old.lastPlayed,
+                            fingerprints.latestSongFact(previous) ?: 0L,
+                            fingerprints.latestPlay(previous) ?: 0L,
+                        )
+                    fingerprints.recordLink(current, previous, through)
+                }
+                rows += SongFingerprintRow(song.id, current)
+            }
+            fingerprints.put(rows)
+        }
+
+        private fun Song.rawFingerprint(): String =
+            SongFingerprint.compute(title, artist, album, duration)
 
         /**
          * Moves user data and child rows from each re-IDed song's old row to its new one, and

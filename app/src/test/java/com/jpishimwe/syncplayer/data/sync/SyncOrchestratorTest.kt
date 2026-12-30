@@ -710,6 +710,13 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
         this.history = this.history + history.copy(id = this.history.size + 1L)
     }
 
+    override suspend fun recordLocalPlay(
+        songId: Long,
+        playedAt: Long,
+    ) {
+        insertListeningHistory(ListeningHistoryEntity(songId = songId, playedAt = playedAt))
+    }
+
     override suspend fun deleteDuplicateHistory() {
         history = history.distinctBy { it.songId to it.playedAt }
     }
