@@ -41,6 +41,68 @@ class Migration13To14Test {
     }
 
     @Test
+    fun aFilledV14LibraryKeepsHistoryAndStartsWithTheSameSyncStateAsANewLibrary() =
+        runBlocking<Unit> {
+            create(version = 14) { sqlite ->
+                (V10_TABLES + V12_TABLES).forEach(sqlite::execSQL)
+                sqlite.execSQL("ALTER TABLE songs ADD COLUMN hiddenAt INTEGER NOT NULL DEFAULT 0")
+                sqlite.execSQL(
+                    "ALTER TABLE songs ADD COLUMN hiddenModifiedAt INTEGER NOT NULL DEFAULT 0",
+                )
+                sqlite.execSQL(createViewSql(SONGS_RESOLVED_VIEW_NAME, SONGS_RESOLVED_V12_VIEW_SQL))
+                sqlite.execSQL(
+                    createViewSql(ALBUM_SUMMARIES_VIEW_NAME, ALBUM_SUMMARIES_V12_VIEW_SQL),
+                )
+                sqlite.execSQL(
+                    createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V12_VIEW_SQL),
+                )
+                insertPairs(sqlite)
+                MIGRATION_13_14.migrate(sqlite)
+                sqlite.execSQL(
+                    "INSERT INTO listening_history (id, songId, playedAt) VALUES (1, 1, 50)",
+                )
+            }
+            val migrated = open()
+            val fresh =
+                Room
+                    .inMemoryDatabaseBuilder(
+                        context,
+                        SyncPlayerDatabase::class.java,
+                    ).build()
+            try {
+                val oldPlay = migrated.listeningHistoryDao().pendingForSync().single()
+                fresh.listeningHistoryDao().insertListeningHistory(
+                    ListeningHistoryEntity(songId = 1, playedAt = 50),
+                )
+                assertEquals(fresh.listeningHistoryDao().pendingForSync().single(), oldPlay)
+                assertEquals(
+                    7,
+                    migrated
+                        .songDao()
+                        .getAllSongRowsIncludingDeleted()
+                        .first {
+                            it.id ==
+                                1L
+                        }.playCount,
+                )
+                for (db in listOf(migrated, fresh)) {
+                    val changes = db.syncChangeDao()
+                    assertEquals(emptyList<SyncChange>(), changes.pending())
+                    changes.record(SyncChange.PLAYLIST, "1")
+                    changes.record(SyncChange.PLAYLIST, "1")
+                    changes.acknowledge(SyncChange.PLAYLIST, "1", 1)
+                    assertEquals(
+                        SyncChange(SyncChange.PLAYLIST, "1", 2, 1),
+                        changes.pending().single(),
+                    )
+                }
+            } finally {
+                migrated.close()
+                fresh.close()
+            }
+        }
+
+    @Test
     fun aV13LibraryValidates_keepsItsDataAndItsTiles_thenJoinsThePairs() =
         runBlocking<Unit> {
             create(version = 13) { db ->
@@ -161,6 +223,7 @@ class Migration13To14Test {
                 SyncPlayerDatabase.MIGRATION_11_12,
                 MIGRATION_12_13,
                 MIGRATION_13_14,
+                MIGRATION_14_15,
             ).build()
 
     private fun create(

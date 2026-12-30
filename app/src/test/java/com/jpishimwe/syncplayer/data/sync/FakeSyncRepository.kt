@@ -28,6 +28,11 @@ class FakeSyncRepository : SyncRepository {
 
     /** Fails only the history read, the last of a pull's four network reads (SY-3). */
     var throwOnPullHistory: Exception? = null
+    var beforeSongPush: suspend () -> Unit = {}
+    var beforePlaylistPush: suspend () -> Unit = {}
+    var beforeHistoryPull: suspend () -> Unit = {}
+    var beforeHistoryPush: suspend () -> Unit = {}
+    var afterHistoryPush: suspend () -> Unit = {}
 
     /**
      * Opt-in server behaviour: a push merge-writes into [remoteSongs] / [remoteAliases] as
@@ -48,6 +53,7 @@ class FakeSyncRepository : SyncRepository {
         fields: Map<String, Any?>,
     ) {
         throwOnPush?.let { throw it }
+        beforeSongPush()
         pushSongCallCount++
         pushedSongs.add(fingerprint to fields)
         if (mergePushesIntoRemote) {
@@ -90,6 +96,7 @@ class FakeSyncRepository : SyncRepository {
         songs: List<Song>,
     ): String {
         throwOnPush?.let { throw it }
+        beforePlaylistPush()
         pushPlaylistCallCount++
         pushedPlaylists.add(playlist)
         pushedPlaylistSongs.add(songs)
@@ -107,6 +114,7 @@ class FakeSyncRepository : SyncRepository {
         fingerprintMap: Map<Long, String>,
     ) {
         throwOnPush?.let { throw it }
+        beforeHistoryPush()
         pushHistoryCallCount++
         pushedHistoryEvents.addAll(events)
         if (mergePushesIntoRemote) {
@@ -119,6 +127,7 @@ class FakeSyncRepository : SyncRepository {
             }
             remoteHistory = byKey.values.toList()
         }
+        afterHistoryPush()
     }
 
     override suspend fun pullHistoryEvents(
@@ -127,6 +136,7 @@ class FakeSyncRepository : SyncRepository {
     ): List<FirestoreHistoryEvent> {
         throwOnPull?.let { throw it }
         throwOnPullHistory?.let { throw it }
+        beforeHistoryPull()
         return if (mergePushesIntoRemote) {
             remoteHistory.filter {
                 it.playedAt >= since

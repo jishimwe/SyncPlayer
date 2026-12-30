@@ -4,6 +4,7 @@ import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.sync.FakeArtistAliasDao
+import com.jpishimwe.syncplayer.data.sync.FakeTransactionRunner
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.SongOverrideEntity
 import io.mockk.coVerify
@@ -28,6 +29,8 @@ class SongRepositoryHygieneTest {
             mockk<LibraryReconciler>(relaxed = true),
             aliasDao,
             overrideDao,
+            mockk(relaxed = true),
+            FakeTransactionRunner(),
             mockk(relaxed = true),
         )
 

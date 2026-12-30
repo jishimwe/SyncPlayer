@@ -69,6 +69,7 @@ class SyncAtomicPullTest {
             )
             assertEquals(1, device.history.history.size)
             assertEquals(emptyList<String>(), outside)
-            assertEquals(1, device.transactions.runCount)
+            // Pull writes and the separate upload snapshot.
+            assertEquals(2, device.transactions.runCount)
         }
 }

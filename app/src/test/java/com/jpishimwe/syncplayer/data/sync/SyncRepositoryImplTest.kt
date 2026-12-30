@@ -8,7 +8,9 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QueryDocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
+import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.every
@@ -78,6 +80,27 @@ class SyncRepositoryImplTest {
             verify(exactly = 0) { batch.commit() }
         }
 
+    @Test
+    fun `history batches at 500 and uses the same id when retried`() =
+        runTest {
+            val history = mockk<CollectionReference>()
+            every { userDoc.collection("history") } returns history
+            every { history.document(any()) } returns mockk()
+            val batch = mockk<WriteBatch>()
+            every { db.batch() } returns batch
+            every { batch.set(any<DocumentReference>(), any<FirestoreHistoryEvent>()) } returns
+                batch
+            every { batch.commit() } returns Tasks.forResult(null)
+            val plays = (1L..501L).map { ListeningHistoryEntity(songId = 2L, playedAt = it) }
+
+            repository.pushHistoryEvents("u", plays, mapOf(2L to "fp"))
+            repository.pushHistoryEvents("u", plays.take(1), mapOf(2L to "fp"))
+
+            verify(exactly = 3) { batch.commit() }
+            verify(exactly = 2) { history.document("fp-1") }
+            verify(exactly = 1) { history.document("fp-501") }
+        }
+
     // ── SY-7: playlist positions ──────────────────────────────────────────────
 
     @Test
@@ -113,14 +136,14 @@ class SyncRepositoryImplTest {
             val songs = mockk<CollectionReference>()
             every { userDoc.collection("songs") } returns songs
             val good = document("good", FirestoreSongMetadata(playCount = 3))
-            val bad = mockk<QueryDocumentSnapshot>()
+            val bad = mockk<QueryDocumentSnapshot>(relaxed = true)
             every { bad.id } returns "bad"
             every { bad.reference.path } returns "users/u/songs/bad"
             every { bad.toObject(FirestoreSongMetadata::class.java) } throws
                 RuntimeException("Could not deserialize object")
             val snapshot = mockk<QuerySnapshot>()
             every { snapshot.documents } returns listOf(bad, good)
-            every { songs.get() } returns Tasks.forResult(snapshot)
+            every { songs.get(Source.SERVER) } returns Tasks.forResult(snapshot)
 
             val result = repository.pullAllSongMetadata("u")
 
@@ -129,17 +152,33 @@ class SyncRepositoryImplTest {
         }
 
     @Test
+    fun `a pending local write is ignored even in a server query`() =
+        runTest {
+            val songs = mockk<CollectionReference>()
+            every { userDoc.collection("songs") } returns songs
+            val pending = mockk<QueryDocumentSnapshot>()
+            every { pending.metadata.hasPendingWrites() } returns true
+            val committed = document("committed", FirestoreSongMetadata(playCount = 1))
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns listOf(pending, committed)
+            every { songs.get(Source.SERVER) } returns Tasks.forResult(snapshot)
+
+            assertEquals(setOf("committed"), repository.pullAllSongMetadata("u").keys)
+            verify(exactly = 0) { pending.toObject(FirestoreSongMetadata::class.java) }
+        }
+
+    @Test
     fun `a playlist document that deserialises to null is skipped`() =
         runTest {
             val playlists = mockk<CollectionReference>()
             every { userDoc.collection("playlists") } returns playlists
-            val empty = mockk<QueryDocumentSnapshot>()
+            val empty = mockk<QueryDocumentSnapshot>(relaxed = true)
             every { empty.id } returns "empty"
             every { empty.reference.path } returns "users/u/playlists/empty"
             every { empty.toObject(FirestorePlaylist::class.java) } answers { nullDocument() }
             val snapshot = mockk<QuerySnapshot>()
             every { snapshot.documents } returns listOf(empty)
-            every { playlists.get() } returns Tasks.forResult(snapshot)
+            every { playlists.get(Source.SERVER) } returns Tasks.forResult(snapshot)
 
             assertEquals(emptyMap<String, FirestorePlaylist>(), repository.pullAllPlaylists("u"))
         }
@@ -150,10 +189,10 @@ class SyncRepositoryImplTest {
             val history = mockk<CollectionReference>()
             every { userDoc.collection("history") } returns history
             val event = FirestoreHistoryEvent()
-            val good = mockk<QueryDocumentSnapshot>()
+            val good = mockk<QueryDocumentSnapshot>(relaxed = true)
             every { good.id } returns "good"
             every { good.toObject(FirestoreHistoryEvent::class.java) } returns event
-            val bad = mockk<QueryDocumentSnapshot>()
+            val bad = mockk<QueryDocumentSnapshot>(relaxed = true)
             every { bad.reference.path } returns "users/u/history/bad"
             every { bad.toObject(FirestoreHistoryEvent::class.java) } throws
                 RuntimeException("Could not deserialize object")
@@ -161,7 +200,7 @@ class SyncRepositoryImplTest {
             every { snapshot.documents } returns listOf(bad, good)
             val query = mockk<Query>()
             every { history.whereGreaterThanOrEqualTo("playedAt", 0L) } returns query
-            every { query.get() } returns Tasks.forResult(snapshot)
+            every { query.get(Source.SERVER) } returns Tasks.forResult(snapshot)
 
             assertEquals(listOf(event), repository.pullHistoryEvents("u", 0L))
         }
@@ -174,7 +213,7 @@ class SyncRepositoryImplTest {
         id: String,
         value: FirestoreSongMetadata,
     ): QueryDocumentSnapshot {
-        val doc = mockk<QueryDocumentSnapshot>()
+        val doc = mockk<QueryDocumentSnapshot>(relaxed = true)
         every { doc.id } returns id
         every { doc.toObject(FirestoreSongMetadata::class.java) } returns value
         return doc

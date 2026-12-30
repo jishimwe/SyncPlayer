@@ -88,9 +88,11 @@ private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
         SongOverrideEntity::class,
         ArtistSpelling::class,
         AlbumSpelling::class,
+        SyncChange::class,
+        PlaylistEditNote::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 14,
+    version = 15,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -116,6 +118,10 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun librarySummaryDao(): LibrarySummaryDao
 
     abstract fun nameSpellingDao(): NameSpellingDao
+
+    abstract fun syncChangeDao(): SyncChangeDao
+
+    abstract fun playlistEditDao(): PlaylistEditDao
 
     companion object {
         val MIGRATION_4_5 =

@@ -52,6 +52,8 @@ class SyncOrchestratorTest {
     private lateinit var dataStore: FakeDataStore
     private lateinit var orchestrator: SyncOrchestrator
     private val transactions = FakeTransactionRunner()
+    private val changes = FakeSyncChanges()
+    private val notes = FakePlaylistEdits()
 
     @BeforeEach
     fun setup() {
@@ -77,10 +79,18 @@ class SyncOrchestratorTest {
             CoroutineScope(UnconfinedTestDispatcher()),
             authRepository,
             syncRepository,
-            songDao,
-            playlistDao,
-            historyDao,
-            hygiene,
+            SyncPendingStore(
+                changes,
+                playlistDao,
+                notes,
+                PlaylistEditRecorder(changes, notes),
+                songDao,
+                songOverrideDao,
+                artistAliasDao,
+                historyDao,
+                transactions,
+                syncRepository,
+            ),
             SyncPullApplier(songDao, playlistDao, historyDao, hygiene),
             transactions,
         )
@@ -195,6 +205,7 @@ class SyncOrchestratorTest {
     fun `sync pushes listening history`() =
         runTest {
             authRepository.emitSignedIn()
+            songDao.songs = listOf(testSong(1))
             historyDao.history = listOf(ListeningHistoryEntity(songId = 1L, playedAt = 999L))
 
             orchestrator.sync()
@@ -562,7 +573,9 @@ class SyncOrchestratorTest {
  */
 private class GatedInitDataStore : DataStore<Preferences> {
     private val _data = MutableSharedFlow<Preferences>(replay = 1)
-    override val data: Flow<Preferences> = _data
+    private var reads = 0
+    override val data: Flow<Preferences>
+        get() = if (++reads == 3) kotlinx.coroutines.flow.flowOf(emptyPreferences()) else _data
 
     suspend fun release(lastSyncTime: Long) {
         _data.emit(mutablePreferencesOf(longPreferencesKey("last_sync_time") to lastSyncTime))
@@ -587,6 +600,33 @@ open class FakePlaylistDao : PlaylistDao {
 
     override suspend fun updatePlaylist(playlist: PlaylistEntity) {
         updatePlaylistCallCount++
+        playlists = playlists.map { if (it.id == playlist.id) playlist else it }
+    }
+
+    override suspend fun setRemoteId(
+        playlistId: Long,
+        remoteId: String,
+    ) {
+        playlists = playlists.map { if (it.id == playlistId) it.copy(remoteId = remoteId) else it }
+    }
+
+    override suspend fun renamePlaylist(
+        playlistId: Long,
+        name: String,
+        modifiedAt: Long,
+    ): Int {
+        if (playlists.none { it.id == playlistId }) return 0
+        playlists =
+            playlists.map {
+                if (it.id ==
+                    playlistId
+                ) {
+                    it.copy(name = name, lastModified = modifiedAt)
+                } else {
+                    it
+                }
+            }
+        return 1
     }
 
     override suspend fun repointSongId(
@@ -691,6 +731,17 @@ class FakeListeningHistoryDao : ListeningHistoryDao {
 
     override suspend fun hasPendingHistoryChanges(lastSync: Long): Boolean =
         history.any { it.playedAt > lastSync }
+
+    override suspend fun pendingForSync(): List<ListeningHistoryEntity> =
+        history.filterNot {
+            it.syncSent
+        }
+
+    override suspend fun hasUnsentHistory(): Boolean = history.any { !it.syncSent }
+
+    override suspend fun acknowledgeSync(ids: List<Long>) {
+        history = history.map { if (it.id in ids) it.copy(syncSent = true) else it }
+    }
 
     override fun getRecentlyPlayedAlbums(limit: Int): Flow<List<Album>> =
         MutableStateFlow(emptyList())

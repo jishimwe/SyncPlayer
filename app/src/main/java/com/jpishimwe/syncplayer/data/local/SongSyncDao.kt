@@ -27,6 +27,9 @@ interface SongSyncDao {
     @Query("SELECT * FROM songs WHERE deletedAt = 0")
     suspend fun getLiveRows(): List<Song>
 
+    @Query("SELECT * FROM songs")
+    suspend fun getAllRowsForSync(): List<Song>
+
     /**
      * A playlist's members as raw rows for `pushPlaylist`'s fingerprints -- **hidden members
      * included** (N1). A hidden-filtered read would drop them from the remote copy on the next
@@ -41,6 +44,16 @@ interface SongSyncDao {
         """,
     )
     suspend fun getPlaylistSongRows(playlistId: Long): List<Song>
+
+    @Query(
+        """
+        SELECT s.* FROM songs s
+        INNER JOIN playlist_songs ps ON s.id = ps.songId
+        WHERE ps.playlistId = :playlistId
+        ORDER BY ps.position, ps.id
+        """,
+    )
+    suspend fun getPlaylistNoteRows(playlistId: Long): List<Song>
 
     /**
      * Whether `SyncOrchestrator.push` would upload anything from `songs` for [lastSync] -- the

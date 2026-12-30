@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.sync.FakeTransactionRunner
 import com.jpishimwe.syncplayer.model.Rating
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.every
@@ -37,6 +38,8 @@ class SongRepositoryImplTest {
                     artistAliasDao = mockk(relaxed = true),
                     songOverrideDao = mockk(relaxed = true),
                     songRatingDao = mockk(relaxed = true),
+                    transactions = FakeTransactionRunner(),
+                    changes = mockk(relaxed = true),
                 )
 
             assertEquals(faves, repository.getFavoriteSongs().first())

@@ -107,7 +107,7 @@ class LibraryReconciler
                 toUpdate.forEach { songDao.writeProviderColumns(it) }
                 toClearMiss.chunked(ID_CHUNK).forEach { songDao.clearMissing(it) }
 
-                val relinkedOldIds = relink(toInsert, disappeared, now)
+                val relinkedOldIds = relink(toInsert, disappeared)
                 relinkedCount = relinkedOldIds.size
                 relinkedOldIds.chunked(ID_CHUNK).forEach { songDao.deleteByIds(it) }
 
@@ -160,7 +160,6 @@ class LibraryReconciler
         private suspend fun relink(
             inserted: List<Song>,
             disappeared: List<Song>,
-            now: Long,
         ): Set<Long> {
             if (inserted.isEmpty() || disappeared.isEmpty()) return emptySet()
             val newByKey = inserted.groupBy { it.relinkKey() }
@@ -170,14 +169,18 @@ class LibraryReconciler
             for ((key, gone) in goneByKey) {
                 val candidates = newByKey[key] ?: continue
                 if (gone.size != 1 || candidates.size != 1) continue
-                val old = gone.single()
+                val old = songDao.getRawSongRow(gone.single().id) ?: continue
                 val new = candidates.single()
 
-                // applySyncDelta already writes exactly the four user-owned columns; reuse it
-                // rather than adding a near-identical applyRelink. `lastModified = now` is
-                // required: carrying the old value forward could leave it below lastSyncTime,
-                // and SyncOrchestrator.push would then never send the merged row at all.
-                songDao.applySyncDelta(new.id, old.playCount, old.rating, old.lastPlayed, now)
+                // Preserve the clock and pending revisions together across the row id change.
+                songDao.applySyncDelta(
+                    new.id,
+                    old.playCount,
+                    old.rating,
+                    old.lastPlayed,
+                    old.lastModified,
+                )
+                db.syncChangeDao().repointSong(old.id.toString(), new.id.toString())
                 // User-owned hygiene state (#93) travels with the song too. The hidden group
                 // keeps its own clock rather than `now`: the fingerprint is unchanged, so the
                 // remote document already holds this state, and an unsynced hide stays above

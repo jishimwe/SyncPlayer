@@ -4,15 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
-import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
-import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
-import com.jpishimwe.syncplayer.data.local.PlaylistDao
-import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.di.ApplicationScope
-import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,14 +31,12 @@ class SyncOrchestrator
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val authRepository: AuthRepository,
         private val syncRepository: SyncRepository,
-        private val songSyncDao: SongSyncDao,
-        private val playlistDao: PlaylistDao,
-        private val listeningHistoryDao: ListeningHistoryDao,
-        private val hygieneSync: HygieneSync,
+        private val pendingStore: SyncPendingStore,
         private val pullApplier: SyncPullApplier,
         private val transactions: TransactionRunner,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
+        private val syncLock = Mutex()
 
         /**
          * Reflects the outcome of the last completed sync. Seeded (asynchronously, see [init])
@@ -110,14 +105,8 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
         }
 
-        /** True if push() would upload anything for the current [lastSyncTime], across all tables. */
-        suspend fun hasPendingChanges(): Boolean {
-            val lastSync = lastSyncTime.value
-            return songSyncDao.hasPendingSongChanges(lastSync) ||
-                playlistDao.hasPendingPlaylistChanges(lastSync) ||
-                listeningHistoryDao.hasPendingHistoryChanges(lastSync) ||
-                hygieneSync.hasPendingChanges(lastSync)
-        }
+        /** True if there are local changes or legacy pending edits still need to be imported. */
+        suspend fun hasPendingChanges(): Boolean = pendingStore.hasPending(lastSyncTime.value)
 
         /**
          * Full bi-directional sync: pull remote changes, then push local ones.
@@ -127,74 +116,42 @@ class SyncOrchestrator
          * overwrite the server's play counts and ratings with its own before ever reading them.
          */
         suspend fun sync(): SyncOutcome {
+            if (!syncLock.tryLock()) return SyncOutcome.SKIPPED_TOO_SOON
+            return try {
+                syncOnce()
+            } finally {
+                syncLock.unlock()
+            }
+        }
+
+        private suspend fun syncOnce(): SyncOutcome {
             val userId = authRepository.currentUserId
             if (userId == null) {
                 logD("sync() aborted — userId is null (not signed in)")
                 return SyncOutcome.NOT_SIGNED_IN
             }
-            val lastSync = lastSyncTime.value
+            val lastSync = dataStore.data.first()[KEY_LAST_SYNC_TIME] ?: 0L
             logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
-                // Snapshot before the pull: pulled events land locally with a playedAt past
-                // lastSync, and pushing them straight back would be a pointless write (SY-2).
-                val localHistory = listeningHistoryDao.getHistorySince(lastSync)
-                pull(userId, lastSync)
-                push(userId, lastSync, localHistory)
+                val remote = pull(userId, lastSync)
+                pendingStore.push(userId, remote.playlists, lastSync)
                 val now = System.currentTimeMillis()
                 dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
                 _syncStatus.value = SyncStatus.Success(syncedAt = now)
                 SyncOutcome.SUCCESS
+            } catch (e: CancellationException) {
+                _syncStatus.value =
+                    if (lastSync == 0L) SyncStatus.Idle else SyncStatus.Success(lastSync)
+                throw e
             } catch (e: Exception) {
                 logE("sync() failed", e)
                 _syncStatus.value = SyncStatus.Error(e.message ?: "Sync failed")
                 SyncOutcome.FAILED
             }
         }
-
-        /** Whether a row modified at [lastModified] should be pushed relative to [lastSync]. */
-        private fun isPending(
-            lastModified: Long,
-            lastSync: Long,
-        ): Boolean = lastModified > lastSync || (lastSync == 0L && lastModified == 0L)
-
-        // ── Push ─────────────────────────────────────────────────────────────────
-        private suspend fun push(
-            userId: String,
-            lastSync: Long,
-            newHistory: List<ListeningHistoryEntity>,
-        ) {
-            // Raw rows, never songs_resolved: the fingerprint is the document key (#148).
-            val allSongs = songSyncDao.getLiveRows()
-            logD("push(): ${allSongs.size} songs total, lastSync=$lastSync")
-            val fingerprintMap: Map<Long, String> = allSongs.associate { it.id to it.fingerprint() }
-
-            hygieneSync.pushSongDocuments(userId, allSongs, fingerprintMap, lastSync)
-
-            hygieneSync.pushAliases(userId, lastSync)
-
-            // Push playlists modified since last sync
-            val allPlaylists = playlistDao.getAllPlaylistsList()
-            val playlistsToSync = allPlaylists.filter { isPending(it.lastModified, lastSync) }
-            logD("push(): ${playlistsToSync.size} playlists to push")
-            for (playlist in playlistsToSync) {
-                val songs = songSyncDao.getPlaylistSongRows(playlist.id) // hidden members too (N1)
-                val remoteId = syncRepository.pushPlaylist(userId, playlist, songs)
-                if (playlist.remoteId == null) {
-                    // Store the Firestore-assigned remoteId locally so future pushes update, not create
-                    playlistDao.updatePlaylist(playlist.copy(remoteId = remoteId))
-                }
-            }
-            // Push listening history events since last sync
-            logD("push(): ${newHistory.size} history events to push")
-            if (newHistory.isNotEmpty()) {
-                syncRepository.pushHistoryEvents(userId, newHistory, fingerprintMap)
-            }
-        }
-
-        // ── Pull ─────────────────────────────────────────────────────────────────
 
         /**
          * Two phases, so a pull is all-or-nothing (SY-3). First every network read, with no local
@@ -205,7 +162,7 @@ class SyncOrchestrator
         private suspend fun pull(
             userId: String,
             lastSync: Long,
-        ) {
+        ): RemoteSnapshot {
             logD("pull(): starting for userId=$userId")
             val snapshot =
                 RemoteSnapshot(
@@ -214,12 +171,16 @@ class SyncOrchestrator
                     playlists = syncRepository.pullAllPlaylists(userId),
                     history = syncRepository.pullHistoryEvents(userId, lastSync),
                 )
-            transactions.run { pullApplier.apply(snapshot) }
+            transactions.run {
+                pendingStore.bootstrap(lastSync, snapshot)
+                pullApplier.apply(
+                    snapshot,
+                    onPlaylistReplaced = pendingStore::supersedePlaylist,
+                    onAliasesNormalized = pendingStore::recordNormalizedAliases,
+                )
+            }
+            return snapshot
         }
-
-        /** Sync identity: over this row's own tags, which must be the raw ones (#148). */
-        private fun Song.fingerprint(): String =
-            SongFingerprint.compute(title, artist, album, duration)
 
         companion object {
             private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")

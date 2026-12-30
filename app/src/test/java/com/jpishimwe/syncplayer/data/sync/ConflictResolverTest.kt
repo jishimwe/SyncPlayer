@@ -144,8 +144,8 @@ class ConflictResolverTest {
         }
 
         @Test
-        fun `equal timestamps — remote wins (trusts server clock)`() {
-            assertTrue(ConflictResolver.remotePlaylistWins(local = 200L, remote = 200L))
+        fun `equal timestamps — local playlist stays`() {
+            assertFalse(ConflictResolver.remotePlaylistWins(local = 200L, remote = 200L))
         }
     }
 }
