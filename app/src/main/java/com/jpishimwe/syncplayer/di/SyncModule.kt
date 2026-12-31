@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.work.WorkManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.firestoreSettings
-import com.google.firebase.firestore.persistentCacheSettings
+import com.google.firebase.firestore.memoryCacheSettings
 import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.AuthRepositoryImpl
+import com.jpishimwe.syncplayer.data.sync.FirestoreHistoryCloud
+import com.jpishimwe.syncplayer.data.sync.HistoryCloud
+import com.jpishimwe.syncplayer.data.sync.ServerHistorySync
+import com.jpishimwe.syncplayer.data.sync.SyncProtocol
 import com.jpishimwe.syncplayer.data.sync.SyncRepository
 import com.jpishimwe.syncplayer.data.sync.SyncRepositoryImpl
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
@@ -40,6 +43,12 @@ abstract class SyncModule {
     @Binds
     abstract fun bindSyncScheduler(impl: SyncSchedulerImpl): SyncScheduler
 
+    @Binds
+    abstract fun bindSyncProtocol(impl: ServerHistorySync): SyncProtocol
+
+    @Binds
+    abstract fun bindHistoryCloud(impl: FirestoreHistoryCloud): HistoryCloud
+
     companion object {
         /**
          * Application-level CoroutineScope for long-lived coroutines (e.g., authState flow).
@@ -67,11 +76,7 @@ abstract class SyncModule {
             val db = FirebaseFirestore.getInstance()
             db.firestoreSettings =
                 firestoreSettings {
-                    setLocalCacheSettings(
-                        persistentCacheSettings {
-                            setSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
-                        },
-                    )
+                    setLocalCacheSettings(memoryCacheSettings {})
                 }
             return db
         }

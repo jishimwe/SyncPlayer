@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.room.Room
 import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
+import com.jpishimwe.syncplayer.data.local.HistorySyncDao
 import com.jpishimwe.syncplayer.data.local.LibrarySummaryDao
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.MIGRATION_12_13
 import com.jpishimwe.syncplayer.data.local.MIGRATION_13_14
 import com.jpishimwe.syncplayer.data.local.MIGRATION_14_15
 import com.jpishimwe.syncplayer.data.local.MIGRATION_15_16
+import com.jpishimwe.syncplayer.data.local.MIGRATION_16_17
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEditDao
@@ -62,6 +64,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_13_14)
             .addMigrations(MIGRATION_14_15)
             .addMigrations(MIGRATION_15_16)
+            .addMigrations(MIGRATION_16_17)
             .build()
 
     @Provides
@@ -71,6 +74,10 @@ object DatabaseModule {
 
     @Provides
     fun provideSongDao(database: SyncPlayerDatabase): SongDao = database.songDao()
+
+    @Provides
+    fun provideHistorySyncDao(database: SyncPlayerDatabase): HistorySyncDao =
+        database.historySyncDao()
 
     @Provides
     fun provideQueueDao(database: SyncPlayerDatabase): QueueDao = database.queueDao()

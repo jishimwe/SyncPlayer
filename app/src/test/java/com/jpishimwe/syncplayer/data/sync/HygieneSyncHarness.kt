@@ -45,21 +45,23 @@ class HygieneSyncHarness(
                 dataStore,
                 scope,
                 FakeAuthRepository().apply { emitSignedIn() },
-                syncRepository,
-                SyncPendingStore(
-                    changes,
-                    playlists,
-                    notes,
-                    edits,
-                    songs,
-                    overrides,
-                    aliases,
-                    history,
-                    transactions,
+                LegacySyncProtocol(
                     syncRepository,
+                    SyncPendingStore(
+                        changes,
+                        playlists,
+                        notes,
+                        edits,
+                        songs,
+                        overrides,
+                        aliases,
+                        history,
+                        transactions,
+                        syncRepository,
+                    ),
+                    SyncPullApplier(songs, playlists, history, hygiene),
+                    transactions,
                 ),
-                SyncPullApplier(songs, playlists, history, hygiene),
-                transactions,
             )
     }
 }

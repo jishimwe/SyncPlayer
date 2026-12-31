@@ -129,6 +129,9 @@ class LibraryReconciler
                 expiredCount = expired.size
                 firstMiss.chunked(ID_CHUNK).forEach { songDao.markMissing(it, now) }
                 expired.chunked(ID_CHUNK).forEach { songDao.softDeleteSongs(it, now) }
+                if (toInsert.isNotEmpty() || toUpdate.isNotEmpty() || toClearMiss.isNotEmpty()) {
+                    db.historySyncDao().projectActiveHistory()
+                }
             }
 
             return ReconcileSummary(

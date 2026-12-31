@@ -80,18 +80,15 @@ private const val ARTIST_SUMMARIES_V11_VIEW_SQL =
 @Database(
     entities = [
         Song::class, QueueEntity::class,
-        PlaylistEntity::class,
-        PlaylistSongCrossRef::class,
-        ListeningHistoryEntity::class,
-        ArtistImage::class,
-        ArtistAliasEntity::class,
-        SongOverrideEntity::class,
-        ArtistSpelling::class,
-        AlbumSpelling::class,
+        PlaylistEntity::class, PlaylistSongCrossRef::class, ListeningHistoryEntity::class,
+        ArtistImage::class, ArtistAliasEntity::class, SongOverrideEntity::class,
+        ArtistSpelling::class, AlbumSpelling::class,
         SyncChange::class, PlaylistEditNote::class, SongFingerprintRow::class, SongTagLink::class,
+        HistorySyncDevice::class, HistorySyncProgress::class,
+        HistorySyncPlay::class, HistorySyncRetry::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 16,
+    version = 17,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -123,6 +120,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun playlistEditDao(): PlaylistEditDao
 
     abstract fun songFingerprintDao(): SongFingerprintDao
+
+    abstract fun historySyncDao(): HistorySyncDao
 
     companion object {
         val MIGRATION_4_5 =
