@@ -29,6 +29,7 @@ class AuthRepositoryImpl
         private val transactions: TransactionRunner,
         private val songProjection: SongStateProjection,
         private val playlistProjection: PlaylistStateProjection,
+        private val aliasProjection: AliasStateProjection,
         @param:ApplicationScope private val externalScope: CoroutineScope,
     ) : AuthRepository {
         override val authState: StateFlow<AuthState> =
@@ -81,6 +82,7 @@ class AuthRepositoryImpl
                 counts.showAccount(HistoryDisplayAccount(account = account))
                 songProjection.apply(account)
                 playlistProjection.refresh(account)
+                aliasProjection.refresh(account)
             }
 
         private fun currentStateFromAuth(): AuthState {
