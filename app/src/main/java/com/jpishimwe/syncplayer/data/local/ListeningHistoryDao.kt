@@ -19,6 +19,8 @@ data class ListeningHistoryEntity(
     val playedAt: Long,
     @ColumnInfo(defaultValue = "0") val syncSent: Boolean = false,
     val fingerprint: String? = null,
+    val syncAccount: String? = null,
+    @ColumnInfo(defaultValue = "0") val localOnly: Boolean = false,
 )
 
 @Dao

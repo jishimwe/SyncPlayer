@@ -68,21 +68,23 @@ class SyncWorkRunnerTest {
                 FakeDataStore(),
                 CoroutineScope(UnconfinedTestDispatcher()),
                 authRepository,
-                syncRepository,
-                SyncPendingStore(
-                    changes,
-                    playlistDao,
-                    notes,
-                    PlaylistEditRecorder(changes, notes),
-                    songDao,
-                    overrides,
-                    aliases,
-                    historyDao,
-                    transactions,
+                LegacySyncProtocol(
                     syncRepository,
+                    SyncPendingStore(
+                        changes,
+                        playlistDao,
+                        notes,
+                        PlaylistEditRecorder(changes, notes),
+                        songDao,
+                        overrides,
+                        aliases,
+                        historyDao,
+                        transactions,
+                        syncRepository,
+                    ),
+                    SyncPullApplier(songDao, playlistDao, historyDao, hygiene),
+                    transactions,
                 ),
-                SyncPullApplier(songDao, playlistDao, historyDao, hygiene),
-                transactions,
             )
         songRepository = FakeSongRepository()
         scanGate = LibraryScanGate(FakeDataStore())

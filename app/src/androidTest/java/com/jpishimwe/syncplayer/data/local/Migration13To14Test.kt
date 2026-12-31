@@ -85,7 +85,12 @@ class Migration13To14Test {
                 fresh.songDao().insertAll(listOf(oldSong))
                 fresh.songFingerprintDao().put(listOf(SongFingerprintRow(1L, expected)))
                 fresh.listeningHistoryDao().recordLocalPlay(1L, 50L)
-                assertEquals(fresh.listeningHistoryDao().pendingForSync().single(), oldPlay)
+                val freshPlay = fresh.listeningHistoryDao().pendingForSync().single()
+                assertEquals(freshPlay.copy(localOnly = true), oldPlay)
+                assertEquals(
+                    emptyList<ListeningHistoryEntity>(),
+                    migrated.historySyncDao().pendingLocal(),
+                )
                 assertEquals(
                     7,
                     migrated
@@ -236,6 +241,7 @@ class Migration13To14Test {
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
+                MIGRATION_16_17,
             ).build()
 
     private fun create(

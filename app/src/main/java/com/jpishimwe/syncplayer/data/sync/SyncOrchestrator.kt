@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
-import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
@@ -30,10 +29,7 @@ class SyncOrchestrator
         private val dataStore: DataStore<Preferences>,
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val authRepository: AuthRepository,
-        private val syncRepository: SyncRepository,
-        private val pendingStore: SyncPendingStore,
-        private val pullApplier: SyncPullApplier,
-        private val transactions: TransactionRunner,
+        private val protocol: SyncProtocol,
     ) {
         private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
         private val syncLock = Mutex()
@@ -106,14 +102,11 @@ class SyncOrchestrator
         }
 
         /** True if there are local changes or legacy pending edits still need to be imported. */
-        suspend fun hasPendingChanges(): Boolean = pendingStore.hasPending(lastSyncTime.value)
+        suspend fun hasPendingChanges(): Boolean =
+            protocol.hasPending(authRepository.currentUserId, lastSyncTime.value)
 
         /**
-         * Full bi-directional sync: pull remote changes, then push local ones.
-         *
-         * Pull comes first so the push writes values this device has already merged with the
-         * server's (`max` play count, latest rating). Pushing first let a fresh or stale device
-         * overwrite the server's play counts and ratings with its own before ever reading them.
+         * Runs the active sync protocol at most once at a time across WorkManager entry points.
          */
         suspend fun sync(): SyncOutcome {
             if (!syncLock.tryLock()) return SyncOutcome.SKIPPED_TOO_SOON
@@ -135,8 +128,7 @@ class SyncOrchestrator
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
-                val remote = pull(userId, lastSync)
-                pendingStore.push(userId, remote.playlists, lastSync)
+                protocol.sync(userId, lastSync)
                 val now = System.currentTimeMillis()
                 dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
                 logD("sync() completed successfully at $now")
@@ -151,35 +143,6 @@ class SyncOrchestrator
                 _syncStatus.value = SyncStatus.Error(e.message ?: "Sync failed")
                 SyncOutcome.FAILED
             }
-        }
-
-        /**
-         * Two phases, so a pull is all-or-nothing (SY-3). First every network read, with no local
-         * write: a dropped connection or a malformed document here changes nothing. Then every
-         * local write, in one transaction: a crash or cancellation inside rolls the whole pull
-         * back, and observers see one invalidation instead of one per row.
-         */
-        private suspend fun pull(
-            userId: String,
-            lastSync: Long,
-        ): RemoteSnapshot {
-            logD("pull(): starting for userId=$userId")
-            val snapshot =
-                RemoteSnapshot(
-                    songs = syncRepository.pullAllSongMetadata(userId),
-                    aliases = syncRepository.pullAllAliases(userId),
-                    playlists = syncRepository.pullAllPlaylists(userId),
-                    history = syncRepository.pullHistoryEvents(userId, lastSync),
-                )
-            transactions.run {
-                pendingStore.bootstrap(lastSync, snapshot)
-                pullApplier.apply(
-                    snapshot,
-                    onPlaylistReplaced = pendingStore::supersedePlaylist,
-                    onAliasesNormalized = pendingStore::recordNormalizedAliases,
-                )
-            }
-            return snapshot
         }
 
         companion object {

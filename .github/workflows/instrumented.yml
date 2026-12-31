@@ -34,8 +34,40 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
 
+      - name: Set up Java for the Firebase emulators
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Record Firebase Java home
+        run: echo "FIREBASE_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
       - name: Set up Android
         uses: ./.github/actions/setup-android
+
+      - name: Start the Firebase emulators
+        run: |
+          npm install --global firebase-tools@16.0.1
+          cp firestore.rules "$RUNNER_TEMP/firestore.rules"
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"ui":{"enabled":false}}}' > "$RUNNER_TEMP/firebase.json"
+          JAVA_HOME="$FIREBASE_JAVA_HOME" PATH="$FIREBASE_JAVA_HOME/bin:$PATH" \
+            firebase emulators:start --only auth,firestore --project demo-syncplayer \
+              --config "$RUNNER_TEMP/firebase.json" > "$RUNNER_TEMP/firebase-emulators.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sS --max-time 2 http://127.0.0.1:8080/ >/dev/null 2>&1 &&
+               curl -sS --max-time 2 http://127.0.0.1:9099/ >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/firebase-emulators.log"
+          exit 1
 
       - name: Enable KVM
         run: |
@@ -76,12 +108,14 @@ jobs:
           # Scoped to :app — an unqualified connectedAndroidTest also sweeps
           # :baselineprofile, whose Macrobenchmarks abort on an emulator
           # ("ERRORS (not suppressed): EMULATOR"). Those run on a real device.
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.firestoreEmulator=true
 
       - name: Upload instrumented test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: instrumented-test-results
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            ${{ runner.temp }}/firebase-emulators.log
           retention-days: 30
