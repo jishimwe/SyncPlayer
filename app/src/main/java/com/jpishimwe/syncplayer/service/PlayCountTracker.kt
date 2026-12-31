@@ -2,7 +2,7 @@ package com.jpishimwe.syncplayer.service
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import com.jpishimwe.syncplayer.data.SongRepository
+import com.jpishimwe.syncplayer.data.SongPlayRecorder
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.util.logW
 import kotlinx.coroutines.CoroutineScope
@@ -100,7 +100,7 @@ object PlayCountPolicy {
 class PlayCountTracker
     @Inject
     constructor(
-        private val songRepository: SongRepository,
+        private val plays: SongPlayRecorder,
         @ApplicationScope private val writeScope: CoroutineScope,
     ) {
         private var player: Player? = null
@@ -179,9 +179,8 @@ class PlayCountTracker
                 logW("play-count threshold crossed with a non-numeric mediaId -- skipping")
                 return
             }
-            writeScope.launch {
-                songRepository.incrementPlayCount(songId)
-                songRepository.recordListeningEvent(songId)
-            }
+            val account = plays.recordingAccount()
+            val playedAt = System.currentTimeMillis()
+            writeScope.launch { plays.record(songId, playedAt, account) }
         }
     }

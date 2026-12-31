@@ -1,7 +1,5 @@
 package com.jpishimwe.syncplayer.data.sync
 
-import android.content.Context
-import android.provider.Settings
 import com.jpishimwe.syncplayer.data.local.HistorySyncDao
 import com.jpishimwe.syncplayer.data.local.HistorySyncDevice
 import com.jpishimwe.syncplayer.data.local.HistorySyncPlay
@@ -10,20 +8,8 @@ import com.jpishimwe.syncplayer.data.local.HistorySyncRetry
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.util.logD
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
-
-class HistoryInstallation
-    @Inject
-    constructor(
-        @ApplicationContext private val context: Context,
-    ) {
-        fun id(): String =
-            checkNotNull(
-                Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID),
-            )
-    }
 
 class ServerHistorySync
     @Inject
@@ -34,6 +20,8 @@ class ServerHistorySync
         private val transactions: TransactionRunner,
         private val auth: AuthRepository,
         private val installation: HistoryInstallation,
+        private val songStates: ServerSongStateSync? = null,
+        private val songProjection: SongStateProjection? = null,
     ) : SyncProtocol {
         override suspend fun hasPending(
             account: String?,
@@ -47,8 +35,9 @@ class ServerHistorySync
             val position = stored.progress(account)
             return position?.joined != true ||
                 position.upper != null ||
-                stored.hasPendingLocal() ||
-                stored.hasPending(account)
+                stored.hasPendingLocal(account) ||
+                stored.hasPending(account) ||
+                songStates?.hasPending(account, device.deviceId) == true
         }
 
         override suspend fun sync(
@@ -69,8 +58,12 @@ class ServerHistorySync
             if (!finished.joined) joinLegacy(account, finished)
             retryDocuments(account, retries)
             requireAccount(account)
-            transactions.run { stored.projectActiveHistory() }
+            transactions.run {
+                stored.projectActiveHistory()
+                songProjection?.apply(account)
+            }
             push(account)
+            songStates?.sync(account, device.deviceId, startedAt)
         }
 
         private suspend fun openAccount(
@@ -97,9 +90,10 @@ class ServerHistorySync
                         projectedAccount = account,
                     )
                 if (current?.account != account) stored.hideOtherAccounts(account)
-                stored.resetLocalHistory()
+                stored.resetLocalHistory(account)
                 stored.putDevice(device)
                 stored.putProgress(HistorySyncProgress(account))
+                songStates?.reset(account)
                 device
             }
 
@@ -204,7 +198,13 @@ class ServerHistorySync
                 documents.mapNotNull { document ->
                     val play =
                         document.play?.takeUnless { document.pending } ?: return@mapNotNull null
-                    HistorySyncPlay(account, play.fingerprint, play.playedAt, sent = !legacy)
+                    HistorySyncPlay(
+                        account,
+                        play.fingerprint,
+                        play.playedAt,
+                        sent = !legacy,
+                        counted = play.counted,
+                    )
                 }
             if (legacy) stored.importLegacy(readable) else stored.confirm(readable)
             val unreadable = documents.filter { it.exists && (it.play == null || it.pending) }
@@ -220,20 +220,27 @@ class ServerHistorySync
             val (local, imported) =
                 transactions.run {
                     stored.acknowledgeKnownLocal(account)
-                    stored.pendingLocal() to stored.pending(account)
+                    stored.pendingLocal(account) to stored.pending(account)
                 }
             val localByPlay =
                 local.groupBy {
                     HistoryPlay(
                         checkNotNull(it.fingerprint),
                         it.playedAt,
-                    )
+                        it.counted,
+                    ).documentId
                 }
             val candidates =
                 (
-                    localByPlay.keys +
+                    local.map {
+                        HistoryPlay(
+                            checkNotNull(it.fingerprint),
+                            it.playedAt,
+                            it.counted,
+                        )
+                    } +
                         imported.map { HistoryPlay(it.fingerprint, it.playedAt) }
-                ).distinct()
+                ).sortedByDescending { it.counted }.distinctBy { it.documentId }
             logD("push(): ${candidates.size} history events to push")
             for (batch in candidates.chunked(WRITE_BATCH_SIZE)) {
                 requireAccount(account)
@@ -247,16 +254,24 @@ class ServerHistorySync
                                 it.fingerprint,
                                 it.playedAt,
                                 true,
+                                counted = it.counted,
                             )
                         },
                     )
-                    val ids = confirmed.flatMap { localByPlay[it].orEmpty().map { row -> row.id } }
+                    val confirmedIds = confirmed.mapTo(mutableSetOf()) { it.documentId }
+                    val ids =
+                        confirmedIds.flatMap {
+                            localByPlay[it].orEmpty().map { row ->
+                                row.id
+                            }
+                        }
                     ids.chunked(HistoryCloud.PAGE_SIZE).forEach { history.acknowledgeSync(it) }
                     stored.remember(
-                        (batch - confirmed).map {
+                        batch.filterNot { it.documentId in confirmedIds }.map {
                             HistorySyncRetry(account, it.documentId, legacy = false)
                         },
                     )
+                    songProjection?.apply(account)
                 }
             }
         }

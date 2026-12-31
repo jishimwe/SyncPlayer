@@ -26,6 +26,7 @@ class SongRepositorySearchTest {
             songRatingDao = mockk(relaxed = true),
             transactions = FakeTransactionRunner(),
             changes = mockk(relaxed = true),
+            stateEdits = mockk(relaxed = true),
         )
 
     @Test

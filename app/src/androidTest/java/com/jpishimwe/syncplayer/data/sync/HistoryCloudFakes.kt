@@ -101,3 +101,50 @@ internal class HistoryTestCloud : HistoryCloud {
         return plays.toSet()
     }
 }
+
+internal class CountingHistoryCloud(
+    private val cloud: HistoryCloud,
+) : HistoryCloud by cloud {
+    val calls = mutableListOf<String>()
+
+    // A heartbeat is one read and one write; a query has a minimum cost of one read.
+    // A create attempt reads each candidate and writes only the absent documents.
+
+    override suspend fun heartbeat(
+        account: String,
+        deviceId: String,
+    ): Long {
+        calls += "heartbeat"
+        return cloud.heartbeat(account, deviceId)
+    }
+
+    override suspend fun plays(
+        account: String,
+        from: Long,
+        through: Long,
+        after: HistoryPageCursor?,
+    ): List<HistoryCloudDocument> =
+        cloud.plays(account, from, through, after).also {
+            calls += "query:${it.size}"
+        }
+
+    override suspend fun legacy(
+        account: String,
+        after: String?,
+    ): List<HistoryCloudDocument> =
+        cloud.legacy(account, after).also { calls += "legacy:${it.size}" }
+
+    override suspend fun initialPlays(
+        account: String,
+        after: String?,
+    ): List<HistoryCloudDocument> =
+        cloud.initialPlays(account, after).also { calls += "initial:${it.size}" }
+
+    override suspend fun createPlays(
+        account: String,
+        plays: List<HistoryPlay>,
+    ): Set<HistoryPlay> {
+        calls += "create:${plays.size}"
+        return cloud.createPlays(account, plays)
+    }
+}

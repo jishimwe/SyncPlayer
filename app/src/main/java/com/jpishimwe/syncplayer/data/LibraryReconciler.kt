@@ -8,6 +8,7 @@ import com.jpishimwe.syncplayer.data.local.SongFingerprintRow
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.data.sync.SongFingerprint
+import com.jpishimwe.syncplayer.data.sync.SongStateProjection
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.audioMetadataEquals
 import com.jpishimwe.syncplayer.model.relinkKey
@@ -131,6 +132,10 @@ class LibraryReconciler
                 expired.chunked(ID_CHUNK).forEach { songDao.softDeleteSongs(it, now) }
                 if (toInsert.isNotEmpty() || toUpdate.isNotEmpty() || toClearMiss.isNotEmpty()) {
                     db.historySyncDao().projectActiveHistory()
+                    val state = db.songStateDao()
+                    if (state.hasProjectionFacts()) {
+                        SongStateProjection(db).apply(state.displayedAccount())
+                    }
                 }
             }
 
@@ -233,6 +238,7 @@ class LibraryReconciler
                 }
                 // Before deleteByIds below, whose CASCADE would otherwise drop the override.
                 songOverrideDao.repointSongId(old.id, new.id)
+                db.songStateDao().moveFileExceptions(old.id, new.id)
                 listeningHistoryDao.repointSongId(old.id, new.id)
                 playlistDao.repointSongId(old.id, new.id)
                 relinkedOldIds += old.id

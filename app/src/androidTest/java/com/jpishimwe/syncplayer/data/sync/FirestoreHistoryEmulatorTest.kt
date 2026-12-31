@@ -16,6 +16,7 @@ import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
 import com.jpishimwe.syncplayer.data.local.ListeningHistoryEntity
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
+import com.jpishimwe.syncplayer.data.local.SongStateRow
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -63,6 +64,39 @@ class FirestoreHistoryEmulatorTest {
             }
         cloud = FirestoreHistoryCloud(firestore)
     }
+
+    @Test
+    fun songStateReadsBackItsOwnRatingAndRebasesARestoredPendingEdit() =
+        runBlocking {
+            withTimeout(60_000) {
+                val songCloud = FirestoreSongStateCloud(firestore)
+                val original =
+                    SongStateRow(
+                        account,
+                        "device-a",
+                        FINGERPRINT,
+                        revision = 2,
+                        rating = 5,
+                        ratingTime = 200,
+                    )
+                assertEquals(original, songCloud.save(original, acknowledged = 1))
+                val pending = original.copy(rating = 0, ratingTime = 150, ratingRevision = 2)
+                val restored = checkNotNull(songCloud.save(pending, acknowledged = 1))
+                assertEquals(0, restored.rating)
+                assertEquals(201L, restored.ratingTime)
+                assertEquals(3L, restored.revision)
+                val end = cloud.heartbeat(account, "device-b")
+                val page = songCloud.page(account, 0, end, after = null, joining = false)
+                assertEquals(listOf(restored), page.mapNotNull { it.state })
+
+                val counted = HistoryPlay(FINGERPRINT, 300, counted = true)
+                assertEquals(setOf(counted), cloud.createPlays(account, listOf(counted)))
+                assertEquals(
+                    counted,
+                    cloud.reread(account, counted.documentId, legacy = false).play,
+                )
+            }
+        }
 
     @Test
     fun historyMeasuresJoinQuietSyncAndASingleUpload() =
@@ -190,7 +224,7 @@ class FirestoreHistoryEmulatorTest {
 
                 repeat(2) {
                     assertEquals(
-                        setOf(created, counted),
+                        setOf(created, counted.copy(counted = true)),
                         cloud.createPlays(account, listOf(created, counted, malformed)),
                     )
                 }
@@ -228,52 +262,5 @@ class FirestoreHistoryEmulatorTest {
     private companion object {
         const val EMULATOR_APP = "syncplayer-emulator-tests"
         const val FINGERPRINT = "0123456789abcdef"
-    }
-}
-
-private class CountingHistoryCloud(
-    private val cloud: HistoryCloud,
-) : HistoryCloud by cloud {
-    val calls = mutableListOf<String>()
-
-    // A heartbeat is one read and one write; a query has a minimum cost of one read.
-    // A create attempt reads each candidate and writes only the absent documents.
-
-    override suspend fun heartbeat(
-        account: String,
-        deviceId: String,
-    ): Long {
-        calls += "heartbeat"
-        return cloud.heartbeat(account, deviceId)
-    }
-
-    override suspend fun plays(
-        account: String,
-        from: Long,
-        through: Long,
-        after: HistoryPageCursor?,
-    ): List<HistoryCloudDocument> =
-        cloud.plays(account, from, through, after).also {
-            calls += "query:${it.size}"
-        }
-
-    override suspend fun legacy(
-        account: String,
-        after: String?,
-    ): List<HistoryCloudDocument> =
-        cloud.legacy(account, after).also { calls += "legacy:${it.size}" }
-
-    override suspend fun initialPlays(
-        account: String,
-        after: String?,
-    ): List<HistoryCloudDocument> =
-        cloud.initialPlays(account, after).also { calls += "initial:${it.size}" }
-
-    override suspend fun createPlays(
-        account: String,
-        plays: List<HistoryPlay>,
-    ): Set<HistoryPlay> {
-        calls += "create:${plays.size}"
-        return cloud.createPlays(account, plays)
     }
 }

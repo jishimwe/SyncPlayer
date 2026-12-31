@@ -12,14 +12,18 @@ import com.jpishimwe.syncplayer.data.local.MIGRATION_13_14
 import com.jpishimwe.syncplayer.data.local.MIGRATION_14_15
 import com.jpishimwe.syncplayer.data.local.MIGRATION_15_16
 import com.jpishimwe.syncplayer.data.local.MIGRATION_16_17
+import com.jpishimwe.syncplayer.data.local.MIGRATION_17_18
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEditDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
+import com.jpishimwe.syncplayer.data.local.SongCountDao
 import com.jpishimwe.syncplayer.data.local.SongDao
+import com.jpishimwe.syncplayer.data.local.SongFingerprintDao
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SongRatingDao
+import com.jpishimwe.syncplayer.data.local.SongStateDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.data.local.SyncChangeDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
@@ -43,6 +47,16 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
     @Provides
+    fun provideSongFingerprintDao(database: SyncPlayerDatabase): SongFingerprintDao =
+        database.songFingerprintDao()
+
+    @Provides
+    fun provideSongStateDao(database: SyncPlayerDatabase): SongStateDao = database.songStateDao()
+
+    @Provides
+    fun provideSongCountDao(database: SyncPlayerDatabase): SongCountDao = database.songCountDao()
+
+    @Provides
     @Singleton
     fun provideDatabase(
         @ApplicationContext context: Context,
@@ -65,6 +79,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_14_15)
             .addMigrations(MIGRATION_15_16)
             .addMigrations(MIGRATION_16_17)
+            .addMigrations(MIGRATION_17_18)
             .build()
 
     @Provides

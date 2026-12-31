@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data.sync
 data class HistoryPlay(
     val fingerprint: String,
     val playedAt: Long,
+    val counted: Boolean = false,
 ) {
     val documentId: String get() = "$fingerprint-$playedAt"
 }

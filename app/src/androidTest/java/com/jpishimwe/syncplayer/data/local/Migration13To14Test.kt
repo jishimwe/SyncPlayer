@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.syncplayer.data.NameSpellingUpdater
 import com.jpishimwe.syncplayer.data.sync.SongFingerprint
+import com.jpishimwe.syncplayer.data.sync.SongStateProjection
 import com.jpishimwe.syncplayer.model.ALBUM_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.ARTIST_SUMMARIES_VIEW_NAME
 import com.jpishimwe.syncplayer.model.SONGS_RESOLVED_VIEW_NAME
@@ -58,6 +59,12 @@ class Migration13To14Test {
                     createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V12_VIEW_SQL),
                 )
                 insertPairs(sqlite)
+                sqlite.execSQL(
+                    "UPDATE songs SET hiddenAt = 5000, hiddenModifiedAt = 5000 WHERE id = 1",
+                )
+                sqlite.execSQL(
+                    "INSERT INTO song_override (songId, title, lastModified, deletedAt) VALUES (1, 'Local title', 6000, 0)",
+                )
                 MIGRATION_13_14.migrate(sqlite)
                 sqlite.execSQL(
                     "INSERT INTO listening_history (id, songId, playedAt) VALUES (1, 1, 50)",
@@ -82,6 +89,11 @@ class Migration13To14Test {
                     )
                 assertEquals(expected, migrated.songFingerprintDao().get(1L))
                 assertEquals(expected, oldPlay.fingerprint)
+                RoomTransactionRunner(migrated).run { SongStateProjection(migrated).apply(null) }
+                assertEquals(5000L, migrated.songDao().getRawSongRow(1L)?.hiddenAt)
+                assertEquals(0L, migrated.songDao().getRawSongRow(2L)?.hiddenAt)
+                assertEquals("Local title", migrated.songOverrideDao().getRow(1L)?.title)
+                assertEquals(null, migrated.songOverrideDao().getRow(2L))
                 fresh.songDao().insertAll(listOf(oldSong))
                 fresh.songFingerprintDao().put(listOf(SongFingerprintRow(1L, expected)))
                 fresh.listeningHistoryDao().recordLocalPlay(1L, 50L)
@@ -242,6 +254,7 @@ class Migration13To14Test {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17,
+                MIGRATION_17_18,
             ).build()
 
     private fun create(
@@ -265,52 +278,5 @@ class Migration13To14Test {
                 .callback(callback)
                 .build()
         FrameworkSQLiteOpenHelperFactory().create(configuration).use { it.writableDatabase }
-    }
-
-    private companion object {
-        /** Every table of v10, which v13 still has; `songs` gained two columns at v12. */
-        val V10_TABLES =
-            listOf(
-                "CREATE TABLE `songs` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
-                    "`artist` TEXT NOT NULL, `albumArtist` TEXT NOT NULL, `album` TEXT NOT NULL, " +
-                    "`albumId` INTEGER NOT NULL, `duration` INTEGER NOT NULL, " +
-                    "`trackNumber` INTEGER NOT NULL, `disc` INTEGER NOT NULL, " +
-                    "`year` INTEGER NOT NULL, `dateAdded` INTEGER NOT NULL, `contentUri` TEXT, " +
-                    "`albumArtUri` TEXT, `displayName` TEXT NOT NULL, " +
-                    "`playCount` INTEGER NOT NULL, `rating` INTEGER NOT NULL, " +
-                    "`lastPlayed` INTEGER NOT NULL, `lastModified` INTEGER NOT NULL, " +
-                    "`deletedAt` INTEGER NOT NULL, `firstMissedAt` INTEGER NOT NULL, " +
-                    "PRIMARY KEY(`id`))",
-                "CREATE INDEX `index_songs_albumId` ON `songs` (`albumId`)",
-                "CREATE INDEX `index_songs_artist` ON `songs` (`artist`)",
-                "CREATE INDEX `index_songs_albumArtist` ON `songs` (`albumArtist`)",
-                "CREATE INDEX `index_songs_rating` ON `songs` (`rating`)",
-                "CREATE INDEX `index_songs_playCount` ON `songs` (`playCount`)",
-                "CREATE TABLE `queue` (`id` TEXT NOT NULL, `songId` INTEGER NOT NULL, " +
-                    "`position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-                "CREATE TABLE `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                    "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `remoteId` TEXT, " +
-                    "`lastModified` INTEGER NOT NULL, `deletedAt` INTEGER NOT NULL)",
-                "CREATE UNIQUE INDEX `index_playlists_remoteId` ON `playlists` (`remoteId`)",
-                "CREATE TABLE `playlist_songs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                    "`playlistId` INTEGER NOT NULL, `songId` INTEGER NOT NULL, " +
-                    "`position` INTEGER NOT NULL)",
-                "CREATE TABLE `listening_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT " +
-                    "NOT NULL, `songId` INTEGER NOT NULL, `playedAt` INTEGER NOT NULL)",
-                "CREATE TABLE `artist_images` (`artistName` TEXT NOT NULL, `imageUrl` TEXT, " +
-                    "`fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`artistName`))",
-            )
-
-        val V12_TABLES =
-            listOf(
-                "CREATE TABLE `artist_alias` (`variant` TEXT NOT NULL, " +
-                    "`canonical` TEXT NOT NULL, `lastModified` INTEGER NOT NULL, " +
-                    "`deletedAt` INTEGER NOT NULL, PRIMARY KEY(`variant`))",
-                "CREATE TABLE `song_override` (`songId` INTEGER NOT NULL, `title` TEXT, " +
-                    "`artist` TEXT, `albumArtist` TEXT, `album` TEXT, " +
-                    "`lastModified` INTEGER NOT NULL, `deletedAt` INTEGER NOT NULL, " +
-                    "PRIMARY KEY(`songId`), FOREIGN KEY(`songId`) REFERENCES `songs`(`id`) " +
-                    "ON UPDATE NO ACTION ON DELETE CASCADE )",
-            )
     }
 }

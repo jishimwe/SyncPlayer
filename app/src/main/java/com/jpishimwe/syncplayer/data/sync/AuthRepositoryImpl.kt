@@ -2,7 +2,10 @@ package com.jpishimwe.syncplayer.data.sync
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.jpishimwe.syncplayer.data.local.HistoryDisplayAccount
 import com.jpishimwe.syncplayer.data.local.HistorySyncDao
+import com.jpishimwe.syncplayer.data.local.SongCountDao
+import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.di.ApplicationScope
 import com.jpishimwe.syncplayer.util.logD
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +25,9 @@ class AuthRepositoryImpl
     constructor(
         private val firebaseAuth: FirebaseAuth,
         private val history: HistorySyncDao,
+        private val counts: SongCountDao,
+        private val transactions: TransactionRunner,
+        private val songProjection: SongStateProjection,
         @param:ApplicationScope private val externalScope: CoroutineScope,
     ) : AuthRepository {
         override val authState: StateFlow<AuthState> =
@@ -47,7 +53,7 @@ class AuthRepositoryImpl
                 firebaseAuth.addAuthStateListener(listener)
                 awaitClose { firebaseAuth.removeAuthStateListener(listener) }
             }.map { state ->
-                history.hideOtherAccounts(currentUserId)
+                projectAccount()
                 state
             }.stateIn(externalScope, SharingStarted.Eagerly, currentStateFromAuth())
 
@@ -58,14 +64,22 @@ class AuthRepositoryImpl
             logD("signInWithToken: attempting sign-in")
             val credential = GoogleAuthProvider.getCredential(idToken, null)
             firebaseAuth.signInWithCredential(credential).await()
-            history.hideOtherAccounts(currentUserId)
+            projectAccount()
             logD("signInWithToken: success, uid=${firebaseAuth.currentUser?.uid}")
         }
 
         override suspend fun signOut() {
             firebaseAuth.signOut()
-            history.hideOtherAccounts(null)
+            projectAccount()
         }
+
+        private suspend fun projectAccount() =
+            transactions.run {
+                val account = currentUserId
+                history.hideOtherAccounts(account)
+                counts.showAccount(HistoryDisplayAccount(account = account))
+                songProjection.apply(account)
+            }
 
         private fun currentStateFromAuth(): AuthState {
             val user = firebaseAuth.currentUser ?: return AuthState.SignedOut
