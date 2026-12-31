@@ -120,6 +120,7 @@ internal fun PlaylistDetailGround(
 @Composable
 internal fun PlaylistDetailSongList(
     playlistSongs: List<Song>,
+    occurrenceIds: List<String>,
     currentSongId: Long?,
     lazyListState: LazyListState,
     reorderableLazyListState: ReorderableLazyListState,
@@ -144,9 +145,10 @@ internal fun PlaylistDetailSongList(
     ) {
         itemsIndexed(
             items = playlistSongs,
-            key = { _, item -> item.id },
+            key = { index, item -> occurrenceIds.getOrNull(index) ?: "${item.id}:$index" },
         ) { index, item ->
-            ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
+            val key = occurrenceIds.getOrNull(index) ?: "${item.id}:$index"
+            ReorderableItem(reorderableLazyListState, key = key) { isDragging ->
                 Box(
                     modifier =
                         Modifier
@@ -158,9 +160,7 @@ internal fun PlaylistDetailSongList(
                         song = item,
                         onClick = {
                             if (selecting) {
-                                selection.toggle(
-                                    item.id,
-                                )
+                                selection.toggle(item.id)
                             } else {
                                 onSongClick(index)
                             }

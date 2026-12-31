@@ -1,8 +1,11 @@
 package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.model.PlaylistOccurrenceMove
+import com.jpishimwe.syncplayer.model.PlaylistSongOccurrence
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 interface PlaylistRepository {
     fun getAllPlaylists(): Flow<List<Playlist>>
@@ -10,6 +13,21 @@ interface PlaylistRepository {
     fun getPlaylistById(playlistId: Long): Flow<Playlist?>
 
     fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>>
+
+    fun getPlaylistOccurrences(playlistId: Long): Flow<List<PlaylistSongOccurrence>> =
+        getSongsForPlaylist(playlistId).map { songs ->
+            songs.mapIndexed {
+                index,
+                song,
+                ->
+                PlaylistSongOccurrence(song, "display:${song.id}:$index")
+            }
+        }
+
+    suspend fun movePlaylistOccurrence(
+        playlistId: Long,
+        move: PlaylistOccurrenceMove,
+    ): Boolean = false
 
     fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>>
 

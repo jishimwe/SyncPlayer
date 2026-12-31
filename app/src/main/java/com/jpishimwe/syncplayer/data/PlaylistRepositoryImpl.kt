@@ -3,12 +3,15 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
+import com.jpishimwe.syncplayer.data.local.PlaylistStateDao
 import com.jpishimwe.syncplayer.data.local.SongSyncDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.data.sync.PlaylistEdit
 import com.jpishimwe.syncplayer.data.sync.PlaylistEditRecorder
 import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import com.jpishimwe.syncplayer.model.Playlist
+import com.jpishimwe.syncplayer.model.PlaylistOccurrenceMove
+import com.jpishimwe.syncplayer.model.PlaylistSongOccurrence
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -21,6 +24,7 @@ class PlaylistRepositoryImpl
         private val songSyncDao: SongSyncDao,
         private val transactions: TransactionRunner,
         private val edits: PlaylistEditRecorder,
+        private val playlistStates: PlaylistStateDao? = null,
     ) : PlaylistRepository {
         override fun getAllPlaylists(): Flow<List<Playlist>> =
             playlistDao.getAllPlaylistsWithCount()
@@ -30,6 +34,15 @@ class PlaylistRepositoryImpl
 
         override fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> =
             playlistDao.getSongsForPlaylist(playlistId)
+
+        override fun getPlaylistOccurrences(playlistId: Long): Flow<List<PlaylistSongOccurrence>> =
+            playlistStates?.getPlaylistOccurrences(playlistId)
+                ?: super.getPlaylistOccurrences(playlistId)
+
+        override suspend fun movePlaylistOccurrence(
+            playlistId: Long,
+            move: PlaylistOccurrenceMove,
+        ): Boolean = transactions.run { edits.moveOccurrence(playlistId, move) }
 
         override fun getArtUrisForPlaylist(playlistId: Long): Flow<List<String>> =
             playlistDao.getArtUrisForPlaylist(playlistId)
@@ -74,6 +87,7 @@ class PlaylistRepositoryImpl
             newName: String,
         ) {
             transactions.run {
+                if (!edits.prepareEdit(playlistId)) return@run
                 if (playlistDao.renamePlaylist(playlistId, newName, System.currentTimeMillis()) >
                     0
                 ) {
@@ -84,6 +98,7 @@ class PlaylistRepositoryImpl
 
         override suspend fun deletePlaylist(playlistId: Long) {
             transactions.run {
+                if (!edits.prepareEdit(playlistId)) return@run
                 playlistDao.softDeletePlaylist(playlistId, System.currentTimeMillis())
                 edits.record(playlistId, "delete")
             }
@@ -94,6 +109,7 @@ class PlaylistRepositoryImpl
             songId: Long,
         ): Unit =
             transactions.run {
+                if (!edits.prepareEdit(playlistId)) return@run
                 if (playlistDao.isSongInPlaylist(playlistId, songId)) return@run
                 val position = playlistDao.getNextPosition(playlistId)
                 playlistDao.addSongToPlaylist(
@@ -111,6 +127,7 @@ class PlaylistRepositoryImpl
             playlistId: Long,
             songId: Long,
         ) = transactions.run {
+            if (!edits.prepareEdit(playlistId)) return@run
             val removal = memberEdit(playlistId, songId, "remove")
             playlistDao.removeSongFromPlaylist(playlistId, songId)
             playlistDao.touchPlaylist(playlistId, System.currentTimeMillis())
@@ -122,6 +139,7 @@ class PlaylistRepositoryImpl
             songId: Long,
             position: Int,
         ) = transactions.run {
+            if (!edits.prepareEdit(playlistId)) return@run
             if (playlistDao.isSongInPlaylist(playlistId, songId)) return@run
             val orderedIds =
                 playlistDao
@@ -150,6 +168,7 @@ class PlaylistRepositoryImpl
             playlistId: Long,
             orderedSongsId: List<Long>,
         ) = transactions.run {
+            if (!edits.prepareEdit(playlistId)) return@run
             playlistDao.reorderPlaylistSongs(
                 playlistId,
                 orderedSongsId.mapIndexed { index, songId ->
@@ -187,7 +206,7 @@ class PlaylistRepositoryImpl
             songSyncDao
                 .getPlaylistNoteRows(playlistId)
                 .firstOrNull { it.id == songId }
-                ?.let { PlaylistEdit(operation, it.fingerprint()) }
+                ?.let { PlaylistEdit(operation, it.fingerprint(), it.id) }
 
         private suspend fun orderedFingerprints(playlistId: Long): String =
             songSyncDao.getPlaylistNoteRows(playlistId).joinToString(",") { it.fingerprint() }

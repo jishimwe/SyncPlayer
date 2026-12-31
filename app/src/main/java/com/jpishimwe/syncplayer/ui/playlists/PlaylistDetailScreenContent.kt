@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.AlbumKey
+import com.jpishimwe.syncplayer.model.PlaylistOccurrenceMove
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.components.SongBatchActions
 import com.jpishimwe.syncplayer.ui.components.SongMenu
@@ -69,6 +70,8 @@ fun PlaylistDetailScreenContent(
     onNavigateToArtist: (String) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    occurrenceIds: List<String> = emptyList(),
+    onReorderOccurrence: ((PlaylistOccurrenceMove, List<Long>) -> Unit)? = null,
 ) {
     var showSongPicker by rememberSaveable { mutableStateOf(false) }
     var overflowExpanded by rememberSaveable { mutableStateOf(false) }
@@ -77,12 +80,27 @@ fun PlaylistDetailScreenContent(
 
     val reorderableLazyListState =
         rememberReorderableLazyListState(lazyListState) { from, to ->
-            onReorderSongs(
-                playlistSongs
-                    .mapIndexed { _, song -> song.id }
-                    .toMutableList()
-                    .apply { add(to.index, removeAt(from.index)) },
-            )
+            if (from.index in playlistSongs.indices && to.index in playlistSongs.indices) {
+                val songOrder = playlistSongs.map { it.id }.toMutableList()
+                songOrder.add(to.index, songOrder.removeAt(from.index))
+                if (onReorderOccurrence != null && occurrenceIds.size == songOrder.size) {
+                    val order = occurrenceIds.toMutableList()
+                    val moved = order.removeAt(from.index)
+                    order.add(to.index, moved)
+                    onReorderOccurrence(
+                        PlaylistOccurrenceMove(
+                            moved,
+                            order.getOrNull(to.index - 1),
+                            order.getOrNull(
+                                to.index + 1,
+                            ),
+                        ),
+                        songOrder,
+                    )
+                } else {
+                    onReorderSongs(songOrder)
+                }
+            }
         }
 
     val totalDuration = remember(playlistSongs) { playlistSongs.sumOf { it.duration } }
@@ -187,6 +205,7 @@ fun PlaylistDetailScreenContent(
             } else {
                 PlaylistDetailSongList(
                     playlistSongs = playlistSongs,
+                    occurrenceIds = occurrenceIds,
                     currentSongId = currentSongId,
                     lazyListState = lazyListState,
                     reorderableLazyListState = reorderableLazyListState,

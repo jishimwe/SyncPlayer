@@ -7,6 +7,7 @@ import com.jpishimwe.syncplayer.data.local.SongDao
 import com.jpishimwe.syncplayer.data.local.SongFingerprintRow
 import com.jpishimwe.syncplayer.data.local.SongOverrideDao
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
+import com.jpishimwe.syncplayer.data.sync.PlaylistStateProjection
 import com.jpishimwe.syncplayer.data.sync.SongFingerprint
 import com.jpishimwe.syncplayer.data.sync.SongStateProjection
 import com.jpishimwe.syncplayer.model.Song
@@ -130,12 +131,17 @@ class LibraryReconciler
                 expiredCount = expired.size
                 firstMiss.chunked(ID_CHUNK).forEach { songDao.markMissing(it, now) }
                 expired.chunked(ID_CHUNK).forEach { songDao.softDeleteSongs(it, now) }
-                if (toInsert.isNotEmpty() || toUpdate.isNotEmpty() || toClearMiss.isNotEmpty()) {
+                if (toInsert.isNotEmpty() ||
+                    toUpdate.isNotEmpty() ||
+                    toClearMiss.isNotEmpty() ||
+                    expired.isNotEmpty()
+                ) {
                     db.historySyncDao().projectActiveHistory()
                     val state = db.songStateDao()
                     if (state.hasProjectionFacts()) {
                         SongStateProjection(db).apply(state.displayedAccount())
                     }
+                    PlaylistStateProjection(db).refresh(state.displayedAccount())
                 }
             }
 
@@ -241,6 +247,7 @@ class LibraryReconciler
                 db.songStateDao().moveFileExceptions(old.id, new.id)
                 listeningHistoryDao.repointSongId(old.id, new.id)
                 playlistDao.repointSongId(old.id, new.id)
+                db.playlistStateDao().repointSong(old.id, new.id)
                 relinkedOldIds += old.id
             }
             return relinkedOldIds

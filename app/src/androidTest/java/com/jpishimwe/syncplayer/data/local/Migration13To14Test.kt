@@ -59,6 +59,7 @@ class Migration13To14Test {
                     createViewSql(ARTIST_SUMMARIES_VIEW_NAME, ARTIST_SUMMARIES_V12_VIEW_SQL),
                 )
                 insertPairs(sqlite)
+                sqlite.execSQL("UPDATE playlist_songs SET songId = 2 WHERE playlistId = 1")
                 sqlite.execSQL(
                     "UPDATE songs SET hiddenAt = 5000, hiddenModifiedAt = 5000 WHERE id = 1",
                 )
@@ -78,6 +79,9 @@ class Migration13To14Test {
                         SyncPlayerDatabase::class.java,
                     ).build()
             try {
+                val oldPlaylist = checkNotNull(migrated.playlistStateDao().identityForDisplay(1))
+                assertEquals("", oldPlaylist.account)
+                assertEquals(true, oldPlaylist.localOnly)
                 val oldPlay = migrated.listeningHistoryDao().pendingForSync().single()
                 val oldSong = checkNotNull(migrated.songDao().getRawSongRow(1L))
                 val expected =
@@ -124,6 +128,7 @@ class Migration13To14Test {
                         changes.pending().single(),
                     )
                 }
+                assertDeviceOnlyPlaylistKeepsItsFile(migrated)
             } finally {
                 migrated.close()
                 fresh.close()
@@ -255,6 +260,7 @@ class Migration13To14Test {
                 MIGRATION_15_16,
                 MIGRATION_16_17,
                 MIGRATION_17_18,
+                MIGRATION_18_19,
             ).build()
 
     private fun create(

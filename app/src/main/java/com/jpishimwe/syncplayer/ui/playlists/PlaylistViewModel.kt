@@ -87,6 +87,9 @@ class PlaylistViewModel
             val position: Int,
         )
 
+        fun getPlaylistOccurrences(playlistId: Long) =
+            playlistRepository.getPlaylistOccurrences(playlistId)
+
         fun getSongsForPlaylist(playlistId: Long): Flow<List<Song>> =
             playlistRepository.getSongsForPlaylist(playlistId)
 
@@ -186,6 +189,12 @@ class PlaylistViewModel
 
                 is PlaylistEvent.ReorderSongs -> {
                     viewModelScope.launch {
+                        if (event.occurrenceMove?.let {
+                                playlistRepository.movePlaylistOccurrence(event.playlistId, it)
+                            } == true
+                        ) {
+                            return@launch
+                        }
                         playlistRepository.reorderSongs(
                             event.playlistId,
                             event.orderedSongIds,

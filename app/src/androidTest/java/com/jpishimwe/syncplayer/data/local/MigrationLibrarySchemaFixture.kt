@@ -1,5 +1,61 @@
 package com.jpishimwe.syncplayer.data.local
 
+import com.jpishimwe.syncplayer.data.PlaylistRepositoryImpl
+import com.jpishimwe.syncplayer.data.sync.PlaylistEditRecorder
+import com.jpishimwe.syncplayer.data.sync.PlaylistStateEdits
+import com.jpishimwe.syncplayer.data.sync.PlaylistStateProjection
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
+
+internal suspend fun assertDeviceOnlyPlaylistKeepsItsFile(db: SyncPlayerDatabase) {
+    val state = db.playlistStateDao()
+    val projection = PlaylistStateProjection(db)
+    val transactions = RoomTransactionRunner(db)
+    val edits =
+        PlaylistEditRecorder(
+            db.syncChangeDao(),
+            db.playlistEditDao(),
+            PlaylistStateEdits(db, projection),
+        )
+    val repository =
+        PlaylistRepositoryImpl(
+            db.playlistDao(),
+            db.songSyncDao(),
+            transactions,
+            edits,
+            state,
+        )
+
+    repository.renamePlaylist(1, "Still on the tablet")
+
+    assertEquals(
+        2L,
+        repository
+            .getPlaylistOccurrences(1)
+            .first()
+            .single()
+            .song.id,
+    )
+    assertEquals(emptyList<PlaylistStateRow>(), state.unassignedForUpload())
+    transactions.run {
+        db.songDao().softDeleteSongs(listOf(2L), 10_000)
+        projection.refresh(null)
+    }
+    assertEquals(emptyList<Long>(), repository.getPlaylistOccurrences(1).first().map { it.song.id })
+    transactions.run {
+        db.songDao().clearMissing(listOf(2L))
+        projection.refresh(null)
+    }
+    assertEquals(
+        2L,
+        repository
+            .getPlaylistOccurrences(1)
+            .first()
+            .single()
+            .song.id,
+    )
+}
+
 /** Every table of v10, which v13 still has; `songs` gained two columns at v12. */
 internal val V10_TABLES =
     listOf(

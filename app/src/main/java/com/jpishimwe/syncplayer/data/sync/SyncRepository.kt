@@ -50,6 +50,14 @@ interface SyncRepository {
         songs: List<Song>,
     ): String
 
+    suspend fun pushPlaylistSnapshot(
+        userId: String,
+        remoteId: String,
+        playlist: FirestorePlaylist,
+    ) {
+        error("Sending a complete playlist snapshot is unavailable")
+    }
+
     /** Pull all playlist documents. Returns remoteId → playlist map. */
     suspend fun pullAllPlaylists(userId: String): Map<String, FirestorePlaylist>
 

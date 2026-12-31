@@ -117,6 +117,15 @@ class SyncRepositoryImpl
                     .document()
                     .id
 
+            pushPlaylistSnapshot(userId, remoteId, data)
+            return remoteId
+        }
+
+        override suspend fun pushPlaylistSnapshot(
+            userId: String,
+            remoteId: String,
+            playlist: FirestorePlaylist,
+        ) {
             val path = "users/$userId/playlists/$remoteId"
             logD("pushPlaylist: $path name=${playlist.name}")
             db
@@ -124,11 +133,9 @@ class SyncRepositoryImpl
                 .document(userId)
                 .collection("playlists")
                 .document(remoteId)
-                .set(data)
+                .set(playlist)
                 .await()
             logD("pushPlaylist: $path written successfully")
-
-            return remoteId
         }
 
         override suspend fun pullAllPlaylists(userId: String): Map<String, FirestorePlaylist> {
