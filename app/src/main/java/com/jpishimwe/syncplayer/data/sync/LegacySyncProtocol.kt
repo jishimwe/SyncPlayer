@@ -36,6 +36,6 @@ class LegacySyncProtocol(
                 account = account,
             )
         }
-        pendingStore.push(account, snapshot.playlists, legacyLastSync)
+        pendingStore.push(account, snapshot.playlists, legacyLastSync, snapshot.aliases)
     }
 }

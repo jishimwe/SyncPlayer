@@ -34,9 +34,10 @@ import com.jpishimwe.syncplayer.model.SongResolved
         PlaylistEntryRow::class, PlaylistStateRow::class,
         PlaylistSyncIdentity::class, PlaylistSyncProgress::class,
         PlaylistStateRetry::class,
+        AliasStateRow::class, AliasSyncAck::class, AliasSyncProgress::class, AliasSyncRetry::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 19,
+    version = 20,
     exportSchema = false,
 )
 @TypeConverters(RatingConverter::class)
@@ -76,6 +77,8 @@ abstract class SyncPlayerDatabase : RoomDatabase() {
     abstract fun songStateDao(): SongStateDao
 
     abstract fun playlistStateDao(): PlaylistStateDao
+
+    abstract fun aliasStateDao(): AliasStateDao
 
     companion object {
         val MIGRATION_4_5 =

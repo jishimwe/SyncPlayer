@@ -9,6 +9,7 @@ import com.jpishimwe.syncplayer.data.local.SongRatingDao
 import com.jpishimwe.syncplayer.data.local.SyncChange
 import com.jpishimwe.syncplayer.data.local.SyncChangeDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
+import com.jpishimwe.syncplayer.data.sync.AliasStateEdits
 import com.jpishimwe.syncplayer.data.sync.SongEditRecorder
 import com.jpishimwe.syncplayer.data.sync.SongStateEdits
 import com.jpishimwe.syncplayer.model.Album
@@ -40,6 +41,7 @@ class SongRepositoryImpl
         private val transactions: TransactionRunner,
         private val changes: SyncChangeDao,
         stateEdits: SongStateEdits,
+        private val aliasEdits: AliasStateEdits? = null,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
@@ -250,6 +252,7 @@ class SongRepositoryImpl
             canonical: String,
         ) {
             if (variant == canonical) return
+            if (aliasEdits != null) return aliasEdits.edit(variant, canonical)
             transactions.run {
                 val before = artistAliasDao.getAllRows().associateBy { it.variant }
                 artistAliasDao.merge(
@@ -270,6 +273,7 @@ class SongRepositoryImpl
         }
 
         override suspend fun unmergeArtist(variant: String) {
+            if (aliasEdits != null) return aliasEdits.edit(variant, null)
             transactions.run {
                 if (artistAliasDao.getByVariant(variant) != null) {
                     artistAliasDao.tombstone(variant, System.currentTimeMillis())

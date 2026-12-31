@@ -29,6 +29,7 @@ class SyncPendingStore
         private val transactions: TransactionRunner,
         private val repository: SyncRepository,
         private val rollbackMembers: PlaylistRollbackMembers? = null,
+        private val rollbackAliases: AliasRollbackFacts? = null,
     ) {
         suspend fun hasPending(lastSync: Long): Boolean =
             changes.hasPending() ||
@@ -69,7 +70,14 @@ class SyncPendingStore
             for (override in overrides.getModifiedSince(lastSync)) {
                 changes.seed(SyncChange.SONG_OVERRIDE, override.songId.toString())
             }
-            for (alias in aliases.getModifiedSince(lastSync)) {
+            val eligibleAliases =
+                if (account == null) {
+                    aliases.getModifiedSince(lastSync)
+                } else {
+                    rollbackAliases?.authored(account)?.filter { it.lastModified > lastSync }
+                        ?: aliases.getModifiedSince(lastSync)
+                }
+            for (alias in eligibleAliases) {
                 changes.seed(SyncChange.ARTIST_ALIAS, alias.variant)
             }
             for (playlist in playlistDao.getAllPlaylistsList()) {
@@ -133,6 +141,7 @@ class SyncPendingStore
             userId: String,
             remotePlaylists: Map<String, FirestorePlaylist>,
             lastSync: Long,
+            remoteAliases: Map<String, FirestoreArtistAlias> = emptyMap(),
         ) {
             val snapshot =
                 transactions.run {
@@ -165,8 +174,10 @@ class SyncPendingStore
                         pending[SyncChange.ARTIST_ALIAS].orEmpty().associateBy {
                             it.itemKey
                         }
+                    val eligibleAliases =
+                        rollbackAliases?.authored(userId, remoteAliases) ?: aliases.getAllRows()
                     val aliasWrites =
-                        aliases.getAllRows().mapNotNull { alias ->
+                        eligibleAliases.mapNotNull { alias ->
                             aliasRevisions[alias.variant]?.let { alias to it }
                         }
                     val playlistRevisions =

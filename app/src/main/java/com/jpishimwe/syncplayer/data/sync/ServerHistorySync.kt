@@ -23,6 +23,7 @@ class ServerHistorySync
         private val songStates: ServerSongStateSync? = null,
         private val songProjection: SongStateProjection? = null,
         private val playlistStates: ServerPlaylistSync? = null,
+        private val aliasStates: ServerAliasStateSync? = null,
     ) : SyncProtocol {
         override suspend fun hasPending(
             account: String?,
@@ -39,7 +40,8 @@ class ServerHistorySync
                 stored.hasPendingLocal(account) ||
                 stored.hasPending(account) ||
                 songStates?.hasPending(account, device.deviceId) == true ||
-                playlistStates?.hasPending(account, device.deviceId) == true
+                playlistStates?.hasPending(account, device.deviceId) == true ||
+                aliasStates?.hasPending(account, device.deviceId) == true
         }
 
         override suspend fun sync(
@@ -66,6 +68,7 @@ class ServerHistorySync
             }
             push(account)
             songStates?.sync(account, device.deviceId, startedAt)
+            aliasStates?.sync(account, device.deviceId, startedAt)
             playlistStates?.sync(account, device.deviceId, startedAt)
         }
 
@@ -98,6 +101,7 @@ class ServerHistorySync
                 stored.putProgress(HistorySyncProgress(account))
                 songStates?.reset(account)
                 playlistStates?.reset(account)
+                aliasStates?.reset(account)
                 device
             }
 

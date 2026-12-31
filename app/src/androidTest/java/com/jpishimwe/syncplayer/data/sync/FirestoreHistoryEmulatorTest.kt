@@ -66,6 +66,14 @@ class FirestoreHistoryEmulatorTest {
     }
 
     @Test
+    fun artistMergeSyncPublishesDirectEditsAndFlattensOnlyTheDisplay() =
+        runBlocking {
+            withTimeout(60_000) {
+                verifyAliasSync(firestore, account, cloud)
+            }
+        }
+
+    @Test
     fun playlistJoinPublishesLegacyEntriesWhoseFilesAreMissing() =
         runBlocking {
             withTimeout(60_000) {
