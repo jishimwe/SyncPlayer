@@ -66,6 +66,14 @@ class FirestoreHistoryEmulatorTest {
     }
 
     @Test
+    fun playlistJoinPublishesLegacyEntriesWhoseFilesAreMissing() =
+        runBlocking {
+            withTimeout(60_000) {
+                verifyPlaylistJoin(firestore, account, cloud, FINGERPRINT)
+            }
+        }
+
+    @Test
     fun songStateReadsBackItsOwnRatingAndRebasesARestoredPendingEdit() =
         runBlocking {
             withTimeout(60_000) {

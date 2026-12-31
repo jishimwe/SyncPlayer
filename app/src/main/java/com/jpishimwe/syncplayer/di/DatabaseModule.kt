@@ -13,9 +13,11 @@ import com.jpishimwe.syncplayer.data.local.MIGRATION_14_15
 import com.jpishimwe.syncplayer.data.local.MIGRATION_15_16
 import com.jpishimwe.syncplayer.data.local.MIGRATION_16_17
 import com.jpishimwe.syncplayer.data.local.MIGRATION_17_18
+import com.jpishimwe.syncplayer.data.local.MIGRATION_18_19
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEditDao
+import com.jpishimwe.syncplayer.data.local.PlaylistStateDao
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
 import com.jpishimwe.syncplayer.data.local.SongCountDao
@@ -46,6 +48,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
+    @Provides
+    fun providePlaylistStateDao(database: SyncPlayerDatabase): PlaylistStateDao =
+        database.playlistStateDao()
+
     @Provides
     fun provideSongFingerprintDao(database: SyncPlayerDatabase): SongFingerprintDao =
         database.songFingerprintDao()
@@ -80,6 +86,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_15_16)
             .addMigrations(MIGRATION_16_17)
             .addMigrations(MIGRATION_17_18)
+            .addMigrations(MIGRATION_18_19)
             .build()
 
     @Provides

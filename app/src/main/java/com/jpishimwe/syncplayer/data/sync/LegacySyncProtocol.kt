@@ -28,11 +28,12 @@ class LegacySyncProtocol(
                 history = repository.pullHistoryEvents(account, legacyLastSync),
             )
         transactions.run {
-            pendingStore.bootstrap(legacyLastSync, snapshot)
+            pendingStore.bootstrap(legacyLastSync, snapshot, account)
             pullApplier.apply(
                 snapshot,
                 onPlaylistReplaced = pendingStore::supersedePlaylist,
                 onAliasesNormalized = pendingStore::recordNormalizedAliases,
+                account = account,
             )
         }
         pendingStore.push(account, snapshot.playlists, legacyLastSync)

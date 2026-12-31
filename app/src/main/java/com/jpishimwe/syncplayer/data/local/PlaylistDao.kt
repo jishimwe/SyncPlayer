@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -21,6 +22,7 @@ data class PlaylistEntity(
     val remoteId: String? = null,
     val lastModified: Long = 0,
     val deletedAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val accountHidden: Boolean = false,
 )
 
 @Entity(tableName = "playlist_songs")
@@ -59,7 +61,7 @@ interface PlaylistDao {
     @Query("DELETE FROM playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)
 
-    @Query("SELECT * FROM playlists WHERE deletedAt = 0 ORDER BY name ASC")
+    @Query("SELECT * FROM playlists WHERE deletedAt = 0 AND accountHidden = 0 ORDER BY name ASC")
     fun getAllPlaylists(): Flow<List<PlaylistEntity>>
 
     // Song membership
@@ -83,6 +85,7 @@ interface PlaylistDao {
         SELECT s.* FROM songs_resolved s
         INNER JOIN playlist_songs ps ON s.id = ps.songId
         WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
+          AND EXISTS(SELECT 1 FROM playlists p WHERE p.id = :playlistId AND p.accountHidden = 0)
         ORDER BY ps.position ASC
     """,
     )
@@ -93,6 +96,7 @@ interface PlaylistDao {
         SELECT COUNT(*) FROM playlist_songs ps
         INNER JOIN songs_resolved s ON s.id = ps.songId
         WHERE ps.playlistId = :playlistId AND s.hiddenAt = 0
+          AND EXISTS(SELECT 1 FROM playlists p WHERE p.id = :playlistId AND p.accountHidden = 0)
         """,
     )
     fun getSongCountForPlaylist(playlistId: Long): Flow<Int>
@@ -185,7 +189,7 @@ interface PlaylistDao {
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
         LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
-        WHERE p.deletedAt = 0
+        WHERE p.deletedAt = 0 AND p.accountHidden = 0
         GROUP BY p.id
         ORDER BY p.name ASC
     """,
@@ -200,7 +204,7 @@ interface PlaylistDao {
         FROM playlists p
         LEFT JOIN playlist_songs ps ON p.id = ps.playlistId
         LEFT JOIN songs_resolved s ON ps.songId = s.id AND s.hiddenAt = 0
-        WHERE p.id = :playlistId AND p.deletedAt = 0
+        WHERE p.id = :playlistId AND p.deletedAt = 0 AND p.accountHidden = 0
         GROUP BY p.id
     """,
     )

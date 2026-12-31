@@ -28,11 +28,13 @@ class SyncPullApplier
         private val playlistDao: PlaylistDao,
         private val listeningHistoryDao: ListeningHistoryDao,
         private val hygieneSync: HygieneSync,
+        private val rollbackMembers: PlaylistRollbackMembers? = null,
     ) {
         suspend fun apply(
             snapshot: RemoteSnapshot,
             onPlaylistReplaced: suspend (Long) -> Unit = {},
             onAliasesNormalized: suspend (List<String>) -> Unit = {},
+            account: String? = null,
         ) {
             // Raw rows, the same identity push uses -- a remote doc is matched on raw tags.
             val (present, missing) =
@@ -62,8 +64,19 @@ class SyncPullApplier
             onAliasesNormalized(hygieneSync.applyAliases(snapshot.aliases))
 
             // Playlists
-            val localPlaylists = playlistDao.getAllPlaylistsList()
-            val remoteIdToLocal = localPlaylists.associateBy { it.remoteId }
+            val remoteIdToLocal =
+                buildMap {
+                    for (playlist in playlistDao.getAllPlaylistsList()) {
+                        if (playlist.accountHidden) continue
+                        val cloudId =
+                            if (account != null && rollbackMembers != null) {
+                                rollbackMembers.cloudId(playlist, account)
+                            } else {
+                                playlist.remoteId
+                            }
+                        if (cloudId != null) put(cloudId, playlist)
+                    }
+                }
 
             for ((remoteId, remote) in snapshot.playlists) {
                 val local = remoteIdToLocal[remoteId]
@@ -74,11 +87,15 @@ class SyncPullApplier
                             PlaylistEntity(
                                 name = remote.name,
                                 createdAt = remote.createdAt,
-                                remoteId = remoteId,
+                                remoteId =
+                                    rollbackMembers?.availableDisplayId(
+                                        remoteId,
+                                    ) ?: remoteId,
                                 lastModified = remote.lastModified,
                             ),
                         )
 
+                    if (account != null) rollbackMembers?.rememberDisplay(account, remoteId, newId)
                     val crossRefs =
                         remote.songs.mapNotNull { s ->
                             fingerprintToSong[s.fingerprint]?.let {

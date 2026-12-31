@@ -359,6 +359,7 @@
     <string name="settings_no_sync_history">No sync history</string>
     <string name="settings_syncing">Syncing...</string>
     <string name="settings_sync_now">Sync now</string>
+    <string name="sync_playlists_too_large">Too large to sync: %1$s</string>
     <string name="settings_retry">Retry</string>
 
     <!-- Permission screen (ui/permission/PermissionScreenContent.kt) -->

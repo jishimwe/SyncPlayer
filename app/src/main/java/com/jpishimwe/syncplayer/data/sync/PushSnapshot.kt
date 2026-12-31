@@ -23,4 +23,5 @@ internal data class PlaylistUpload(
     val playlist: PlaylistEntity,
     val songs: List<Song>,
     val revision: SyncChange,
+    val complete: FirestorePlaylist? = null,
 )

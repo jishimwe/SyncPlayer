@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
 import android.net.Uri
+import com.jpishimwe.syncplayer.model.PlaylistOccurrenceMove
 
 sealed interface PlaylistEvent {
     data class CreatePlaylist(
@@ -42,6 +43,7 @@ sealed interface PlaylistEvent {
     data class ReorderSongs(
         val playlistId: Long,
         val orderedSongIds: List<Long>,
+        val occurrenceMove: PlaylistOccurrenceMove? = null,
     ) : PlaylistEvent
 
     data class ImportM3u(

@@ -15,6 +15,7 @@ data class PlaylistEditNote(
     val operation: String,
     val value: String?,
     @ColumnInfo(defaultValue = "0") val retainedForJoin: Boolean = false,
+    val operationId: String? = null,
 )
 
 @Dao

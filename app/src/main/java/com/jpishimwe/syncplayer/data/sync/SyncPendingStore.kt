@@ -28,6 +28,7 @@ class SyncPendingStore
         private val history: ListeningHistoryDao,
         private val transactions: TransactionRunner,
         private val repository: SyncRepository,
+        private val rollbackMembers: PlaylistRollbackMembers? = null,
     ) {
         suspend fun hasPending(lastSync: Long): Boolean =
             changes.hasPending() ||
@@ -46,6 +47,7 @@ class SyncPendingStore
         suspend fun bootstrap(
             lastSync: Long,
             remote: RemoteSnapshot,
+            account: String? = null,
         ) {
             if (changes.get(SyncChange.LEGACY_BOOTSTRAP, BOOTSTRAP_KEY) != null) return
             for (song in songs.getAllRowsForSync()) {
@@ -71,7 +73,14 @@ class SyncPendingStore
                 changes.seed(SyncChange.ARTIST_ALIAS, alias.variant)
             }
             for (playlist in playlistDao.getAllPlaylistsList()) {
-                val copy = remote.playlists[playlist.remoteId]
+                if (playlist.accountHidden) continue
+                val remoteId =
+                    if (account != null && rollbackMembers != null) {
+                        rollbackMembers.cloudId(playlist, account) ?: continue
+                    } else {
+                        playlist.remoteId
+                    }
+                val copy = remote.playlists[remoteId]
                 if (copy == null) {
                     changes.seed(SyncChange.PLAYLIST, playlist.id.toString())
                 } else if (playlist.lastModified > copy.lastModified) {
@@ -194,7 +203,16 @@ class SyncPendingStore
             }
             logD("push(): ${snapshot.playlists.size} playlists to push")
             for (upload in snapshot.playlists) {
-                repository.pushPlaylist(userId, upload.playlist, upload.songs)
+                val complete = upload.complete
+                if (complete != null) {
+                    repository.pushPlaylistSnapshot(
+                        userId,
+                        checkNotNull(upload.playlist.remoteId),
+                        complete,
+                    )
+                } else {
+                    repository.pushPlaylist(userId, upload.playlist, upload.songs)
+                }
                 transactions.run {
                     acknowledge(upload.revision)
                     notes.acknowledge(upload.playlist.id, upload.revision.changed)
@@ -212,11 +230,24 @@ class SyncPendingStore
             revision: SyncChange,
             remote: Map<String, FirestorePlaylist>,
         ): PlaylistUpload? {
-            val cloudCopy = remote[playlist.remoteId]
+            if (playlist.accountHidden ||
+                rollbackMembers?.isLocalOnly(playlist.id) == true
+            ) {
+                return null
+            }
+            val rollback = rollbackMembers?.copy(playlist.id)
+            val cloudCopy = remote[rollback?.first ?: playlist.remoteId]
             if (cloudCopy != null && playlist.lastModified < cloudCopy.lastModified) return null
             val members = songs.getPlaylistSongRows(playlist.id)
+            val complete =
+                rollback?.let {
+                    playlist
+                        .toFirestorePlaylist(
+                            emptyList(),
+                        ).copy(songs = it.second)
+                }
             if (cloudCopy != null && playlist.lastModified == cloudCopy.lastModified) {
-                if (playlist.toFirestorePlaylist(members) ==
+                if ((complete ?: playlist.toFirestorePlaylist(members)) ==
                     cloudCopy.copy(deletedAt = cloudCopy.deletedAt ?: 0L)
                 ) {
                     acknowledge(revision)
@@ -225,7 +256,7 @@ class SyncPendingStore
                 return null
             }
             val remoteId =
-                playlist.remoteId ?: UUID.randomUUID().toString().also {
+                rollback?.first ?: playlist.remoteId ?: UUID.randomUUID().toString().also {
                     // Store legacy ids before upload so a retry always writes the same document.
                     playlistDao.setRemoteId(playlist.id, it)
                 }
@@ -233,6 +264,7 @@ class SyncPendingStore
                 playlist.copy(remoteId = remoteId),
                 members,
                 revision,
+                complete,
             )
         }
 

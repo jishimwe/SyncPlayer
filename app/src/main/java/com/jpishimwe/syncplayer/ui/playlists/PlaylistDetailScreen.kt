@@ -50,10 +50,11 @@ fun PlaylistDetailScreen(
     playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
     val allSongs by viewModel.getAllSongs().collectAsStateWithLifecycle(emptyList())
-    val playlistSongs by viewModel
-        .getSongsForPlaylist(
+    val occurrences by viewModel
+        .getPlaylistOccurrences(
             playlistId = playlistId,
         ).collectAsStateWithLifecycle(emptyList())
+    val playlistSongs = occurrences.map { it.song }
     val m3uResult by viewModel.m3uResult.collectAsStateWithLifecycle()
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentSongId = playerUiState.currentSong?.id
@@ -69,6 +70,10 @@ fun PlaylistDetailScreen(
         playlistId = playlistId,
         playlistName = playlistName,
         playlistSongs = playlistSongs,
+        occurrenceIds = occurrences.map { it.occurrenceId },
+        onReorderOccurrence = { move, songIds ->
+            viewModel.onEvent(PlaylistEvent.ReorderSongs(playlistId, songIds, move))
+        },
         allSongs = allSongs,
         currentSongId = currentSongId,
         onSongClick = { index ->
