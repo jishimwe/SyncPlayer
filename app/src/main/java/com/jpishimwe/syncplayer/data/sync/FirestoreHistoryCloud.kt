@@ -121,7 +121,7 @@ class FirestoreHistoryCloud
             return db
                 .runTransaction { transaction ->
                     val documents =
-                        plays.distinct().associateWith {
+                        plays.distinctBy { it.documentId }.associateWith {
                             transaction.get(collection.document(it.documentId))
                         }
                     val accepted = mutableSetOf<HistoryPlay>()
@@ -132,13 +132,14 @@ class FirestoreHistoryCloud
                                 mapOf(
                                     "fingerprint" to play.fingerprint,
                                     "playedAt" to play.playedAt,
-                                    "counted" to false,
+                                    "counted" to play.counted,
                                     "updatedAt" to FieldValue.serverTimestamp(),
                                 ),
                             )
                             accepted += play
-                        } else if (document.decode(legacy = false).play == play) {
-                            accepted += play
+                        } else {
+                            val stored = document.decode(legacy = false).play
+                            if (stored?.documentId == play.documentId) accepted += stored
                         }
                     }
                     accepted.toSet()
@@ -175,7 +176,7 @@ class FirestoreHistoryCloud
                 ) {
                     null
                 } else {
-                    HistoryPlay(fingerprint, playedAt)
+                    HistoryPlay(fingerprint, playedAt, counted = !legacy && get("counted") == true)
                 }
             val valid =
                 legacy || (stamp != null && play?.documentId == id && get("counted") is Boolean)
@@ -185,7 +186,7 @@ class FirestoreHistoryCloud
 
 private const val MICROS_PER_SECOND = 1_000_000L
 
-private fun Timestamp.micros(): Long = seconds * MICROS_PER_SECOND + nanoseconds / 1000L
+internal fun Timestamp.micros(): Long = seconds * MICROS_PER_SECOND + nanoseconds / 1000L
 
-private fun Long.timestamp(): Timestamp =
+internal fun Long.timestamp(): Timestamp =
     Timestamp(this / MICROS_PER_SECOND, ((this % MICROS_PER_SECOND) * 1000L).toInt())

@@ -40,6 +40,7 @@ class SongRepositoryImplTest {
                     songRatingDao = mockk(relaxed = true),
                     transactions = FakeTransactionRunner(),
                     changes = mockk(relaxed = true),
+                    stateEdits = mockk(relaxed = true),
                 )
 
             assertEquals(faves, repository.getFavoriteSongs().first())

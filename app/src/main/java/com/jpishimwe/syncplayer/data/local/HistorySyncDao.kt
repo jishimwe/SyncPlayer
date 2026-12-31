@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -37,6 +38,7 @@ data class HistorySyncPlay(
     val fingerprint: String,
     val playedAt: Long,
     val sent: Boolean,
+    @ColumnInfo(defaultValue = "0") val counted: Boolean = false,
 )
 
 @Entity(tableName = "history_sync_retries", primaryKeys = ["account", "documentId", "legacy"])
@@ -75,7 +77,8 @@ interface HistorySyncDao {
     @Query(
         """
         UPDATE listening_history SET syncSent = 1
-        WHERE syncSent = 0 AND syncAccount IS NULL AND localOnly = 0 AND EXISTS (
+        WHERE syncSent = 0 AND syncAccount IS NULL AND localOnly = 0
+          AND (recordingAccount IS NULL OR recordingAccount = :account) AND EXISTS (
             SELECT 1 FROM history_sync_plays p
             WHERE p.account = :account AND p.sent = 1 AND p.fingerprint = listening_history.fingerprint
                 AND p.playedAt = listening_history.playedAt
@@ -119,26 +122,29 @@ interface HistorySyncDao {
         """
         UPDATE listening_history SET syncSent = 0
         WHERE syncAccount IS NULL AND localOnly = 0 AND fingerprint IS NOT NULL
+          AND (recordingAccount IS NULL OR recordingAccount = :account)
         """,
     )
-    suspend fun resetLocalHistory()
+    suspend fun resetLocalHistory(account: String)
 
     @Query(
         """
         SELECT * FROM listening_history
         WHERE syncSent = 0 AND syncAccount IS NULL AND localOnly = 0 AND fingerprint IS NOT NULL
+          AND (recordingAccount IS NULL OR recordingAccount = :account)
         ORDER BY id
         """,
     )
-    suspend fun pendingLocal(): List<ListeningHistoryEntity>
+    suspend fun pendingLocal(account: String? = null): List<ListeningHistoryEntity>
 
     @Query(
         """
         SELECT EXISTS(SELECT 1 FROM listening_history
-        WHERE syncSent = 0 AND syncAccount IS NULL AND localOnly = 0 AND fingerprint IS NOT NULL)
+        WHERE syncSent = 0 AND syncAccount IS NULL AND localOnly = 0 AND fingerprint IS NOT NULL
+          AND (recordingAccount IS NULL OR recordingAccount = :account))
         """,
     )
-    suspend fun hasPendingLocal(): Boolean
+    suspend fun hasPendingLocal(account: String? = null): Boolean
 
     /**
      * The account table keeps everything. Only plays with a file on this device enter the existing
@@ -158,6 +164,7 @@ interface HistorySyncDao {
           AND NOT EXISTS (
             SELECT 1 FROM listening_history h WHERE h.playedAt = p.playedAt
               AND (h.fingerprint = p.fingerprint OR (h.fingerprint IS NULL AND h.songId = matching.songId))
+              AND (h.recordingAccount IS NULL OR h.recordingAccount = p.account)
           )
         """,
     )

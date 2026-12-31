@@ -10,6 +10,7 @@ import com.jpishimwe.syncplayer.data.local.SyncChange
 import com.jpishimwe.syncplayer.data.local.SyncChangeDao
 import com.jpishimwe.syncplayer.data.local.TransactionRunner
 import com.jpishimwe.syncplayer.data.sync.SongEditRecorder
+import com.jpishimwe.syncplayer.data.sync.SongStateEdits
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
@@ -38,12 +39,13 @@ class SongRepositoryImpl
         private val songRatingDao: SongRatingDao,
         private val transactions: TransactionRunner,
         private val changes: SyncChangeDao,
+        stateEdits: SongStateEdits,
     ) : SongRepository {
         // #94: this repository is now a @Singleton shared by the app's own scan trigger and the
         // background sync worker. Without this, two concurrent refreshLibrary() calls could run
         // the reconciler's scan-and-write on interleaved threads against the same tables.
         private val refreshMutex = Mutex()
-        private val edits = SongEditRecorder(songDao, changes, transactions)
+        private val edits = SongEditRecorder(songDao, changes, transactions, stateEdits)
 
         override fun getSongById(id: Long): Flow<Song?> = songDao.getSongById(id)
 

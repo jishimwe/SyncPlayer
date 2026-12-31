@@ -32,6 +32,7 @@ class SongRepositoryHygieneTest {
             mockk(relaxed = true),
             FakeTransactionRunner(),
             mockk(relaxed = true),
+            stateEdits = mockk(relaxed = true),
         )
 
     @Test

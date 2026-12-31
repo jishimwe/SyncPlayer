@@ -12,6 +12,9 @@ import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.Flow
 
+private const val VISIBLE_RECORDING =
+    "(recordingAccount IS NULL OR recordingAccount = (SELECT account FROM history_display_account WHERE singleton = 0))"
+
 @Entity(tableName = "listening_history", indices = [Index("fingerprint")])
 data class ListeningHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -21,6 +24,8 @@ data class ListeningHistoryEntity(
     val fingerprint: String? = null,
     val syncAccount: String? = null,
     @ColumnInfo(defaultValue = "0") val localOnly: Boolean = false,
+    val recordingAccount: String? = null,
+    @ColumnInfo(defaultValue = "0") val counted: Boolean = false,
 )
 
 @Dao
@@ -46,6 +51,7 @@ interface ListeningHistoryDao {
         """
         SELECT s.* FROM listening_history
         INNER JOIN songs_resolved s ON s.id = listening_history.songId AND s.hiddenAt = 0
+        WHERE $VISIBLE_RECORDING
         GROUP BY s.id
         ORDER BY MAX(listening_history.playedAt) DESC
         LIMIT :limit
@@ -74,7 +80,9 @@ interface ListeningHistoryDao {
     @Query(
         """
         DELETE FROM listening_history
-        WHERE id NOT IN (SELECT MIN(id) FROM listening_history GROUP BY songId, playedAt)
+        WHERE id NOT IN (
+            SELECT MIN(id) FROM listening_history GROUP BY songId, playedAt, recordingAccount, syncAccount
+        )
         """,
     )
     suspend fun deleteDuplicateHistory()
@@ -114,6 +122,7 @@ interface ListeningHistoryDao {
                    COUNT(DISTINCT s.id) AS songCount, MAX(h.playedAt) AS lastPlayedAt
             FROM listening_history h
             INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
+            WHERE $VISIBLE_RECORDING
             GROUP BY s.album, s.albumArtist
             ORDER BY lastPlayedAt DESC
             LIMIT :limit
@@ -145,6 +154,7 @@ interface ListeningHistoryDao {
                    COUNT(DISTINCT s.album) AS albumCount, MAX(h.playedAt) AS lastPlayedAt
             FROM listening_history h
             INNER JOIN songs_resolved s ON s.id = h.songId AND s.hiddenAt = 0
+            WHERE $VISIBLE_RECORDING
             GROUP BY s.artist
             ORDER BY lastPlayedAt DESC
             LIMIT :limit

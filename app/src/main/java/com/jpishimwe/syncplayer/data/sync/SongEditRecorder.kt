@@ -11,6 +11,7 @@ internal class SongEditRecorder(
     private val songs: SongDao,
     private val changes: SyncChangeDao,
     private val transactions: TransactionRunner,
+    private val stateEdits: SongStateEdits,
 ) {
     suspend fun setAlbumHidden(
         key: AlbumKey,
@@ -47,5 +48,6 @@ internal class SongEditRecorder(
         ids: Collection<Long>,
     ) {
         ids.chunked(SongRatingDao.ID_CHUNK).forEach { changes.recordSongs(kind, it) }
+        if (kind != SyncChange.SONG_METADATA) stateEdits.capture(kind, ids)
     }
 }

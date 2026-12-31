@@ -3,7 +3,7 @@ package com.jpishimwe.syncplayer.service
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import com.jpishimwe.syncplayer.data.SongRepository
+import com.jpishimwe.syncplayer.data.SongPlayRecorder
 import io.mockk.CapturingSlot
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -58,8 +58,8 @@ class PlayCountTrackerTest {
     @Test
     fun `plays past the threshold counts exactly once`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player = mockPlayer(mediaId = "42", durationMs = 180_000L, positionMs = 0L)
 
             tracker.attach(player, backgroundScope)
@@ -74,15 +74,14 @@ class PlayCountTrackerTest {
             advanceTimeBy(500)
             runCurrent()
 
-            coVerify(exactly = 1) { songRepository.incrementPlayCount(42L) }
-            coVerify(exactly = 1) { songRepository.recordListeningEvent(42L) }
+            coVerify(exactly = 1) { plays.record(42L, any(), any()) }
         }
 
     @Test
     fun `onMediaItemTransition REPEAT on the same mediaId, then crossing again, counts twice`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player = mockPlayer(mediaId = "7", durationMs = 180_000L, positionMs = 0L)
             val listener = captureListener(player)
 
@@ -91,7 +90,7 @@ class PlayCountTrackerTest {
             every { player.currentPosition } returns 130_000L
             advanceTimeBy(500)
             runCurrent()
-            coVerify(exactly = 1) { songRepository.incrementPlayCount(7L) }
+            coVerify(exactly = 1) { plays.record(7L, any(), any()) }
 
             // The loop restarts: Media3 fires REPEAT on every lap of repeat-one, and the position
             // resets with it.
@@ -105,14 +104,14 @@ class PlayCountTrackerTest {
             advanceTimeBy(500)
             runCurrent()
 
-            coVerify(exactly = 2) { songRepository.incrementPlayCount(7L) }
+            coVerify(exactly = 2) { plays.record(7L, any(), any()) }
         }
 
     @Test
     fun `a transition to a new item resets state -- each of two items counts once`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player = mockPlayer(mediaId = "1", durationMs = 180_000L, positionMs = 0L)
             val listener = captureListener(player)
 
@@ -133,15 +132,15 @@ class PlayCountTrackerTest {
             advanceTimeBy(500)
             runCurrent()
 
-            coVerify(exactly = 1) { songRepository.incrementPlayCount(1L) }
-            coVerify(exactly = 1) { songRepository.incrementPlayCount(2L) }
+            coVerify(exactly = 1) { plays.record(1L, any(), any()) }
+            coVerify(exactly = 1) { plays.record(2L, any(), any()) }
         }
 
     @Test
     fun `resuming a restored song past the threshold does not count it again`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             // A new process: the tracker attaches to an empty player, and the restored queue
             // transitions before the player knows the song's length (#207).
             val player = mockPlayer(durationMs = C.TIME_UNSET, positionMs = 0L, isPlaying = false)
@@ -162,15 +161,14 @@ class PlayCountTrackerTest {
             advanceTimeBy(1_500)
             runCurrent()
 
-            coVerify(exactly = 0) { songRepository.incrementPlayCount(any()) }
-            coVerify(exactly = 0) { songRepository.recordListeningEvent(any()) }
+            coVerify(exactly = 0) { plays.record(any(), any(), any()) }
         }
 
     @Test
     fun `paused player is never polled -- no reads, no writes`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player = mockPlayer(durationMs = 180_000L, positionMs = 0L, isPlaying = false)
 
             tracker.attach(player, backgroundScope)
@@ -181,14 +179,14 @@ class PlayCountTrackerTest {
 
             verify(exactly = 0) { player.currentPosition }
             verify(exactly = 0) { player.duration }
-            coVerify(exactly = 0) { songRepository.incrementPlayCount(any()) }
+            coVerify(exactly = 0) { plays.record(any(), any(), any()) }
         }
 
     @Test
     fun `detach stops further counts, and is safe to call twice`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player = mockPlayer(mediaId = "9", durationMs = 180_000L, positionMs = 0L)
 
             tracker.attach(player, backgroundScope)
@@ -205,14 +203,14 @@ class PlayCountTrackerTest {
             advanceTimeBy(10_000)
             runCurrent()
 
-            coVerify(exactly = 0) { songRepository.incrementPlayCount(any()) }
+            coVerify(exactly = 0) { plays.record(any(), any(), any()) }
         }
 
     @Test
     fun `a non-numeric mediaId is skipped -- no write, no throw`() =
         runTest {
-            val songRepository = mockk<SongRepository>(relaxed = true)
-            val tracker = PlayCountTracker(songRepository, backgroundScope)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
+            val tracker = PlayCountTracker(plays, backgroundScope)
             val player =
                 mockPlayer(mediaId = "not-a-song-id", durationMs = 180_000L, positionMs = 0L)
 
@@ -222,8 +220,7 @@ class PlayCountTrackerTest {
             advanceTimeBy(500)
             runCurrent()
 
-            coVerify(exactly = 0) { songRepository.incrementPlayCount(any()) }
-            coVerify(exactly = 0) { songRepository.recordListeningEvent(any()) }
+            coVerify(exactly = 0) { plays.record(any(), any(), any()) }
         }
 
     @Test
@@ -235,11 +232,11 @@ class PlayCountTrackerTest {
             val writeJob = Job()
             val writeScope = CoroutineScope(writeJob + dispatcher)
 
-            val songRepository = mockk<SongRepository>(relaxed = true)
+            val plays = mockk<SongPlayRecorder>(relaxed = true)
             val gate = CompletableDeferred<Unit>()
-            coEvery { songRepository.incrementPlayCount(any()) } coAnswers { gate.await() }
+            coEvery { plays.record(any(), any(), any()) } coAnswers { gate.await() }
 
-            val tracker = PlayCountTracker(songRepository, writeScope)
+            val tracker = PlayCountTracker(plays, writeScope)
             val player = mockPlayer(mediaId = "5", durationMs = 180_000L, positionMs = 0L)
 
             tracker.attach(player, tickScope)
@@ -256,8 +253,7 @@ class PlayCountTrackerTest {
             gate.complete(Unit)
             runCurrent()
 
-            coVerify(exactly = 1) { songRepository.incrementPlayCount(5L) }
-            coVerify(exactly = 1) { songRepository.recordListeningEvent(5L) }
+            coVerify(exactly = 1) { plays.record(5L, any(), any()) }
             assertTrue(writeJob.isActive)
         }
 }
