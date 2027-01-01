@@ -73,6 +73,9 @@ interface PlaylistStateDao {
     )
     suspend fun displayEntries(displayId: Long): List<PlaylistEntrySeed>
 
+    @Query("SELECT songId FROM playlist_songs WHERE playlistId = :displayId ORDER BY position, id")
+    suspend fun displaySongIds(displayId: Long): List<Long>
+
     @Query(
         """
         UPDATE playlist_entry
