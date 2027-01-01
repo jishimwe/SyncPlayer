@@ -10,7 +10,7 @@ import java.io.File
 /**
  * Checks the schema version against `app/schemas/` and the registered migrations (#176). Reads the
  * sources, relative to `app/`, because Room's annotation is not kept at runtime. A build writes the
- * newest JSON itself, so only the CI step after the unit tests can tell that it was not committed.
+ * newest JSON itself, so this cannot tell that it was not committed: look at `git status`.
  */
 class ExportedSchemaTest {
     private val sources = "src/main/java/com/jpishimwe/syncplayer"

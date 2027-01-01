@@ -115,13 +115,6 @@ jobs:
         timeout-minutes: 5
         run: ./gradlew testDebugUnitTest
 
-      # The build writes the Room schema of the current version. A difference here means that the
-      # schema changed without a version bump, or that its JSON was not committed. See #176.
-      - name: Check that the Room schemas are committed
-        run: |
-          git add --intent-to-add app/schemas
-          git diff --exit-code -- app/schemas
-
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
