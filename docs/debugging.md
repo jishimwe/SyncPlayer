@@ -88,7 +88,7 @@ unzip -p "$tag.aab" BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard
     gzip > ~/.cache/syncplayer/mappings/mapping-"$tag".txt.gz
 ```
 
-Frames from v1.x releases up to that one say `SourceFile` instead of a map id, so nothing can confirm the
+Frames from v1.x releases up to v1.4.1-1 say `SourceFile` instead of a map id, so nothing can confirm the
 match: make sure of the installed version first. In a build folder, use `mapping.txt`, never `mapping.prt`,
 which is incomplete.
 
