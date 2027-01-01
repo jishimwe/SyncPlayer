@@ -47,7 +47,7 @@ Found in passing and never filed. File one before working on it.
 ## Parked
 
 - **Settings** (#155): an open question of what the screen should hold, not a restyle.
-- **`.design/icons/` and `.design/logo/`**: directions drawn, none chosen, no plan.
+- **`.design/icons/`**: directions drawn, none chosen, no plan.
 - **Streaming**: out of scope, decided 2026-09-06 (#98). See `CLAUDE.md`.
 
 ## Accepted limitations
