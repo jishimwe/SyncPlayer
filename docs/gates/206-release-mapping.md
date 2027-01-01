@@ -1,6 +1,6 @@
 #206, releases carry their mapping
 
-**1. By hand, in `.github/workflows/release.yml`** (an unattended run may not edit it). Add this step between "Verify R8 keep rules in the shipped build" and "Create GitHub Release":
+**1. By hand, in `.github/workflows/release.yml`** (an unattended run may not edit it). Copy from `docs/gates/206-release-mapping.md`, because the built page flattens the code. Add this step between "Verify R8 keep rules in the shipped build" and "Create GitHub Release":
 
 ```yaml
       # Before the release is created, so that an APK nobody can debug is never published.
