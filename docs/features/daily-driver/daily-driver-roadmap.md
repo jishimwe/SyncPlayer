@@ -231,8 +231,8 @@ the cheaper half of that problem is that search is not debounced.
 
 **Incomplete, found on the second pass**: the indices stop at the `songs` table. `listening_history`
 and `playlist_songs` — both of which every history and playlist query joins against — have none.
-See B8. And `a1da98b` fixed the `ORDER BY` half of the arbitrary-row bug but not the subquery half,
-and not at all in `searchArtists`. See B7.
+See B8, which added them in v21. And `a1da98b` fixed the `ORDER BY` half of the arbitrary-row bug but
+not the subquery half, and not at all in `searchArtists`. See B7.
 
 ### A7 · A disk write twice a second during playback — #90
 
@@ -663,7 +663,13 @@ Fix: pick one definition of "artist" — `albumArtist`, given every other surfac
 all four queries and both history facets agree. Then add a test that asserts every name the
 Artists surfaces can produce resolves through `getArtistByName`.
 
-### B8 · The indices stop at `songs`, and nothing is ever pruned — **new**
+### B8 · The indices stop at `songs`, and nothing is ever pruned — #176
+
+*(2027-01-01, #176: schema v21 adds `listening_history(songId)` and `playlist_songs(playlistId,
+position)`. Nothing is pruned, on purpose: play counts are computed from the plays, a deleted
+playlist's members may be their only copy, and a tombstone holds the plays and rating of a file that
+may come back. `(songId, playedAt)` is not unique, because one play may be stored once per account.
+The text below is the original finding.)*
 
 A6 indexed the five columns `SongDao` filters on, and stopped there.
 
@@ -933,7 +939,8 @@ The loop is self-feeding:
    the number of devices and syncs.
 
 Everything downstream reads that table: the History tab hero, recently-played albums, recently-
-played artists. B8 notes it has no index and no retention policy.
+played artists. B8 notes it has no index and no retention policy
+(the index came in v21; plays are kept on purpose).
 
 *(2026-12-29: `mergeHistoryEvent` is gone. `SyncPullApplier` now skips plays it already has.)*
 
@@ -1404,8 +1411,8 @@ scanned-vs-stored diff; then B3. Phase D was decided along the way.
     are already being rewritten rather than in a second pass over them.
 12. **B11 → B5 (#93) → C8** — the path column, then [[library-hygiene-plan]] with S1 and S6
     already landed, then folder browsing on top of both.
-13. **B8** — one indices-and-retention migration. Can ride along with B5's schema v11 rather than
-    taking a bump of its own.
+13. **B8** — indices added in schema v21 (#176), nothing pruned. As first written: one
+    indices-and-retention migration. Can ride along with B5's schema v11 rather than taking a bump of its own.
 14. **B4 (#97) — implemented 2026-09-26, no longer coupled to B5.** The favourite-column direction
     below was dropped on review: Faves is "rated at or above a threshold" by design, which is a
     naming fix (`Rating.EXCELLENT`, one `FAVES_THRESHOLD` constant), not a schema change. See

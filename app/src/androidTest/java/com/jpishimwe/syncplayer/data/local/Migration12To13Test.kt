@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 
 /**
  * [MIGRATION_12_13] against real SQLite: one row survives per `remoteId`, the newest, and its
- * members are the only ones left. Builds the two tables at their v12 shape by hand (the project
- * has `exportSchema = false`, so there is no schema JSON to replay) -- the same approach as
+ * members are the only ones left. Builds the two tables at their v12 shape by hand (versions
+ * before 20 have no exported schema to replay) -- the same approach as
  * [SyncPlayerDatabaseMigrationTest].
  */
 @RunWith(AndroidJUnit4::class)

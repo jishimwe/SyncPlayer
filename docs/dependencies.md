@@ -353,18 +353,22 @@ TabRow(selectedTabIndex = selectedTab) {
 
 **Schema Export:**
 
-Set `exportSchema = false` unless you need schema versioning:
+`exportSchema` is on since v20 (#176). The Room Gradle plugin writes one JSON per version to
+`app/schemas/`. Commit it together with the version bump, and never edit one by hand:
 
 ```kotlin
 @Database(
     entities = [SongEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class SyncPlayerDatabase : RoomDatabase()
 ```
 
 **Migrations:**
+
+A new migration gets an instrumented test with `MigrationTestHelper`, like `Migration20To21Test`. The
+plugin gives it the schemas. Versions before 20 have no JSON, so their tests build the tables by hand.
 
 Phase 6 switched from `fallbackToDestructiveMigration` to explicit `Migration` objects. All future schema changes require a `Migration(from, to)`:
 
