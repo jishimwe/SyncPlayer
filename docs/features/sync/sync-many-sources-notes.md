@@ -14,10 +14,12 @@ tags:
 > writes to the same cloud data: a phone, a tablet, MusicBee, YouTube Music. How sync works today is
 > in [[sync-design]], partly out of date; the planned players are in [[sync-providers-plan]].
 >
-> **The fix for #233 is on hold** (decided 2026-12-25): sync as a whole gets a plan first. The unmerged
-> branch `fix/233-sync-start-time` holds that fix and its tests, and #174 lists what its reviews found.
+> **#233 is fixed**, by step 1 of [[sync-redesign-plan]] (on `main` 2026-12-30). A first fix was put on
+> hold on 2026-12-25 and never merged. It and its tests are kept under the tag
+> `archive/fix/233-sync-start-time`, and #174 lists what its reviews found.
 >
-> **Answered by [[sync-redesign-plan]].** Where the two differ, the plan counts.
+> **Answered by [[sync-redesign-plan]].** Where the two differ, the plan counts. The problems below are as
+> read before the redesign.
 
 ## Conclusion
 
@@ -45,7 +47,7 @@ Read in the code:
 | ------- | ---------------------- | ----- |
 | **Plays are not added up.** The highest count wins. A song at 10, played twice on one device and three times on another, ends at 13, not 15 | More plays lost | none yet |
 | **A rating shares its clock with plays.** A play after a rating makes an older rating look newer | More plays, so more ratings undone | #174 (S6) |
-| **An edit made during a sync can be missed.** The stored time is when the sync ended, so later syncs skip it | Longer and more frequent syncs | #233 |
+| **An edit made during a sync can be missed.** The stored time is when the sync ended, so later syncs skip it | Longer and more frequent syncs | #233, since fixed |
 | **Late plays are never fetched.** A source asks for plays made since its last sync, not for plays uploaded since then | More sources that upload late | #174 (#237) |
 | **A playlist is saved whole.** Two edits between syncs: one is lost | More editors | none yet |
 | **A playlist forgets songs a device lacks.** A pull drops them, and the same sync can send the short list back. It then replaces the full one everywhere, **without any edit on that device** | Each player has a different library, so this becomes normal | #174 |
@@ -76,9 +78,8 @@ unrewritten version.
 
 [[android-prereqs-plan]] wants each source to add its new plays to the cloud count
 (`FieldValue.increment`). That adds plays up correctly, but **sending the same play twice then counts
-it twice**. A sync that fails after sending its plays sends them again, and the fix for #233 repeats some on
-purpose. That plan accepts the risk, but assumes a window of milliseconds. The step should be
-reconsidered before it is built.
+it twice**. A sync that fails after sending its plays sends them again. That plan accepts the risk, but
+assumes a window of milliseconds. The step should be reconsidered before it is built.
 
 One option: each source stores its own count in the song document, and the total is the sum. Sending
 it twice is harmless, and no source overwrites another.
