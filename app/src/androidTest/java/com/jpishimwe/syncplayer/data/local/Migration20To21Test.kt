@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -21,6 +22,11 @@ class Migration20To21Test {
             InstrumentationRegistry.getInstrumentation(),
             SyncPlayerDatabase::class.java,
         )
+
+    @After
+    fun cleanup() {
+        InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase(DB_NAME)
+    }
 
     @Test
     fun createsTheIndicesAndKeepsEveryRow() {
@@ -88,11 +94,12 @@ class Migration20To21Test {
         arrayOf<Any?>(songId, playedAt, songId, account),
     )
 
-    /** Every row of every table, except the one where Room keeps the schema's own hash. */
+    /** Every row of every table, except Room's own (the schema's hash) and Android's (the locale). */
     private fun dump(db: SupportSQLiteDatabase): Map<String, List<List<String?>>> =
         strings(
             db,
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'room_master_table'",
+            "SELECT name FROM sqlite_master WHERE type = 'table' " +
+                "AND name NOT IN ('room_master_table', 'android_metadata')",
         ).associateWith { table ->
             db.query("SELECT * FROM `$table` ORDER BY 1, 2").use { cursor ->
                 buildList {
