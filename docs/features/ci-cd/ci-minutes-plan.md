@@ -13,9 +13,51 @@ tags:
 Make CI fit inside GitHub Free's **2,000 Actions minutes a month** without losing a gate that has
 caught a real bug. Extends [[ci-cd-plan]]; does not replace it.
 
+**The repository is public now, so minutes are no longer the limit.** The section below says what
+changed. The rest is the plan as written for a private repository, and applies again if it goes back.
+
+## Since the repository is public (#250, 2027-01-01)
+
+Checked in GitHub's docs on 2027-01-01:
+
+- Standard GitHub-hosted runners are
+  [free and unlimited on public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners),
+  and do not use up the included amount
+  ([billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). `ubuntu-latest`
+  has 4 CPUs and 16 GB there, against 2 and 8 for a private repository.
+- GitHub Free runs at most [20 jobs at once](https://docs.github.com/en/actions/reference/limits).
+- The cache is still limited to 10 GB per repository, and it is full (10.7 GB on 2027-01-01). The
+  billing page does not say whether the 500 MB for artifacts counts for a public repository, so the
+  short retention stays.
+
+What follows from it: **time to a result counts, minutes do not.**
+
+- **CI Shared is three jobs side by side**: `build` (the builds and the unit tests), `lint` (ktlint,
+  and lintDebug on `main`) and `r8`. A fourth, `build-and-test`, is green only if all three are. Its full
+  name, `build-and-test / build-and-test`, is the one `land.mjs` requires.
+- **The R8 check still skips a PR without a risky path** (D1): running it would make such a PR's CI
+  longer, and `main` runs it anyway.
+- **The device tests start with the PR** when it touches a file they cover, the same list as
+  `ON_DEVICE` in `land.mjs`. This replaces D2. The dispatch on `main` before a release stays, because
+  `bump.yml` wants a green run on the released commit itself.
+- **Drafts and documents-only PRs still start nothing.**
+- **Only `main` writes caches, and `lint` never does**, to keep the 10 GB for the jobs that gain most.
+- **A PR from a fork** gets no secrets. It builds with the placeholder in
+  `.github/actions/google-services/`. Anywhere else an empty secret stops the run at once.
+
+### Times, before and after
+
+| Run | Before | After |
+|-----|-------:|------:|
+| CI Main | 9.7 min (median of the last 30 green runs; 7.1 to 15.6) | 5.8 min (one run, dispatched on the branch) |
+| CI on a PR with a risky path | 8.5 min (run 53145425321) | 6.1 min (run 53198541956) |
+
+The R8 job decides the length: 5.6 of those 5.8 minutes. `lint` took 4.6 and `build` 3.5. A run on
+`main` also saves the Gradle cache, which took 38 to 62 s in the old job, so expect 6 to 7 minutes there.
+
 ## Why: what happened in September
 
-`jishimwe/SyncPlayer` is **private**, so every GitHub-hosted minute is metered against the plan's
+`jishimwe/SyncPlayer` was **private**, so every GitHub-hosted minute is metered against the plan's
 2,000. From 1 to 21 September the repo used **~1,991 billed minutes**. That figure was rebuilt from
 per-job durations, each rounded up to the minute, which is how GitHub bills. From 2026-09-21 on,
 every job was refused in 2–5s with *"recent account payments have failed or your spending limit
@@ -99,7 +141,7 @@ the first run will be cold.
 | # | Question | Decision |
 |---|----------|----------|
 | D1 | Where does the R8 keep-rule gate run? | **Always on `main` and Release; on PRs only when a risky path changes** (list below) |
-| D2 | Where do instrumented tests run? | **On demand (`workflow_dispatch`), plus once before every release.** Not on push |
+| D2 | Where do instrumented tests run? | **On demand (`workflow_dispatch`), plus once before every release.** Not on push. *Since #250 also on a PR that touches what they cover* |
 | D3 | `lintDebug`? | **`main` only, report-only.** Off PRs. Making lint a real gate stays Phase G's job ([[daily-driver-roadmap]]) |
 | D4 | Go public, or a self-hosted runner? | **Neither for now.** Revisit if a month goes over ~1,200 min |
 | D5 | Dependabot security updates? | **Alerts on; security updates on, grouped** with `applies-to: security-updates`, so each batch is one PR (~18). Enable both only after the group is on `main` (Phase 1, step 9) |
