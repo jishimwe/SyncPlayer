@@ -16,8 +16,8 @@ runs:
     - name: Write app/google-services.json
       shell: bash
       env:
-        JSON_BASE64: ${{ inputs.json_base64 }}
-        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        JSON_BASE64: ""
+        HEAD_REPO: someone/fork
       run: |
         set -euo pipefail
         if [[ -n "$JSON_BASE64" ]]; then
