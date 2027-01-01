@@ -74,9 +74,8 @@ in a pure, tested `PlayCountPolicy` object instead of being inlined in the tick.
 
 ## Known gaps
 
-- The device acceptance pass in the plan's Verification section (swipe-away recount, no-Activity
-  Bluetooth/Auto start, resume-past-threshold, repeat-one, skip-back, History) has not run --
-  needs a physical device.
-- The two-device round-trip for #94 box 1 (and S1/#127's own outstanding two-device requirement)
-  has not run -- also needs two physical devices on release builds, per the plan.
+- No Android Auto start has been tried on a device. The other starts were: app open, swiped away,
+  widget with no Activity, repeat-one, skip-back and #94's closed-app transport in the two-device
+  session of 2026-12-23 ([[two-device-runbook]]), and Bluetooth on the tablet on 2027-01-01.
+  Resume past the threshold failed in that session, was fixed by #207 and rechecked.
 - The rare double-count residual from open question 3(a) is accepted, not fixed, per the plan.
