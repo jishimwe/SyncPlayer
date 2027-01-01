@@ -22,6 +22,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | [[architecture]] | MVVM layers, package structure, data flow |
 | [[style-guide]] | Naming conventions, patterns, file organisation |
 | [[coding-guidelines]] | Official Android / Compose / Kotlin guidelines |
+| [[debugging]] | Reading a crash or a failure, above all from a release build |
 | [[dependencies]] | Full tech stack with versions and AGP 9 notes |
 | [[token-optimization]] | Working efficiently with Claude Code |
 

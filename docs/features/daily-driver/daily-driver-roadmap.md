@@ -911,8 +911,8 @@ or annotate the four data classes `@Keep`. Then, so it cannot regress silently:
 - Add a release-variant check that round-trips one document through `toObject` and asserts a
   non-default value. A `connectedAndroidTest` on the `release` variant, or a
   `testProguardFiles`-based unit check, both work; the point is that *some* gate must run minified.
-- Turn on `-keepattributes SourceFile,LineNumberTable` (currently commented out at
-  `proguard-rules.pro:17`) so the next release crash is readable at all.
+- ✅ Turn on `-keepattributes SourceFile,LineNumberTable` so the next release crash is readable at all.
+  *(Active since `7d8d434`. How to read a release stack: [[debugging]].)*
 
 *(That was written while the keep rules were still missing: until S1 landed, every other item in
 this phase was latent rather than live, most of them masked by pull returning nothing. The rules
@@ -1248,12 +1248,14 @@ a `lint-baseline.xml` and gate on *new* findings. Add it to the offline gates ei
 
 Firebase is already a dependency — Auth and Firestore both — and **Crashlytics is not**. For an app
 whose defining use case is "playing in your pocket for eight hours", a crash you were not holding
-the phone for is currently invisible. Compounding it, `-keepattributes SourceFile,LineNumberTable`
-is commented out at `proguard-rules.pro:17`, so even a manually retrieved release stack trace has
-no line numbers and, per S1's mapping evidence, no recognisable class names.
+the phone for is currently invisible.
 
-Add Crashlytics, uncomment the keep-attributes line, and upload the mapping file from the existing
-release workflow.
+*Corrected 2027-01-01:* this item also said that `-keepattributes SourceFile,LineNumberTable` is commented
+out. It has been active since `7d8d434`, so a stack taken by cable is readable: `scripts/retrace.sh`
+restores its class names and lines ([[debugging]], #206).
+
+What is left is in [[logging-debugging-plan]]: an on-device log instead of Crashlytics (decided
+2026-12-23), and attaching the mapping file in the release workflow, which waits in [[open-gates]].
 
 ### G3 · `READ_PHONE_STATE` is declared, never requested, and its listener has never run
 

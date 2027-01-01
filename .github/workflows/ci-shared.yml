@@ -61,7 +61,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|gradle/|gradle\.properties$|\.github/)|\.gradle\.kts$'
+          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|gradle/|gradle\.properties$|scripts/check-release-apk\.sh$|\.github/)|\.gradle\.kts$'
           if [[ "$MODE" == "always" ]]; then
             run=true; why="r8_gate is 'always'"
           elif [[ -z "$BASE_REF" ]]; then
@@ -145,6 +145,12 @@ jobs:
         if: steps.risky.outputs.run == 'true'
         timeout-minutes: 5
         run: ./gradlew :app:checkWidgetCallbackKeepRules
+
+      # Reads the APK the two gates above just built. See docs/debugging.md.
+      - name: Check the release APK can be debugged
+        if: steps.risky.outputs.run == 'true'
+        timeout-minutes: 2
+        run: bash scripts/check-release-apk.sh app/build/outputs/apk/release/app-release.apk app/build/outputs/mapping/release/mapping.txt
 
       # Debug-signed (CI has no release key), so it cannot update an installed release; a week is
       # enough to sideload it and check minified behaviour. The signed build is release.yml's.
