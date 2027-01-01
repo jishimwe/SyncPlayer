@@ -28,4 +28,5 @@ Implements [[widget-open-app-plan]]; the repro table is under "Repro results" th
 
 R1, R3, R3b, R4, R8, R9, R11 and R14 pass. Instrumented suite: 320 tests, 0 failing.
 
-Not checked: R2 (empty queue), R10, R12, R13, and the Q4 entry motion on a **release** build.
+R2 (empty queue), R10, R12, R13 and the Q4 entry motion on a release build passed on 2027-01-01,
+run by hand by the maintainer.
