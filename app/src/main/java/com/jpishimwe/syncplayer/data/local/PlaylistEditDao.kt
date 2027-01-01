@@ -26,6 +26,12 @@ interface PlaylistEditDao {
     @Query("SELECT * FROM playlist_edit_notes WHERE playlistId = :playlistId ORDER BY revision, id")
     suspend fun forPlaylist(playlistId: Long): List<PlaylistEditNote>
 
+    @Query("DELETE FROM playlist_edit_notes WHERE playlistId = :playlistId AND id IN (:ids)")
+    suspend fun removeRecovered(
+        playlistId: Long,
+        ids: List<Long>,
+    )
+
     @Query(
         """
         DELETE FROM playlist_edit_notes

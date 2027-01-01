@@ -75,22 +75,7 @@ class ServerSongStateSync
                     projection.apply(account)
                 }
             }
-            if (!window.legacyJoined) {
-                val legacyRows = legacy.pullAllSongMetadata(account)
-                transactions.run {
-                    requireAccount(account)
-                    for ((fingerprint, song) in legacyRows) {
-                        if (fingerprint.matches(
-                                SONG_FINGERPRINT,
-                            )
-                        ) {
-                            state.put(song.toState(account, fingerprint))
-                        }
-                    }
-                    state.saveProgress(window.copy(legacyJoined = true))
-                    projection.apply(account)
-                }
-            }
+            if (!window.legacyJoined) joinLegacy(account, deviceId, window)
             transactions.run {
                 requireAccount(account)
                 for (row in unsavedLinks()) state.put(row)
@@ -115,6 +100,81 @@ class ServerSongStateSync
                     projection.apply(account)
                 }
             }
+        }
+
+        private suspend fun joinLegacy(
+            account: String,
+            deviceId: String,
+            progress: SongStateProgress,
+        ) {
+            val incoming = legacy.pullAllSongMetadata(account)
+            transactions.run {
+                requireAccount(account)
+                val previous = state.legacyStates(account).associateBy { it.fingerprint }
+                for ((fingerprint, song) in incoming) {
+                    if (!fingerprint.matches(SONG_FINGERPRINT)) continue
+                    val imported = song.toState(account, fingerprint)
+                    val stored = previous[fingerprint]
+                    state.put(
+                        imported.copy(
+                            startingCount =
+                                maxOf(
+                                    imported.startingCount,
+                                    stored?.startingCount ?: 0,
+                                ),
+                            startingLastPlayed =
+                                maxOf(
+                                    imported.startingLastPlayed,
+                                    stored?.startingLastPlayed ?: 0,
+                                ),
+                        ),
+                    )
+                }
+                projection.apply(account)
+            }
+            if (publishLegacyCounts(account, deviceId)) {
+                transactions.run {
+                    requireAccount(account)
+                    state.saveProgress(progress.copy(legacyJoined = true))
+                }
+            }
+        }
+
+        private suspend fun publishLegacyCounts(
+            account: String,
+            deviceId: String,
+        ): Boolean {
+            val shared = state.sharedStates(account).groupBy { it.fingerprint }
+            var complete = true
+            for (legacyRow in state.legacyStates(account)) {
+                val copies = shared[legacyRow.fingerprint].orEmpty()
+                if (legacyRow.startingCount <= (copies.maxOfOrNull { it.startingCount } ?: 0) &&
+                    legacyRow.startingLastPlayed <=
+                    (copies.maxOfOrNull { it.startingLastPlayed } ?: 0)
+                ) {
+                    continue
+                }
+                requireAccount(account)
+                val baseline =
+                    SongStateRow(
+                        account,
+                        deviceId,
+                        legacyRow.fingerprint,
+                        revision = 1,
+                        startingCount = legacyRow.startingCount,
+                        startingLastPlayed = legacyRow.startingLastPlayed,
+                    )
+                val saved = cloud.save(baseline, acknowledged = 0)
+                if (saved == null) {
+                    complete = false
+                } else {
+                    transactions.run {
+                        requireAccount(account)
+                        saveState(saved)
+                    }
+                }
+            }
+            return complete
         }
 
         private suspend fun unsavedLinks(): List<SongStateRow> =

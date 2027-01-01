@@ -6,6 +6,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jpishimwe.syncplayer.data.local.MIGRATION_20_21
+import com.jpishimwe.syncplayer.data.local.MIGRATION_21_22
 import com.jpishimwe.syncplayer.data.local.PlaylistEditNote
 import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
@@ -186,7 +187,7 @@ class PlaylistUpgradeRepairTest {
             val db =
                 Room
                     .databaseBuilder(context, SyncPlayerDatabase::class.java, REPAIR_DB)
-                    .addMigrations(MIGRATION_20_21)
+                    .addMigrations(MIGRATION_20_21, MIGRATION_21_22)
                     .build()
             try {
                 val projection = PlaylistStateProjection(db)
@@ -238,7 +239,7 @@ class PlaylistUpgradeRepairTest {
                             ACCOUNT,
                             lower = 1000,
                             joined = true,
-                            legacyJoined = true,
+                            legacyJoined = false,
                         ),
                         state.progress(ACCOUNT),
                     )

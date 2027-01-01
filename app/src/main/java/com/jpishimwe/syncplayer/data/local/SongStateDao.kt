@@ -149,6 +149,12 @@ interface SongStateDao {
     @Query("SELECT * FROM song_state WHERE account = :account OR account = ''")
     suspend fun visible(account: String?): List<SongStateRow>
 
+    @Query("SELECT * FROM song_state WHERE account = :account AND deviceId != 'legacy'")
+    suspend fun sharedStates(account: String): List<SongStateRow>
+
+    @Query("SELECT * FROM song_state WHERE account = :account AND deviceId = 'legacy'")
+    suspend fun legacyStates(account: String): List<SongStateRow>
+
     @Query("SELECT * FROM song_state WHERE account = '' AND fingerprint = :fingerprint")
     suspend fun local(fingerprint: String): SongStateRow?
 

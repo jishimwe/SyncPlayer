@@ -32,16 +32,26 @@ internal suspend fun SyncPlayerDatabase.reconcileLegacyPlaylistCopies(
             continue
         }
 
-        val syncedId = store.identity(account, playlistId)?.displayId
-        store.removeIdentity("", playlistId)
-        if (syncedId == null) {
-            store.putIdentity(PlaylistSyncIdentity(playlistId, account, true, localId))
-        } else if (syncedId != localId) {
-            // Keep the already-synced display ID and all of its account-scoped state.
-            store.clearEntries("", playlistId)
-            playlistDao().clearPlaylistSongs(localId)
-            playlistDao().deletePlaylist(localId)
-        }
+        claimLegacyPlaylistDisplay(account, playlistId, localId)
+    }
+}
+
+internal suspend fun SyncPlayerDatabase.claimLegacyPlaylistDisplay(
+    account: String,
+    playlistId: String,
+    localId: Long,
+) {
+    val store = playlistStateDao()
+    val syncedId = store.identity(account, playlistId)?.displayId
+    store.removeState("", playlistId, PLAYLIST_LOCAL_WRITER)
+    store.clearEntries("", playlistId)
+    store.removeIdentity("", playlistId)
+    if (syncedId == null) {
+        store.putIdentity(PlaylistSyncIdentity(playlistId, account, true, localId))
+    } else if (syncedId != localId) {
+        // Keep the already-synced display ID and all of its account-scoped state.
+        playlistDao().clearPlaylistSongs(localId)
+        playlistDao().deletePlaylist(localId)
     }
 }
 

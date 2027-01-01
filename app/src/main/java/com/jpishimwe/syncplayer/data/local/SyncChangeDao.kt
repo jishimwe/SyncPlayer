@@ -48,6 +48,18 @@ interface SyncChangeDao {
 
     @Query(
         """
+        INSERT INTO sync_changes (kind, itemKey, changed, sent) VALUES (:kind, :key, :revision, 0)
+        ON CONFLICT(kind, itemKey) DO UPDATE SET changed = MAX(changed, excluded.changed)
+        """,
+    )
+    suspend fun recordAtLeast(
+        kind: String,
+        key: String,
+        revision: Long,
+    )
+
+    @Query(
+        """
         INSERT INTO sync_changes (kind, itemKey, changed, sent)
         SELECT :kind, CAST(id AS TEXT), 1, 0 FROM songs WHERE id IN (:ids)
         ON CONFLICT(kind, itemKey) DO UPDATE SET changed = changed + 1
