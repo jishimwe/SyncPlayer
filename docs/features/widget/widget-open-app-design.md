@@ -24,8 +24,9 @@ Implements [[widget-open-app-plan]]; the repro table is under "Repro results" th
 - **No invisible sheet.** The overlay and Back use `isShown`; an emptied queue closes the sheet.
 - **Open once.** `shouldOpenNowPlaying` ignores a recreated Activity and a launch from Recents.
 
-## Device check (2026-12-24, tablet, debug build)
+## Device checks
 
-R1, R3, R3b, R4, R8, R9, R11 and R14 pass. Instrumented suite: 320 tests, 0 failing.
+On 2026-12-24, on the tablet with a debug build, R1, R3, R3b, R4, R8, R9, R11 and R14 passed. Instrumented suite: 320 tests, 0 failing.
 
-Not checked: R2 (empty queue), R10, R12, R13, and the Q4 entry motion on a **release** build.
+R2 (empty queue), R10, R12, R13 and the Q4 entry motion on a release build passed on 2027-01-01,
+run by hand by the maintainer. What R10 showed on screen was not recorded.
