@@ -191,9 +191,11 @@ Parts 1 and 2 come before the review (step 6, part 6).
 
 1. Push with `git push -u origin HEAD`. CI starts with the PR and after each push to it, and so do the
    emulator tests (`instrumented.yml`) if the PR touches a file they cover: `ON_DEVICE` in `land.mjs`. CI only
-   compiles these tests, and the tablet's wide screen hides failures. `land.mjs` says when a run is missing.
-   Only then start one by hand, with your normal login, because the bot may not start workflows:
-   `gh workflow run instrumented.yml --ref <branch>`.
+   compiles these tests, and the tablet's wide screen hides failures. If the PR's own
+   run was cancelled, timed out or failed for a reason outside the change, run it again with
+   `gh run rerun <id>`: a run started by hand would leave the old result in the PR's checks. Only if
+   `land.mjs` says a run is missing and there is none, start one: `gh workflow run instrumented.yml --ref <branch>`.
+   Both need your normal login, because the bot may not start workflows.
 2. Create the PR as the bot from `.github/pull_request_template.md`: the Tier line (`land.mjs` refuses the
    template's `?`), a Decision block the maintainer can judge without reading code, what the decision did
    not cover, and what was not tested. **[W]**
@@ -204,9 +206,10 @@ Parts 1 and 2 come before the review (step 6, part 6).
    can end too early. A docs-only PR has no checks: skip the loop.
 
    ```bash
-   for _ in $(seq 160); do
+   for i in $(seq 160); do
      checks=$(gh pr checks <pr> --json name,bucket --jq '.[] | .bucket + " " + .name' 2>/dev/null)
      grep -q 'build-and-test / build-and-test$' <<< "$checks" && ! grep -q '^pending' <<< "$checks" && break
+     [ "$i" -ge 40 ] && ! grep -q 'build-and-test' <<< "$checks" && break # ten minutes, and CI never started
      sleep 15
    done
    echo "$checks"
@@ -216,7 +219,7 @@ Parts 1 and 2 come before the review (step 6, part 6).
    without `land.mjs`. If two emulator runs end without a result (cancelled or timed out), label the issue
    `agent-blocked` and move on.
 
-   If nothing is listed after ten minutes, look for a conflict with `main` or a fault in Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
+   If CI is still not listed after ten minutes, look for a conflict with `main` or a fault in Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
    - Exit 0: merged.
    - Exit 2: it is waiting. Fix what is yours, such as merging `origin/main` into the branch. If it
      waits for the maintainer, label the issue `needs-approval`, **Tell them early** (step 10) and move on.

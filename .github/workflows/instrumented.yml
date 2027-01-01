@@ -10,7 +10,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     # The same files as ON_DEVICE in scripts/orchestrator/land.mjs, which refuses to merge them
-    # without a green run. scripts/orchestrator/test.mjs fails when the two differ.
+    # without a green run. After a change, run scripts/orchestrator/test.mjs, which compares the two;
+    # neither the gates nor CI runs it.
     paths:
       - 'app/src/androidTest/**'
       - 'app/src/*/res/**'
@@ -40,7 +41,7 @@ jobs:
     # Like ci.yml: a draft shows as skipped, and starts once the PR is marked ready.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # 20, not 30: a green run takes ~12, so a hang no longer burns half an hour.
+    # 20, not 30: a green run takes 6 to 11, so a hang no longer burns half an hour.
     timeout-minutes: 20
 
     steps:

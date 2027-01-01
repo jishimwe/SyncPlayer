@@ -25,6 +25,8 @@ Checked in GitHub's docs on 2027-01-01:
   and do not use up the included amount
   ([billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). `ubuntu-latest`
   has 4 CPUs and 16 GB there, against 2 and 8 for a private repository.
+- For a private repository, GitHub Free now includes $12 of compute a month instead of 2,000 minutes. At
+  $0.006 a minute for standard Linux, that is the same 2,000 minutes, so the numbers below still hold.
 - GitHub Free runs at most [20 jobs at once](https://docs.github.com/en/actions/reference/limits).
 - The cache is still limited to 10 GB per repository, and it is full (10.7 GB on 2027-01-01). The
   billing page does not say whether the 500 MB for artifacts counts for a public repository, so the
@@ -39,7 +41,8 @@ What follows from it: **time to a result counts, minutes do not.**
   longer, and `main` runs it anyway.
 - **The device tests start with the PR** when it touches a file they cover, the same list as
   `ON_DEVICE` in `land.mjs`. This replaces D2. The dispatch on `main` before a release stays, because
-  `bump.yml` wants a green run on the released commit itself.
+  `bump.yml` wants a green run on the released commit itself. The path filter looks at the whole PR, so
+  every push to such a PR runs them again, a merge of `main` included.
 - **Drafts and documents-only PRs still start nothing.**
 - **Only `main` writes caches, and `lint` never does**, to keep the 10 GB for the jobs that gain most.
 - **A PR from a fork** gets no secrets. It builds with the placeholder in
@@ -49,15 +52,15 @@ What follows from it: **time to a result counts, minutes do not.**
 
 | Run | Before | After |
 |-----|-------:|------:|
-| CI Main | 9.7 min (median of the last 30 green runs; 7.1 to 15.6) | 5.8 min (one run, dispatched on the branch) |
-| CI on a PR with a risky path | 8.5 min (run 53145425321) | 6.1 min (run 53198541956) |
+| CI Main | 9.7 min (median of the last 30 green runs; 7.1 to 15.6) | 5.3 and 5.8 min (two runs, dispatched on the branch) |
+| CI on a PR with a risky path | 8.5 min (run 53145425321) | 5.2 and 6.1 min (runs 53199643416 and 53198541956) |
 
-The R8 job decides the length: 5.6 of those 5.8 minutes. `lint` took 4.6 and `build` 3.5. A run on
+The R8 job decides the length: 5.6 of the 5.8 minutes. `lint` took 4.6 and `build` 3.5. A run on
 `main` also saves the Gradle cache, which took 38 to 62 s in the old job, so expect 6 to 7 minutes there.
 
 ## Why: what happened in September
 
-`jishimwe/SyncPlayer` was **private**, so every GitHub-hosted minute is metered against the plan's
+`jishimwe/SyncPlayer` was **private**, so every GitHub-hosted minute was metered against the plan's
 2,000. From 1 to 21 September the repo used **~1,991 billed minutes**. That figure was rebuilt from
 per-job durations, each rounded up to the minute, which is how GitHub bills. From 2026-09-21 on,
 every job was refused in 2–5s with *"recent account payments have failed or your spending limit

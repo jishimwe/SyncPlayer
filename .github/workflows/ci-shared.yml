@@ -207,7 +207,7 @@ jobs:
           if-no-files-found: error
 
   # The one name to look for: `build-and-test / build-and-test`, which scripts/orchestrator/land.mjs
-  # requires. Every job above must be in `needs`, which scripts/orchestrator/test.mjs checks.
+  # requires. Every job above must be in `needs`; scripts/orchestrator/test.mjs checks it, by hand only.
   # `always()`, because without it a failed job would leave this one skipped, and a skipped check
   # reads as a pass on GitHub.
   build-and-test:

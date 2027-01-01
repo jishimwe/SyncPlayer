@@ -16,7 +16,7 @@ const GATE = "build-and-test / build-and-test";
 export const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
 // Code with instrumented tests, the tests, and what can break either without touching them: libraries, build
 // files and settings, the manifest and dependency wiring. CI only compiles the tests; instrumented.yml runs them on an emulator.
-// It starts by itself on a PR with these paths: change them in both files, or test.mjs fails.
+// It starts by itself on a PR with these paths: change them in both files, then run test.mjs.
 export const ON_DEVICE =
   /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui\/|model\/|di\/|data\/local\/|data\/LibraryReconciler\.kt$))|^gradle\/|^gradle\.properties$|\.gradle\.kts$|(^|\/)AndroidManifest\.xml$/;
 // How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
