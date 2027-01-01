@@ -9,7 +9,7 @@ tags:
 What is true now, what is still owed, and what comes next. **Kept under 150 lines.** History goes in
 the log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
 
-**Last checked**: 2026-12-24.
+**Last checked**: 2027-01-01 (Release and Next only; the rest 2026-12-24).
 
 ## Now
 
@@ -17,7 +17,7 @@ the log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
 - **Programme**: [[daily-driver-roadmap]] (#99), making SyncPlayer the phone's only music app.
 - **Design focus**: component by component since 2026-09-20, not screen by screen.
 - **Workflow**: the back half of the process is being automated: #192, [[orchestrator-plan]].
-- **Release**: v1.3.0-1 (2026-12-24) is the latest. Cutting one needs a green CI Main **and** a green
+- **Release**: v1.4.1-1 (2027-01-01) is the latest. Cutting one needs a green CI Main **and** a green
   `instrumented.yml` run on the same commit.
 - **Devices**: the phone is the daily driver and runs releases only. The tablet takes debug builds
   and all device tests.
@@ -26,7 +26,8 @@ the log, defects go in GitHub issues, and counts come from `scripts/facts.sh`.
 
 1. **Next `/orchestrate` run**: the first that waits for your answers, still capped at three issues.
    Include a tier 1 issue, because none has gone through an unattended run yet: [[orchestrator-plan]] task 6.
-2. **Sync redesign**: [[sync-redesign-plan]] waits for the maintainer's approval (#174). Step 1 fixes #233.
+2. **Sync redesign** (#174): steps 1 to 6 of [[sync-redesign-plan]] are on `main`. Steps 3 to 6 are not released
+   yet: they need a phone-to-tablet test first.
 
 ## Open gates
 
