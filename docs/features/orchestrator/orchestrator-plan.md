@@ -102,8 +102,9 @@ so that every question that can be foreseen is asked before the first code.
 4. **Claim** the issue, **plan** and **implement** in its worktree, building after each layer
    ([[process]]). New features get `docs/features/<feature>/<feature>-plan.md`. Small fixes use the issue
    comment.
-5. **Verify**: `scripts/gates.sh`, then the device queue if needed, then a review by a fresh agent.
-6. **Open the PR**, wait for CI and, where needed, the emulator tests, and land it by its tier.
+5. **Verify**: `scripts/gates.sh`, then the device queue if needed.
+6. **Open the PR** and start a review by a fresh agent at once, so that the review, CI and, where needed, the
+   emulator tests run together on the same commit (#250). Land it by its tier once all have passed.
 7. **Record**: closing comment, design doc for features, remove the worktree.
 
 Pick order: answered decisions and approved PRs first, then `bug`, then the rest, oldest first.

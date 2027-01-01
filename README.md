@@ -102,7 +102,8 @@ still uses the earlier layout.
 ### Quality checks
 
 - **Every code pull request** runs ktlint, the unit tests and a debug build, and compiles the
-  instrumented tests. `main` also runs Android lint and builds a release APK.
+  instrumented tests. An emulator runs them when the change touches code they cover. `main` also runs
+  Android lint and builds a release APK.
 - **R8 checks** read the release `mapping.txt` to prove that the Firestore models and widget
   callbacks survived minification, a failure that would only appear in a release build.
 - **Release tags** need a commit where both CI and the instrumented tests on an emulator passed. Only

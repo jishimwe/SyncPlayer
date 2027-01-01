@@ -28,10 +28,10 @@ Stages 6 to 8 of `docs/process.md`. Stop at the first step that fails, and say w
 
    The description opens with a **Decision** block (`docs/process.md`, stage 6). Use `Closes #n`, or
    `Refs #n` if device acceptance is still owed. Say what was not tested.
-5. **Wait for CI**, then confirm with `gh pr checks <n>`. If the change touches `ui/`, `model/`,
-   `data/local/`, `di/`, `LibraryReconciler.kt`, `res/`, `androidTest/`, `gradle/`, `gradle.properties`,
-   a `*.gradle.kts` or an `AndroidManifest.xml`, also run `gh workflow run instrumented.yml --ref <branch>` and wait until it is green:
-   CI only compiles the device tests.
+5. **Wait for CI and the emulator tests**, then confirm with `gh pr checks <n>`. `build-and-test / build-and-test`
+   must be listed and green; it appears last. `instrumented-tests` starts by itself if the change touches a
+   file it covers (`ON_DEVICE` in `scripts/orchestrator/land.mjs`), and must be green then: CI only compiles
+   the device tests.
 6. **Merge, by who is allowed to.** The maintainer merging the PR is their approval. Merge it
    yourself only if they told you to, or their latest review is an Approve on the PR's current commit:
 
