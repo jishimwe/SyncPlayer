@@ -22,6 +22,7 @@ a backlog item — reopening it needs its own phase plan.
 | Adding or updating a dependency | `docs/dependencies.md`, and use the version catalog |
 | Writing code | `docs/style-guide.md` (project) and `docs/coding-guidelines.md` (official Android/Compose) |
 | Asking an architecture question | `docs/architecture.md` |
+| Chasing a crash, or a bug that only a release has | `docs/debugging.md` |
 
 ## Project essentials
 
@@ -46,6 +47,7 @@ finds nothing). Never `./gradlew`.
 .\gradlew.bat assembleDebugAndroidTest   # Compile instrumented tests
 bash scripts/device-test.sh run          # Run instrumented tests on the tablet, then restore it
 .\gradlew.bat :app:generateReleaseBaselineProfile  # Regenerate the baseline profile (needs a device)
+bash scripts/retrace.sh <tag|local> trace.txt      # Make a release stack trace readable
 .\gradlew.bat --stop                     # Kill daemons (file locks); not while another session builds
 android preview render app --fqn=<name> --output=build/previews   # @Preview to PNG; `android preview list app` names them
 ```
@@ -98,7 +100,7 @@ app/src/main/java/com/jpishimwe/syncplayer/
 
 app/src/release/generated/baselineProfiles/   # The checked-in baseline profile
 baselineprofile/      # Macrobenchmark module: generates that profile, holds the benchmarks
-scripts/              # facts.sh, gates.sh, pages.mjs, device-test.sh, git-hooks/, hooks/ (Claude Code), orchestrator/
+scripts/              # facts.sh, gates.sh, pages.mjs, device-test.sh, retrace.sh, check-release-apk.sh, git-hooks/, hooks/ (Claude Code), orchestrator/
 ```
 
 ## Conventions

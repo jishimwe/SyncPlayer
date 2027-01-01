@@ -12,13 +12,10 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Keep line numbers so that scripts/retrace.sh can restore release stack traces. Do not add
+# -renamesourcefileattribute: it would replace AGP's `r8-map-id-<id>`, which is what ties a trace
+# to its mapping (docs/debugging.md).
 -keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
--renamesourcefileattribute SourceFile
 
 # WorkManager: keep InputMerger subclasses and their no-arg constructors
 # R8 strips constructors used only via reflection; this prevents that

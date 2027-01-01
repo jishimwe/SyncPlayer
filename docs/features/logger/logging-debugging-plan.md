@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: logger
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/logger
 ---
 
@@ -174,6 +174,11 @@ where listed, and approving this plan approves that ([[process]] asks for it).
 
 ### Phase 1 - Readable release crashes (S)
 
+**Built 2027-01-01, except the `release.yml` item**, which the maintainer adds by hand: the lines are in
+`docs/gates/206-release-mapping.md`. Until then releases carry no mapping. Two differences from the text
+below: the marker `pushSongMetadata: ` is not used, because release never runs that function and R8
+drops it whatever `logD` does; and `retrace.sh` refuses a mapping whose id differs from the trace's.
+
 - `app/proguard-rules.pro`: remove `-renamesourcefileattribute SourceFile` and its comment.
 - `scripts/check-release-apk.sh` *(new)*, taking an APK and a mapping. Fails unless the dex map id
   equals the mapping's `pg_map_id`, `r8-map-id-` is present, the debug-only marker strings are absent,
@@ -315,7 +320,7 @@ Nothing open blocks a phase. Decided on 2026-12-23:
 ## Verification
 
 - [ ] `/gates` green after each phase
-- [ ] `check-release-apk.sh` passes locally and in `release.yml`
+- [ ] `check-release-apk.sh` passes locally (done 2027-01-01) and in `release.yml`
 - [ ] The next release carries its mapping, and `retrace.sh <tag>` works from a clean checkout
 - [ ] The four Phase 4 device checks pass on the tablet
 - [ ] After a week on the phone, one export answers: did every sync run, why did playback stop each time, did the process die
