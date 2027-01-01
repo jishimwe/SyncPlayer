@@ -66,6 +66,7 @@ class ServerPlaylistSync
             adoptUnassigned(account)
             transactions.run {
                 requireAccount(account)
+                if (progress.legacyJoined) joiner.reconcileDisplayCopies(account)
                 projection.refresh(account)
             }
             val oversized = mutableListOf<String>()

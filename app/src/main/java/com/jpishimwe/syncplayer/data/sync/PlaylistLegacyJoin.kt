@@ -93,6 +93,11 @@ class PlaylistLegacyJoin
                     ),
                 )
             }
+            reconcileDisplayCopies(account)
+        }
+
+        suspend fun reconcileDisplayCopies(account: String) {
+            db.reconcileLegacyPlaylistCopies(account, projection)
         }
 
         private suspend fun migrateNotes(
