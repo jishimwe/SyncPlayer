@@ -14,6 +14,7 @@ import com.jpishimwe.syncplayer.data.local.PlaylistSyncIdentity
 import com.jpishimwe.syncplayer.data.local.PlaylistSyncProgress
 import com.jpishimwe.syncplayer.data.local.RoomTransactionRunner
 import com.jpishimwe.syncplayer.data.local.SongFingerprintRow
+import com.jpishimwe.syncplayer.data.local.SyncChange
 import com.jpishimwe.syncplayer.data.local.SyncPlayerDatabase
 import com.jpishimwe.syncplayer.model.Song
 import kotlinx.coroutines.flow.first
@@ -70,9 +71,12 @@ class PlaylistUpgradeRepairTest {
                         playlistId = pending,
                         revision = 1,
                         operation = "remove",
-                        value = null,
+                        value = FIRST,
+                        retainedForJoin = true,
                     ),
                 )
+                db.syncChangeDao().record(SyncChange.PLAYLIST, pending.toString())
+                db.syncChangeDao().acknowledge(SyncChange.PLAYLIST, pending.toString(), 1)
 
                 RoomTransactionRunner(db).run {
                     join.join(
@@ -142,13 +146,17 @@ class PlaylistUpgradeRepairTest {
                 db.execSQL(
                     """
                     INSERT INTO playlists (id, name, createdAt, remoteId, lastModified, deletedAt)
-                    VALUES (1, 'Original', 1000, 'shared', 1000, 0), (2, 'Edited on phone', 1000, 'generated-display-id', 2000, 0)
+                    VALUES (1, 'Original', 1000, 'shared', 1000, 0),
+                           (2, 'Edited on phone', 1000, 'generated-display-id', 2000, 0),
+                           (3, 'Original', 1000, 'retained', 1000, 0),
+                           (4, 'Original', 1000, 'generated-retained-id', 1000, 0)
                     """.trimIndent(),
                 )
                 db.execSQL(
                     """
                     INSERT INTO playlist_sync_identity (playlistId, account, migratedNotes, displayId, localOnly)
-                    VALUES ('shared', '', 0, 1, 1), ('shared', 'account', 1, 2, 0)
+                    VALUES ('shared', '', 0, 1, 1), ('shared', 'account', 1, 2, 0),
+                           ('retained', '', 0, 3, 1), ('retained', 'account', 1, 4, 0)
                     """.trimIndent(),
                 )
                 db.execSQL(
@@ -158,6 +166,17 @@ class PlaylistUpgradeRepairTest {
                 db.execSQL(
                     "INSERT INTO playlist_state VALUES ('account', 'shared', 'phone', ?, 2)",
                     arrayOf(editedOperations),
+                )
+                db.execSQL(
+                    "INSERT INTO playlist_state VALUES ('account', 'retained', 'legacy', ?, 0)",
+                    arrayOf(legacyOperations),
+                )
+                db.execSQL("INSERT INTO sync_changes VALUES ('playlist', '3', 1, 1)")
+                db.execSQL(
+                    """
+                    INSERT INTO playlist_edit_notes (playlistId, revision, operation, value, retainedForJoin)
+                    VALUES (3, 1, 'add', '$FIRST', 1)
+                    """.trimIndent(),
                 )
                 db.execSQL(
                     "INSERT INTO playlist_sync_progress VALUES " +
@@ -174,7 +193,7 @@ class PlaylistUpgradeRepairTest {
                 val join = PlaylistLegacyJoin(db, projection)
                 val state = db.playlistStateDao()
                 assertEquals(
-                    2,
+                    4,
                     db
                         .playlistDao()
                         .getAllPlaylists()
@@ -191,9 +210,18 @@ class PlaylistUpgradeRepairTest {
                             .playlistDao()
                             .getAllPlaylists()
                             .first()
+                            .associateBy { it.id }
+                    assertEquals(setOf(2L, 3L, 4L), visible.keys)
+                    assertEquals("Edited on phone", visible[2L]?.name)
+                    assertEquals(
+                        FIRST,
+                        db
+                            .playlistEditDao()
+                            .forPlaylist(3)
                             .single()
-                    assertEquals(2L, visible.id)
-                    assertEquals("Edited on phone", visible.name)
+                            .value,
+                    )
+                    assertEquals(3L, state.identity("", "retained")?.displayId)
                     assertEquals(
                         editedOperations,
                         state.authored(ACCOUNT, "shared", "phone")?.operations,

@@ -39,7 +39,6 @@ internal suspend fun SyncPlayerDatabase.reconcileLegacyPlaylistCopies(
         } else if (syncedId != localId) {
             // Keep the already-synced display ID and all of its account-scoped state.
             store.clearEntries("", playlistId)
-            store.clearMigratedNotes(localId, Long.MAX_VALUE)
             playlistDao().clearPlaylistSongs(localId)
             playlistDao().deletePlaylist(localId)
         }
@@ -48,6 +47,7 @@ internal suspend fun SyncPlayerDatabase.reconcileLegacyPlaylistCopies(
 
 private suspend fun SyncPlayerDatabase.hasUnsentPlaylistEdits(localId: Long): Boolean {
     val change = syncChangeDao().get(SyncChange.PLAYLIST, localId.toString())
+    // Legacy sync could acknowledge a superseded revision while retaining its edits for join.
     return (change != null && change.changed > change.sent) ||
-        playlistEditDao().forPlaylist(localId).any { !it.retainedForJoin }
+        playlistEditDao().forPlaylist(localId).isNotEmpty()
 }
