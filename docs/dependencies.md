@@ -59,6 +59,10 @@ below differs from it, the catalog is right.
 | Room Compiler       | 2.8.5   | androidx.room | KSP only                            |
 | Room Testing        | 2.8.5   | androidx.room | In-memory DB for DAO tests          |
 | Room External ANTLR | 2.8.5   | androidx.room | Query parsing for the Room compiler |
+| Room Gradle Plugin  | 2.8.5   | androidx.room | Writes the schemas to `app/schemas/` |
+
+`kotlinx-serialization-core` is raised to 1.8.1 in debug builds only, because Room Testing 2.8.5 needs it. Check it
+again with each Room update.
 
 ### Annotation Processing
 
@@ -353,7 +357,7 @@ TabRow(selectedTabIndex = selectedTab) {
 
 **Schema Export:**
 
-`exportSchema` is on since v20 (#176). The Room Gradle plugin writes one JSON per version to
+`exportSchema` is on since v21 (#176), and v20 was exported as the starting point. The Room Gradle plugin writes one JSON per version to
 `app/schemas/`. Commit it together with the version bump, and never edit one by hand:
 
 ```kotlin
