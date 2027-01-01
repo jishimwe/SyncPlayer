@@ -13,7 +13,7 @@
 #}
 
 # Keep line numbers so that scripts/retrace.sh can restore release stack traces. Do not add
-# -renamesourcefileattribute: it would replace AGP's `r8-map-id-<id>`, which is what ties a trace
+# -renamesourcefileattribute: it would replace R8's own `r8-map-id-<id>`, which is what ties a trace
 # to its mapping (docs/debugging.md).
 -keepattributes SourceFile,LineNumberTable
 

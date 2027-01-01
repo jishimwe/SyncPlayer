@@ -88,9 +88,9 @@ unzip -p "$tag.aab" BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard
     gzip > ~/.cache/syncplayer/mappings/mapping-"$tag".txt.gz
 ```
 
-Frames from these releases say `SourceFile` instead of a map id, so nothing can confirm the match: make
-sure of the installed version first. In a build folder, use `mapping.txt`, never `mapping.prt`, which is
-incomplete.
+Frames from v1.x releases up to v1.4.1-1 say `SourceFile` instead of a map id, so nothing can confirm the
+match: make sure of the installed version first. In a build folder, use `mapping.txt`, never `mapping.prt`,
+which is incomplete.
 
 ## 5. Check a release APK
 
@@ -99,8 +99,9 @@ bash scripts/check-release-apk.sh app/build/outputs/apk/release/app-release.apk 
 ```
 
 It fails if the APK and the mapping are from different builds, if stack traces do not carry the map id,
-or if `logD` text reached the APK. CI runs it after the R8 keep-rule gates. If it says a marker is no longer
-in the sources, a log message was reworded: pick another in the script, from code that release really runs.
+or if the text of three chosen `logD` calls reached the APK. CI runs it after the R8 keep-rule gates. If it
+says a marker is no longer in the sources, a log message was reworded: pick another in the script, from code
+that release really runs.
 
 ## 6. Verify the fix
 

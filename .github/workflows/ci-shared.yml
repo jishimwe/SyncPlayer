@@ -61,7 +61,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|gradle/|gradle\.properties$|scripts/check-release-apk\.sh$|\.github/)|\.gradle\.kts$'
+          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|app/src/main/java/com/jpishimwe/syncplayer/(util/Logger|data/remote/ArtistImageService)\.kt$|gradle/|gradle\.properties$|scripts/check-release-apk\.sh$|\.github/)|\.gradle\.kts$'
           if [[ "$MODE" == "always" ]]; then
             run=true; why="r8_gate is 'always'"
           elif [[ -z "$BASE_REF" ]]; then

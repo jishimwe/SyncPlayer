@@ -113,6 +113,9 @@ A PR runs the R8 gate if its diff against the base touches any of these:
 app/proguard-rules.pro
 app/src/main/java/com/jpishimwe/syncplayer/data/sync/     # FirestoreModels.kt and its accessors
 app/src/main/java/com/jpishimwe/syncplayer/ui/widget/     # Glance ActionCallbacks
+app/src/main/java/com/jpishimwe/syncplayer/util/Logger.kt # logD: its text must not reach a release (#206)
+app/src/main/java/com/jpishimwe/syncplayer/data/remote/ArtistImageService.kt   # holds a log text the APK check looks for
+scripts/check-release-apk.sh                              # the APK check itself
 gradle/                                                   # version catalog + wrapper: every Dependabot bump
 *.gradle.kts, gradle.properties                           # build config, R8 options
 .github/                                                  # CI changes exercise the full path

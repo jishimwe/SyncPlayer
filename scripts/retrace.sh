@@ -56,11 +56,15 @@ fi
 # --- Is it the right one? --------------------------------------------------------------
 # Frames name their mapping since #206. Older traces say `SourceFile`, and cannot be checked.
 map_id=$(sed -n '/^# pg_map_id: /{s///;s/\r$//;p;q;}' "$mapping")
+if [ -z "$map_id" ]; then
+    [ "$build" = local ] || mapping=$cache/$asset
+    die "$mapping is empty or not an R8 mapping: delete it and try again"
+fi
 trace_ids=$(grep -oE 'r8-map-id-[0-9a-zA-Z]+' "$trace" | sort -u | sed 's/^r8-map-id-//' | paste -sd ' ' - || true)
 if [ -z "$trace_ids" ]; then
     echo "retrace: the trace names no map id, so nothing proves that it came from '$build'" >&2
 elif [ "$trace_ids" != "$map_id" ]; then
-    die "wrong mapping: the trace needs map id $trace_ids, and '$build' is ${map_id:-without one}"
+    die "wrong mapping: the trace needs map id $trace_ids, and '$build' is $map_id"
 fi
 
 # --- The tool --------------------------------------------------------------------------
