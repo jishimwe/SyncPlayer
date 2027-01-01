@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
 import { commandProblem, fileProblem, problem } from "./guard.mjs";
-import { coveredBy, emulatorState, judge, mainState, testedAs } from "./land.mjs";
+import { DOCS, ON_DEVICE, coveredBy, emulatorState, judge, mainState, testedAs } from "./land.mjs";
 import { git, here } from "./lib.mjs";
 import { ATTENDED, NEVER, floorFor, floorOfDiff } from "./tiers.mjs";
 import { AT_FIRST, PAGE_EVERY, PAGE_EVERY_AT_FIRST, WAIT_AT_MOST, loadState, maintainerActions, outcome } from "./wait.mjs";
@@ -43,6 +43,41 @@ function project(name) {
   return root;
 }
 const main = "app/src/main/java/com/jpishimwe/syncplayer";
+
+describe("workflows", () => {
+  const repo = join(here, "../..");
+  const workflow = (name) => readFileSync(join(repo, ".github/workflows", name), "utf8").replace(/\r/g, "");
+
+  test("instrumented.yml starts on a PR for the same files as land.mjs asks an emulator run for", () => {
+    const list = workflow("instrumented.yml").match(/\n {4}paths:\n((?: {6}- '.*'\n)+)/)[1];
+    const globs = [...list.matchAll(/'(.*)'/g)].map(([, glob]) => glob);
+    const pattern = (glob) =>
+      glob
+        .replace(/[.+()]/g, "\\$&")
+        .replace(/\*\*\/|\*\*|\*/g, (star) => ({ "**/": "(.*/)?", "**": ".*", "*": "[^/]*" })[star]);
+    const starts = new RegExp(`^(${globs.map(pattern).join("|")})$`);
+    const near = [
+      "app/src/androidTest/a/B.kt", "app/src/debug/res/values/a.xml", "app/src/main/res/a/b/c.xml", "app/src/main/resources/a.xml",
+      "app/src/test/java/com/jpishimwe/syncplayer/ui/ATest.kt", `${main}/di/AppModule.kt`, `${main}/data/LibraryReconciler.kt`,
+      `${main}/data/LibraryReconcilerHelper.kt`, `${main}/data/localization/A.kt`, `${main}/model/Song.kt`, `${main}/uikit/A.kt`,
+      "gradle.properties", "app/gradle.properties", "app/gradle/a.toml", "gradle/libs.versions.toml", "settings.gradle.kts",
+      "baselineprofile/build.gradle.kts", "AndroidManifest.xml", "app/src/debug/AndroidManifest.xml", "docs/status.md",
+    ];
+    for (const path of [...git(repo, "ls-files").split("\n"), ...near]) {
+      assert.equal(starts.test(path), ON_DEVICE.test(path), path);
+      assert.ok(!(DOCS.test(path) && starts.test(path)), `${path} is a document, which must start nothing`);
+    }
+  });
+
+  test("the check that land.mjs looks for waits for every other job in ci-shared.yml", () => {
+    const jobs = workflow("ci-shared.yml").split("\njobs:\n")[1];
+    const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);
+    const gate = jobs.split("\n  build-and-test:\n")[1];
+    assert.ok(names.length > 1);
+    assert.deepEqual(gate.match(/^ {4}needs: \[(.*)\]$/m)[1].split(", "), names.filter((name) => name !== "build-and-test"));
+    assert.match(gate, /^ {4}if: always\(\)$/m);
+  });
+});
 
 describe("tiers", () => {
   const cases = [
@@ -269,6 +304,8 @@ describe("land", () => {
     assert.equal(emulatorState([green], ["a"]), null, "another version");
     assert.equal(emulatorState([green], ["a", "b"]), "green", "kept through a clean update from main");
     assert.equal(emulatorState([entry("b", "completed", "cancelled"), green], ["b"]), "green");
+    assert.equal(emulatorState([entry("b", "completed", "skipped"), green], ["b"]), "green", "skipped on a draft");
+    assert.equal(emulatorState([entry("b", "completed", "skipped")], ["b"]), null);
     assert.equal(emulatorState([entry("b", "completed", "failure"), green], ["b"]), "red");
     assert.equal(emulatorState([entry("b", "completed", "timed_out")], ["b"]), "red");
     assert.equal(emulatorState([entry("b", "in_progress", ""), green], ["b"]), "running");

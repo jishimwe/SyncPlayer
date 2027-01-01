@@ -13,10 +13,11 @@ const MAINTAINER = "jishimwe";
 const BOT = "syncplayer-bot";
 const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
-const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
+export const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
 // Code with instrumented tests, the tests, and what can break either without touching them: libraries, build
 // files and settings, the manifest and dependency wiring. CI only compiles the tests; instrumented.yml runs them on an emulator.
-const ON_DEVICE =
+// It starts by itself on a PR with these paths: change them in both files, or test.mjs fails.
+export const ON_DEVICE =
   /^app\/src\/(androidTest\/|[^/]+\/res\/|main\/java\/com\/jpishimwe\/syncplayer\/(ui\/|model\/|di\/|data\/local\/|data\/LibraryReconciler\.kt$))|^gradle\/|^gradle\.properties$|\.gradle\.kts$|(^|\/)AndroidManifest\.xml$/;
 // How GitHub names an App. No user account can contain "/" or "[", so nobody can pose as the bot.
 const BOT_AS_AUTHOR = `app/${BOT}`; // gh pr view
@@ -60,9 +61,9 @@ export function testedAs(cwd, head, covered) {
   return covered.filter((commit) => !git(cwd, "diff", "--name-only", "--no-renames", commit, head).split("\n").some((path) => ON_DEVICE.test(path)));
 }
 
-/** runs: newest first. The last word on this version, or null. A cancelled run says nothing. */
+/** runs: newest first. The last word on this version, or null. A cancelled run, or a draft's skipped one, says nothing. */
 export function emulatorState(runs, commits) {
-  const latest = runs.find((entry) => commits.includes(entry.headSha) && entry.conclusion !== "cancelled");
+  const latest = runs.find((entry) => commits.includes(entry.headSha) && !["cancelled", "skipped"].includes(entry.conclusion));
   if (!latest) return null;
   if (latest.status !== "completed") return "running";
   return latest.conclusion === "success" ? "green" : "red";
@@ -120,7 +121,7 @@ export function judge(facts) {
   if (files.some((path) => ON_DEVICE.test(path))) {
     if (emulator === "red") refuse.push("the emulator tests failed");
     else if (emulator === "running") wait.push("the emulator tests are still running");
-    else if (emulator !== "green") wait.push("the emulator tests have not run on this version; start instrumented.yml on the branch");
+    else if (emulator !== "green") wait.push("the emulator tests have not run on this version; they start with the PR, or start instrumented.yml on the branch");
   }
 
   if (pr.mergeable === "CONFLICTING") refuse.push("it conflicts with main");

@@ -20,10 +20,10 @@ concurrency:
 permissions:
   contents: read
 
-# One job. The R8 gate always runs here: it is the backstop for the PR-side path filter's known
-# gap. Its assembleRelease also produces the APK, which used to be rebuilt from scratch in a
-# separate release-apk job (~10 min). The emulator tests moved to instrumented.yml, on demand
-# only. See docs/features/ci-cd/ci-minutes-plan.md.
+# The R8 gate always runs here: it is the backstop for the PR-side path filter's known gap. Its
+# assembleRelease also produces the APK, which used to be rebuilt from scratch in a separate
+# release-apk job (~10 min). The emulator tests are in instrumented.yml, which runs on PRs and on
+# demand, not here. See docs/features/ci-cd/ci-minutes-plan.md.
 jobs:
   build-and-test:
     uses: ./.github/workflows/ci-shared.yml

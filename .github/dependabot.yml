@@ -1,7 +1,7 @@
 version: 2
 updates:
   # One grouped PR a month, at most one open at a time: every Dependabot PR is a gradle/ change,
-  # which runs the R8 gate (~18 min of a 2,000-minute month). See ci-minutes-plan.md.
+  # which runs the R8 gate and the emulator tests. See ci-minutes-plan.md.
   - package-ecosystem: gradle
     directory: /
     schedule:

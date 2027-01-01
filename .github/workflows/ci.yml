@@ -1,8 +1,8 @@
 name: CI
 
-# Pull requests only, and only once they are ready: on GitHub Free a private repo has 2,000
-# minutes a month, and September 2026 ran out of them by the 21st. Branch pushes used to build
-# too, so a branch with an open PR built every commit twice. See ci-minutes-plan.md.
+# Pull requests only, and only once they are ready. Branch pushes used to build too, so a branch with
+# an open PR built every commit twice. Minutes are free while the repository is public; if it goes
+# private again, they are limited. See ci-minutes-plan.md.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,8 +24,8 @@ permissions:
 
 jobs:
   build-and-test:
-    # A draft still triggers the workflow; the job shows as skipped and bills nothing. Mark the
-    # PR ready once the four local gates are green to get one real run.
+    # A draft still triggers the workflow; the job shows as skipped. Mark the PR
+    # ready once the four local gates are green to get one real run.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     uses: ./.github/workflows/ci-shared.yml
     with:
