@@ -1,16 +1,17 @@
 ---
 type: plan
 feature: sync
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/sync
 ---
 
 # Sync redesign - Plan
 
-> **Waiting for approval. Nothing is built.** Issues: #174 (all sync faults) and #233 (changes made
+> **Steps 1 to 6 are on `main`.** v1.4.1-1 has steps 1 and 2 only. Steps 3 to 6 ship together, after a
+> phone-to-tablet test. Step 7, the clean-up, comes later. Issues: #174 (all sync faults) and #233 (changes made
 > during a sync). Today's sync is described in [[sync-design]], and the question that started this in
 > [[sync-many-sources-notes]].
 
