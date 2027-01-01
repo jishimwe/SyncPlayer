@@ -368,7 +368,8 @@ abstract class SyncPlayerDatabase : RoomDatabase()
 **Migrations:**
 
 A new migration gets an instrumented test with `MigrationTestHelper`, like `Migration20To21Test`. The
-plugin gives it the schemas. Versions before 20 have no JSON, so their tests build the tables by hand.
+plugin gives it the schemas; after a version bump, build twice before a device run, because the first test
+APK can miss the new file. Versions before 20 have no JSON, so their tests build the tables by hand.
 
 Phase 6 switched from `fallbackToDestructiveMigration` to explicit `Migration` objects. All future schema changes require a `Migration(from, to)`:
 

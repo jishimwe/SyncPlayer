@@ -38,7 +38,7 @@ class ExportedSchemaTest {
     @Test
     fun `every step up to the current version is registered`() {
         val registered =
-            Regex("""MIGRATION_(\d+)_(\d+)\)""")
+            Regex("""^\s*\)?\.addMigrations\(MIGRATION_(\d+)_(\d+)\)""", RegexOption.MULTILINE)
                 .findAll(File("$sources/di/DatabaseModule.kt").readText())
                 .map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
                 .toList()
