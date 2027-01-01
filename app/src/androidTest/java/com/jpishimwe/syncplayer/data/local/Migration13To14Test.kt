@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 /**
  * [MIGRATION_13_14] on a database that holds the pairs of #168, opened by Room itself, so its
  * schema validation runs on the migrated tables and views. The tables are built by hand from the
- * DDL Room generated at v13, because the project has `exportSchema = false`.
+ * DDL Room generated at v13, because versions before 20 have no exported schema.
  */
 @RunWith(AndroidJUnit4::class)
 class Migration13To14Test {
@@ -268,6 +268,7 @@ class Migration13To14Test {
                 MIGRATION_17_18,
                 MIGRATION_18_19,
                 MIGRATION_19_20,
+                MIGRATION_20_21,
             ).build()
 
     private fun create(

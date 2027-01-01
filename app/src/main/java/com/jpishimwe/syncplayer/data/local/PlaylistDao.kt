@@ -25,7 +25,7 @@ data class PlaylistEntity(
     @ColumnInfo(defaultValue = "0") val accountHidden: Boolean = false,
 )
 
-@Entity(tableName = "playlist_songs")
+@Entity(tableName = "playlist_songs", indices = [Index("playlistId", "position")])
 data class PlaylistSongCrossRef(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val playlistId: Long,

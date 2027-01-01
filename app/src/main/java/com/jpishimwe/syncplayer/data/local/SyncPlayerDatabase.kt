@@ -37,8 +37,8 @@ import com.jpishimwe.syncplayer.model.SongResolved
         AliasStateRow::class, AliasSyncAck::class, AliasSyncProgress::class, AliasSyncRetry::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 20,
-    exportSchema = false,
+    version = 21,
+    exportSchema = true,
 )
 @TypeConverters(RatingConverter::class)
 abstract class SyncPlayerDatabase : RoomDatabase() {

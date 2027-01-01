@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 private const val VISIBLE_RECORDING =
     "(recordingAccount IS NULL OR recordingAccount = (SELECT account FROM history_display_account WHERE singleton = 0))"
 
-@Entity(tableName = "listening_history", indices = [Index("fingerprint")])
+@Entity(tableName = "listening_history", indices = [Index("fingerprint"), Index("songId")])
 data class ListeningHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val songId: Long,

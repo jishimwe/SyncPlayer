@@ -17,10 +17,10 @@ import org.junit.runner.RunWith
  * [SyncPlayerDatabase.MIGRATION_9_10] (#91/#92 reconciliation columns) and
  * [SyncPlayerDatabase.MIGRATION_11_12] (#93 hygiene tables, hidden columns, `songs_resolved`).
  *
- * The project sets `exportSchema = false`, so there are no schema JSON assets for Room's
- * `MigrationTestHelper` to replay. Instead this builds the one table the migration touches at
- * its v8 shape, runs the migration SQL directly, and inspects the result with `PRAGMA`. The
- * index names asserted here are exactly the ones Room generates for `Song`'s `@Index` entries
+ * Versions before 20 have no exported schema JSON for Room's `MigrationTestHelper` to replay (a
+ * later step uses it, see [Migration20To21Test]). Instead this builds the one table the migration
+ * touches at its v8 shape, runs the migration SQL directly, and inspects the result with `PRAGMA`.
+ * The index names asserted here are exactly the ones Room generates for `Song`'s `@Index` entries
  * (`index_<table>_<column>`); a mismatch would fail Room's schema validation at runtime.
  */
 @RunWith(AndroidJUnit4::class)

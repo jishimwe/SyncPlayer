@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
     alias(libs.plugins.ktlint)
@@ -72,6 +73,9 @@ android {
                 "src/main/AndroidManifest.xml",
                 "src/main/res/xml/data_extraction_rules.xml",
             )
+            // ExportedSchemaTest reads these. Another task writes them, so that one goes first.
+            it.inputs.dir("schemas")
+            it.dependsOn("copyRoomSchemas")
         }
     }
 
@@ -80,6 +84,11 @@ android {
             force("androidx.test.espresso:espresso-core:3.7.0")
         }
     }
+}
+
+room {
+    // Commit what lands here. The plugin also gives it to androidTest as assets; no APK of the app holds it.
+    schemaDirectory("$projectDir/schemas")
 }
 
 baselineProfile {
@@ -179,6 +188,11 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.room.testing)
+    constraints {
+        // Instrumented tests must use the app's versions, and Navigation brings 1.7.3. With that,
+        // MigrationTestHelper dies with an AbstractMethodError. Debug only: release keeps its own.
+        debugImplementation(libs.kotlinx.serialization.core)
+    }
     androidTestImplementation(libs.kotlinx.coroutines.test)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
