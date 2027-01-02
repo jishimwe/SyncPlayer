@@ -35,6 +35,12 @@ internal object PlaybackStateKeys {
     val POSITION = longPreferencesKey("player_position")
     val REPEAT_MODE = intPreferencesKey("player_repeat_mode")
     val SHUFFLE = booleanPreferencesKey("player_shuffle")
+
+    /** The queue had played to its end, so there is nothing in it to resume. */
+    val ENDED = booleanPreferencesKey("player_ended")
+
+    /** The playlist the saved queue was started from. Written by [SavedQueueStore] only. */
+    val PLAYLIST_ID = longPreferencesKey("player_playlist_id")
 }
 
 /**
@@ -174,9 +180,15 @@ class SavedPlaybackSessionReader
 class SavedPlaybackSessionWriter
     @Inject
     constructor(
-        private val queueDao: QueueDao,
+        private val savedQueue: SavedQueueStore,
         private val dataStore: DataStore<Preferences>,
     ) {
+        /**
+         * For a queue that another app gives the player and that is not saved: the playlist is no
+         * longer what plays, now or after a restart.
+         */
+        suspend fun forgetPlaylist() = savedQueue.forgetPlaylist()
+
         /**
          * Saves [mediaItems] as the whole queue, to resume from the start of the one at
          * [startIndex]. Each item must carry the queue id stamped by [toMediaItem]: the app removes
@@ -197,7 +209,7 @@ class SavedPlaybackSessionWriter
                         position = position,
                     )
                 }
-            queueDao.replaceQueue(rows)
+            savedQueue.replace(rows, playlistId = null)
             // With the rows, not left to the next track change: the reader trusts the saved index
             // only while these ids match Room's.
             dataStore.edit { prefs ->
@@ -222,6 +234,7 @@ class SavedPlaybackSessionWriter
             positionMs: Long,
             repeatMode: @Player.RepeatMode Int,
             shuffleEnabled: Boolean,
+            ended: Boolean = false,
         ) {
             if (queueIndex < 0) return
             editOrLog { prefs ->
@@ -234,6 +247,7 @@ class SavedPlaybackSessionWriter
                         else -> RepeatMode.OFF.ordinal
                     }
                 prefs[PlaybackStateKeys.SHUFFLE] = shuffleEnabled
+                prefs[PlaybackStateKeys.ENDED] = ended
             }
         }
 

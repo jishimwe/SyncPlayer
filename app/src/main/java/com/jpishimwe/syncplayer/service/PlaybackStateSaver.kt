@@ -31,6 +31,11 @@ internal class PlaybackStateSaver(
         reason: Int,
     ) = save()
 
+    // A queue resumed at its very end can end without ever having played.
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) save()
+    }
+
     override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveModes()
@@ -46,6 +51,7 @@ internal class PlaybackStateSaver(
         val positionMs = player.currentPosition
         val repeatMode = player.repeatMode
         val shuffleEnabled = player.shuffleModeEnabled
-        scope.launch { writer.persist(queueIndex, positionMs, repeatMode, shuffleEnabled) }
+        val ended = player.playbackState == Player.STATE_ENDED
+        scope.launch { writer.persist(queueIndex, positionMs, repeatMode, shuffleEnabled, ended) }
     }
 }

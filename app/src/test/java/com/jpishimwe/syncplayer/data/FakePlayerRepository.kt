@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.model.QueueItem
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,6 +12,9 @@ import kotlinx.coroutines.flow.update
 class FakePlayerRepository : PlayerRepository {
     private val _playbackState = MutableStateFlow(PlayerUiState())
     override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
+
+    private val _playingPlaylistId = MutableStateFlow<Long?>(null)
+    override val playingPlaylistId: Flow<Long?> = _playingPlaylistId.asStateFlow()
 
     // Recorded calls for assertions
     var lastSeekPosition: Long? = null
@@ -82,9 +86,14 @@ class FakePlayerRepository : PlayerRepository {
     override suspend fun playSongs(
         songs: List<Song>,
         startIndex: Int,
+        playlistId: Long?,
     ) {
         lastPlayedSongs = songs
         lastPlayedStartIndex = startIndex
+        _playbackState.update { state ->
+            state.copy(queue = songs.mapIndexed { i, song -> QueueItem(song, i, "played-$i") })
+        }
+        _playingPlaylistId.value = playlistId
     }
 
     override suspend fun addToQueue(song: Song) {
@@ -143,6 +152,7 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun clearQueue() {
         clearQueueCallCount++
+        _playingPlaylistId.value = null
     }
 
     // Test helpers

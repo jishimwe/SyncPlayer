@@ -9,6 +9,7 @@ import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.PlaybackStateKeys
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
+import com.jpishimwe.syncplayer.data.SavedQueueStore
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
@@ -126,7 +127,11 @@ class SetMediaItemsExpansionTest {
             PlaybackLibrarySessionCallback(
                 browseTree = MediaBrowseTree(songRepository, mockk()),
                 savedSession = reader,
-                savedSessionWriter = SavedPlaybackSessionWriter(queueDao, dataStore),
+                savedSessionWriter =
+                    SavedPlaybackSessionWriter(
+                        SavedQueueStore(queueDao, dataStore),
+                        dataStore,
+                    ),
                 player = mockk(relaxed = true),
                 serviceScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
             )

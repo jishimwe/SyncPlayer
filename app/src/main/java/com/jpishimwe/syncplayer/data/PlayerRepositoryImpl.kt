@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,7 @@ class PlayerRepositoryImpl
         private val songRepository: SongRepository,
         private val dataStore: DataStore<Preferences>,
         private val shuffleDealer: ShuffleDealer = ShuffleDealer(),
+        private val savedQueue: SavedQueueStore = SavedQueueStore(queueDao, dataStore),
     ) : PlayerRepository {
         private companion object {
             // Defined in PlaybackStateKeys (SavedPlaybackSession.kt) rather than here: the widget
@@ -69,6 +71,8 @@ class PlayerRepositoryImpl
 
         private val _playbackState = MutableStateFlow(PlayerUiState())
         override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
+
+        override val playingPlaylistId: Flow<Long?> get() = savedQueue.playlistId
 
         private var mediaController: MediaController? = null
 
@@ -480,6 +484,7 @@ class PlayerRepositoryImpl
         override suspend fun playSongs(
             songs: List<Song>,
             startIndex: Int,
+            playlistId: Long?,
         ) {
             awaitSession()
             val controller = mediaController ?: return
@@ -506,8 +511,9 @@ class PlayerRepositoryImpl
                 )
             }
 
-            queueDao.replaceQueue(
+            savedQueue.replace(
                 songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, i) },
+                playlistId,
             )
         }
 
@@ -640,16 +646,17 @@ class PlayerRepositoryImpl
          *
          * A slot that never went through [toMediaItem] has no id to keep, so its row gets a new one.
          */
-        private suspend fun saveQueueRows() {
+        private suspend fun saveQueueRows(keepPlaylist: Boolean = true) {
             val controller = mediaController ?: return
             val slots = (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it) }
-            queueDao.replaceQueue(
+            savedQueue.update(
                 slots
                     .mapNotNull { slot -> slot.mediaId.toLongOrNull()?.let { slot to it } }
                     .mapIndexed { position, (slot, songId) ->
                         val id = slot.queueItemId() ?: UUID.randomUUID().toString()
                         QueueEntity(id, songId, position)
                     },
+                keepPlaylist,
             )
         }
 
@@ -689,6 +696,11 @@ class PlayerRepositoryImpl
                 songRepository.getSongsByIds(rows.map { it.songId }).first().associateBy { it.id }
             val prefs = dataStore.data.first()
             val saved = resumableQueue(rows, songsById.keys, prefs)
+            // No queue, no playlist. And one that had played to its end comes back paused on its
+            // last song, where its row would replay that song instead of starting over (#321).
+            if (saved.rows.isEmpty() || prefs[PlaybackStateKeys.ENDED] == true) {
+                savedQueue.forgetPlaylist()
+            }
 
             val controller = mediaController ?: return
             if (controller.mediaItemCount > 0) return // service alive — don't clobber
@@ -728,7 +740,9 @@ class PlayerRepositoryImpl
                 controller.removeMediaItem(i)
             }
 
-            saveQueueRows()
+            // The current song plays on, but it is no longer the playlist playing: its row must
+            // start it again rather than pause what is left.
+            saveQueueRows(keepPlaylist = false)
             persistCurrentState()
             syncQueueState()
         }
