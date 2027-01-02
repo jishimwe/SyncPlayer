@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
@@ -32,18 +31,8 @@ class MergedArtistRepository
                 ::mergedArtists,
             ).distinctUntilChanged().flowOn(defaultDispatcher)
 
-        /**
-         * Makes [name] its own artist again, whatever the spelling: two devices can each have merged
-         * another one, and undoing only one of those would change nothing.
-         */
-        suspend fun undo(name: String) {
-            val folded = NameSpellings.fold(name)
-            songRepository
-                .getArtistAliases()
-                .first()
-                .filter { it.deletedAt == 0L && NameSpellings.fold(it.variant) == folded }
-                .forEach { songRepository.unmergeArtist(it.variant) }
-        }
+        /** See [SongRepository.unmergeArtist]. The message and the page in Settings both use this. */
+        suspend fun undo(name: String) = songRepository.unmergeArtist(name)
     }
 
 /** Groups the live [aliases] under the artist each name is shown as. */

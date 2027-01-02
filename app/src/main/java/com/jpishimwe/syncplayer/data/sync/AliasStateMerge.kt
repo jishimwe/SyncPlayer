@@ -1,6 +1,7 @@
 package com.jpishimwe.syncplayer.data.sync
 
 import com.jpishimwe.syncplayer.data.AliasGraph
+import com.jpishimwe.syncplayer.data.NameSpellings
 import com.jpishimwe.syncplayer.data.local.AliasStateRow
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 
@@ -26,6 +27,15 @@ internal fun aliasWinners(
                 .thenBy { it.canonical },
         )
     }
+
+/** The merges among the [winners] that move [name], whatever its spelling. */
+internal fun liveMergesOf(
+    name: String,
+    winners: Collection<AliasStateRow>,
+): List<AliasStateRow> {
+    val folded = NameSpellings.fold(name)
+    return winners.filter { !it.deleted && NameSpellings.fold(it.variant) == folded }
+}
 
 internal fun projectAliases(
     rows: List<AliasStateRow>,

@@ -272,12 +272,18 @@ class SongRepositoryImpl
             }
         }
 
-        override suspend fun unmergeArtist(variant: String) {
-            if (aliasEdits != null) return aliasEdits.edit(variant, null)
+        override suspend fun unmergeArtist(name: String) {
+            if (aliasEdits != null) return aliasEdits.undo(name)
             transactions.run {
-                if (artistAliasDao.getByVariant(variant) != null) {
-                    artistAliasDao.tombstone(variant, System.currentTimeMillis())
-                    changes.record(SyncChange.ARTIST_ALIAS, variant)
+                val folded = NameSpellings.fold(name)
+                for (alias in artistAliasDao.getAllRows()) {
+                    if (alias.deletedAt != 0L ||
+                        NameSpellings.fold(alias.variant) != folded
+                    ) {
+                        continue
+                    }
+                    artistAliasDao.tombstone(alias.variant, System.currentTimeMillis())
+                    changes.record(SyncChange.ARTIST_ALIAS, alias.variant)
                 }
             }
         }

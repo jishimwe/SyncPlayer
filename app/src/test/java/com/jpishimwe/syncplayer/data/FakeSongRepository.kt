@@ -216,8 +216,9 @@ class FakeSongRepository : SongRepository {
             ArtistAliasEntity(variant, canonical, lastModified = 1)
     }
 
-    override suspend fun unmergeArtist(variant: String) {
-        aliasesFlow.value = aliasesFlow.value.filter { it.variant != variant }
+    override suspend fun unmergeArtist(name: String) {
+        val folded = NameSpellings.fold(name)
+        aliasesFlow.value = aliasesFlow.value.filter { NameSpellings.fold(it.variant) != folded }
     }
 
     override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = aliasesFlow
