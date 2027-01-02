@@ -22,10 +22,11 @@ What our own logger leaves in logcat (`adb logcat -s SyncPlayer`):
 
 | Call | Debug | Release |
 |---|---|---|
-| `logD`, `logW` | yes | **no**, stripped by R8 |
-| `logE` | yes | yes, but its `package:Class:function:line` prefix is meaningless there. Read the message and the stack |
+| `logD` | yes | **no**, stripped by R8 |
+| `logI`, `logW`, `logE` | yes | yes. Each line carries its subsystem (`SYNC`, `AUTH`, …). The `package:Class:function:line` prefix is debug only |
 
-So a release that skipped a sync document, or anything else that only calls `logW`, says nothing.
+Releases up to `v1.5.0-3` are older than this table: they strip `logW` too, so a skipped sync document says nothing there.
+Logcat is still a ring buffer, so read it soon after the failure.
 
 ## 2. Where to look first
 
@@ -33,10 +34,11 @@ So a release that skipped a sync document, or anything else that only calls `log
 |---|---|---|
 | The app closed | The crash stack (section 3), then de-obfuscate it (section 4) | A crash, or the system ended the process |
 | Works in debug, fails in release | The same steps on a local `assembleRelease` on the tablet | R8 removed something found by reflection (`app/proguard-rules.pro`), or timing |
-| Sync shows an error, or did not run | `SyncPlayer` in logcat, for `sync() failed`; then `dumpsys jobscheduler` | No network, signed out, or the worker was stopped |
+| Sync shows an error, or did not run | `SyncPlayer` in logcat, for `SYNC \| sync() failed`; then `dumpsys jobscheduler` | No network, signed out, or the worker was stopped |
+| Something is missing after a sync | `SyncPlayer` in logcat, for `unreadable`: a cloud document was skipped | An older or damaged document |
 | A widget tap does nothing | The events log, for `am_proc_bad` | The system refuses to start the app after crashes; opening it clears that |
 | Headset or car buttons act on another app | `dumpsys media_session` | Another player, often Samsung Music, owns the active session |
-| An empty list in the car | `MediaSessionStub` in logcat | An exception while building the list; we log nothing ourselves |
+| An empty list in the car | `MediaSessionStub` in logcat | An exception while building the list; we log nothing ourselves yet |
 
 ## 3. Capture
 
@@ -99,7 +101,7 @@ bash scripts/check-release-apk.sh app/build/outputs/apk/release/app-release.apk 
 ```
 
 It fails if the APK and the mapping are from different builds, if stack traces do not carry the map id,
-or if the text of three chosen `logD` calls reached the APK. CI runs it after the R8 keep-rule gates. If it
+or if the text of three chosen `logD` calls reached the APK, or if the text of a chosen `logW` call did not. CI runs it after the R8 keep-rule gates. If it
 says a marker is no longer in the sources, a log message was reworded: pick another in the script, from code
 that release really runs.
 

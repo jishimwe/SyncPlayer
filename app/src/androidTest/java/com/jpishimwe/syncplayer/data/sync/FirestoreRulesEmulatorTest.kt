@@ -159,11 +159,22 @@ class FirestoreRulesEmulatorTest {
         assertEquals(document.path, expected, stored.data)
     }
 
-    /** The user document, then the two depths the app stores data at. */
+    /**
+     * The user document first, a document at the deepest level last, and between them one in every
+     * other collection the app writes to. Access is granted if any rule allows it, so an extra rule
+     * on one collection shows only if that collection is here. Add each new one.
+     */
     private fun pathsOf(account: String) =
         listOf(
             "users/$account",
+            "users/$account/songs/$DOCUMENT",
+            "users/$account/playlists/$DOCUMENT",
+            "users/$account/artistAliases/$DOCUMENT",
             "users/$account/history/$DOCUMENT",
+            "users/$account/sync/2/devices/$DOCUMENT",
+            "users/$account/sync/2/songStates/$DOCUMENT",
+            "users/$account/sync/2/playlistStates/$DOCUMENT",
+            "users/$account/sync/2/aliasStates/$DOCUMENT",
             "users/$account/sync/2/plays/$DOCUMENT",
         )
 

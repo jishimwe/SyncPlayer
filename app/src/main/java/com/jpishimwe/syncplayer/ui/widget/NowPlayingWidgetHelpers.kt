@@ -5,7 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.unit.Dp
 import androidx.core.net.toUri
-import com.jpishimwe.syncplayer.util.logE
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logW
 
 // Pure/utility helpers for NowPlayingWidget.kt, split out along the composable / sections /
 // helpers seam MiniPlayer.kt uses (issue #37).
@@ -89,6 +90,7 @@ internal fun decodeSampledAlbumArt(
             BitmapFactory.decodeStream(stream, null, options)
         }
     } catch (e: Exception) {
-        logE("Failed to load album art", e)
+        // No stack: a track with no cover is not an error.
+        logW(LogTag.WIDGET, "No album art: ${e.javaClass.simpleName}")
         null
     }

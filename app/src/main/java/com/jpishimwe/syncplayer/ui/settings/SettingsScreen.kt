@@ -9,8 +9,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -45,7 +43,7 @@ fun SettingsScreen(
         uiState = uiState,
         onSignIn = {
             scope.launch {
-                try {
+                signInEvent {
                     val request =
                         GetCredentialRequest
                             .Builder()
@@ -59,20 +57,8 @@ fun SettingsScreen(
                             ).build()
 
                     val result = credentialManager.getCredential(context, request)
-                    val googleIdToken =
-                        GoogleIdTokenCredential
-                            .createFrom(
-                                result.credential.data,
-                            ).idToken
-
-                    viewModel.onEvent(SettingsEvent.SignInWithToken(googleIdToken))
-                } catch (e: GetCredentialCancellationException) {
-                    // User dismissed the Credential Manager sheet — a silent no-op, not a failure.
-                } catch (e: GetCredentialException) {
-                    viewModel.onEvent(SettingsEvent.SignInError(e.message ?: "Sign-in failed"))
-                }
-                // CancellationException is deliberately not caught: it must propagate so a
-                // cancelled sign-in coroutine unwinds normally rather than raising a fake error.
+                    GoogleIdTokenCredential.createFrom(result.credential.data).idToken
+                }?.let(viewModel::onEvent)
             }
         },
         onSignOut = { viewModel.onEvent(SettingsEvent.SignOut) },

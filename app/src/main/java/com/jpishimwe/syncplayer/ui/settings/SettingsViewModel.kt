@@ -7,7 +7,10 @@ import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logE
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,7 +71,10 @@ class SettingsViewModel
                     viewModelScope.launch {
                         try {
                             authRepository.signInWithToken(event.idToken)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
+                            logE(LogTag.AUTH, "Sign-in failed", e)
                             onEvent(SettingsEvent.SignInError(e.message ?: "Unknown error"))
                         }
                     }

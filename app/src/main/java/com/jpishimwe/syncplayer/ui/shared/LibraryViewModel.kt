@@ -1,13 +1,11 @@
 package com.jpishimwe.syncplayer.ui.shared
 
-import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.ArtistImageRepository
 import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.data.SongRepository
@@ -17,6 +15,9 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.navigation.LibraryTab
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logE
+import com.jpishimwe.syncplayer.util.logW
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,19 +36,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-// Task 28c: BY_TITLE/BY_ALBUM used to read as nouns ("Songs", "Albums"), so the strip's active
-// sort chip could read "SORT: SONGS". The other four already read correctly.
-enum class SortOrder(
-    @StringRes val labelRes: Int,
-) {
-    BY_TITLE(R.string.sort_order_title),
-    BY_ARTIST(R.string.sort_order_artist),
-    BY_ALBUM(R.string.sort_order_album),
-    BY_DURATION(R.string.sort_order_duration),
-    BY_DATE_ADDED(R.string.sort_order_date_added),
-    BY_PLAY_COUNT(R.string.sort_order_play_count),
-}
 
 /**
  * Unfiltered library totals — the `N` in the library strip's `n of N`. [LibraryUiState.Loaded]
@@ -227,7 +215,10 @@ class LibraryViewModel
                     // thrown exception (the pre-#94 behaviour) could block rescans for 24h across
                     // restarts on e.g. a revoked permission or an unmounted card.
                     libraryScanGate.markScanned(System.currentTimeMillis())
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
+                    logE(LogTag.LIBRARY, "Library refresh failed", e)
                     refreshError.value = e.message ?: "Unknown error"
                 } finally {
                     _isRefreshing.value = false
@@ -286,15 +277,18 @@ class LibraryViewModel
                             .filter { it.isNotEmpty() }
                             .first()
                     // Every artist: the repository answers from its cache, and paces its requests
+                    var failure: Exception? = null
                     for (artist in artists) {
                         try {
                             artistImageRepository.getArtistImageUrl(artist.name)
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
                             // Skip failed fetches — don't abort remaining artists
+                            failure = e
                         }
                     }
+                    failure?.let { logW(LogTag.IMAGES, "Some artist pictures were skipped", it) }
                 }
         }
     }

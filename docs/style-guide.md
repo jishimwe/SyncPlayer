@@ -695,11 +695,31 @@ suspend fun getSongById(id: String): Result<Song> {
         } else {
             Result.failure(NotFoundException("Song not found"))
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.failure(e)
     }
 }
 ```
+
+### Caught exceptions and logging
+
+1. In a `suspend` context, `catch (e: CancellationException) { throw e }` comes first.
+2. Every other catch logs, or carries a comment saying why silence is right.
+3. Log once, where the failure is handled. Do not log and rethrow.
+4. Repeating failures log on change, not per item.
+5. Do not use `runCatching` around suspending calls: it swallows cancellation.
+
+| Call | Use it for | Release |
+|---|---|---|
+| `logD` | Developer trace. The only call that may name songs, artists, playlists or paths | stripped |
+| `logI(LogTag.X, …)` | One line per milestone | kept |
+| `logW(LogTag.X, …)` | Something was wrong and the app carried on degraded | kept |
+| `logE(LogTag.X, …, e)` | An operation the user or a schedule asked for failed | kept |
+
+Never log an ID token, an email address, a display name or a full uid, in any build. The messages of exceptions
+we throw ourselves follow the same rule, because `logE` prints them.
 
 ### ViewModel Level
 

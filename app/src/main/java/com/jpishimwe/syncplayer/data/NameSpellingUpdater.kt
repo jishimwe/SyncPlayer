@@ -3,6 +3,7 @@ package com.jpishimwe.syncplayer.data
 import com.jpishimwe.syncplayer.data.local.ArtistAliasDao
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.di.ApplicationScope
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CoroutineScope
@@ -52,12 +53,17 @@ class NameSpellingUpdater
                         NameSpellings::of,
                     ).collect { map -> emit(map to dao.replaceAll(map)) }
                 }.retry(RETRIES) {
-                    logE("Updating the name spellings failed, trying again", it)
+                    logE(LogTag.LIBRARY, "Updating the name spellings failed, trying again", it)
                     delay(RETRY_DELAY_MS)
                     true
-                }.catch { logE("Name spellings are not updated until the next start", it) }
-                    .collect { (map, wrote) ->
-                        logD("spellings: ${map.artists.size}+${map.albums.size} wrote=$wrote")
-                    }
+                }.catch {
+                    logE(
+                        LogTag.LIBRARY,
+                        "Name spellings are not updated until the next start",
+                        it,
+                    )
+                }.collect { (map, wrote) ->
+                    logD("spellings: ${map.artists.size}+${map.albums.size} wrote=$wrote")
+                }
             }
     }

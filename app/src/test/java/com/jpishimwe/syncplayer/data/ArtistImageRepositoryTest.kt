@@ -1,8 +1,12 @@
 package com.jpishimwe.syncplayer.data
 
+import android.util.Log
 import com.jpishimwe.syncplayer.data.local.ArtistImageDao
 import com.jpishimwe.syncplayer.data.remote.ArtistImageService
 import com.jpishimwe.syncplayer.model.ArtistImage
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,6 +158,53 @@ class ArtistImageRepositoryTest {
             assertEquals(1_000L, currentTime)
         }
 
+    @Test
+    fun `a failure is logged when its kind changes, not for every artist`() =
+        runTest {
+            val warnings = mutableListOf<String>()
+            mockkStatic(Log::class)
+            try {
+                every { Log.w(any(), capture(warnings), any()) } returns 0
+
+                service.failure = IOException("offline")
+                repository.getArtistImageUrl("A")
+                repository.getArtistImageUrl("B")
+                assertEquals(1, warnings.size, warnings.toString())
+
+                service.failure = IllegalStateException("broken")
+                repository.getArtistImageUrl("C")
+                assertEquals(2, warnings.size, warnings.toString())
+
+                // A success in between makes the next failure news again.
+                service.failure = null
+                repository.getArtistImageUrl("D")
+                service.failure = IllegalStateException("broken")
+                repository.getArtistImageUrl("E")
+                assertEquals(3, warnings.size, warnings.toString())
+            } finally {
+                unmockkStatic(Log::class)
+            }
+        }
+
+    @Test
+    fun `a picture that cannot be saved keeps its stack in the log`() =
+        runTest {
+            val stacks = mutableListOf<Throwable>()
+            val failure = IllegalStateException("disk full")
+            mockkStatic(Log::class)
+            try {
+                every { Log.w(any(), any<String>(), capture(stacks)) } returns 0
+                dao.writeFailure = failure
+                service.nextResult = "https://example.com/a.jpg"
+
+                assertNull(repository.getArtistImageUrl("A"))
+
+                assertEquals(listOf<Throwable>(failure), stacks)
+            } finally {
+                unmockkStatic(Log::class)
+            }
+        }
+
     private fun daysAgo(days: Int) = System.currentTimeMillis() - days * 24 * 60 * 60 * 1000L
 }
 
@@ -162,7 +213,10 @@ private class FakeArtistImageDao : ArtistImageDao {
 
     override suspend fun getByArtistName(name: String): ArtistImage? = store[name]
 
+    var writeFailure: Exception? = null
+
     override suspend fun insertOrReplace(entity: ArtistImage) {
+        writeFailure?.let { throw it }
         store[entity.artistName] = entity
     }
 

@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.data.sync
 
+import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
@@ -15,10 +16,13 @@ import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -203,6 +207,39 @@ class SyncRepositoryImplTest {
             every { query.get(Source.SERVER) } returns Tasks.forResult(snapshot)
 
             assertEquals(listOf(event), repository.pullHistoryEvents("u", 0L))
+        }
+
+    @Test
+    fun `many unreadable documents write one release line without a path`() =
+        runTest {
+            val songs = mockk<CollectionReference>()
+            every { userDoc.collection("songs") } returns songs
+            val bad =
+                listOf("first", "second").map { id ->
+                    val doc = mockk<QueryDocumentSnapshot>(relaxed = true)
+                    every { doc.id } returns id
+                    every { doc.toObject(FirestoreSongMetadata::class.java) } throws
+                        RuntimeException("Could not deserialize object")
+                    doc
+                }
+            val snapshot = mockk<QuerySnapshot>()
+            every { snapshot.documents } returns bad
+            every { songs.get(Source.SERVER) } returns Tasks.forResult(snapshot)
+            val warnings = mutableListOf<String>()
+            mockkStatic(Log::class)
+            try {
+                every { Log.w(any(), capture(warnings), any()) } returns 0
+
+                repository.pullAllSongMetadata("u")
+
+                assertEquals(1, warnings.size, warnings.toString())
+                assertTrue(
+                    warnings.single().endsWith("FirestoreSongMetadata: 2 unreadable, first first"),
+                    warnings.single(),
+                )
+            } finally {
+                unmockkStatic(Log::class)
+            }
         }
 
     /** `toObject` returns null for an empty document, but mockk types its stubs non-null. */
