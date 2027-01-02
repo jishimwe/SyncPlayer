@@ -95,10 +95,11 @@ rules completely, so a change made in the console is lost. Merging publishes not
 
    **Stop if a line reports an error, or if the last one prints anything**: the folder does not hold the merged
    rules, and publishing would send the wrong ones. PowerShell goes on after an error, so read all the output.
-5. Only then publish. The command sends the file that is in the folder:
+5. Only then publish. Only the maintainer runs this, never an agent. The command sends the file that is in the
+   folder:
 
    ```powershell
-   firebase deploy --only firestore:rules --project <project-id>
+   firebase.cmd deploy --only firestore:rules --project <project-id>
    ```
 
    Check the project id before you press Enter: the command changes whichever project you name.
@@ -107,10 +108,11 @@ rules completely, so a change made in the console is lost. Merging publishes not
    listeners that are already open up to 10 minutes.
 7. Delete the file in `docs/gates/`.
 
-**Once per PC**: install the tool with `npm install -g firebase-tools` (it needs Node.js 22 or later), then
-sign in with `firebase login`, using the Google account that owns the project.
+**Once per PC**: install the tool with `npm.cmd install -g firebase-tools` (it needs Node.js 22 or later), then
+sign in with `firebase.cmd login`, using the Google account that owns the project. Keep the `.cmd`: without it,
+Windows PowerShell 5.1 refuses both commands, because it blocks scripts by default.
 
-**The project id** is in the Firebase console under **Settings > General**, and `firebase projects:list` shows it
+**The project id** is in the Firebase console under **Settings > General**, and `firebase.cmd projects:list` shows it
 too. Give it on the command line. Do not commit it, and do not add a `.firebaserc`.
 
 Official guides: [publishing rules](https://firebase.google.com/docs/rules/manage-deploy),
