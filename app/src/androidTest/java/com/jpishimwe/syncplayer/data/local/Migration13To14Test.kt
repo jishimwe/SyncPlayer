@@ -269,6 +269,7 @@ class Migration13To14Test {
                 MIGRATION_18_19,
                 MIGRATION_19_20,
                 MIGRATION_20_21,
+                MIGRATION_21_22,
             ).build()
 
     private fun create(

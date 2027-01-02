@@ -89,6 +89,32 @@ class MatchedPlaylistRecoveryTest {
     fun close() = db.close()
 
     @Test
+    fun removingOneSameFingerprintFileKeepsTheOtherSyncedOccurrence() =
+        runBlocking {
+            val twin = songs.first().copy(id = 4)
+            db.songDao().insertAll(listOf(twin))
+            val fingerprint = fingerprints.first()
+            db.songFingerprintDao().put(listOf(SongFingerprintRow(twin.id, fingerprint)))
+            db.playlistDao().replacePlaylistSongs(
+                listOf(
+                    PlaylistSongCrossRef(playlistId = duplicate, songId = twin.id, position = 2),
+                ),
+            )
+            val cloud = legacy.copy(songs = legacy.songs + FirestorePlaylistSong(fingerprint, 2))
+            val keep = makeSyncedCopy(cloud)
+
+            repository.removeSongFromPlaylist(duplicate, songs.first().id)
+            assertEquals(listOf(2L, twin.id), db.playlistStateDao().displaySongIds(duplicate))
+            recover(cloud)
+
+            assertNull(db.playlistStateDao().display(duplicate))
+            assertEquals(keep, syncedRow().id)
+            val surviving = db.playlistStateDao().entries(ACCOUNT, PLAYLIST)
+            assertEquals(listOf(fingerprints[1], fingerprint), surviving.map { it.fingerprint })
+            assertEquals("old:$fingerprint:2", surviving.last().entryId)
+        }
+
+    @Test
     fun retainedRenameCannotUndoNewerCloudName() =
         runBlocking {
             db.playlistDao().renamePlaylist(duplicate, legacy.name, 2000)
@@ -206,11 +232,11 @@ class MatchedPlaylistRecoveryTest {
         )
     }
 
-    private suspend fun makeSyncedCopy(): Long {
+    private suspend fun makeSyncedCopy(cloud: FirestorePlaylist = legacy): Long {
         val store = db.playlistStateDao()
         val original = checkNotNull(store.identity("", PLAYLIST))
         store.removeIdentity("", PLAYLIST)
-        recover(legacy)
+        recover(cloud)
         store.putIdentity(original)
         return syncedRow().id.also { check(it != duplicate) }
     }

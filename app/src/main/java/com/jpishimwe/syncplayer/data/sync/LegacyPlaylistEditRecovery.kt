@@ -59,6 +59,17 @@ internal suspend fun SyncPlayerDatabase.recoverLegacyPlaylistEdits(
                 local.deletedAt == 0L &&
                 local.lastModified > legacyModifiedAt
         val revived = before.deleted && newerRename
+        val localOperations =
+            if (notes.any {
+                    it.operationId != null &&
+                        (it.operation == "add" || it.operation == "remove")
+                }
+            ) {
+                val authored = store.authored("", playlistId, PLAYLIST_LOCAL_WRITER) ?: continue
+                listOf(authored).decoded()
+            } else {
+                emptyList()
+            }
         val recovered =
             if (revived) {
                 val accountOperations = store.forPlaylist(account, playlistId).decoded()
@@ -85,6 +96,7 @@ internal suspend fun SyncPlayerDatabase.recoverLegacyPlaylistEdits(
                 replayPlaylistNotes(
                     initial,
                     notes,
+                    localOperations,
                     local,
                     fingerprints,
                     before.name,
@@ -120,6 +132,7 @@ private suspend fun SyncPlayerDatabase.removeRecoveredNotes(
 private fun replayPlaylistNotes(
     initial: List<PlaylistOperation>,
     notes: List<PlaylistEditNote>,
+    localOperations: List<PlaylistOperation>,
     local: PlaylistEntity,
     fingerprints: List<String>,
     legacyName: String?,
@@ -136,7 +149,10 @@ private fun replayPlaylistNotes(
         if (note.retainedForJoin && note.isOutdated(local, fingerprints)) continue
         val naming = note.operation == "rename" || note.operation == "create"
         if (naming && local.lastModified <= legacyModifiedAt && note.value != legacyName) continue
-        if (note.operation == "move") {
+        if (note.operationId != null && (note.operation == "add" || note.operation == "remove")) {
+            continue
+        }
+        if (note.operation == "move" || (note.operationId != null && note.operation == "order")) {
             reorderOccurrences = true
             continue
         }
@@ -150,6 +166,7 @@ private fun replayPlaylistNotes(
             "$noteScope:${note.operationId ?: note.id}:${note.revision}",
         )
     }
+    if (localOperations.isNotEmpty()) replay.recoverV150Membership(localOperations, noteScope)
     if (reorderOccurrences) {
         // A v1.5.0 move names a local occurrence. Replay the order using account occurrences.
         replay.apply(PlaylistEdit("order", fingerprints.joinToString(",")), "$noteScope:order")
