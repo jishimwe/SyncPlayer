@@ -259,8 +259,8 @@ Differences from the text:
 
 - `PlaybackEventLogger` also writes a line for the end of the queue and for a stop. Neither changes `playWhenReady`,
   so the music would stop with no line. A start after them, or after an error, is `play again`, for the same reason.
-- A player that is already paused writes nothing but an error. Media3 also reports a new reason during a pause, such as
-  unplugged headphones, and that line would hide why the music stopped.
+- Once the music has stopped, only an error or a new start is written. Media3 also reports unplugged headphones or a
+  call after a pause or the end of the queue, and that line would hide why the music stopped.
 - It prints a media id only if that is a number. Another app can send any text, and a browse id holds an artist or
   album name.
 - "User request" is every `play()` or `pause()` call: the app, the widget, a headset and the car look the same.

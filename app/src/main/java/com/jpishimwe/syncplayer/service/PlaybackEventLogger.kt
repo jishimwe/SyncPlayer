@@ -14,80 +14,88 @@ import com.jpishimwe.syncplayer.util.logW
  * Writes the lines that answer "why did the music stop?" (#206). It sits on the service's player,
  * because the widget, the car and a phone in a pocket play without the app's UI.
  *
- * The last line must be the reason for the silence, so a player that is already paused writes nothing
- * but an error. It only reads the player. Nothing is logged per track or per position.
+ * The last line must be the reason for the silence. So once the music has stopped, for whatever
+ * reason, only an error or a new start is written. It only reads the player. Nothing is logged per
+ * track or per position.
  */
 @OptIn(UnstableApi::class)
 internal class PlaybackEventLogger(
     private val player: Player,
 ) : Player.Listener,
     MediaSessionService.Listener {
-    private var meantToPlay = player.playWhenReady
+    // Started, and no reason for silence written since. Not the same as playWhenReady, which stays
+    // true when the queue ends and when the player stops or fails.
+    private var started = false
 
-    // The queue ended, or the player stopped or failed. playWhenReady stays true through all three.
-    private var finished = false
+    // As the callbacks report them. The player itself can already be a step further.
+    private var playWhenReady = player.playWhenReady
+    private var suppression = player.playbackSuppressionReason
     private var refusalLogged = false
 
     // "User request" is every play() and pause() call: a tap here, but also the widget, a headset
-    // button and the car. The player cannot tell them apart.
+    // button and the car. The player cannot tell them apart. Media3 also calls this when only the
+    // reason changed, such as headphones that are unplugged during a pause.
     override fun onPlayWhenReadyChanged(
         playWhenReady: Boolean,
         reason: Int,
     ) {
-        // Media3 also calls this when only the reason changed, such as headphones that are unplugged
-        // during a pause. That did not stop the music.
-        if (playWhenReady == meantToPlay) return
-        meantToPlay = playWhenReady
-        if (playWhenReady) startPlay()
-        val action = if (playWhenReady) "play" else "pause"
-        logI(LogTag.PLAYBACK, "$action: ${playWhenReadyReason(reason)}, ${song()}")
-    }
-
-    // Silent although playWhenReady is still true: a phone call, for example.
-    override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-        if (!player.playWhenReady) return
-        val event =
-            if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
-                "hold over"
-            } else {
-                "on hold: ${suppressionReason(playbackSuppressionReason)}"
-            }
-        logI(LogTag.PLAYBACK, "$event, ${song()}")
-    }
-
-    override fun onPlaybackStateChanged(playbackState: Int) {
-        val wasFinished = finished
-        finished = playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE
-        if (!player.playWhenReady) return
-        when {
-            playbackState == Player.STATE_ENDED ->
-                logI(LogTag.PLAYBACK, "end of the queue, ${song()}")
-            playbackState == Player.STATE_IDLE ->
-                // An error also ends in IDLE, and has its own line.
-                if (player.playerError == null) logI(LogTag.PLAYBACK, "stopped, ${song()}")
-            wasFinished -> {
-                startPlay()
-                logI(LogTag.PLAYBACK, "play again, ${song()}")
-            }
+        this.playWhenReady = playWhenReady
+        if (playWhenReady) {
+            start("play: ${playWhenReadyReason(reason)}")
+        } else {
+            silence("pause: ${playWhenReadyReason(reason)}")
         }
     }
 
-    private fun startPlay() {
-        finished = false
-        refusalLogged = false
+    // On hold is silent although it still plays for Media3: a phone call, for example.
+    override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+        suppression = playbackSuppressionReason
+        if (!started) return
+        if (suppression == Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+            logI(LogTag.PLAYBACK, "hold over, ${song()}")
+        } else {
+            logHold()
+        }
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        when (playbackState) {
+            Player.STATE_ENDED -> silence("end of the queue")
+            // An error also ends in IDLE, after its own line.
+            Player.STATE_IDLE -> silence("stopped")
+            else -> if (playWhenReady) start("play again")
+        }
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        started = false
         logE(LogTag.PLAYBACK, "error ${error.errorCodeName}, ${song()}", error)
     }
 
     // Media3 drops the refusal when nobody listens, and the music plays on until the system stops
     // the app. It tries again at every notification update, so this is one line per play.
     override fun onForegroundServiceStartNotAllowedException() {
-        if (refusalLogged) return
+        if (!started || refusalLogged) return
         refusalLogged = true
         logW(LogTag.PLAYBACK, "the system refused the foreground service, ${song()}")
     }
+
+    private fun start(event: String) {
+        if (started) return
+        started = true
+        refusalLogged = false
+        logI(LogTag.PLAYBACK, "$event, ${song()}")
+        if (suppression != Player.PLAYBACK_SUPPRESSION_REASON_NONE) logHold()
+    }
+
+    private fun silence(reason: String) {
+        if (!started) return
+        started = false
+        logI(LogTag.PLAYBACK, "$reason, ${song()}")
+    }
+
+    private fun logHold() =
+        logI(LogTag.PLAYBACK, "on hold: ${suppressionReason(suppression)}, ${song()}")
 
     // Our songs have a number as media id. Another app can send any text, and a browse id holds the
     // artist's or the album's name, so nothing but a number is printed.

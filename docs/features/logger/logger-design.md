@@ -58,7 +58,8 @@ What each subsystem writes in a release, apart from failures logged where they a
 | `E APP \| worker SyncWorker not created, attempt=0` and `… threw, attempt=0`, with the stack | The WorkManager handlers in `SyncPlayerApplication`, also for the workers of libraries |
 
 `song=` is a number, `none` (an empty player) or `unknown` (an id that is not a number, which could hold a name).
-A player that is already paused writes nothing but an error, so that the last line stays the reason for the silence.
+Once the music has stopped, for whatever reason, only an error or a new start is written, so that the last line stays
+the reason for the silence.
 "User request" is any `play()` or `pause()` call, so the widget, a headset and the car count too.
 
 ## Implementation Notes
