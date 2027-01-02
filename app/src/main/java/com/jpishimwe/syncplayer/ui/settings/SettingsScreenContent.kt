@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import com.jpishimwe.syncplayer.ui.components.clearOfMiniPlayer
 
 private val SyncSpinnerSize = 24.dp
 
@@ -50,6 +51,7 @@ fun SettingsScreenContent(
     onSnackbarDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenMergedArtists: () -> Unit = {},
+    isPlayerVisible: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
@@ -81,7 +83,7 @@ fun SettingsScreenContent(
             }
 
             is SettingsUiState.Loaded -> {
-                LazyColumn(contentPadding = padding) {
+                LazyColumn(contentPadding = padding.clearOfMiniPlayer(isPlayerVisible)) {
                     item {
                         AccountRow(
                             authState = uiState.authState,

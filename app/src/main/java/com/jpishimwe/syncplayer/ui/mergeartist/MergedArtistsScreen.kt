@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +39,7 @@ import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.MergedArtist
 import com.jpishimwe.syncplayer.model.MergedName
 import com.jpishimwe.syncplayer.ui.components.ListRowDefaults
-import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.components.clearOfMiniPlayer
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import com.jpishimwe.syncplayer.ui.theme.Spacing
@@ -94,13 +93,12 @@ fun MergedArtistsScreenContent(
             )
         },
     ) { padding ->
-        val top = padding.calculateTopPadding()
-        val bottom = rememberMiniPlayerInset(isPlayerVisible)
+        val contentPadding = padding.clearOfMiniPlayer(isPlayerVisible)
         when {
             uiState !is MergedArtistsUiState.Loaded -> Unit
-            uiState.artists.isEmpty() -> NoMergedArtists(top, bottom)
+            uiState.artists.isEmpty() -> NoMergedArtists(contentPadding)
             else ->
-                LazyColumn(contentPadding = PaddingValues(top = top, bottom = bottom)) {
+                LazyColumn(contentPadding = contentPadding) {
                     item(key = "help") {
                         Text(
                             text = stringResource(R.string.merged_artists_help),
@@ -196,16 +194,13 @@ private fun NameRow(
 }
 
 @Composable
-private fun NoMergedArtists(
-    top: Dp,
-    bottom: Dp,
-) {
+private fun NoMergedArtists(contentPadding: PaddingValues) {
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = top, bottom = bottom)
+                .padding(contentPadding)
                 .padding(horizontal = Spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
