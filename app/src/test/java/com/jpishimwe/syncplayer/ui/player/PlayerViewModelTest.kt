@@ -87,7 +87,9 @@ class PlayerViewModelTest {
     fun `removing the whole queue drops the mark, removing part of it keeps it`() =
         runTest {
             repository.emitState(PlayerUiState(queue = listOf(queueItem(1), queueItem(2))))
-            val ids = repository.playbackState.value.queue.map { it.id }
+            val ids =
+                repository.playbackState.value.queue
+                    .map { it.id }
             viewModel.uiState.test {
                 viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
                 viewModel.onEvent(PlayerEvent.RemoveQueueItems(setOf(ids[0])))
