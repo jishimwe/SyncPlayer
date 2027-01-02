@@ -13,7 +13,7 @@ const MAINTAINER = "jishimwe";
 const BOT = "syncplayer-bot";
 const GATE = "build-and-test / build-and-test";
 // The same paths CI ignores (paths-ignore in ci.yml).
-export const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
+export const DOCS = /(\.md$|^docs\/|^\.design\/|^\.obsidian\/|^\.idea\/)/;
 // Code with instrumented tests, the tests, and what can break either without touching them: libraries, build
 // files and settings, the manifest and dependency wiring. CI only compiles the tests; instrumented.yml runs them on an emulator.
 // It starts by itself on a PR with these paths: change them in both files, then run test.mjs.

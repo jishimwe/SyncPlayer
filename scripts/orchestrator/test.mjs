@@ -69,6 +69,23 @@ describe("workflows", () => {
     }
   });
 
+  test("every copy of the list of documents is the same", () => {
+    const ignored = (name) => workflow(name).match(/\n {4}paths-ignore:\n((?: {6}- '.*'\n)+)/)[1].match(/'.*'/g);
+    assert.deepEqual(ignored("ci-main.yml"), ignored("ci.yml"));
+    // '**/*.md' is \.md$, and 'docs/**' is ^docs/
+    const pattern = ignored("ci.yml").map((glob) => {
+      const plain = glob.slice(1, -1).replace(/\./g, "\\.");
+      return plain.startsWith("**/*") ? `${plain.slice(4)}$` : `^${plain.replace(/\*\*$/, "")}`;
+    });
+    const expected = `(${pattern.join("|")})`;
+    for (const file of ["git-hooks/pre-push", "gates.sh", "hooks/branch-guard.mjs", "orchestrator/land.mjs"]) {
+      const lists = readFileSync(join(repo, "scripts", file), "utf8").replaceAll("\\/", "/").match(/\(\\\.md\$.*?\)/g);
+      assert.deepEqual(lists, [expected], file);
+    }
+    assert.ok(DOCS.test(".design/playlists/canvas.json"));
+    assert.ok(!DOCS.test("app/.design/a.kt"));
+  });
+
   test("the check that land.mjs looks for waits for every other job in ci-shared.yml", () => {
     const jobs = workflow("ci-shared.yml").split("\njobs:\n")[1];
     const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);

@@ -59,6 +59,9 @@ check "main, only docs after the green run" allow "$(push origin main)"
 rm -r build
 commit docs/x.md
 check "main, only docs since the last push" allow "$(push origin main)"
+mkdir .design
+commit .design/a.html
+check "main, only drawings since the last push" allow "$(push origin main)"
 git switch -qc feature
 commit b.kt
 check "another branch, gates never ran" allow "$(push origin feature)"
@@ -88,6 +91,9 @@ check "not a commit" allow "$(guard 'git status' .)"
 git reset -q --hard
 echo x >>docs/x.md
 check "docs on main" allow "$(guard 'git commit -am x' .)"
+git reset -q --hard
+echo x >>.design/a.html
+check "drawings on main" allow "$(guard 'git add -A && git commit -m x' .)"
 check "bad input lets the command through" 0 "$(echo nonsense | node "$here/branch-guard.mjs" >/dev/null 2>&1; echo $?)"
 
 echo "$pass passed, $fail failed"
