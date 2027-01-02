@@ -1,20 +1,11 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
-import android.content.ContentResolver
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.PlaylistRepository
 import com.jpishimwe.syncplayer.data.SongRepository
-import com.jpishimwe.syncplayer.data.m3u.M3uParser
-import com.jpishimwe.syncplayer.data.m3u.M3uSafUtils
-import com.jpishimwe.syncplayer.data.m3u.M3uSongResolver
-import com.jpishimwe.syncplayer.di.IoDispatcher
 import com.jpishimwe.syncplayer.model.Song
-import com.jpishimwe.syncplayer.util.LogTag
-import com.jpishimwe.syncplayer.util.logE
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +19,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -37,9 +27,7 @@ class PlaylistViewModel
     constructor(
         private val playlistRepository: PlaylistRepository,
         private val songRepository: SongRepository,
-        private val contentResolver: ContentResolver,
-        private val m3uSongResolver: M3uSongResolver,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val m3uTransfer: PlaylistM3uTransfer,
     ) : ViewModel() {
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<PlaylistUiState> =
@@ -204,83 +192,20 @@ class PlaylistViewModel
                 }
 
                 is PlaylistEvent.ImportM3u -> {
-                    viewModelScope.launch { handleImport(event.uri) }
+                    viewModelScope.launch {
+                        _m3uResult.value = m3uTransfer.import(event.uri)
+                    }
                 }
 
                 is PlaylistEvent.ExportM3u -> {
-                    viewModelScope.launch { handleExport(event.playlistId, event.uri) }
+                    viewModelScope.launch {
+                        _m3uResult.value = m3uTransfer.export(event.playlistId, event.uri)
+                    }
                 }
 
                 is PlaylistEvent.DismissM3uResult -> {
                     _m3uResult.value = null
                 }
             }
-        }
-
-        private suspend fun handleImport(uri: Uri) {
-            val name = M3uSafUtils.displayName(contentResolver, uri) ?: "Imported Playlist"
-            val baseDir = M3uSafUtils.deriveBaseDirectory(uri)
-            val entries =
-                withContext(ioDispatcher) {
-                    runCatching {
-                        contentResolver.openInputStream(uri)?.use { M3uParser.parse(it) }
-                    }.onFailure { logE(LogTag.M3U, "Reading the playlist file failed", it) }
-                        .getOrNull()
-                }
-            if (entries == null) {
-                _m3uResult.value = M3uResult.Failed("Couldn't read the M3U file")
-                return
-            }
-            if (entries.isEmpty()) {
-                _m3uResult.value = M3uResult.Failed("The M3U file is empty")
-                return
-            }
-            val resolverResult = m3uSongResolver.resolve(entries, baseDir)
-            if (resolverResult.resolved.isEmpty()) {
-                _m3uResult.value =
-                    M3uResult.Imported(
-                        playlistName = name,
-                        resolvedCount = 0,
-                        unresolvedCount = resolverResult.unresolved.size,
-                    )
-                return
-            }
-            val songIds = resolverResult.resolved.map { it.second }
-            playlistRepository.importM3uPlaylist(name, songIds)
-            _m3uResult.value =
-                M3uResult.Imported(
-                    playlistName = name,
-                    resolvedCount = resolverResult.resolved.size,
-                    unresolvedCount = resolverResult.unresolved.size,
-                )
-        }
-
-        private suspend fun handleExport(
-            playlistId: Long,
-            uri: Uri,
-        ) {
-            val songIds = playlistRepository.getSongIdsForPlaylist(playlistId)
-            if (songIds.isEmpty()) {
-                _m3uResult.value = M3uResult.Failed("Playlist is empty")
-                return
-            }
-            val baseDir = M3uSafUtils.deriveBaseDirectory(uri)
-            val entries = m3uSongResolver.getEntriesForSongIds(songIds, baseDir)
-            val success =
-                withContext(ioDispatcher) {
-                    runCatching {
-                        contentResolver.openOutputStream(uri)?.use { out ->
-                            M3uParser.write(out, entries)
-                            true
-                        } ?: false
-                    }.onFailure { logE(LogTag.M3U, "Writing the playlist file failed", it) }
-                        .getOrDefault(false)
-                }
-            _m3uResult.value =
-                if (success) {
-                    M3uResult.Exported(songCount = entries.size)
-                } else {
-                    M3uResult.Failed("Couldn't write the M3U file")
-                }
         }
     }

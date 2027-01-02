@@ -49,9 +49,12 @@ class PlaylistViewModelM3uTest {
             PlaylistViewModel(
                 playlistRepository,
                 songRepository,
-                contentResolver,
-                m3uSongResolver,
-                UnconfinedTestDispatcher(),
+                PlaylistM3uTransfer(
+                    playlistRepository,
+                    contentResolver,
+                    m3uSongResolver,
+                    UnconfinedTestDispatcher(),
+                ),
             )
     }
 
