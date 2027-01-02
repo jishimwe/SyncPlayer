@@ -110,6 +110,10 @@ class PlayerViewModelTest {
 
                 repository.emitState(PlayerUiState(playbackState = PlaybackState.ENDED))
                 assertNull(expectMostRecentItem().currentPlaylistId)
+
+                // Replaying from the mini player is still that playlist's queue.
+                repository.emitState(PlayerUiState(playbackState = PlaybackState.PLAYING))
+                assertEquals(7L, expectMostRecentItem().currentPlaylistId)
             }
         }
 
