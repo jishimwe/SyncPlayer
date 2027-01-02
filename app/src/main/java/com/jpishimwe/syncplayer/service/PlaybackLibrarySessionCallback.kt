@@ -75,7 +75,7 @@ internal class PlaybackLibrarySessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> =
-        serviceScope.future {
+        logged("onCustomCommand") {
             if (widgetCommands.handle(customCommand.customAction)) {
                 SessionResult(SessionResult.RESULT_SUCCESS)
             } else {
@@ -104,13 +104,13 @@ internal class PlaybackLibrarySessionCallback(
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        serviceScope.future {
+        logged("onPlaybackResumption") {
             val saved =
                 savedSession.read()
-                    ?: return@future MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+                    ?: return@logged MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
 
             if (!isForPlayback) {
-                return@future MediaSession.MediaItemsWithStartPosition(
+                return@logged MediaSession.MediaItemsWithStartPosition(
                     listOf(saved.mediaItems[saved.startIndex]),
                     0,
                     0L,
@@ -141,7 +141,7 @@ internal class PlaybackLibrarySessionCallback(
         // Android Auto home screen asks for isRecent=true to show a "Recently Played" card.
         // Return the last-played song; if nothing has been played, tell Auto to hide the card.
         if (params?.isRecent == true) {
-            return serviceScope.future {
+            return logged("onGetLibraryRoot") {
                 val item = browseTree.getRecentItem()
                 if (item == null) {
                     LibraryResult.ofError(LibraryResult.RESULT_ERROR_NOT_SUPPORTED)
@@ -188,7 +188,7 @@ internal class PlaybackLibrarySessionCallback(
                 ),
             )
         }
-        return serviceScope.future {
+        return logged("onSetMediaItems") {
             val songId = mediaItems.singleOrNull()?.mediaId?.toLongOrNull()
             val context = songId?.let { browseTree.getAlbumContext(it) }
             if (context == null) {
@@ -223,6 +223,27 @@ internal class PlaybackLibrarySessionCallback(
         }
     }
 
+    /**
+     * Media3 turns a failure into an error for the caller, and the car then shows an empty list. So
+     * the reason is logged on its way there (#206): the one exception to "do not log and rethrow".
+     * Errors too, because a class R8 removed is one. No ids or search text, which can hold names.
+     * Nothing may come between the end of [block] and of the future: see `SavedQueueStore.takeOver`.
+     */
+    private fun <T> logged(
+        operation: String,
+        block: suspend () -> T,
+    ): ListenableFuture<T> =
+        serviceScope.future {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                logE(LogTag.SESSION, "$operation failed", e)
+                throw e
+            }
+        }
+
     override fun onGetChildren(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
@@ -231,7 +252,7 @@ internal class PlaybackLibrarySessionCallback(
         pageSize: Int,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
-        serviceScope.future {
+        logged("onGetChildren") {
             val children = browseTree.getChildren(parentId, player)
             logD("onGetChildren($parentId): ${children.size} items")
             LibraryResult.ofItemList(ImmutableList.copyOf(children), params)
@@ -242,7 +263,7 @@ internal class PlaybackLibrarySessionCallback(
         browser: MediaSession.ControllerInfo,
         mediaId: String,
     ): ListenableFuture<LibraryResult<MediaItem>> =
-        serviceScope.future {
+        logged("onGetItem") {
             val allChildren = browseTree.getChildren(MediaBrowseTree.ROOT_ID, player)
             val item = allChildren.find { it.mediaId == mediaId }
             if (item != null) {
@@ -258,7 +279,7 @@ internal class PlaybackLibrarySessionCallback(
         query: String,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> =
-        serviceScope.future {
+        logged("onSearch") {
             searchResults = browseTree.search(query)
             session.notifySearchResultChanged(browser, query, searchResults.size, params)
             LibraryResult.ofVoid(params)

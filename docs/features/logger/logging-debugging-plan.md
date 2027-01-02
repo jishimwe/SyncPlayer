@@ -253,6 +253,23 @@ no false failure in the header.
 
 ### Phase 3 - Subsystem events (M)
 
+**Built 2027-01-02, the playback half**: the two worker handlers, `PlaybackEventLogger` and the session callback.
+**Left: the sync half**, which is every item below that names a `Sync…` class, and it waits for the maintainer.
+Differences from the text:
+
+- `PlaybackEventLogger` also writes a line for the end of the queue and for a stop. Neither changes `playWhenReady`,
+  so the music would stop with no line.
+- It prints a media id only if that is a number. Another app can send any text, and a browse id holds an artist or
+  album name.
+- "User request" is every `play()` or `pause()` call: the app, the widget, a headset and the car look the same.
+- A refused foreground service is one line per play, because Media3 tries again at each notification update. Media3
+  drops the refusal when no listener is set, so setting one replaces nothing.
+- The session helper also logs an `Error`, which is what a class removed by R8 throws. It prints the callback's name
+  and no ids.
+- `service/` and `SyncPlayerApplication.kt` are not in the `RISKY` paths of `ci-shared.yml` yet, see phase 1.
+
+The device checks are in `docs/gates/206-playback-events.md`.
+
 - `SyncReport` *(new)*: the counts of one run. `SyncProtocol.sync()` returns nothing today. `SyncOrchestrator`
   creates the report and passes it in, and `ServerHistorySync`, `ServerSongStateSync`, `ServerAliasStateSync`
   and `ServerPlaylistSync` each fill in their part. A return value would be lost when a run fails, and a
