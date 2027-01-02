@@ -64,6 +64,8 @@ class PlayerRepositoryImplTransitionTest {
 
     private fun mockController(itemCount: Int): MediaController {
         val controller = mockk<MediaController>(relaxed = true)
+        // Relaxed would invent a PlaybackException; a healthy controller has none.
+        every { controller.playerError } returns null
         every { controller.mediaItemCount } returns itemCount
         every { controller.currentMediaItemIndex } returns 0
         every { controller.currentPosition } returns 0L
