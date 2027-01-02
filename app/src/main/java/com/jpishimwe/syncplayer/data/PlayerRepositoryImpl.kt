@@ -85,7 +85,7 @@ class PlayerRepositoryImpl
                                 when {
                                     isPlaying -> PlaybackState.PLAYING
                                     ended -> PlaybackState.ENDED
-                                    else -> PlaybackState.PAUSED
+                                    else -> stoppedState(PlaybackState.PAUSED)
                                 },
                             // A successful start clears a stale error; a pause leaves it in place.
                             playbackError = if (isPlaying) null else it.playbackError,
@@ -142,7 +142,7 @@ class PlayerRepositoryImpl
                             playbackState =
                                 when (playbackState) {
                                     Player.STATE_BUFFERING -> PlaybackState.BUFFERING
-                                    Player.STATE_IDLE -> PlaybackState.IDLE
+                                    Player.STATE_IDLE -> stoppedState(PlaybackState.IDLE)
                                     Player.STATE_ENDED -> PlaybackState.ENDED
                                     Player.STATE_READY -> PlaybackState.READY
                                     else -> _playbackState.value.playbackState
@@ -238,6 +238,12 @@ class PlayerRepositoryImpl
                     null
                 }
         }
+
+        // MediaController reports a failure as one batch, onPlayerError first: the STATE_IDLE and
+        // isPlaying=false that follow from the same failure must not overwrite ERROR, or Now
+        // Playing greys out the skips -- the way off the failed track.
+        private fun stoppedState(otherwise: PlaybackState): PlaybackState =
+            if (mediaController?.playerError != null) PlaybackState.ERROR else otherwise
 
         // A var, not a val: release() cancels this scope's Job, and a cancelled Job can never
         // launch again, so a later initialize() (this @Singleton reused by a new Activity, #134 /
@@ -587,7 +593,12 @@ class PlayerRepositoryImpl
                     }.toSet()
             if (removed.isEmpty()) return
 
+            // Taking out a failed track leaves the player idle in ERROR, with Play off and the
+            // message gone, so it is prepared again as for a skip.
+            val removesFailed =
+                controller.playerError != null && controller.currentMediaItemIndex in removed
             controller.removeSlots(removed)
+            if (removesFailed) controller.prepare()
 
             saveQueueRows()
             persistCurrentState()

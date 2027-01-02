@@ -90,6 +90,8 @@ internal class FakeQueue(
 
     val controller =
         mockk<MediaController>(relaxed = true).also { controller ->
+            // Relaxed would invent a PlaybackException; a healthy controller has none.
+            every { controller.playerError } returns null
             every { controller.mediaItemCount } answers { items.size }
             every { controller.getMediaItemAt(any()) } answers { items[firstArg<Int>()] }
             every { controller.currentMediaItemIndex } answers { current }
