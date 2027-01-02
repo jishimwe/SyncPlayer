@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2. Choose which name stays</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600&family=Nunito+Sans:wght@200;400;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#FFB2B8}a:hover{color:#E5E2E1}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;text-align:left;cursor:pointer}
+button:focus-visible,label:focus-within{outline:2px solid #E5E2E1;outline-offset:-2px}
+.tap:active{background-color:#ffffff24}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="position: relative; width: 411px; height: 882px; overflow: hidden; background: #141313; color: #E5E2E1; font-family: 'Nunito Sans', system-ui, sans-serif">
+<sc-if value="{{ isGrid }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: #141313">
+  <sc-if value="{{ selecting }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; top: 24px; left: 0; right: 0; height: 56px; display: flex; align-items: center; padding-left: 4px"><button class="tap" aria-label="Cancel selection" onClick="{{ clear }}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div style="padding-left: 12px; font-size: 16px; font-weight: 600">{{ count }} selected</div></div></sc-if>
+  <sc-if value="{{ browsing }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: 24px; left: 16px; height: 56px; display: flex; align-items: center; gap: 16px; font-size: 21px; font-weight: 200"><span style="font-size: 29px; color: #FFB2B8">artists</span><span style="color: #a5a3a4">playlists</span><span style="color: #a5a3a4">history</span></div></sc-if>
+  <div style="position: absolute; top: 88px; left: 16px; right: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px"><sc-for list="{{ tiles }}" as="t" hint-placeholder-count="6"><button class="tap" aria-pressed="{{ t.on }}" onClick="{{ t.toggle }}" style="display: block; min-width: 0"><span style="display: block; position: relative; width: 100%; aspect-ratio: 1; background: {{ t.art }}"><sc-if value="{{ selecting }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid #E5E2E1; background: {{ t.box }}; display: flex; align-items: center; justify-content: center"><sc-if value="{{ t.on }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141313" stroke-width="3.5"><path d="M5 12l5 5 9-10"/></svg></sc-if></span></sc-if></span><span class="one" style="display: block; margin-top: 8px; font-size: 14px; font-weight: {{ t.w }}">{{ t.n }}</span><span class="one" style="display: block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #C7C6CA">{{ t.f }}</span></button></sc-for></div>
+  <sc-if value="{{ browsing }}" hint-placeholder-val="{{ false }}"><div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; background: #1C1B1B; display: flex; align-items: center; gap: 12px; padding: 0 16px"><div style="width: 48px; height: 48px; background: #6a3f5a"></div><div style="flex: 1; min-width: 0"><div style="font-size: 15px">POP/STARS</div><div style="font-size: 12px; color: #C7C6CA">K/DA</div></div><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#E5E2E1"><path d="M8 5v14l11-7z"/></svg></div></div></sc-if>
+  <sc-if value="{{ selecting }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #2B2A2A; display: flex; align-items: center; justify-content: center"><button class="tap" onClick="{{ openKeep }}" disabled="{{ cantMerge }}" style="width: 120px; height: 64px; opacity: {{ mergeInk }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M5 4v4l7 6v7M19 4v4l-7 6M9 18l3 3 3-3"/></svg>Merge</button></div></sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 0; right: 0; bottom: 80px; min-height: 56px; box-sizing: border-box; background: #353434; display: flex; align-items: center; padding: 0 4px 0 16px; gap: 8px"><div style="flex: 1; font-size: 14px; line-height: 1.35">{{ toastText }}</div><button class="tap" onClick="{{ undo }}" style="height: 48px; padding: 0 12px; font-size: 14px; font-weight: 700">Undo</button></div></sc-if>
+</div></sc-if><sc-if value="{{ isKeep }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: #000a">
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C1B1B; padding-bottom: 24px"><div style="height: 19px; display: flex; align-items: center; justify-content: center"><div style="width: 32px; height: 3px; background: #C7C6CA"></div></div>
+    <div style="padding: 9px 56px 12px 16px"><h2 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25">Which name should stay?</h2><div style="margin-top: 4px; font-size: 14px; line-height: 1.4; color: #C7C6CA">Your files are not changed.</div></div>
+    <sc-for list="{{ names }}" as="k" hint-placeholder-count="2"><button class="tap" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}" style="display: flex; width: 100%; height: 96px; align-items: center; gap: 14px; padding: 0 16px; background: {{ k.bg }}"><span style="width: 72px; height: 72px; flex: none; background: {{ k.art }}"></span><span style="flex: 1; min-width: 0"><span class="one" style="display: block; font-size: 22px; font-weight: {{ k.w }}">{{ k.n }}</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #C7C6CA">{{ k.f }}</span></span><span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; border: 2px solid {{ k.edge }}; background: {{ k.box }}; display: flex; align-items: center; justify-content: center"><sc-if value="{{ k.on }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141313" stroke-width="3.5"><path d="M5 12l5 5 9-10"/></svg></sc-if></span></button></sc-for>
+    <div style="padding: 16px 16px 0"><div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #C7C6CA">TOGETHER: 11 ALBUMS · 32 SONGS</div><button class="tap" onClick="{{ merge }}" style="margin-top: 14px; width: 100%; height: 56px; background: #FFB2B8; color: #67001D; font-size: 16px; font-weight: 700; text-align: center">Merge as {{ keepName }}</button></div>
+    <button class="tap" aria-label="Cancel" onClick="{{ cancel }}" style="position: absolute; top: 12px; right: 4px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":411,"height":882}}'>
+const K = '(여자)아이들', G = '(G)I-DLE';
+const ART = { [K]: '#7d5a4a', [G]: '#a5485a', 'Jay-Z': '#56616b', 'K/DA': '#6a3f5a', 'OrelSan': '#4f6b5c', 'Stromae': '#b08a4a', 'Aya Nakamura': '#8a5b7d', 'Angèle': '#5b7391' };
+const FACT = { [K]: '1 album · 6 songs', [G]: '10 albums · 26 songs', 'Jay-Z': '5 albums · 61 songs', 'K/DA': '1 album · 5 songs', 'OrelSan': '4 albums · 52 songs', 'Stromae': '3 albums · 34 songs', 'Aya Nakamura': '3 albums · 41 songs', 'Angèle': '2 albums · 25 songs' };
+const TOGETHER = '11 albums · 32 songs';
+class Component extends DCLogic {
+  state = Object.assign({ screen: 'keep', menu: false, merged: false, toast: false, q: '', keep: G, sel: [K, G], merges: [{ v: K, c: G }, { v: 'Orelsan & Friends', c: 'OrelSan' }] }, {});
+  done(keep) { this.setState({ screen: 'grid', merged: true, toast: true, keep, menu: false, sel: [], q: '' }); }
+  renderVals() {
+    const s = this.state, go = (o) => () => this.setState(o), other = s.keep === G ? K : G;
+    const name = s.merged ? s.keep : K;
+    const all = Object.keys(ART).filter((n) => n !== K);
+    const found = all.filter((n) => n.toLowerCase().includes(s.q.toLowerCase())).map((n) => ({ n, art: ART[n], f: FACT[n], pick: () => this.setState({ screen: 'keep', keep: n, other: n }) }));
+    const pair = 'C' === 'B' ? [s.other || G, K] : s.sel;
+    const shown = s.merged ? [s.keep].concat(Object.keys(ART).filter((n) => n !== K && n !== G)) : Object.keys(ART);
+    const groups = [];
+    s.merges.forEach((m) => { let g = groups.find((x) => x.n === m.c); if (!g) { g = { n: m.c, art: ART[m.c], v: [] }; groups.push(g); } g.v.push({ n: m.v, f: m.v === K ? '1 album · 6 songs' : '3 songs', undo: () => this.setState({ merges: s.merges.filter((x) => x !== m) }) }); });
+    return {
+      isArtist: s.screen !== 'grid', isPicker: s.screen === 'picker', isKeep: s.screen === 'keep', isGrid: true, isSettings: s.screen === 'settings', isList: s.screen === 'list',
+      name: name.toLowerCase(), cover: ART[name], facts: (s.merged ? TOGETHER : FACT[name]).toUpperCase(), menu: s.menu,
+      albums: s.merged ? [{ t: 'I burn', s: '8 songs', art: '#8d2b3a' }, { t: 'I made', s: '6 songs', art: '#c9a2b8' }, { t: 'I Trust', s: '6 songs', art: '#8f8478' }] : [{ t: 'I am', s: '6 songs', art: '#8a6a52' }],
+      back: go({ menu: false }), toggleMenu: go({ menu: !s.menu }), openPicker: go({ screen: 'picker', menu: false, toast: false }), cancel: go({ screen: 'grid', q: '' }),
+      pickTitle: 'Merge ' + K + ' with', pickHelp: 'You choose which name stays in the next step.',
+      q: s.q, type: (e) => this.setState({ q: e.target.value }), found, none: found.length === 0,
+      names: pair.map((n) => ({ n, art: ART[n], f: FACT[n], on: n === s.keep, bg: n === s.keep ? '#E5E2E114' : 'transparent', w: n === s.keep ? 700 : 400, edge: n === s.keep ? '#E5E2E1' : '#C7C6CA', box: n === s.keep ? '#E5E2E1' : 'transparent', pick: () => this.setState({ keep: n }) })),
+      keepName: s.keep, merge: () => this.done(s.keep),
+      toast: s.toast, toastText: 'Merged into ' + s.keep, undo: go({ merged: false, toast: false, screen: 'grid', sel: [], keep: G }),
+      selecting: s.sel.length > 0, browsing: s.sel.length === 0, count: s.sel.length, clear: go({ sel: [] }), cantMerge: s.sel.length !== 2, mergeInk: s.sel.length === 2 ? 1 : 0.38, openKeep: go({ screen: 'keep', keep: s.sel.includes(G) ? G : s.sel[0], toast: false }),
+      tiles: shown.slice(0, 6).map((n) => { const on = s.sel.includes(n); return { n, art: ART[n], f: s.merged && n === s.keep ? '11 albums' : FACT[n].split(' · ')[0], on, w: on ? 600 : 400, box: on ? '#E5E2E1' : '#0000008c', toggle: () => this.setState({ toast: false, sel: on ? s.sel.filter((x) => x !== n) : s.sel.concat(n) }) }; }),
+      openList: go({ screen: 'list' }), toSettings: go({ screen: 'settings' }), groups, hasMerges: groups.length > 0, noMerges: groups.length === 0, listCount: s.merges.length ? s.merges.length + (s.merges.length === 1 ? ' name' : ' names') : 'None', howTo: 'To merge two names, open an artist and choose Merge with another artist.',
+    };
+  }
+}
+</script>
+</body>
+</html>
