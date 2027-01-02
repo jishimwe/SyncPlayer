@@ -153,7 +153,7 @@ fun PlaylistItem(
         // Pause when actively playing, + when there is nothing to play, Play in every other state.
         val (controlIcon, controlLabel) =
             when {
-                isEmpty -> Icons.Filled.Add to R.string.cd_add_songs_to_playlist
+                isEmpty -> Icons.Filled.Add to R.string.cd_add_songs
                 playbackState == PlaylistPlaybackState.Playing ->
                     Icons.Filled.Pause to R.string.cd_pause_playlist
                 else -> Icons.Filled.PlayArrow to R.string.cd_play_playlist

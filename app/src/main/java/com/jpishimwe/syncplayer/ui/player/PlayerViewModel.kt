@@ -162,6 +162,10 @@ class PlayerViewModel
                     _queueRemovalSignal.value = null
                     viewModelScope.launch {
                         playerRepository.removeFromQueue(event.queueItemIds)
+                        // Select all, Remove leaves nothing for a playlist row to resume.
+                        if (playerRepository.playbackState.value.queue.isEmpty()) {
+                            currentPlaylistId.value = null
+                        }
                     }
                 }
 
