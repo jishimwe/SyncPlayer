@@ -49,6 +49,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.ui.components.MiniPlayerPeek
 import com.jpishimwe.syncplayer.ui.components.PlaylistPickerSheet
+import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
+import com.jpishimwe.syncplayer.ui.mergeartist.MergeArtistEvent
+import com.jpishimwe.syncplayer.ui.mergeartist.MergeArtistSheet
+import com.jpishimwe.syncplayer.ui.mergeartist.MergeArtistViewModel
+import com.jpishimwe.syncplayer.ui.mergeartist.MergedSnackbar
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.player.rememberPlayerSheetState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
@@ -136,6 +141,7 @@ fun NavGraph(
 
     val songDetailsViewModel: SongDetailsViewModel = activityViewModel()
     val selectionRatingViewModel: SelectionRatingViewModel = activityViewModel()
+    val mergeArtistViewModel: MergeArtistViewModel = activityViewModel()
 
     // --- Undo snackbars (IX-04, #68) ---
     // The playlist-detail screen has no window of its own, so its Undo snackbar is hosted here at
@@ -284,6 +290,9 @@ fun NavGraph(
                         onRateSongs = {
                             selectionRatingViewModel.onEvent(SelectionRatingEvent.PickRating(it))
                         },
+                        onMergeArtist = {
+                            mergeArtistViewModel.onEvent(MergeArtistEvent.Open(it))
+                        },
                         playerViewModel = playerViewModel,
                         libraryViewModel = libraryViewModel,
                     )
@@ -370,7 +379,20 @@ fun NavGraph(
             // window, on top of it, and still be so when both are rebuilt by a rotation.
             SongDetailsSheet()
             RateSongsSheet()
+            MergeArtistSheet()
 
+            MergedSnackbar(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            bottom =
+                                rememberMiniPlayerInset(
+                                    isPlayerVisible = playerState.currentSong != null,
+                                    isSelecting = selectionMode.active,
+                                ),
+                        ),
+            )
             SnackbarHost(
                 hostState = playlistSnackbarHostState,
                 // Clear of a three-button navigation bar, which would otherwise cover Undo.

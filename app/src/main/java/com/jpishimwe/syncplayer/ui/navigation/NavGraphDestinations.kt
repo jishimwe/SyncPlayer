@@ -11,13 +11,14 @@ import com.jpishimwe.syncplayer.model.AlbumKey
 import com.jpishimwe.syncplayer.ui.albumdetail.AlbumDetailScreen
 import com.jpishimwe.syncplayer.ui.artistdetail.ArtistDetailScreen
 import com.jpishimwe.syncplayer.ui.home.HomeScreen
+import com.jpishimwe.syncplayer.ui.mergeartist.MergedArtistsScreen
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistDetailScreen
 import com.jpishimwe.syncplayer.ui.settings.SettingsScreen
 import com.jpishimwe.syncplayer.ui.shared.LibraryViewModel
 
 /**
- * The five top-level routes (Home, album/artist/playlist detail, Settings), registered as one
+ * The top-level routes (Home, album/artist/playlist detail, Settings and its page), registered as one
  * NavGraphBuilder extension so [NavGraph]'s own composable stays focused on the sheet/overlay
  * scaffold around the NavHost. Split out of NavGraph.kt (issue #37).
  *
@@ -34,6 +35,7 @@ internal fun NavGraphBuilder.appDestinations(
     onAddToPlaylist: (songIds: List<Long>) -> Unit,
     onShowDetails: (songId: Long) -> Unit,
     onRateSongs: (songIds: List<Long>) -> Unit,
+    onMergeArtist: (artistName: String) -> Unit,
     playerViewModel: PlayerViewModel,
     libraryViewModel: LibraryViewModel,
 ) {
@@ -110,6 +112,7 @@ internal fun NavGraphBuilder.appDestinations(
             onAddToPlaylist = onAddToPlaylist,
             onShowDetails = onShowDetails,
             onRateSongs = onRateSongs,
+            onMergeArtist = onMergeArtist,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = this@composable,
         )
@@ -144,6 +147,13 @@ internal fun NavGraphBuilder.appDestinations(
     }
 
     composable(Screen.Settings.route) {
-        SettingsScreen(onNavigateBack = { navController.navigateUp() })
+        SettingsScreen(
+            onNavigateBack = { navController.navigateUp() },
+            onOpenMergedArtists = { navController.navigate(Screen.MergedArtists.route) },
+        )
+    }
+
+    composable(Screen.MergedArtists.route) {
+        MergedArtistsScreen(onNavigateBack = { navController.navigateUp() })
     }
 }

@@ -43,7 +43,8 @@ import kotlin.math.roundToInt
  * 16dp spine's.
  *
  * [optionsContentDescription] names the subject the overflow acts on (`cd_album_options`,
- * `cd_artist_options`), which is the only thing that differed between the copies.
+ * `cd_artist_options`), which is the only thing that differed between the copies. [onMergeArtist] is
+ * the artist page's own extra item (#154).
  */
 @Composable
 internal fun DetailCornerBlocks(
@@ -53,6 +54,7 @@ internal fun DetailCornerBlocks(
     onMenuExpandedChange: (Boolean) -> Unit,
     onAddAllToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    onMergeArtist: (() -> Unit)? = null,
 ) {
     Row(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
         CornerBlock(
@@ -78,6 +80,15 @@ internal fun DetailCornerBlocks(
                         onAddAllToPlaylist()
                     },
                 )
+                if (onMergeArtist != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_merge_artist)) },
+                        onClick = {
+                            onMenuExpandedChange(false)
+                            onMergeArtist()
+                        },
+                    )
+                }
             }
         }
     }

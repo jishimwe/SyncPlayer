@@ -37,6 +37,8 @@ sealed class Screen(
     }
 
     data object Settings : Screen("settings")
+
+    data object MergedArtists : Screen("merged_artists")
 }
 
 enum class LibraryTab(

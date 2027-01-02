@@ -2,11 +2,14 @@ package com.jpishimwe.syncplayer.ui.settings
 
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.FakeAuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import com.jpishimwe.syncplayer.model.MergedArtist
+import com.jpishimwe.syncplayer.model.MergedName
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -34,6 +37,10 @@ class SettingsViewModelTest {
     private lateinit var syncScheduler: SyncScheduler
     private val syncStatusFlow = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
+    private val mergedArtists = MutableStateFlow<List<MergedArtist>>(emptyList())
+    private val mergedArtistRepository =
+        mockk<MergedArtistRepository> { every { getMergedArtists() } returns mergedArtists }
+
     private lateinit var viewModel: SettingsViewModel
 
     @BeforeEach
@@ -44,8 +51,27 @@ class SettingsViewModelTest {
                 every { syncStatus } returns syncStatusFlow.asStateFlow()
             }
         syncScheduler = mockk(relaxed = true)
-        viewModel = SettingsViewModel(fakeAuthRepository, syncOrchestrator, syncScheduler)
+        viewModel =
+            SettingsViewModel(
+                fakeAuthRepository,
+                syncOrchestrator,
+                syncScheduler,
+                mergedArtistRepository,
+            )
     }
+
+    @Test
+    fun `the merged names are counted, not the artists they went into`() =
+        runTest {
+            viewModel.uiState.test {
+                assertEquals(0, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+
+                val names = listOf("B", "C").map { MergedName(it, listOf(it), 1, 1) }
+                mergedArtists.value = listOf(MergedArtist("A", artUri = null, names = names))
+
+                assertEquals(2, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+            }
+        }
 
     @Test
     fun `initial state is signed out with idle sync status`() =

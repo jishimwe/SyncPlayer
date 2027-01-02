@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
@@ -23,6 +24,7 @@ class SettingsViewModel
         private val authRepository: AuthRepository,
         private val syncOrchestrator: SyncOrchestrator,
         private val syncScheduler: SyncScheduler,
+        mergedArtistRepository: MergedArtistRepository,
     ) : ViewModel() {
         private val _snackbarMessage = MutableStateFlow<String?>(null)
         val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -31,11 +33,13 @@ class SettingsViewModel
             combine(
                 authRepository.authState,
                 syncOrchestrator.syncStatus,
-            ) { authState, syncStatus ->
+                mergedArtistRepository.getMergedArtists(),
+            ) { authState, syncStatus, mergedArtists ->
                 SettingsUiState.Loaded(
                     authState = authState,
                     syncStatus = syncStatus,
                     lastSyncTime = (syncStatus as? SyncStatus.Success)?.syncedAt,
+                    mergedNameCount = mergedArtists.sumOf { it.names.size },
                 )
             }.stateIn(
                 viewModelScope,

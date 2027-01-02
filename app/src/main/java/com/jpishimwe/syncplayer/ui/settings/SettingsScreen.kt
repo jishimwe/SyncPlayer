@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    onOpenMergedArtists: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -71,6 +72,7 @@ fun SettingsScreen(
             }
         },
         onSignOut = { viewModel.onEvent(SettingsEvent.SignOut) },
+        onOpenMergedArtists = onOpenMergedArtists,
         onSyncNow = { viewModel.onEvent(SettingsEvent.SyncNow) },
         snackbarMessage = snackbarMessage,
         onSnackbarDismiss = { viewModel.onEvent(SettingsEvent.ClearSnackbar) },

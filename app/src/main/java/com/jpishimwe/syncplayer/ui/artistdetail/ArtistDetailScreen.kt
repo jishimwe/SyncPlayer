@@ -49,6 +49,7 @@ fun ArtistDetailScreen(
     onAddToPlaylist: (songIds: List<Long>) -> Unit = {},
     onShowDetails: (songId: Long) -> Unit = {},
     onRateSongs: (songIds: List<Long>) -> Unit = {},
+    onMergeArtist: (artistName: String) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: LibraryViewModel = activityViewModel(),
@@ -60,10 +61,13 @@ fun ArtistDetailScreen(
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val currentSongId = playerUiState.currentSong?.id
     val currentAlbumKey = playerUiState.currentSong?.albumKey
+    // The lookups follow a merge (#154) and a respelling (#168), so the page does too: once the name
+    // it was opened with is merged into another, it is that artist's page, and an undo brings it back.
+    val shownName = artist?.name ?: artistName
 
     ArtistDetailScreenContent(
         artist = artist,
-        artistName = artistName,
+        artistName = shownName,
         songs = songs,
         albums = albums,
         currentSongId = currentSongId,
@@ -96,6 +100,7 @@ fun ArtistDetailScreen(
                 onRate = onRateSongs,
             ),
         onNavigateBack = onNavigateBack,
+        onMergeArtist = { onMergeArtist(shownName) },
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
         modifier = modifier,
@@ -145,6 +150,7 @@ fun ArtistDetailScreenContent(
     onShuffle: (songs: List<Song>) -> Unit = {},
     // What select mode's bar does with the ticked songs (the Songs facet's rows).
     batchActions: SongBatchActions = SongBatchActions(),
+    onMergeArtist: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     // Albums leads by default (see the class kdoc). Exposed rather than hard-coded so the Songs
@@ -194,6 +200,7 @@ fun ArtistDetailScreenContent(
                     onMenuExpandedChange = { menuExpanded = it },
                     onAddAllToPlaylist = { onAddToPlaylist(songs.map { it.id }) },
                     modifier = blockModifier,
+                    onMergeArtist = onMergeArtist,
                 )
             },
             actionBlocks = { seam, accent, onAccentColor, blockModifier ->

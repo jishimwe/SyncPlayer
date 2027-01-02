@@ -10,5 +10,7 @@ sealed interface SettingsUiState {
         val authState: AuthState = AuthState.SignedOut,
         val syncStatus: SyncStatus = SyncStatus.Idle,
         val lastSyncTime: Long? = 0L,
+        /** How many names were merged into another artist by hand (#154). */
+        val mergedNameCount: Int = 0,
     ) : SettingsUiState
 }
