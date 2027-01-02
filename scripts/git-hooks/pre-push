@@ -7,7 +7,7 @@
 set -u
 
 # The same paths CI ignores (paths-ignore in ci-main.yml).
-docs='(\.md$|^docs/|^\.obsidian/|^\.idea/)'
+docs='(\.md$|^docs/|^\.design/|^\.obsidian/|^\.idea/)'
 
 refuse() {
     echo "pre-push: refusing to push main: $1" >&2

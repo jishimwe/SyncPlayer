@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // The same paths CI ignores (paths-ignore in ci-main.yml).
-const DOCS = /(\.md$|^docs\/|^\.obsidian\/|^\.idea\/)/;
+const DOCS = /(\.md$|^docs\/|^\.design\/|^\.obsidian\/|^\.idea\/)/;
 const unquote = (text) => text.replace(/^(['"])(.*)\1$/, "$2");
 // Git Bash writes C:\ as /c/, which Node does not understand.
 const windowsPath = (path) => path.replace(/^\/([a-z])(?=\/|$)/i, "$1:");

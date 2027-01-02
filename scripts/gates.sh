@@ -20,7 +20,7 @@ touch "$marker"
 # Recorded before the run: HEAD can move while Gradle works.
 commit=$(git rev-parse --short HEAD)
 dirty=$(git -c core.quotepath=off status --porcelain --no-renames -uall | cut -c4- | tr -d '"' |
-    grep -qvE '(\.md$|^docs/|^\.obsidian/|^\.idea/)' && echo "-dirty")
+    grep -qvE '(\.md$|^docs/|^\.design/|^\.obsidian/|^\.idea/)' && echo "-dirty")
 start=$(date +%s)
 # --continue so one failing gate does not hide the others.
 ./gradlew.bat "${gates[@]}" --continue --console=plain >"$log" 2>&1

@@ -183,7 +183,7 @@ subclasses, so a new callback created *outside* `ui/widget/` would not trigger t
 | PR, risky path | ~40 | **~18** |
 | Dependabot PR | ~5, always red | **~18, and able to pass** (needs D6) |
 | Push to `main` | ~42 | **~21** (R8 + lint + APK upload, no second R8, no emulator) |
-| Docs / `.obsidian` / `.idea` only | 0 on main, ~20 on branches | **0** for a push to `main` or a PR that is docs-only *in total*. **Not 0** for a docs-only push to a ready PR that already contains code (Phase 4, rung 3) |
+| Docs / `.design` / `.obsidian` / `.idea` only | 0 on main, ~20 on branches | **0** for a push to `main` or a PR that is docs-only *in total*. **Not 0** for a docs-only push to a ready PR that already contains code (Phase 4, rung 3) |
 | Instrumented, on demand | (on every main push) | ~12 per dispatch |
 | Release | 9 | 9, + ~12 for the pre-release instrumented dispatch |
 
