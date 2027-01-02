@@ -1,0 +1,263 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2027-01-02T13:35:57.468Z"
+ },
+ "title": "Songs and Faves tabs",
+ "launch": {
+  "view": "canvas",
+  "page": "try"
+ },
+ "pages": [
+  {
+   "id": "try",
+   "name": "Try it"
+  },
+  {
+   "id": "why",
+   "name": "What is Faves for?"
+  },
+  {
+   "id": "large",
+   "name": "200% text"
+  },
+  {
+   "id": "empty",
+   "name": "Empty and short"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs today",
+   "page": "try",
+   "is_interactive": true
+  },
+  "SongsJump.dc.html": {
+   "x": 491,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs, chosen: by title",
+   "page": "try",
+   "is_interactive": true
+  },
+  "SongsAlbums.dc.html": {
+   "x": 982,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs, chosen: by album",
+   "page": "try",
+   "is_interactive": true
+  },
+  "FavesToday.dc.html": {
+   "x": 0,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves today",
+   "page": "try",
+   "is_interactive": true
+  },
+  "FaceSleeves.dc.html": {
+   "x": 491,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves, chosen: lit on the wall",
+   "page": "try",
+   "is_interactive": true
+  },
+  "LargeSongsToday.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs today, 200% text",
+   "page": "large",
+   "is_interactive": true
+  },
+  "LargeSongsJump.dc.html": {
+   "x": 491,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs, chosen: by title, 200% text",
+   "page": "large",
+   "is_interactive": true
+  },
+  "LargeSongsAlbums.dc.html": {
+   "x": 982,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs, chosen: by album, 200% text",
+   "page": "large",
+   "is_interactive": true
+  },
+  "LargeFavesToday.dc.html": {
+   "x": 0,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves today, 200% text",
+   "page": "large",
+   "is_interactive": true
+  },
+  "LargeFaceSleeves.dc.html": {
+   "x": 491,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves, chosen: lit on the wall, 200% text",
+   "page": "large",
+   "is_interactive": true
+  },
+  "EmptySongsToday.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs today, empty",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "EmptySongsJump.dc.html": {
+   "x": 491,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Songs, empty",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "EmptyFavesToday.dc.html": {
+   "x": 982,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Faves today, empty",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "EmptyFaceSleeves.dc.html": {
+   "x": 1473,
+   "y": 0,
+   "w": 411,
+   "h": 860,
+   "title": "Faves, empty",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "FewFavesToday.dc.html": {
+   "x": 0,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves today, 3 songs",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "FewFaceSleeves.dc.html": {
+   "x": 491,
+   "y": 1280,
+   "w": 411,
+   "h": 860,
+   "title": "Faves, chosen: lit on the wall, 3 songs",
+   "page": "empty",
+   "is_interactive": true
+  },
+  "WhyPurpose.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1300,
+   "h": 390,
+   "title": "What is Faves for?",
+   "page": "why"
+  },
+  "WhySleeves.dc.html": {
+   "x": 0,
+   "y": 470,
+   "w": 720,
+   "h": 580,
+   "title": "Chosen: lit on the wall",
+   "page": "why"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "SongsJump.dc.html",
+  "SongsAlbums.dc.html",
+  "FavesToday.dc.html",
+  "FaceSleeves.dc.html",
+  "LargeSongsToday.dc.html",
+  "LargeSongsJump.dc.html",
+  "LargeSongsAlbums.dc.html",
+  "LargeFavesToday.dc.html",
+  "LargeFaceSleeves.dc.html",
+  "EmptySongsToday.dc.html",
+  "EmptySongsJump.dc.html",
+  "EmptyFavesToday.dc.html",
+  "EmptyFaceSleeves.dc.html",
+  "FewFavesToday.dc.html",
+  "FewFaceSleeves.dc.html",
+  "WhyPurpose.dc.html",
+  "WhySleeves.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Songs",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "try"
+  },
+  "t2": {
+   "x": 0,
+   "y": 1020,
+   "text": "Faves",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "try"
+  },
+  "t3": {
+   "x": 0,
+   "y": -260,
+   "text": "Songs at 200% text",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "large"
+  },
+  "t4": {
+   "x": 0,
+   "y": 1020,
+   "text": "Faves at 200% text",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "large"
+  },
+  "t5": {
+   "x": 0,
+   "y": -260,
+   "text": "Empty",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "empty"
+  },
+  "t6": {
+   "x": 0,
+   "y": 1020,
+   "text": "Only three faves",
+   "kind": "title1",
+   "maxW": 2375,
+   "page": "empty"
+  }
+ },
+ "designSystems": []
+}
