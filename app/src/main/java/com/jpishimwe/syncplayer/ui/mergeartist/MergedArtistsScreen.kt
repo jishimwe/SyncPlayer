@@ -125,7 +125,7 @@ private fun LazyListScope.mergedArtist(
     item(key = "artist_${artist.name}", contentType = "artist") { ArtistHeading(artist) }
     items(
         items = artist.names,
-        key = { "name_${it.variants.first()}" },
+        key = { "name_${it.name}" },
         contentType = { "name" },
     ) { name ->
         // The gap below a group belongs to its last name.

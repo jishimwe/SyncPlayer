@@ -39,7 +39,7 @@ class MergedArtistRepositoryTest {
 
             assertEquals("B", list.single().name)
             assertEquals("art", list.single().artUri)
-            assertEquals(listOf(MergedName("A", listOf("A"), 2, 6)), list.single().names)
+            assertEquals(listOf(MergedName("A", 2, 6)), list.single().names)
         }
 
     @Test
@@ -47,7 +47,7 @@ class MergedArtistRepositoryTest {
         val names = listOf(names("A feat. B", "One", 3, albumArtist = "A"), names("A", "One", 2))
         val merged = mergedArtists(listOf(alias("A feat. B", "A")), names, emptyList())
 
-        assertEquals(MergedName("A feat. B", listOf("A feat. B"), 0, 3), merged.single().names[0])
+        assertEquals(MergedName("A feat. B", 0, 3), merged.single().names[0])
     }
 
     @Test
@@ -77,7 +77,7 @@ class MergedArtistRepositoryTest {
                     .names
                     .single()
             assertEquals(3, name.songCount)
-            repository.undo(name)
+            repository.undo(name.name)
 
             assertEquals(emptyList<ArtistAliasEntity>(), songs.aliasesFlow.value)
         }
@@ -96,7 +96,7 @@ class MergedArtistRepositoryTest {
         val aliases = listOf(alias("A", "B"), alias("C", "B").copy(deletedAt = 5))
 
         assertEquals(
-            listOf(MergedName("A", listOf("A"), 1, 1)),
+            listOf(MergedName("A", 1, 1)),
             mergedArtists(aliases, names, emptyList()).single().names,
         )
     }

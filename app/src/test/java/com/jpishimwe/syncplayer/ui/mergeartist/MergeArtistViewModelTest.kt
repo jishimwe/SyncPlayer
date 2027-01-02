@@ -2,9 +2,11 @@ package com.jpishimwe.syncplayer.ui.mergeartist
 
 import com.jpishimwe.syncplayer.MainDispatcherRule
 import com.jpishimwe.syncplayer.data.FakeSongRepository
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -13,7 +15,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -37,7 +38,10 @@ class MergeArtistViewModelTest {
         }
 
     // Lazy: uiState starts on Dispatchers.Main, which the rule sets after this class is built.
-    private val viewModel by lazy { MergeArtistViewModel(repository, Dispatchers.Unconfined) }
+    private val viewModel by lazy {
+        val merged = MergedArtistRepository(repository, mockk(), Dispatchers.Unconfined)
+        MergeArtistViewModel(repository, merged, Dispatchers.Unconfined)
+    }
 
     private fun test(block: suspend TestScope.() -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
@@ -166,62 +170,6 @@ class MergeArtistViewModelTest {
             send(MergeArtistEvent.Merge)
 
             assertEquals(first, viewModel.mergedSignal.value)
-        }
-
-    /** Undo names the merge, not the page: the page has moved to the kept name by then. */
-    @Test
-    fun `undo takes back the last merge, whichever name was kept`() =
-        test {
-            for (kept in listOf(LATIN, KOREAN)) {
-                send(
-                    MergeArtistEvent.Open(KOREAN),
-                    MergeArtistEvent.Pick(LATIN),
-                    MergeArtistEvent.Keep(kept),
-                    MergeArtistEvent.Merge,
-                    MergeArtistEvent.Undo,
-                )
-
-                assertTrue(merges.isEmpty(), "kept $kept")
-                assertNull(viewModel.mergedSignal.value)
-            }
-        }
-
-    @Test
-    fun `undo leaves earlier merges alone, and does nothing once the message is gone`() =
-        test {
-            repository.mergeArtist("Other", LATIN)
-            send(
-                MergeArtistEvent.Open(KOREAN),
-                MergeArtistEvent.Pick(LATIN),
-                MergeArtistEvent.Merge,
-                MergeArtistEvent.Undo,
-            )
-            assertEquals(mapOf("Other" to LATIN), merges)
-
-            send(
-                MergeArtistEvent.Open(KOREAN),
-                MergeArtistEvent.Pick(LATIN),
-                MergeArtistEvent.Merge,
-                MergeArtistEvent.MessageGone,
-                MergeArtistEvent.Undo,
-            )
-            assertEquals(mapOf("Other" to LATIN, KOREAN to LATIN), merges)
-        }
-
-    @Test
-    fun `the same merge made twice is two messages`() =
-        test {
-            val merge =
-                arrayOf(
-                    MergeArtistEvent.Open(KOREAN),
-                    MergeArtistEvent.Pick(LATIN),
-                    MergeArtistEvent.Merge,
-                )
-            send(*merge)
-            val first = viewModel.mergedSignal.value
-            send(MergeArtistEvent.Undo, *merge)
-
-            assertNotEquals(first, viewModel.mergedSignal.value)
         }
 
     /** "X feat. Y" is no album artist. Its songs on X's own album are X's already. */

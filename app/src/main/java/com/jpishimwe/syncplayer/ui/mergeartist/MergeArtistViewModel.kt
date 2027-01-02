@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.mergeartist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.data.NameSpellings
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.di.DefaultDispatcher
@@ -93,6 +94,7 @@ class MergeArtistViewModel
     @Inject
     constructor(
         private val songRepository: SongRepository,
+        private val mergedArtistRepository: MergedArtistRepository,
         @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private data class Request(
@@ -224,7 +226,7 @@ class MergeArtistViewModel
         private fun undo() {
             val merged = _mergedSignal.value ?: return
             _mergedSignal.value = null
-            viewModelScope.launch { songRepository.unmergeArtist(merged.variant) }
+            viewModelScope.launch { mergedArtistRepository.undo(merged.variant) }
         }
 
         private fun isSameName(

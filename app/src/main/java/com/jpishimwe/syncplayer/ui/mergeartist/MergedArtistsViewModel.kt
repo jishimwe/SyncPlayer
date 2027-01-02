@@ -47,7 +47,7 @@ class MergedArtistsViewModel
         fun onEvent(event: MergedArtistsEvent) {
             when (event) {
                 is MergedArtistsEvent.Undo ->
-                    viewModelScope.launch { repository.undo(event.name) }
+                    viewModelScope.launch { repository.undo(event.name.name) }
             }
         }
     }

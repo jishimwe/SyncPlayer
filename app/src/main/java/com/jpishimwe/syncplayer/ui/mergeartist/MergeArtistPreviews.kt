@@ -90,13 +90,13 @@ private fun MergedArtistsPreview() {
             MergedArtist(
                 latin.name,
                 artUri = null,
-                names = listOf(MergedName(korean.name, listOf(korean.name), 1, 6)),
+                names = listOf(MergedName(korean.name, 1, 6)),
             ),
             MergedArtist(
                 "OrelSan",
                 artUri = null,
                 names =
-                    listOf(MergedName("Orelsan & Friends", listOf("Orelsan & Friends"), 0, 3)),
+                    listOf(MergedName("Orelsan & Friends", 0, 3)),
             ),
         ),
     )
