@@ -258,14 +258,16 @@ no false failure in the header.
 Differences from the text:
 
 - `PlaybackEventLogger` also writes a line for the end of the queue and for a stop. Neither changes `playWhenReady`,
-  so the music would stop with no line.
+  so the music would stop with no line. A start after them, or after an error, is `play again`, for the same reason.
+- A player that is already paused writes nothing but an error. Media3 also reports a new reason during a pause, such as
+  unplugged headphones, and that line would hide why the music stopped.
 - It prints a media id only if that is a number. Another app can send any text, and a browse id holds an artist or
   album name.
 - "User request" is every `play()` or `pause()` call: the app, the widget, a headset and the car look the same.
 - A refused foreground service is one line per play, because Media3 tries again at each notification update. Media3
   drops the refusal when no listener is set, so setting one replaces nothing.
 - The session helper also logs an `Error`, which is what a class removed by R8 throws. It prints the callback's name
-  and no ids.
+  and no ids. An exception's own message can still hold part of an id that another app sent.
 - `service/` and `SyncPlayerApplication.kt` are not in the `RISKY` paths of `ci-shared.yml` yet, see phase 1.
 
 The device checks are in `docs/gates/206-playback-events.md`.

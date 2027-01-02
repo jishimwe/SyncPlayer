@@ -34,7 +34,7 @@ class SyncPlayerApplication :
         nameSpellingUpdater.start()
     }
 
-    // WorkManager only marks such a work as failed (#206). It calls this on a background thread.
+    // WorkManager reports such a failure only under its own log tags (#206). It calls this on a background thread.
     // Never print the input data: it could hold anything.
     private fun logWorkerFailure(
         what: String,

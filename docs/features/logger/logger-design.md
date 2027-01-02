@@ -51,13 +51,14 @@ What each subsystem writes in a release, apart from failures logged where they a
 |---|---|
 | `I PLAYBACK \| play: user request, song=1929` and `pause: …` | `PlaybackEventLogger`. The reason is user request, audio focus loss, audio becoming noisy, remote, end of the song, or on hold for too long |
 | `I PLAYBACK \| on hold: short audio focus loss, song=1929`, then `hold over, song=1929` | The same: silent, but still meant to play |
-| `I PLAYBACK \| end of the queue, song=1929` and `stopped, song=1929` | The same |
+| `I PLAYBACK \| end of the queue, song=1929` and `stopped, song=1929` | The same. `play again, song=1929` is a start after either of them, or after an error |
 | `E PLAYBACK \| error ERROR_CODE_IO_FILE_NOT_FOUND, song=1929`, with the stack | The same |
 | `W PLAYBACK \| the system refused the foreground service, song=1929` | The same, once per play |
 | `E SESSION \| onGetChildren failed`, with the stack | `PlaybackLibrarySessionCallback.logged`, for each callback that answers through a future. A cancelled one is not logged |
 | `E APP \| worker SyncWorker not created, attempt=0` and `… threw, attempt=0`, with the stack | The WorkManager handlers in `SyncPlayerApplication`, also for the workers of libraries |
 
 `song=` is a number, `none` (an empty player) or `unknown` (an id that is not a number, which could hold a name).
+A player that is already paused writes nothing but an error, so that the last line stays the reason for the silence.
 "User request" is any `play()` or `pause()` call, so the widget, a headset and the car count too.
 
 ## Implementation Notes

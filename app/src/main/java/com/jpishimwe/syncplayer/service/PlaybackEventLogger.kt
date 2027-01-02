@@ -14,13 +14,18 @@ import com.jpishimwe.syncplayer.util.logW
  * Writes the lines that answer "why did the music stop?" (#206). It sits on the service's player,
  * because the widget, the car and a phone in a pocket play without the app's UI.
  *
- * It only reads the player. Nothing is logged per track or per position.
+ * The last line must be the reason for the silence, so a player that is already paused writes nothing
+ * but an error. It only reads the player. Nothing is logged per track or per position.
  */
 @OptIn(UnstableApi::class)
 internal class PlaybackEventLogger(
     private val player: Player,
 ) : Player.Listener,
     MediaSessionService.Listener {
+    private var meantToPlay = player.playWhenReady
+
+    // The queue ended, or the player stopped or failed. playWhenReady stays true through all three.
+    private var finished = false
     private var refusalLogged = false
 
     // "User request" is every play() and pause() call: a tap here, but also the widget, a headset
@@ -29,13 +34,18 @@ internal class PlaybackEventLogger(
         playWhenReady: Boolean,
         reason: Int,
     ) {
-        if (playWhenReady) refusalLogged = false
+        // Media3 also calls this when only the reason changed, such as headphones that are unplugged
+        // during a pause. That did not stop the music.
+        if (playWhenReady == meantToPlay) return
+        meantToPlay = playWhenReady
+        if (playWhenReady) startPlay()
         val action = if (playWhenReady) "play" else "pause"
         logI(LogTag.PLAYBACK, "$action: ${playWhenReadyReason(reason)}, ${song()}")
     }
 
     // Silent although playWhenReady is still true: a phone call, for example.
     override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+        if (!player.playWhenReady) return
         val event =
             if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
                 "hold over"
@@ -46,12 +56,25 @@ internal class PlaybackEventLogger(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        when (playbackState) {
-            Player.STATE_ENDED -> logI(LogTag.PLAYBACK, "end of the queue, ${song()}")
-            // An error also ends in IDLE, and has its own line.
-            Player.STATE_IDLE ->
+        val wasFinished = finished
+        finished = playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE
+        if (!player.playWhenReady) return
+        when {
+            playbackState == Player.STATE_ENDED ->
+                logI(LogTag.PLAYBACK, "end of the queue, ${song()}")
+            playbackState == Player.STATE_IDLE ->
+                // An error also ends in IDLE, and has its own line.
                 if (player.playerError == null) logI(LogTag.PLAYBACK, "stopped, ${song()}")
+            wasFinished -> {
+                startPlay()
+                logI(LogTag.PLAYBACK, "play again, ${song()}")
+            }
         }
+    }
+
+    private fun startPlay() {
+        finished = false
+        refusalLogged = false
     }
 
     override fun onPlayerError(error: PlaybackException) {

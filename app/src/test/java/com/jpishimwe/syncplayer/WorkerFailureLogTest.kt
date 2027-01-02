@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** WorkManager only marks such a work as failed, so without these lines nobody hears of it (#206). */
+/** Without these lines, only WorkManager's own log tags tell of a worker that failed (#206). */
 class WorkerFailureLogTest {
     private val log = ReleaseLog()
     private val configuration =

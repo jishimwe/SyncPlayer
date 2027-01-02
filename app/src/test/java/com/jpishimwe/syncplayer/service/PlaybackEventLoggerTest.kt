@@ -23,6 +23,7 @@ class PlaybackEventLoggerTest {
         mockk<Player> {
             every { currentMediaItem } returns item("1929")
             every { playerError } returns null
+            every { playWhenReady } returns true
         }
     private val logger = PlaybackEventLogger(player)
 
@@ -42,6 +43,14 @@ class PlaybackEventLoggerTest {
                     .build(),
             ).build()
 
+    private fun setPlayWhenReady(
+        value: Boolean,
+        reason: Int = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+    ) {
+        every { player.playWhenReady } returns value
+        logger.onPlayWhenReadyChanged(value, reason)
+    }
+
     private fun error(code: Int) = PlaybackException("Source error", null, code)
 
     @Test
@@ -57,14 +66,79 @@ class PlaybackEventLoggerTest {
                 99 to "reason 99",
             )
 
-        reasons.keys.forEach { logger.onPlayWhenReadyChanged(false, it) }
-        logger.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        reasons.keys.forEach {
+            setPlayWhenReady(false, it)
+            setPlayWhenReady(true)
+        }
 
         assertEquals(
-            reasons.values.map { "I PLAYBACK | pause: $it, song=1929" } +
-                "I PLAYBACK | play: user request, song=1929",
+            reasons.values.flatMap {
+                listOf(
+                    "I PLAYBACK | pause: $it, song=1929",
+                    "I PLAYBACK | play: user request, song=1929",
+                )
+            },
             log.lines,
         )
+    }
+
+    @Test
+    fun `what happens to a paused player does not replace the reason for the pause`() {
+        setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+
+        // The app is swiped away, the headphones are unplugged, a call ends, a scrub to the end.
+        setPlayWhenReady(false)
+        setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)
+        logger.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+        logger.onPlaybackStateChanged(Player.STATE_ENDED)
+        logger.onPlaybackStateChanged(Player.STATE_IDLE)
+
+        assertEquals(listOf("I PLAYBACK | pause: audio focus loss, song=1929"), log.lines)
+    }
+
+    @Test
+    fun `a play after the end of the queue is logged once, although playWhenReady stayed true`() {
+        logger.onPlaybackStateChanged(Player.STATE_ENDED)
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
+        logger.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertEquals(
+            listOf(
+                "I PLAYBACK | end of the queue, song=1929",
+                "I PLAYBACK | play again, song=1929",
+            ),
+            log.lines,
+        )
+    }
+
+    @Test
+    fun `a play after an error is logged`() {
+        val error = error(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
+        every { player.playerError } returns error
+        logger.onPlayerError(error)
+        logger.onPlaybackStateChanged(Player.STATE_IDLE)
+        every { player.playerError } returns null
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
+
+        assertEquals("I PLAYBACK | play again, song=1929", log.lines.last())
+        assertEquals(2, log.lines.size)
+    }
+
+    @Test
+    fun `an ordinary play of a stopped player is not also a play again`() {
+        setPlayWhenReady(false)
+        logger.onPlaybackStateChanged(Player.STATE_IDLE)
+        setPlayWhenReady(true)
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
+        // And the other order, where the player is prepared first.
+        setPlayWhenReady(false)
+        logger.onPlaybackStateChanged(Player.STATE_IDLE)
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
+        setPlayWhenReady(true)
+
+        val pause = "I PLAYBACK | pause: user request, song=1929"
+        val play = "I PLAYBACK | play: user request, song=1929"
+        assertEquals(listOf(pause, play, pause, play), log.lines)
     }
 
     @Test
@@ -120,10 +194,14 @@ class PlaybackEventLoggerTest {
         val refusal = "W PLAYBACK | the system refused the foreground service, song=1929"
         assertEquals(listOf(refusal), log.lines)
 
-        logger.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        setPlayWhenReady(false)
+        setPlayWhenReady(true)
+        repeat(5) { logger.onForegroundServiceStartNotAllowedException() }
+        logger.onPlaybackStateChanged(Player.STATE_ENDED)
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
         repeat(5) { logger.onForegroundServiceStartNotAllowedException() }
 
-        assertEquals(2, log.lines.count { it == refusal })
+        assertEquals(3, log.lines.count { it == refusal })
     }
 
     @Test
@@ -163,14 +241,15 @@ class PlaybackEventLoggerTest {
         every { player.currentMediaItem } returns
             item(MediaBrowseTree.artistNodeId("Secret Artist"))
 
-        logger.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         logger.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_NONE)
         logger.onPlaybackStateChanged(Player.STATE_ENDED)
+        logger.onPlaybackStateChanged(Player.STATE_BUFFERING)
         logger.onPlaybackStateChanged(Player.STATE_IDLE)
+        setPlayWhenReady(false)
         logger.onPlayerError(error(PlaybackException.ERROR_CODE_UNSPECIFIED))
         logger.onForegroundServiceStartNotAllowedException()
 
-        assertEquals(6, log.lines.size)
+        assertEquals(7, log.lines.size)
         assertTrue(log.lines.all { it.endsWith("song=unknown") }, log.lines.toString())
         assertTrue(log.lines.none { "Secret" in it }, log.lines.toString())
     }

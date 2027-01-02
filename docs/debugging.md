@@ -38,7 +38,7 @@ Logcat is still a ring buffer, so read it soon after the failure.
 | Something is missing after a sync | `SyncPlayer` in logcat, for `unreadable`: a cloud document was skipped | An older or damaged document |
 | A widget tap does nothing | The events log, for `am_proc_bad` | The system refuses to start the app after crashes; opening it clears that |
 | Headset or car buttons act on another app | `dumpsys media_session` | Another player, often Samsung Music, owns the active session |
-| The music stopped | `SyncPlayer` in logcat, for `PLAYBACK` | The last line says why: a pause with its reason, a hold (a call), an error, or the end of the queue. No line at all: the process ended, see `exit-info` below |
+| The music stopped | `SyncPlayer` in logcat, for `PLAYBACK` | The last line says why: a pause with its reason, a hold (a call), an error, or the end of the queue. If the last line is a `play`, the process probably ended, see `exit-info` below; endless loading writes nothing either |
 | An empty list in the car | `SyncPlayer` in logcat, for `SESSION \| onGetChildren failed` and its stack | An exception while building the list |
 
 ## 3. Capture

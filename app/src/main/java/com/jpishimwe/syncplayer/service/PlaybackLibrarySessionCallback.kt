@@ -226,7 +226,7 @@ internal class PlaybackLibrarySessionCallback(
     /**
      * Media3 turns a failure into an error for the caller, and the car then shows an empty list. So
      * the reason is logged on its way there (#206): the one exception to "do not log and rethrow".
-     * Errors too, because a class R8 removed is one. No ids or search text, which can hold names.
+     * Errors too, because a class R8 removed is one. Our text has no ids or search words: names.
      * Nothing may come between the end of [block] and of the future: see `SavedQueueStore.takeOver`.
      */
     private fun <T> logged(
