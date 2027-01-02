@@ -51,6 +51,7 @@ class PlayerRepositoryImpl
         private val songRepository: SongRepository,
         private val dataStore: DataStore<Preferences>,
         private val shuffleDealer: ShuffleDealer = ShuffleDealer(),
+        private val savedQueue: SavedQueueStore = SavedQueueStore(queueDao, dataStore),
     ) : PlayerRepository {
         private companion object {
             // Defined in PlaybackStateKeys (SavedPlaybackSession.kt) rather than here: the widget
@@ -69,6 +70,8 @@ class PlayerRepositoryImpl
 
         private val _playbackState = MutableStateFlow(PlayerUiState())
         override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
+
+        override val playingPlaylistId: StateFlow<Long?> = savedQueue.playlistId
 
         private var mediaController: MediaController? = null
 
@@ -348,7 +351,10 @@ class PlayerRepositoryImpl
         }
 
         internal suspend fun connectWith(connect: suspend () -> MediaController) =
-            connecting.withLock { onControllerConnected(connect()) }
+            connecting.withLock {
+                savedQueue.loadPlaylist()
+                onControllerConnected(connect())
+            }
 
         /**
          * Every queue edit waits here first, and so does a tapped song. An edit made while the player
@@ -480,6 +486,7 @@ class PlayerRepositoryImpl
         override suspend fun playSongs(
             songs: List<Song>,
             startIndex: Int,
+            playlistId: Long?,
         ) {
             awaitSession()
             val controller = mediaController ?: return
@@ -506,18 +513,14 @@ class PlayerRepositoryImpl
                 )
             }
 
-            queueDao.replaceQueue(
+            savedQueue.replace(
                 songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, i) },
+                playlistId,
             )
         }
 
         override suspend fun addToQueue(song: Song) {
-            awaitSession()
-            val queueId = UUID.randomUUID().toString()
-            mediaController?.addMediaItem(song.toMediaItem(queueId))
-            queueDao.addToQueue(QueueEntity(queueId, song.id, queueDao.getQueue().size))
-            persistCurrentState()
-            syncQueueState()
+            addSongsToQueue(listOf(song))
         }
 
         // One batched controller call + one Room insert + one syncQueueState(), instead of the
@@ -525,13 +528,12 @@ class PlayerRepositoryImpl
         override suspend fun addSongsToQueue(songs: List<Song>) {
             if (songs.isEmpty()) return
             awaitSession()
-            val basePosition = queueDao.getQueue().size
             val queueIds = songs.map { UUID.randomUUID().toString() }
             mediaController?.addMediaItems(
                 songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
             )
-            queueDao.insertList(
-                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, basePosition + i) },
+            savedQueue.append(
+                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, i) },
             )
             persistCurrentState()
             syncQueueState()
@@ -640,16 +642,17 @@ class PlayerRepositoryImpl
          *
          * A slot that never went through [toMediaItem] has no id to keep, so its row gets a new one.
          */
-        private suspend fun saveQueueRows() {
+        private suspend fun saveQueueRows(keepPlaylist: Boolean = true) {
             val controller = mediaController ?: return
             val slots = (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it) }
-            queueDao.replaceQueue(
+            savedQueue.update(
                 slots
                     .mapNotNull { slot -> slot.mediaId.toLongOrNull()?.let { slot to it } }
                     .mapIndexed { position, (slot, songId) ->
                         val id = slot.queueItemId() ?: UUID.randomUUID().toString()
                         QueueEntity(id, songId, position)
                     },
+                keepPlaylist,
             )
         }
 
@@ -689,6 +692,11 @@ class PlayerRepositoryImpl
                 songRepository.getSongsByIds(rows.map { it.songId }).first().associateBy { it.id }
             val prefs = dataStore.data.first()
             val saved = resumableQueue(rows, songsById.keys, prefs)
+            // No queue, no playlist. And one that had played to its end comes back paused on its
+            // last song, where its row would replay that song instead of starting over (#321).
+            if (saved.rows.isEmpty() || prefs[PlaybackStateKeys.ENDED] == true) {
+                savedQueue.forgetPlaylist()
+            }
 
             val controller = mediaController ?: return
             if (controller.mediaItemCount > 0) return // service alive — don't clobber
@@ -714,7 +722,7 @@ class PlayerRepositoryImpl
             // Rows that an older version left clashing are numbered again. Not while a song is
             // missing: its file can come back, on an SD card for one, and so must its slot.
             if (saved.rows.size == rows.size && saved.rows != rows) {
-                queueDao.replaceQueue(saved.rows)
+                savedQueue.update(saved.rows, keepPlaylist = true)
             }
         }
 
@@ -728,7 +736,9 @@ class PlayerRepositoryImpl
                 controller.removeMediaItem(i)
             }
 
-            saveQueueRows()
+            // The current song plays on, but it is no longer the playlist playing: its row must
+            // start it again rather than pause what is left.
+            saveQueueRows(keepPlaylist = false)
             persistCurrentState()
             syncQueueState()
         }

@@ -1,9 +1,6 @@
 package com.jpishimwe.syncplayer.data
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -11,7 +8,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.model.Song
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -76,14 +72,12 @@ class PlayerRepositoryImplShuffleDealTest {
     ): Fixture {
         val songRepository = mockk<SongRepository>(relaxed = true)
         every { songRepository.getSongById(any()) } returns flowOf(null)
-        val dataStore = mockk<DataStore<Preferences>>(relaxed = true)
-        coEvery { dataStore.updateData(any()) } returns emptyPreferences()
         val repository =
             PlayerRepositoryImpl(
                 mockk<Context>(relaxed = true),
                 mockk<QueueDao>(relaxed = true),
                 songRepository,
-                dataStore,
+                FakeDataStore(),
                 ShuffleDealer(Random(seed)),
             )
         val listener = field<Player.Listener>(repository, "playerListener")

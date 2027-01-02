@@ -25,6 +25,7 @@ class PlaybackStateSaverTest {
     private var index = 0
     private var repeat = Player.REPEAT_MODE_OFF
     private var shuffle = false
+    private var state = Player.STATE_READY
     private val player =
         mockk<Player>().also { player ->
             every { player.mediaItemCount } answers { items }
@@ -32,6 +33,7 @@ class PlaybackStateSaverTest {
             every { player.currentPosition } returns 30_000L
             every { player.repeatMode } answers { repeat }
             every { player.shuffleModeEnabled } answers { shuffle }
+            every { player.playbackState } answers { state }
         }
 
     /** The app's restore reaches the service as three commands: the items, repeat, shuffle. */
@@ -64,6 +66,31 @@ class PlaybackStateSaverTest {
             saver.onShuffleModeEnabledChanged(true)
 
             assertEquals(3, saved()[PlaybackStateKeys.QUEUE_INDEX])
+        }
+
+    /** What a restart needs to know that the last song is not worth resuming (#321). */
+    @Test
+    fun `a queue that played to its end is saved as ended, until it plays again`() =
+        runTest {
+            val saver = saver()
+            items = 4
+            state = Player.STATE_ENDED
+            saver.onPlaybackStateChanged(state)
+            assertEquals(true, saved()[PlaybackStateKeys.ENDED])
+
+            state = Player.STATE_READY
+            saver.onIsPlayingChanged(true)
+            assertEquals(false, saved()[PlaybackStateKeys.ENDED])
+        }
+
+    @Test
+    fun `an empty player that ends does not overwrite the saved place`() =
+        runTest {
+            state = Player.STATE_ENDED
+
+            saver().onPlaybackStateChanged(state)
+
+            assertEquals(0, dataStore.writeCount)
         }
 
     private suspend fun saved(): Preferences = dataStore.data.first()

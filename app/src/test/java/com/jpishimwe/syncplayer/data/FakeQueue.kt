@@ -20,6 +20,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -50,7 +51,17 @@ internal class FakeQueue(
         private set
 
     val replacements = mutableListOf<List<QueueEntity>>()
-    var preferences: Preferences = emptyPreferences()
+    private val savedPreferences = MutableStateFlow(emptyPreferences())
+    var preferences: Preferences by savedPreferences::value
+    val dataStore =
+        mockk<DataStore<Preferences>>().also { store ->
+            every { store.data } returns savedPreferences
+            coEvery { store.updateData(any()) } coAnswers {
+                preferencesGate?.await()
+                preferences = firstArg<suspend (Preferences) -> Preferences>()(preferences)
+                preferences
+            }
+        }
 
     /** Songs whose file is gone: their rows are still saved, but the library has no such song. */
     var missingSongs: Set<Long> = emptySet()
@@ -58,6 +69,9 @@ internal class FakeQueue(
 
     /** Holds back every read of the saved rows until it completes, as a slow disk would. */
     var readGate: CompletableDeferred<Unit>? = null
+
+    /** The same for every write of the preferences. */
+    var preferencesGate: CompletableDeferred<Unit>? = null
 
     /** The app's listener. Told of each change of the playing slot, as a real controller does. */
     private var listener: Player.Listener? = null
@@ -78,7 +92,13 @@ internal class FakeQueue(
                 replacements.add(rows)
             }
             coEvery { dao.addToQueue(any()) } answers { rows = rows + firstArg<QueueEntity>() }
+            coEvery { dao.insertList(any()) } answers
+                { rows = rows + firstArg<List<QueueEntity>>() }
         }
+
+    /** The one object that the app and the service share, until the process dies. */
+    var savedQueue = SavedQueueStore(dao, dataStore)
+        private set
 
     private val timeline =
         mockk<Timeline>(relaxed = true).also { timeline ->
@@ -152,6 +172,7 @@ internal class FakeQueue(
         items.clear()
         current = 0
         position = 0L
+        savedQueue = SavedQueueStore(dao, dataStore)
     }
 
     fun savedSongs() = replacements.last().map { it.songId to it.position }
@@ -207,7 +228,7 @@ internal class FakeQueue(
         }
     }
 
-    private fun mediaItem(number: Int): MediaItem {
+    fun mediaItem(number: Int): MediaItem {
         val extras = mockk<Bundle>(relaxed = true)
         every { extras.getString(any()) } returns "q$number"
         val metadata =
@@ -233,19 +254,13 @@ internal fun TestScope.queueRepository(queue: FakeQueue): PlayerRepositoryImpl {
     every { songRepository.getSongsByIds(any()) } answers {
         flowOf((firstArg<List<Long>>() - queue.missingSongs).distinct().map { queueSong(it) })
     }
-    val dataStore = mockk<DataStore<Preferences>>()
-    every { dataStore.data } answers { flowOf(queue.preferences) }
-    coEvery { dataStore.updateData(any()) } coAnswers {
-        val transform = firstArg<suspend (Preferences) -> Preferences>()
-        queue.preferences = transform(queue.preferences)
-        queue.preferences
-    }
     val repository =
         PlayerRepositoryImpl(
             mockk<Context>(relaxed = true),
             queue.dao,
             songRepository,
-            dataStore,
+            queue.dataStore,
+            savedQueue = queue.savedQueue,
         )
     val field = PlayerRepositoryImpl::class.java.getDeclaredField("mediaController")
     field.isAccessible = true

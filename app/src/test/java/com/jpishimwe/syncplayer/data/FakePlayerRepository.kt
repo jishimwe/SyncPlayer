@@ -12,6 +12,9 @@ class FakePlayerRepository : PlayerRepository {
     private val _playbackState = MutableStateFlow(PlayerUiState())
     override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
 
+    private val _playingPlaylistId = MutableStateFlow<Long?>(null)
+    override val playingPlaylistId: StateFlow<Long?> = _playingPlaylistId.asStateFlow()
+
     // Recorded calls for assertions
     var lastSeekPosition: Long? = null
     var playCallCount = 0
@@ -82,9 +85,17 @@ class FakePlayerRepository : PlayerRepository {
     override suspend fun playSongs(
         songs: List<Song>,
         startIndex: Int,
+        playlistId: Long?,
     ) {
         lastPlayedSongs = songs
         lastPlayedStartIndex = startIndex
+        _playbackState.update { state ->
+            state.copy(
+                queue = songs.mapIndexed { i, song -> QueueItem(song, i, "played-$i") },
+                isSessionReady = true,
+            )
+        }
+        _playingPlaylistId.value = playlistId
     }
 
     override suspend fun addToQueue(song: Song) {
@@ -143,6 +154,7 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun clearQueue() {
         clearQueueCallCount++
+        _playingPlaylistId.value = null
     }
 
     // Test helpers

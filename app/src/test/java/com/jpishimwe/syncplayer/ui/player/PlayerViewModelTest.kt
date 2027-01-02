@@ -86,12 +86,10 @@ class PlayerViewModelTest {
     @Test
     fun `removing the whole queue drops the mark, removing part of it keeps it`() =
         runTest {
-            repository.emitState(PlayerUiState(queue = listOf(queueItem(1), queueItem(2))))
-            val ids =
-                repository.playbackState.value.queue
-                    .map { it.id }
             viewModel.uiState.test {
-                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                val songs = listOf(testSong(1), testSong(2))
+                viewModel.onEvent(PlayerEvent.PlaySongs(songs, playlistId = 7L))
+                val ids = expectMostRecentItem().queue.map { it.id }
                 viewModel.onEvent(PlayerEvent.RemoveQueueItems(setOf(ids[0])))
                 assertEquals(7L, expectMostRecentItem().currentPlaylistId)
 
@@ -105,14 +103,15 @@ class PlayerViewModelTest {
         runTest {
             viewModel.uiState.test {
                 viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
-                repository.emitState(PlayerUiState(playbackState = PlaybackState.PAUSED))
+                val played = expectMostRecentItem()
+                repository.emitState(played.copy(playbackState = PlaybackState.PAUSED))
                 assertEquals(7L, expectMostRecentItem().currentPlaylistId)
 
-                repository.emitState(PlayerUiState(playbackState = PlaybackState.ENDED))
+                repository.emitState(played.copy(playbackState = PlaybackState.ENDED))
                 assertNull(expectMostRecentItem().currentPlaylistId)
 
                 // Replaying from the mini player is still that playlist's queue.
-                repository.emitState(PlayerUiState(playbackState = PlaybackState.PLAYING))
+                repository.emitState(played.copy(playbackState = PlaybackState.PLAYING))
                 assertEquals(7L, expectMostRecentItem().currentPlaylistId)
             }
         }

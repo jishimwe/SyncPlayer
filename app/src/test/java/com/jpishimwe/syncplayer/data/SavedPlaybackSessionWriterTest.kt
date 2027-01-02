@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
 class SavedPlaybackSessionWriterTest {
     private val queueDao = mockk<QueueDao>(relaxed = true)
     private val dataStore = FakeDataStore()
-    private val writer = SavedPlaybackSessionWriter(queueDao, dataStore)
+    private val writer = SavedPlaybackSessionWriter(SavedQueueStore(queueDao, dataStore), dataStore)
 
     @Test
     fun `persists the index, position and modes`() =

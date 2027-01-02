@@ -9,6 +9,7 @@ import com.jpishimwe.syncplayer.data.FakeDataStore
 import com.jpishimwe.syncplayer.data.PlaybackStateKeys
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
+import com.jpishimwe.syncplayer.data.SavedQueueStore
 import com.jpishimwe.syncplayer.data.SongRepository
 import com.jpishimwe.syncplayer.data.local.QueueDao
 import com.jpishimwe.syncplayer.data.local.QueueEntity
@@ -46,7 +47,8 @@ class ColdStartPlaceTest {
                 flowOf(listOf(1L, 3L, 4L).map(::queueSong))
         }
     private val reader = SavedPlaybackSessionReader(queueDao, songs, dataStore)
-    private val writer = SavedPlaybackSessionWriter(queueDao, dataStore)
+    private val writer =
+        SavedPlaybackSessionWriter(SavedQueueStore(queueDao, dataStore), dataStore)
 
     @Test
     fun `the widget resumes the same song on every start`() =
@@ -118,7 +120,7 @@ class ColdStartPlaceTest {
 
     private val fullDisk =
         SavedPlaybackSessionWriter(
-            queueDao,
+            mockk(),
             mockk<DataStore<Preferences>>().also { store ->
                 coEvery { store.updateData(any()) } throws IOException("disk full")
             },

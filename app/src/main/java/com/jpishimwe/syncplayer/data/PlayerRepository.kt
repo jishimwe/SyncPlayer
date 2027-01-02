@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 interface PlayerRepository {
     val playbackState: StateFlow<PlayerUiState>
 
+    /**
+     * The playlist the player's queue was started from, or null. It is saved with the queue, so it
+     * outlives the process, and it goes when anything else replaces the queue, in the app or not.
+     */
+    val playingPlaylistId: StateFlow<Long?>
+
     suspend fun initialize()
 
     /**
@@ -40,9 +46,11 @@ interface PlayerRepository {
 
     fun toggleRepeat()
 
+    /** Plays [songs] as a new queue. [playlistId] is the playlist they are, if they are one. */
     suspend fun playSongs(
         songs: List<Song>,
         startIndex: Int = 0,
+        playlistId: Long? = null,
     )
 
     suspend fun addToQueue(song: Song)

@@ -41,7 +41,7 @@ snackbars (#314), Android Auto, and the light theme.
 
 **Later, as its own issue** ([#321](https://github.com/jishimwe/SyncPlayer/issues/321), decided 2027-01-02): the
 playing mark is lost when the app is closed and reopened, because `currentPlaylistId` is only in memory, and it can
-stay wrong if Android Auto replaces the queue. Both are so today. The fix is to save the playlist with the queue.
+stay wrong if Android Auto replaces the queue. The fix, to save the playlist with the queue, was built on 2027-01-02.
 
 ## The design
 

@@ -31,13 +31,18 @@ internal class PlaybackStateSaver(
         reason: Int,
     ) = save()
 
-    override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
+    // A queue resumed at its very end can end without ever having played.
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) saveIfLoaded()
+    }
 
-    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveModes()
+    override fun onRepeatModeChanged(repeatMode: Int) = saveIfLoaded()
+
+    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveIfLoaded()
 
     // A restore without the app sets the modes before the queue. An empty player has no place, and
     // saving its index 0 would overwrite the one being restored.
-    private fun saveModes() {
+    private fun saveIfLoaded() {
         if (player.mediaItemCount > 0) save()
     }
 
@@ -46,6 +51,7 @@ internal class PlaybackStateSaver(
         val positionMs = player.currentPosition
         val repeatMode = player.repeatMode
         val shuffleEnabled = player.shuffleModeEnabled
-        scope.launch { writer.persist(queueIndex, positionMs, repeatMode, shuffleEnabled) }
+        val ended = player.playbackState == Player.STATE_ENDED
+        scope.launch { writer.persist(queueIndex, positionMs, repeatMode, shuffleEnabled, ended) }
     }
 }

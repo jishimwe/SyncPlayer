@@ -179,8 +179,7 @@ internal class PlaybackLibrarySessionCallback(
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         val fromThisApp = controller.packageName == mediaSession.token.packageName
-        val songId = mediaItems.singleOrNull()?.mediaId?.toLongOrNull()
-        if (fromThisApp || songId == null) {
+        if (fromThisApp) {
             return Futures.immediateFuture(
                 MediaSession.MediaItemsWithStartPosition(
                     mediaItems,
@@ -190,8 +189,11 @@ internal class PlaybackLibrarySessionCallback(
             )
         }
         return serviceScope.future {
-            val context = browseTree.getAlbumContext(songId)
+            val songId = mediaItems.singleOrNull()?.mediaId?.toLongOrNull()
+            val context = songId?.let { browseTree.getAlbumContext(it) }
             if (context == null) {
+                // Not saved, but it does replace the playlist that was playing (#321).
+                saveOrLog { savedSessionWriter.forgetPlaylist() }
                 MediaSession.MediaItemsWithStartPosition(
                     mediaItems,
                     startIndex,
@@ -204,23 +206,20 @@ internal class PlaybackLibrarySessionCallback(
                 )
                 // Before the items reach the player: an open app reacts to the new queue at once,
                 // and must find its rows already saved (#273).
-                saveQueue(items, index)
+                saveOrLog { savedSessionWriter.replaceQueue(items, index) }
                 MediaSession.MediaItemsWithStartPosition(items, index, 0L)
             }
         }
     }
 
     /** A queue that cannot be saved (a full disk, for example) must still play. */
-    private suspend fun saveQueue(
-        items: List<MediaItem>,
-        startIndex: Int,
-    ) {
+    private suspend fun saveOrLog(save: suspend () -> Unit) {
         try {
-            savedSessionWriter.replaceQueue(items, startIndex)
+            save()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logE(LogTag.SESSION, "onSetMediaItems: the expanded queue was not saved", e)
+            logE(LogTag.SESSION, "onSetMediaItems: the new queue was not saved", e)
         }
     }
 
