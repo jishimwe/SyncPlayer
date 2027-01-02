@@ -24,7 +24,7 @@ checklist that one person can run with two physical devices. Issue: #188.
 | #127 | Pull deserialises correctly **on a minified APK** (R8 keep rules). Code and CI gate are on `main`; only the device round-trip is owed | 2.1-2.6, 1.5 |
 | #94 box 1 | Play counts made with the app closed reach the other device without opening it | 4.6 |
 | #131 | Play counts are captured when the Activity is dead, and **exactly once** when it is alive | 4.1-4.5 |
-| #93 (sync half) | **Not in this session.** The app had no screen for these edits then. Artist merges have one since 2027-01-02 (#154) | 5, skipped |
+| #93 (sync half) | **Not in this session.** The app had no screen for these edits then. Artist merges have one from the first release that has #154 | 5, skipped |
 | #173 | The merged fixes hold: first sync does not zero the cloud (SY-1), history does not double (SY-2), pull is atomic (SY-3) | 1.1-1.7, 3.1-3.3 |
 | #174 | Baseline numbers only (first-sync duration, Firestore reads) and a check of the SY-7 positions fix | 1.3, 2.5, 6.2 |
 | #175 | Live rules match `firestore.rules` | 0.6 |
@@ -237,10 +237,10 @@ the first and the last on B if time allows.
 Decided 2026-12-23. At that time no screen hid a song, merged an artist or edited a tag, so testing
 this would have meant writing documents into the real cloud by hand.
 
-Since 2027-01-02 the app can merge two artist names (#154), so that part can be tested: a merged artist
-shows as one tile on the other device, and undoing the merge brings both names back there. Hiding a song
-and editing a tag still have no screen, so their checks wait: a hidden song disappears on the other
-device, and undoing that brings it back. The fields are in [[firestore-schema]].
+Merging two artist names can be tested with the first release that has #154: a merged artist shows as
+one tile on the other device, and undoing the merge brings both names back there. Hiding a song and
+editing a tag still have no screen, so their checks wait: a hidden song disappears on the other device,
+and undoing that brings it back. The fields are in [[firestore-schema]].
 
 ## Phase 6 — Settle and look for strays
 
@@ -295,7 +295,7 @@ note · ⏭ skipped (say why).
 | 4.4 process death | #131 | ❌ | **+2 for one listen** on B: 1, then 2, then 3 after a crash at 5:26 and a resume at about 5:28 | #207, fixed the same day and rechecked on the tablet |
 | 4.5 loops and skip-back | #131 | ✅ | Two loops +2; going back to the start +0 |  |
 | 4.6 closed-app transport | #94 | ✅ | Z: 1 play in the console and on A, with B's app never opened | The upload job ran on pause and took about 1.4 s |
-| 5 hygiene | #93 | ⏭ | | Skipped: the app had no screen for it. Merges can be tested since #154, the other two cannot |
+| 5 hygiene | #93 | ⏭ | | Skipped: the app had no screen for it. Merges can be tested with the first release that has #154, the other two cannot |
 | 6.1 final sync stable | all | ✅ | Counts agree, nothing else moved |  |
 | 6.2 stray documents | all | ✅ | No stray playlists. 18K reads and 711 writes in 24 hours | Writes: see below |
 | 6.3 tablet restored |  | ⚠ | Data matches the backup | Signed out, widget gone |
@@ -321,7 +321,7 @@ half was left out on purpose. One comment per issue, quoting only its rows from 
 | #127 | 1.5, 1.6, 2.1-2.6 pass on minified A and B | Keep open and say which values did not arrive. To see why, check the keep rules: a release build does not log skipped documents |
 | #131 | 4.1-4.5 pass | Keep open with the failing case |
 | #94 | 4.6 passes (its other boxes are already ticked) | Open, pointing at the transport result |
-| #93 | Not tested here. Merges can be tested since #154; hiding and tag editing still need a screen, so it stays open | Note that it was left out |
+| #93 | Not tested here. Merges can be tested with the first release that has #154; hiding and tag editing still need a screen, so it stays open | Note that it was left out |
 | #173 | 1.4, 1.7, 3.1, 3.2 pass (it is already closed; record the result on it) | Reopen / file a new SY issue |
 | #188 | The above is recorded and the runbook edited for anything that was unclear | |
 
@@ -361,5 +361,5 @@ Decided on 2026-12-23:
 |----------|----------|
 | Phone backup | The cloud plus the 0.5 snapshot. Nothing in the session uninstalls the phone's app |
 | Device B | The tablet on a release build, not an emulator: it already has the same music |
-| Hygiene (#93) | Skipped until the app can make those edits. Since #154 it can make merges, not the other two |
+| Hygiene (#93) | Skipped until the app can make those edits. From the first release that has #154 it can make merges, not the other two |
 | Test plays and ratings in the real cloud | Accepted. Only a few songs are touched |
