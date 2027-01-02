@@ -1,11 +1,8 @@
 package com.jpishimwe.syncplayer.data
 
-import androidx.media3.common.C
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.media3.common.Player
-import androidx.media3.session.MediaSession
 import com.jpishimwe.syncplayer.data.local.QueueEntity
-import com.jpishimwe.syncplayer.service.MediaBrowseTree
-import com.jpishimwe.syncplayer.service.PlaybackLibrarySessionCallback
 import com.jpishimwe.syncplayer.service.PlaybackStateSaver
 import com.jpishimwe.syncplayer.ui.player.PlayerEvent
 import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
@@ -15,7 +12,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -148,7 +144,7 @@ class PlayingPlaylistTest {
             val app = openApp()
             play(app, 1, 2, 3, playlistId = 7L)
 
-            tapInAndroidAuto(album = listOf(8, 9))
+            tapInAndroidAuto(queue, album = listOf(8, 9))
 
             assertNull(app.mark())
             assertNull(restart().mark())
@@ -161,7 +157,7 @@ class PlayingPlaylistTest {
             play(openApp(), 1, 2, 3, playlistId = 7L)
             open?.release()
 
-            tapInAndroidAuto(album = listOf(8, 9))
+            tapInAndroidAuto(queue, album = listOf(8, 9))
 
             assertNull(restart().mark())
         }
@@ -172,7 +168,7 @@ class PlayingPlaylistTest {
             val app = openApp()
             play(app, 1, 2, 3, playlistId = 7L)
 
-            tapInAndroidAuto(album = null)
+            tapInAndroidAuto(queue, album = null)
 
             assertNull(app.mark())
             assertNull(restart().mark())
@@ -204,7 +200,7 @@ class PlayingPlaylistTest {
             }
             val app = openApp()
             play(app, 1, 2, playlistId = 7L)
-            tapInAndroidAuto(album = listOf(8, 9))
+            tapInAndroidAuto(queue, album = listOf(8, 9))
 
             disk.complete(Unit)
             runCurrent()
@@ -214,30 +210,21 @@ class PlayingPlaylistTest {
         }
 
     /** The app, connected to the player. [playing] is a live queue, started from playlist 7. */
-    private suspend fun TestScope.openApp(playing: FakeQueue? = null): PlayerViewModel {
+    private fun TestScope.openApp(playing: FakeQueue? = null): PlayerViewModel {
         val player = playing ?: queue
         val repository = queueRepository(player)
-        playing?.let { it.savedQueue.replace(it.dao.getQueue(), 7L) }
-        val connected =
-            object : PlayerRepository by repository {
-                override suspend fun initialize() = repository.connectWith { player.controller }
-            }
-        open = connected
-        val app = PlayerViewModel(connected, mockk(relaxed = true))
-        backgroundScope.launch { app.uiState.collect {} }
-        runCurrent()
-        return app
+        playing?.let { it.preferences = preferencesOf(PlaybackStateKeys.PLAYLIST_ID to 7L) }
+        open = repository
+        return openOn(repository) { player.controller }
     }
 
     /** The process dies and the app opens again, on an empty player. */
-    private suspend fun TestScope.restart(): PlayerViewModel {
+    private fun TestScope.restart(): PlayerViewModel {
         runCurrent()
         open?.release()
         queue.die()
         return openApp()
     }
-
-    private fun PlayerViewModel.mark() = uiState.value.currentPlaylistId
 
     private fun TestScope.play(
         app: PlayerViewModel,
@@ -262,21 +249,6 @@ class PlayingPlaylistTest {
                 every { playbackState } returns state
             }
         return PlaybackStateSaver(player, writer(), backgroundScope)
-    }
-
-    /** One song, which is part of [album], or which the library does not have if that is null. */
-    private fun TestScope.tapInAndroidAuto(album: List<Int>?) {
-        val items = album?.map(queue::mediaItem)
-        val session =
-            mockk<MediaSession> {
-                every { token } returns mockk { every { packageName } returns "app" }
-            }
-        val auto = mockk<MediaSession.ControllerInfo> { every { packageName } returns "auto" }
-        val tree = mockk<MediaBrowseTree>()
-        coEvery { tree.getAlbumContext(any()) } returns items?.let { it to 0 }
-        PlaybackLibrarySessionCallback(tree, mockk(), writer(), mockk(), backgroundScope)
-            .onSetMediaItems(session, auto, listOf(queue.mediaItem(8)), 0, C.TIME_UNSET)
-        runCurrent()
     }
 
     private fun writer() = SavedPlaybackSessionWriter(queue.savedQueue, queue.dataStore)

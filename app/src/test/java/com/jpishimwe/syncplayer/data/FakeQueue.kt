@@ -96,8 +96,9 @@ internal class FakeQueue(
                 { rows = rows + firstArg<List<QueueEntity>>() }
         }
 
-    /** The one object that the app and the service share. */
-    val savedQueue = SavedQueueStore(dao, dataStore)
+    /** The one object that the app and the service share, until the process dies. */
+    var savedQueue = SavedQueueStore(dao, dataStore)
+        private set
 
     private val timeline =
         mockk<Timeline>(relaxed = true).also { timeline ->
@@ -171,6 +172,7 @@ internal class FakeQueue(
         items.clear()
         current = 0
         position = 0L
+        savedQueue = SavedQueueStore(dao, dataStore)
     }
 
     fun savedSongs() = replacements.last().map { it.songId to it.position }

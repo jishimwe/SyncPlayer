@@ -43,10 +43,12 @@ class PlayerViewModel
                 playerRepository.playingPlaylistId,
             ) { state, playlistId ->
                 // A playlist that played to its end is not paused: its row starts it again, where
-                // resuming would only replay its last song. Nor is there anything to resume while
-                // the saved queue is not back yet.
+                // resuming would only replay its last song. Nor can anything be resumed before the
+                // session is ready: a reopened app still has the old state, but no player yet.
                 val resumable =
-                    state.playbackState != PlaybackState.ENDED && state.queue.isNotEmpty()
+                    state.isSessionReady &&
+                        state.playbackState != PlaybackState.ENDED &&
+                        state.queue.isNotEmpty()
                 state.copy(currentPlaylistId = playlistId.takeIf { resumable })
             }.stateIn(
                 scope = viewModelScope,

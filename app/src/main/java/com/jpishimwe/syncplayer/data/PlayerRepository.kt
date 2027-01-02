@@ -2,17 +2,16 @@ package com.jpishimwe.syncplayer.data
 
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.ui.player.PlayerUiState
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface PlayerRepository {
     val playbackState: StateFlow<PlayerUiState>
 
     /**
-     * The playlist the saved queue was started from, or null. It is saved with the queue, so it
+     * The playlist the player's queue was started from, or null. It is saved with the queue, so it
      * outlives the process, and it goes when anything else replaces the queue, in the app or not.
      */
-    val playingPlaylistId: Flow<Long?>
+    val playingPlaylistId: StateFlow<Long?>
 
     suspend fun initialize()
 

@@ -30,7 +30,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,7 +71,7 @@ class PlayerRepositoryImpl
         private val _playbackState = MutableStateFlow(PlayerUiState())
         override val playbackState: StateFlow<PlayerUiState> = _playbackState.asStateFlow()
 
-        override val playingPlaylistId: Flow<Long?> get() = savedQueue.playlistId
+        override val playingPlaylistId: StateFlow<Long?> = savedQueue.playlistId
 
         private var mediaController: MediaController? = null
 
@@ -352,7 +351,10 @@ class PlayerRepositoryImpl
         }
 
         internal suspend fun connectWith(connect: suspend () -> MediaController) =
-            connecting.withLock { onControllerConnected(connect()) }
+            connecting.withLock {
+                savedQueue.loadPlaylist()
+                onControllerConnected(connect())
+            }
 
         /**
          * Every queue edit waits here first, and so does a tapped song. An edit made while the player
