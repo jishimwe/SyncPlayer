@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@200;300;400;600;700&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;border-radius:0}
+button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+input:focus{outline:none;caret-color:#fff;box-shadow:0 -2px 0 -1px #c9c5c6 inset}
+.press:active{background-color:#ffffff24}
+.sc{scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:break-word}
+.three{-webkit-line-clamp:3}
+input::placeholder{color:#c9c5c6;opacity:1}
+</style>
+</helmet>
+<div style="width: 411px; height: 1010px; box-sizing: border-box; background: #2a2a2d; color: #e9e5e5; font-family: 'Nunito Sans', system-ui, sans-serif; {{ vars }}">
+<div ref="{{ pref }}" style="position: relative; width: 411px; height: 847px; overflow: hidden; background: #111113; user-select: none; display: flex; flex-direction: column">
+  <div style="flex: none; height: 98px; box-sizing: border-box; padding: 10px 0 0 16px; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 8px; height: 20px; font-size: 12px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #c9c5c6"></span>SYNCED 2m</div>
+    <div role="tablist" aria-label="Library" style="display: flex; align-items: center; gap: 16px; margin: 12px 0 0 {{ tabShift }}; height: 48px; white-space: nowrap; font-weight: 200; font-size: 26px"><span style="opacity: .55">faves</span><span style="opacity: .55">songs</span><button role="tab" aria-selected="{{ isAl }}" onClick="{{ toAl }}" style="height: 48px; font-size: {{ alSize }}; color: {{ alCol }}">albums</button><button role="tab" aria-selected="{{ isAr }}" onClick="{{ toAr }}" style="height: 48px; font-size: {{ arSize }}; color: {{ arCol }}">artists</button><span style="opacity: .55">playlists</span></div>
+  </div>
+  <div style="flex: none; display: flex; align-items: center; gap: {{ stripGap }}; min-height: 52px; padding: 0 4px 0 16px; position: relative; z-index: 3">
+    <input aria-label="Filter" placeholder="Filter" value="{{ q }}" onInput="{{ onQ }}" onChange="{{ onQ }}" style="flex: 1 1 0; min-width: 0; height: 48px; background: none; border: 0; padding: 0; color: #e9e5e5; font: inherit; font-size: calc(16px * var(--s))">
+    <sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ today }}" hint-placeholder-val="{{ false }}"><span style="font-family: monospace; font-size: calc(12px * var(--f)); color: #c9c5c6; white-space: nowrap">{{ ofN }}</span></sc-if><button class="press" onClick="{{ clearQ }}" aria-label="Clear filter" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="14" height="14" stroke="#c9c5c6" stroke-width="2"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></sc-if>
+    <sc-if value="{{ tools }}" hint-placeholder-val="{{ true }}"><button class="press" onClick="{{ openSort }}" aria-label="{{ sortAria }}" style="height: 48px; padding: 0 8px; display: flex; align-items: center; gap: 6px; color: #ffb3b8; font-family: monospace; font-weight: 600; letter-spacing: .1em; font-size: calc(12px * var(--s)); white-space: nowrap"><svg aria-hidden="true" width="18" height="14" stroke="#ffb3b8" stroke-width="2"><path d="M1 2h16M1 7h11M1 12h6"></path></svg>{{ sortName }}</button>
+    <button class="press" onClick="{{ shuffle }}" aria-label="Shuffle" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="18" fill="none" stroke="#c9c5c6" stroke-width="2"><path d="M1 3h4l9 12h5M1 15h4l3-4M11 7l3-4h5M16 0l3 3-3 3M16 12l3 3-3 3"></path></svg></button></sc-if>
+  </div>
+  <sc-if value="{{ bar }}" hint-placeholder-val="{{ true }}"><div style="flex: none; min-height: 48px; position: relative; z-index: 3; background: #111113; display: flex; align-items: center; gap: 8px; padding-right: 16px"><sc-if value="{{ barText }}" hint-placeholder-val="{{ true }}"><button class="press" onClick="{{ openJump }}" aria-label="{{ barAria }}" style="flex: 0 1 auto; min-width: 0; min-height: 48px; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 10px"><span class="cut" style="font-weight: 300; font-size: calc(24px * var(--g))">{{ barText }}</span><sc-if value="{{ canJump }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#c9c5c6" stroke-width="1.8" style="flex: none"><path d="M2 4l4 4 4-4"></path></svg></sc-if></button></sc-if><span style="flex: 1 1 0"></span><sc-if value="{{ total }}" hint-placeholder-val="{{ false }}"><span style="font-size: calc(13px * var(--g)); color: #c9c5c6; white-space: nowrap">{{ total }}</span></sc-if><sc-if value="{{ pivot }}" hint-placeholder-val="{{ false }}"><div role="tablist" aria-label="Show" style="flex: none; display: flex; gap: 8px; margin-right: -4px"><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="2"><button class="press" role="tab" aria-selected="{{ k.sel }}" onClick="{{ k.go }}" style="min-width: 48px; height: 48px; padding: 0 4px; text-align: center; white-space: nowrap; font-weight: {{ k.weight }}; font-size: calc(16px * var(--g)); color: {{ k.col }}">{{ k.word }}</button></sc-for></div></sc-if></div></sc-if>
+  <div class="sc" ref="{{ sref }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="Library list" style="flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; position: relative; outline: none; padding-bottom: 112px">
+    <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="min-height: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 0 36px"><div style="font-size: calc(21px * var(--g)); font-weight: {{ noneWeight }}; opacity: .85">{{ noneTitle }}</div><div style="font-size: calc(14px * var(--s)); color: #c9c5c6">{{ noneText }}</div><sc-if value="{{ noneAct }}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{ noneGo }}" style="min-height: 48px; padding: 0 20px; background-color: #e9e5e5; color: #17171a; font-weight: 700; font-size: calc(15px * var(--s))">{{ noneAct }}</button></sc-if></div></sc-if>
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+      <div data-j="{{ g.j }}" style="padding-bottom: {{ g.pad }}">
+        <sc-if value="{{ g.letter }}" hint-placeholder-val="{{ false }}"><h2 style="position: sticky; top: 0; z-index: 2; margin: 0; background: #111113; padding: 8px 16px; font-weight: 200; font-size: calc(24px * var(--g)); line-height: 1.33; color: #8c8a8b">{{ g.letter }}</h2></sc-if>
+        <sc-if value="{{ g.artist }}" hint-placeholder-val="{{ false }}"><h2 style="position: sticky; top: 0; z-index: 2; margin: 0; background: #111113; font: inherit"><button class="press" onClick="{{ g.open }}" aria-label="{{ g.aria }}" style="width: 100%; box-sizing: border-box; min-height: 48px; padding: 6px 16px; display: flex; align-items: center; gap: 10px"><span class="cut" style="min-width: 0; flex: 1; font-weight: 300; font-size: calc(21px * var(--g))">{{ g.artist }}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#c9c5c6" stroke-width="1.8" style="flex: none"><path d="M4 2l4 4-4 4"></path></svg></button></h2></sc-if>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 16px">
+          <sc-for list="{{ g.tiles }}" as="t" hint-placeholder-count="4"><div data-j="{{ t.j }}" style="grid-column: {{ t.span }}; display: {{ t.disp }}; gap: 12px; min-width: 0">
+            <div style="position: relative; aspect-ratio: 1; flex: none; width: {{ t.cw }}; background: {{ t.art }}">
+              <button onClick="{{ t.go }}" aria-hidden="true" tabindex="-1" style="position: absolute; inset: 0"></button>
+              <sc-if value="{{ today }}" hint-placeholder-val="{{ false }}"><button onClick="{{ t.menu }}" aria-label="{{ t.menuAria }}" style="position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; display: grid; place-items: center"><span style="width: 32px; height: 32px; background: #0000008c; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" fill="#fff"><circle cx="8" cy="3" r="1.7"></circle><circle cx="8" cy="8" r="1.7"></circle><circle cx="8" cy="13" r="1.7"></circle></svg></span></button></sc-if>
+              <button onClick="{{ t.play }}" aria-label="{{ t.playAria }}" style="position: absolute; bottom: {{ inset }}; {{ side }}: {{ inset }}; width: 48px; height: 48px; display: grid; place-items: {{ place }}"><span style="width: 32px; height: 32px; background: #0000008c; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" fill="#fff"><path d="{{ t.icon }}"></path></svg></span></button>
+            </div>
+            <div style="display: flex; align-items: {{ t.align }}; min-width: 0; flex: 1 1 0">
+              <button class="press" onClick="{{ t.go }}" style="flex: 1 1 0; min-width: 0; padding: 7px 0 2px">
+                <span class="{{ nameCls }}" style="font-size: calc({{ nameSize }} * var(--f)); line-height: 1.3; font-weight: {{ t.weight }}; color: {{ t.col }}; {{ nameDisp }}">{{ t.mark }}{{ t.name }}</span>
+                <span class="cut" style="display: block; font-family: {{ subFont }}; font-weight: {{ subWeight }}; font-size: calc({{ subSize }} * var(--f)); line-height: 1.35; color: #c9c5c6">{{ t.sub }}</span>
+                <span class="cut" style="display: {{ t.exDisp }}; font-size: calc({{ subSize }} * var(--f)); line-height: 1.35; color: #c9c5c6">{{ t.extra }}</span>
+              </button>
+              <sc-if value="{{ fresh }}" hint-placeholder-val="{{ true }}"><button class="press" onClick="{{ t.menu }}" aria-label="{{ t.menuAria }}" style="flex: none; width: 48px; height: 48px; display: grid; place-items: center end"><svg aria-hidden="true" width="16" height="16" style="margin-right: 2px" fill="#c9c5c6"><circle cx="8" cy="3" r="1.7"></circle><circle cx="8" cy="8" r="1.7"></circle><circle cx="8" cy="13" r="1.7"></circle></svg></button></sc-if>
+            </div>
+          </div></sc-for>
+        </div>
+        <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="0"><div data-j="{{ r.j }}" style="display: flex; align-items: center; gap: 8px; min-height: 60px; padding-right: 4px">
+          <button class="press" onClick="{{ r.go }}" style="flex: 1 1 0; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 6px 0 6px 16px"><span style="display: grid; place-items: center; width: 44px; height: 44px; flex: none; background: {{ r.art }}"><sc-if value="{{ r.noArt }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" fill="#8c8a8b"><circle cx="11" cy="7" r="4"></circle><path d="M3 20c0-5 4-7 8-7s8 2 8 7z"></path></svg></sc-if></span><span style="flex: 1 1 0; min-width: 0"><span class="{{ nameCls }}" style="font-size: calc({{ r.size }} * var(--f)); line-height: 1.25; font-weight: {{ r.weight }}; color: {{ r.col }}; {{ nameDisp }}">{{ r.mark }}{{ r.name }}</span><span class="cut" style="display: block; font-size: calc(13px * var(--f)); font-weight: 300; line-height: 1.35; color: #c9c5c6">{{ r.sub }}</span></span></button>
+          <sc-if value="{{ r.figure }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-family: monospace; font-size: calc(13px * var(--f)); color: #c9c5c6">{{ r.figure }}</span></sc-if>
+          <button class="press" onClick="{{ r.menu }}" aria-label="{{ r.menuAria }}" style="flex: none; width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 16 16" fill="#c9c5c6"><circle cx="8" cy="3" r="1.4"></circle><circle cx="8" cy="8" r="1.7"></circle><circle cx="8" cy="13" r="1.7"></circle></svg></button>
+        </div></sc-for>
+      </div>
+    </sc-for>
+    <sc-if value="{{ other }}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{ otherGo }}" style="width: 100%; min-height: 48px; padding: 0 16px; font-weight: 600; font-size: calc(15px * var(--s))">{{ other }}</button></sc-if>
+  </div>
+  <sc-if value="{{ jump }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-label="Jump to" style="position: absolute; top: 98px; left: 0; right: 0; bottom: 100px; z-index: 5; background: #111113; display: flex; flex-direction: column"><div style="display: flex; align-items: center; min-height: 56px; padding-left: 16px; flex: none"><span style="flex: 1; font-weight: 300; font-size: calc(21px * var(--g))">Jump to</span><button class="press" onClick="{{ closeAll }}" aria-label="Close" style="width: 56px; height: 56px; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" stroke="#e9e5e5" stroke-width="2"><path d="M2 2l12 12M14 2L2 14"></path></svg></button></div><div class="sc" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: grid; grid-template-columns: repeat({{ jcols }}, minmax(0, 1fr)); gap: 6px; align-content: start"><sc-for list="{{ jumps }}" as="j" hint-placeholder-count="27"><button class="press" onClick="{{ j.go }}" disabled="{{ j.off }}" aria-label="{{ j.aria }}" style="min-height: 74px; background-color: {{ j.bg }}; color: {{ j.col }}; font-size: calc({{ jsize }} * var(--g)); font-weight: {{ j.weight }}; text-align: center">{{ j.k }}</button></sc-for></div></div></sc-if>
+  <sc-if value="{{ detail }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0 0 100px; z-index: 6; background: #111113; overflow: hidden"><div style="height: 300px; background: {{ detail.art }}; position: relative"><button onClick="{{ closeAll }}" aria-label="Back" style="position: absolute; top: 28px; left: 0; width: 48px; height: 48px; background: #111113; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="16" fill="none" stroke="#fff" stroke-width="2"><path d="M9 1L2 8l7 7M2 8h15"></path></svg></button></div><div style="border-top: 2px solid #ffb3b8; padding: 16px"><div class="two" style="font-weight: 200; font-size: calc(34px * var(--g)); line-height: 1.15">{{ detail.name }}</div><div style="margin-top: 8px; font-size: calc(14px * var(--s)); color: #c9c5c6">{{ detail.sub }}</div></div><sc-for list="{{ detail.rows }}" as="d" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; font-size: calc(16px * var(--s))"><span style="width: 24px; font-weight: 200; color: #c9c5c6">{{ d.n }}</span><span class="cut" style="min-width: 0">{{ d.t }}</span></div></sc-for></div></sc-if>
+  <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 8"><button onClick="{{ closeAll }}" aria-label="Close menu" style="position: absolute; inset: 0"></button><div style="position: absolute; left: {{ menu.x }}; top: {{ menu.y }}; width: {{ menu.w }}; background: #2d2c2f; padding: 6px 0"><sc-for list="{{ menu.items }}" as="m" hint-placeholder-count="3"><button class="press" onClick="{{ m.go }}" style="display: block; width: 100%; min-height: 48px; padding: 6px 16px; font-size: calc(15px * var(--s)); font-weight: {{ m.weight }}">{{ m.t }}</button></sc-for></div></div></sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 112px; z-index: 9; background: #e9e5e5; color: #17171a; padding: 12px 14px; font-size: 14px">{{ toast }}</div></sc-if>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 100px; background: #37373a; z-index: 7"><div style="display: flex; height: 80px"><div style="width: 80px; flex: none; background: {{ now.art }}"></div><div style="flex: 1; min-width: 0"><div style="height: 48px; display: flex; align-items: center; padding: 0 16px; font-size: 15px; font-weight: 600"><span class="cut">{{ now.t }}</span></div><div style="height: 3px; background: linear-gradient(90deg, #e98a86 40%, #555 40%)"></div><div class="cut" style="padding: 5px 16px; font-size: 13px; color: #d2cecf">Next: Porch Light</div></div></div></div>
+</div>
+<div style="padding: 12px 16px; display: grid; gap: 6px; font-size: 13px"><sc-for list="{{ controls }}" as="c" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 6px"><span style="width: 64px; color: #c9c5c6">{{ c.name }}</span><sc-for list="{{ c.opts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.go }}" aria-pressed="{{ o.sel }}" style="min-height: 44px; padding: 0 14px; background: {{ o.bg }}; color: {{ o.col }}">{{ o.t }}</button></sc-for></div></sc-for></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":411,"height":1010}}'>
+const MODE = 'T';
+const PLAY = 'M3 1l11 7-11 7z', PAUSE = 'M3 2h4v12H3zM9 2h4v12H9z';
+const hash = (s) => { let h = 7; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; return (h ^ h >>> 16) >>> 0; };
+function cover(s) {
+  const h = hash(s), a = h % 360, b = (a + 40 + (h >>> 5) % 160) % 360, p = (h >>> 9) % 6;
+  const A = `hsl(${a} 38% 34%)`, B = `hsl(${b} 48% 62%)`, C = `hsl(${a} 30% 16%)`;
+  return [
+    `radial-gradient(circle at 50% 46%, ${B} 0 27%, transparent 27.5%), ${A}`,
+    `linear-gradient(135deg, ${A} 0 50%, ${B} 50%)`,
+    `radial-gradient(circle at 28% 74%, ${B} 0 34%, transparent 34.5%), linear-gradient(${A} 0 58%, ${C} 58%)`,
+    `repeating-linear-gradient(90deg, ${A} 0 12.5%, ${B} 12.5% 25%)`,
+    `conic-gradient(from 45deg, ${A} 0 25%, ${B} 0 50%, ${C} 0 75%, ${A} 0)`,
+    `linear-gradient(${B} 0 22%, ${C} 22% 30%, ${A} 30%)`][p];
+}
+function face(s) {
+  const h = hash(s), a = h % 360, x = 42 + (h >>> 6) % 16;
+  const G = `hsl(${a} 22% 42%)`, F = `hsl(${(a + 180) % 360} 18% ${18 + (h >>> 4) % 10}%)`;
+  return `radial-gradient(circle at ${x}% 38%, ${F} 0 19%, transparent 19.5%), radial-gradient(ellipse at ${x}% 104%, ${F} 0 44%, transparent 44.5%), ${G}`;
+}
+const LIB = (() => {
+  const people = ['Ada', 'Bram', 'Cleo', 'Doru', 'Esme', 'Fenn', 'Greta', 'Hale', 'Ines', 'Jory', 'Kit', 'Lune', 'Marlo', 'Nell', 'Orrin', 'Pia', 'Rufus', 'Sable', 'Tamsin', 'Ugo', 'Vesper', 'Wren', 'Yara', 'Zeph'];
+  const last = ['Quillfeather', 'Thistlewick', 'Marrowby', 'Oakentide', 'Pennyloom', 'Vantgarde-Hill', 'Saltmarsh'];
+  const bands = ['The Paper Kettles', 'The Tin Orchard', 'The Almost Lanterns', 'The Velvet Turnips', 'The Ninth Umbrella', 'Borrowed Weather', 'Cedar Dialtone', 'Glass Otters', 'Hollow Pinecones', 'Moth Committee', 'Quiet Forklift', 'Slow Comets Club', 'Tuesday Museum', 'Unsent Postcards', '7 Small Boats', 'Northern Line Municipal Orchestra & Choir'];
+  const names = [...bands, ...people.flatMap((p, i) => [p + ' ' + last[i % 7], ...(i % 2 ? [] : [p + ' & the ' + ['Wobbles', 'Ferns', 'Night Shift', 'Teacups'][i / 2 % 4]])])];
+  const adj = ['Amber', 'Borrowed', 'Cold', 'Distant', 'Electric', 'Faded', 'Golden', 'Hidden', 'Idle', 'Late', 'Midnight', 'Narrow', 'Open', 'Paper', 'Quiet', 'Restless', 'Silver', 'Tidal', 'Upstairs', 'Violet', 'Winter', 'Yellow', 'The Last', 'The Small', 'The Other'];
+  const noun = ['Harbour', 'Lemonade', 'Staircase', 'Radio', 'Garden', 'Telescope', 'Engines', 'Postcard', 'Weather', 'Parade', 'Kitchen', 'Signals', 'Orchard', 'Avenue', 'Letters', 'Ceiling', 'Rivers'];
+  const albums = [], artists = [];
+  names.forEach((artist, i) => {
+    const n = [1, 3, 1, 2, 5, 1, 1, 4, 2, 1, 7, 1, 2][i % 13], mine = [];
+    for (let k = 0; k < n; k++) {
+      const h = hash(artist + 'x' + k);
+      let name = adj[(h >>> 3) % adj.length] + ' ' + noun[(h >>> 11) % noun.length];
+      if (i === 5 && k === 0) name = 'All the Rivers We Never Named (Tenth Anniversary Deluxe Edition)';
+      if (i === 14 && k === 0) name = '12 Small Harbours';
+      const songs = i === 14 && k === 0 ? 9 : h % 100 < 42 ? 1 : 5 + h % 11;
+      const a = { id: artist + '|' + k, name, artist, songs, year: 1996 + (h >>> 7) % 31, age: (h >>> 13) % 34, art: cover(name + artist + k) };
+      albums.push(a); mine.push(a);
+    }
+    artists.push({ id: artist, name: artist, albums: mine, songs: mine.reduce((t, a) => t + a.songs, 0), plays: hash(artist) % 380, art: face(artist) });
+  });
+  return { albums, artists };
+})();
+const NOPIC = '#1f1f21';
+const bare = (s) => MODE === 'T' ? s : s.replace(/^The /, '');
+const letter = (s) => { const c = bare(s)[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#'; };
+const by = (f) => (a, b) => bare(f(a)).localeCompare(bare(f(b)));
+const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const ageKey = (m) => m === 0 ? 'This month' : m < 3 ? 'Last 3 months' : m < 12 ? 'Last 12 months' : m < 24 ? '1 to 2 years ago' : 'Older';
+const SORTS = {
+  al: MODE === 'T' ? { album: 'Album', artist: 'Artist' } : { album: 'Album', artist: 'Artist', year: 'Year', added: 'Added' },
+  ar: MODE === 'T' ? { name: 'Artist', songs: 'Plays' } : { name: 'Name', plays: 'Plays', songs: 'Songs' },
+};
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'al', q: '', sort: { al: 'album', ar: 'name' }, kind: 'albums', size: 'Full', big: false, pics: true, play: '7 Small Boats|0', paused: false, cur: null, jump: false, menu: null, detail: null, toast: null };
+    this.pos = {};
+    this.sref = (e) => { this.sc = e; };
+    this.pref = (e) => { this.ph = e; };
+    this.onScroll = () => { const k = this.here(); if (k !== this.state.cur) this.setState({ cur: k }); };
+  }
+  componentWillUnmount() { clearTimeout(this.tt); }
+  scale() { return (this.ph ? this.ph.getBoundingClientRect().width : 411) / 411 || 1; }
+  marks() { return this.sc ? [...this.sc.querySelectorAll('[data-j]')].filter((e) => e.getAttribute('data-j')) : []; }
+  offset(e) { return (e.getBoundingClientRect().top - this.sc.getBoundingClientRect().top) / this.scale(); }
+  here() { let k = null, at = null; for (const e of this.marks()) { const o = this.offset(e), j = e.getAttribute('data-j'); if (k !== null && o > 6) break; if (k === null || o > at + 2 || j === this.state.cur) k = j; at = o; } return k; }
+  swap(s) { if (this.sc) this.pos[this.key()] = this.sc.scrollTop; this.setState({ menu: null, jump: false, detail: null, cur: null, ...s }, () => { if (this.sc) { this.sc.scrollTop = this.pos[this.key()] || 0; this.onScroll(); } }); }
+  top(s) { this.setState({ menu: null, jump: false, cur: null, ...s }, () => { this.pos = {}; if (this.sc) { this.sc.scrollTop = 0; this.onScroll(); } }); }
+  key() { return this.state.tab + (this.state.tab === 'al' ? this.state.kind : ''); }
+  say(t) { clearTimeout(this.tt); this.setState({ toast: t, menu: null }); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  go(k) { this.setState({ jump: false }, () => { const e = this.marks().find((x) => x.getAttribute('data-j') === k); if (e) { this.sc.scrollTop += this.offset(e); this.setState({ cur: k }); } }); }
+  openMenu(ev, items, w = 210) {
+    const b = ev.currentTarget.getBoundingClientRect(), p = this.ph.getBoundingClientRect(), s = this.scale(), W = this.state.big ? 290 : w;
+    const h = items.length * (this.state.big ? 62 : 48) + 12;
+    const x = Math.max(8, Math.min((b.right - p.left) / s - W, 403 - W)), y = Math.max(8, Math.min((b.bottom - p.top) / s - 6, 739 - h));
+    this.setState({ menu: { x: x + 'px', y: y + 'px', w: W + 'px', items } });
+  }
+  toggle(id) { const s = this.state; if (s.play === id) this.setState({ paused: !s.paused, menu: null }); else this.setState({ play: id, paused: false, menu: null }); }
+  open(x, isArtist) {
+    const t = ['First Light', 'Slow Bus Home', 'Porch Light', 'Eleven Spoons', 'Under the Stairs', 'Half a Map'];
+    this.setState({ menu: null, jump: false, detail: { art: this.state.pics ? x.art : NOPIC, name: x.name, sub: isArtist ? many(x.albums.length, 'album') + ' · ' + many(x.songs, 'song') : x.artist + ' · ' + x.year + ' · ' + many(x.songs, 'song'), rows: isArtist ? x.albums.slice(0, 5).map((a) => ({ n: '', t: a.name })) : t.slice(0, Math.min(x.songs, 5)).map((v, i) => ({ n: i + 1, t: v })) } });
+  }
+  look(x, isArtist) {
+    const s = this.state, playing = LIB.albums.find((a) => a.id === s.play);
+    const id = isArtist ? (x.albums.some((a) => a.id === s.play) ? s.play : x.albums[0].id) : x.id;
+    const live = !!playing && id === s.play, on = live && !s.paused;
+    const act = (t, f) => ({ t, weight: 400, go: f || (() => this.say(t + ': ' + x.name)) });
+    const T = MODE === 'T';
+    const artist = isArtist ? x : LIB.artists.find((a) => a.name === x.artist);
+    const items = isArtist
+      ? (T ? [act('Play all', () => this.toggle(id)), act('Shuffle'), act('Add to playlist'), act('Go to artist', () => this.open(x, true))]
+        : [...(MODE === 'A' ? [] : [act(on ? 'Pause' : 'Play', () => this.toggle(id))]), act('Shuffle'), act('Play next'), act('Add to queue'), act('Add to playlist')])
+      : (T ? [act('Add all to queue'), act('Add all to playlist')]
+        : [act('Shuffle'), act('Play next'), act('Add to queue'), act('Add to playlist'), act('Go to artist', () => this.open(artist, true))]);
+    return { name: x.name, art: s.pics ? x.art : NOPIC, weight: live ? 600 : 400, col: live ? '#ffb3b8' : '#e9e5e5', mark: on ? '♪ ' : '', icon: on ? PAUSE : PLAY, playAria: (on ? 'Pause ' : 'Play ') + x.name, menuAria: 'Options for ' + x.name, play: () => this.toggle(id), go: () => this.open(x, isArtist), menu: (e) => this.openMenu(e, items) };
+  }
+  tile(x, isArtist, j, wide) {
+    const s = this.state, T = MODE === 'T', sort = s.sort.al;
+    const sub = isArtist ? many(x.songs, 'song') + ' · ' + many(x.albums.length, 'album') : T ? x.artist + ' · ' + many(x.songs, 'song') : MODE === 'C' && sort === 'artist' ? x.year + ' · ' + many(x.songs, 'song') : sort === 'year' ? x.year + ' · ' + x.artist : x.artist;
+    const big = isArtist && s.sort.ar === 'plays' ? many(x.plays, 'play') : sub;
+    return { ...this.look(x, isArtist), sub: wide ? many(x.songs, 'song') : big, extra: String(x.year || ''), exDisp: wide ? 'block' : 'none', j, span: wide ? '1 / -1' : 'auto', disp: wide ? 'flex' : 'block', cw: wide ? '183.5px' : '100%', align: wide ? 'center' : 'flex-start' };
+  }
+  row(x, isArtist, j) {
+    const s = this.state, counts = isArtist ? many(x.albums.length, 'album') + ' · ' + many(x.songs, 'song') : x.artist;
+    return { ...this.look(x, isArtist), j, size: '16px', sub: (this.look(x, isArtist).mark ? 'now playing · ' : '') + counts, noArt: !s.pics, figure: isArtist && s.sort.ar === 'plays' ? x.plays + '×' : '' };
+  }
+  renderVals() {
+    const s = this.state, T = MODE === 'T', C = MODE === 'C', al = s.tab === 'al', sort = s.sort[s.tab], f = s.q.trim().toLowerCase();
+    const lim = (l, n) => s.size === 'Empty' ? [] : s.size === 'Small' ? l.filter((_, i) => i % n === 0) : l;
+    const pool = al ? lim(LIB.albums, 15) : lim(LIB.artists, 8);
+    const hit = (x) => !f || x.name.toLowerCase().includes(f) || (al && x.artist.toLowerCase().includes(f));
+    const isKind = (x, k) => (k === 'singles') === (x.songs === 1);
+    const split = al && C, scope = split ? pool.filter((x) => isKind(x, s.kind)) : pool;
+    let list = scope.filter(hit);
+    const key = al ? (sort === 'album' ? (x) => letter(x.name) : sort === 'artist' ? (x) => letter(x.artist) : sort === 'year' ? (x) => String(x.year) : (x) => ageKey(x.age)) : sort === 'name' ? (x) => letter(x.name) : () => '';
+    const cmp = al ? (sort === 'album' ? by((x) => x.name) : sort === 'artist' ? by((x) => x.artist) : sort === 'year' ? (a, b) => b.year - a.year : (a, b) => a.age - b.age) : sort === 'name' ? by((x) => x.name) : sort === 'plays' ? (a, b) => b.plays - a.plays : (a, b) => b.songs - a.songs;
+    list = [...list].sort(cmp);
+    if (al && sort === 'artist' || sort === 'name' || sort === 'album') { const r = (x) => key(x) === '#' ? 0 : 1; list = list.map((x, i) => [x, i]).sort((a, b) => r(a[0]) - r(b[0]) || a[1] - b[1]).map((a) => a[0]); }
+    const keys = [...new Set(list.map(key))].filter(Boolean);
+    const seen = new Set(), first = (x) => { const k = key(x); if (!k || seen.has(k)) return ''; seen.add(k); return k; };
+    const rowsMode = !al ? MODE === 'B' || C : C && s.kind === 'singles';
+    const byArtist = C && al && s.kind === 'albums' && sort === 'artist';
+    const blank = { j: '', letter: '', artist: '', open: null, aria: '', n: '', pad: '0px', tiles: [], rows: [] };
+    let groups = [];
+    if (T && keys.length) groups = keys.map((k) => ({ ...blank, j: k, letter: k, pad: '12px', tiles: list.filter((x) => key(x) === k).map((x) => this.tile(x, !al, '')) }));
+    else if (byArtist) { const m = new Map(); list.forEach((x) => m.set(x.artist, [...(m.get(x.artist) || []), x])); groups = [...m].map(([a, xs]) => ({ ...blank, j: first(xs[0]), artist: a, aria: 'Open ' + a, open: () => this.open(LIB.artists.find((z) => z.name === a), true), n: xs.length > 1 ? many(xs.length, 'album') : '', pad: '14px', tiles: xs.sort((p, q) => q.year - p.year).map((x, i) => this.tile(x, false, '', xs.length % 2 === 1 && i === xs.length - 1)) })); }
+    else if (list.length) groups = [{ ...blank, pad: '12px', [rowsMode ? 'rows' : 'tiles']: list.map((x) => rowsMode ? this.row(x, !al, first(x)) : this.tile(x, !al, first(x))) }];
+    const word = al ? (split && s.kind === 'singles' ? 'one-song album' : 'album') : 'artist';
+    const cur = keys.includes(s.cur) ? s.cur : keys[0];
+    const alpha = al ? sort === 'album' || sort === 'artist' : sort === 'name';
+    const allKeys = alpha ? ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] : keys;
+    const otherKind = s.kind === 'albums' ? 'singles' : 'albums', otherN = split && f ? pool.filter((x) => isKind(x, otherKind) && hit(x)).length : 0;
+    const playing = LIB.albums.find((a) => a.id === s.play), empty = !pool.length;
+    const pick = (name, cur_, opts) => ({ name, opts: opts.map(([t, v, go]) => ({ t, sel: cur_ === v, go, bg: cur_ === v ? '#e9e5e5' : '#3a3a3e', col: cur_ === v ? '#17171a' : '#e9e5e5' })) });
+    return {
+      vars: s.big ? '--f: 2; --s: 1.7; --g: 1.35' : '--f: 1; --s: 1; --g: 1',
+      pref: this.pref, sref: this.sref, onScroll: this.onScroll, today: T, fresh: !T,
+      isAl: al, isAr: !al, alSize: al ? '36px' : '26px', arSize: al ? '26px' : '36px', alCol: al ? '#ffb3b8' : '#8c8a8b', arCol: al ? '#8c8a8b' : '#ffb3b8', tabShift: al ? '-30px' : '-110px',
+      toAl: () => this.swap({ tab: 'al', q: '' }), toAr: () => this.swap({ tab: 'ar', q: '' }),
+      q: s.q, hasQ: !!s.q, onQ: (e) => { if (e.target.value !== this.state.q) this.top({ q: e.target.value }); }, clearQ: () => this.top({ q: '' }), ofN: list.length + ' of ' + pool.length,
+      sortName: SORTS[s.tab][sort].toUpperCase(), sortAria: 'Sort by, now ' + SORTS[s.tab][sort],
+      openSort: (e) => this.openMenu(e, Object.entries(SORTS[s.tab]).map(([k, t]) => ({ t, weight: k === sort && !T ? 700 : 400, go: () => this.top({ sort: { ...s.sort, [s.tab]: k } }) })), 150),
+      shuffle: () => this.say(T ? 'Shuffling your whole library' : 'Shuffling the ' + many(list.length, word) + ' shown'),
+      pivot: split && !empty, kinds: ['albums', 'singles'].map((k) => ({ word: (k === 'singles' ? 'one song' : k) + (f ? ' ' + pool.filter((x) => isKind(x, k) && hit(x)).length : ''), sel: s.kind === k, go: () => this.swap({ kind: k }), weight: s.kind === k ? 700 : 400, col: s.kind === k ? '#ffb3b8' : '#c9c5c6' })),
+      bar: !T && !empty && (split || (list.length > 0 && (!!cur || !!f))), barText: cur || '', canJump: keys.length > 1, barAria: (cur || '') + ', jump to another part of the list', total: f && !split ? list.length + ' of ' + scope.length : '', tools: T || !s.q, stripGap: T ? '0px' : '8px', side: T ? 'right' : 'left', subWeight: T ? 400 : 300,
+      openJump: () => { if (keys.length > 1) this.setState({ jump: true, cur: this.here() }); }, closeAll: () => this.setState({ jump: false, menu: null, detail: null }),
+      jump: s.jump, jcols: alpha ? 5 : 2, jsize: alpha ? '24px' : '18px', jumps: allKeys.map((k) => { const off = !keys.includes(k); return { k, off, go: () => this.go(k), aria: off ? k + ', nothing here' : 'Jump to ' + k, bg: k === cur ? '#e9e5e5' : off ? '#111113' : '#242427', col: k === cur ? '#17171a' : off ? '#77757a' : '#e9e5e5', weight: k === cur ? 600 : 300 }; }),
+      groups, none: !list.length, noneWeight: T ? 700 : 300,
+      noneTitle: empty ? (T ? 'No ' + (al ? 'albums' : 'artists') + ' found' : 'No music yet') : T ? 'No ' + (al ? 'albums' : 'artists') + ' match that filter' : 'Nothing matches “' + s.q + '”',
+      noneText: T ? '' : empty ? 'Copy music to this phone, then scan for it.' : '', noneAct: T ? '' : empty ? 'Scan for music' : 'Clear the filter', noneGo: () => empty ? this.say('Scanning for music') : this.top({ q: '' }),
+      other: otherN ? many(otherN, otherKind === 'singles' ? 'one-song album' : 'album') + ' also match' + (otherN === 1 ? 'es' : '') : '', otherGo: () => this.swap({ kind: otherKind }),
+      nameCls: T ? 'cut' : s.big ? 'two three' : 'two', nameDisp: T ? 'display: block' : '', nameSize: T ? '14px' : '15px', subSize: T ? '12px' : '13px', subFont: T ? 'monospace' : 'inherit', inset: T ? '8px' : '0px', place: T ? 'center' : 'end start',
+      menu: s.menu, detail: s.detail, toast: s.toast, now: { art: playing.art, t: s.paused ? playing.name + ' (paused)' : playing.name },
+      controls: [
+        pick('Text', s.big, [['Normal', false, () => this.top({ big: false })], ['200%', true, () => this.top({ big: true })]]),
+        pick('Library', s.size, ['Full', 'Small', 'Empty'].map((v) => [v, v, () => this.top({ size: v, q: '' })])),
+        pick('Pictures', s.pics, [['Yes', true, () => this.setState({ pics: true })], ['None', false, () => this.setState({ pics: false })]]),
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>
