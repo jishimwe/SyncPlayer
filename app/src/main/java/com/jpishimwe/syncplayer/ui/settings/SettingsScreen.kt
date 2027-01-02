@@ -15,7 +15,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,6 +67,11 @@ fun SettingsScreen(
                 } catch (e: GetCredentialCancellationException) {
                     // User dismissed the Credential Manager sheet — a silent no-op, not a failure.
                 } catch (e: GetCredentialException) {
+                    logE(LogTag.AUTH, "Sign-in failed", e)
+                    viewModel.onEvent(SettingsEvent.SignInError(e.message ?: "Sign-in failed"))
+                } catch (e: GoogleIdTokenParsingException) {
+                    // Not a GetCredentialException, so it would otherwise crash the app.
+                    logE(LogTag.AUTH, "Sign-in answer could not be read", e)
                     viewModel.onEvent(SettingsEvent.SignInError(e.message ?: "Sign-in failed"))
                 }
                 // CancellationException is deliberately not caught: it must propagate so a

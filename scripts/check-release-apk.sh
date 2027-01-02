@@ -12,7 +12,7 @@
 set -uo pipefail
 export LC_ALL=C
 
-# Text that follows `logD("` or `logE("` in the sources. Each must sit in code that release really
+# Text that follows `logD("` or `logE(LogTag.SYNC, "` in the sources. Each must sit in code that release really
 # runs: R8 drops the text of an unused function whatever logD does, and the check would prove nothing.
 # That is why `pushSongMetadata: ` is not here.
 debug_only=('AuthState: SignedIn uid=' 'sync() starting for userId=' "Got image for '")
@@ -60,16 +60,16 @@ else
     fi
 fi
 
-# in_source <function> <text>: the text must still be what that function logs, or a reworded message
-# would leave this script checking for something nobody writes.
+# in_source <call up to the text> <text>: the text must still be what that call logs, or a reworded
+# message would leave this script checking for something nobody writes.
 in_source() {
-    grep -rqF --include='*.kt' -- "$1(\"$2" "$src" && return 0
-    fail "no $1(\"$2...\") in the sources any more: choose another marker in scripts/check-release-apk.sh"
+    grep -rqF --include='*.kt' -- "$1\"$2" "$src" && return 0
+    fail "no $1\"$2...\") in the sources any more: choose another marker in scripts/check-release-apk.sh"
     return 1
 }
 
 for marker in "${debug_only[@]}"; do
-    in_source logD "$marker" || continue
+    in_source 'logD(' "$marker" || continue
     if grep -qaF -- "$marker" "$dex"; then
         fail "debug-only text is in the APK: '$marker'"
     else
@@ -77,7 +77,7 @@ for marker in "${debug_only[@]}"; do
     fi
 done
 
-if in_source logE "$control"; then
+if in_source 'logE(LogTag.SYNC, ' "$control"; then
     if grep -qaF -- "$control" "$dex"; then
         ok "error text is present: '$control'"
     else

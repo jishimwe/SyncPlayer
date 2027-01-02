@@ -9,7 +9,6 @@ import com.jpishimwe.syncplayer.data.local.PlaylistEntity
 import com.jpishimwe.syncplayer.model.ArtistAliasEntity
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.util.logD
-import com.jpishimwe.syncplayer.util.logW
 import com.jpishimwe.syncplayer.util.sha1Hex
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -197,16 +196,20 @@ private const val BATCH_LIMIT = 500
  * Document id to object. A document that will not deserialise -- one malformed field, or an
  * older shape -- is skipped and logged instead of failing the whole sync for good (SY-8).
  */
-private fun <T : Any> QuerySnapshot.documentsOf(type: Class<T>): Map<String, T> =
-    documents
+private fun <T : Any> QuerySnapshot.documentsOf(type: Class<T>): Map<String, T> {
+    val unreadable = UnreadableDocuments(type.simpleName)
+    return documents
         .filterNot { it.metadata.hasPendingWrites() }
         .mapNotNull { doc ->
             val value =
                 try {
                     doc.toObject(type)
                 } catch (e: RuntimeException) {
-                    logW("skipping unreadable document ${doc.reference.path}: ${e.message}")
+                    logD("unreadable document ${doc.reference.path}: ${e.message}")
+                    unreadable.add(doc.id)
                     null
                 }
             value?.let { doc.id to it }
         }.toMap()
+        .also { unreadable.report() }
+}

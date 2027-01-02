@@ -20,6 +20,9 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.jpishimwe.syncplayer.ui.theme.MotionTokens
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logW
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -235,7 +238,10 @@ fun rememberCoverSwatch(albumArtUri: String?): Color? {
                                 ?: palette.darkVibrantSwatch
                         }
                     found?.let { Color(it.rgb) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
+                    logW(LogTag.IMAGES, "No colour from the cover", e)
                     null
                 }
             }

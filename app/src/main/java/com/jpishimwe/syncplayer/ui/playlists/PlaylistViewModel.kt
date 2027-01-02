@@ -2,7 +2,6 @@ package com.jpishimwe.syncplayer.ui.playlists
 
 import android.content.ContentResolver
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.syncplayer.data.PlaylistRepository
@@ -12,6 +11,8 @@ import com.jpishimwe.syncplayer.data.m3u.M3uSafUtils
 import com.jpishimwe.syncplayer.data.m3u.M3uSongResolver
 import com.jpishimwe.syncplayer.di.IoDispatcher
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logE
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -217,13 +218,14 @@ class PlaylistViewModel
         }
 
         private suspend fun handleImport(uri: Uri) {
-            val name = deriveNameFromUri(uri) ?: "Imported Playlist"
+            val name = M3uSafUtils.displayName(contentResolver, uri) ?: "Imported Playlist"
             val baseDir = M3uSafUtils.deriveBaseDirectory(uri)
             val entries =
                 withContext(ioDispatcher) {
                     runCatching {
                         contentResolver.openInputStream(uri)?.use { M3uParser.parse(it) }
-                    }.getOrNull()
+                    }.onFailure { logE(LogTag.M3U, "Reading the playlist file failed", it) }
+                        .getOrNull()
                 }
             if (entries == null) {
                 _m3uResult.value = M3uResult.Failed("Couldn't read the M3U file")
@@ -271,7 +273,8 @@ class PlaylistViewModel
                             M3uParser.write(out, entries)
                             true
                         } ?: false
-                    }.getOrDefault(false)
+                    }.onFailure { logE(LogTag.M3U, "Writing the playlist file failed", it) }
+                        .getOrDefault(false)
                 }
             _m3uResult.value =
                 if (success) {
@@ -279,17 +282,5 @@ class PlaylistViewModel
                 } else {
                     M3uResult.Failed("Couldn't write the M3U file")
                 }
-        }
-
-        private fun deriveNameFromUri(uri: Uri): String? {
-            val displayName =
-                runCatching {
-                    contentResolver
-                        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                        ?.use { cursor ->
-                            if (cursor.moveToFirst()) cursor.getString(0) else null
-                        }
-                }.getOrNull() ?: return null
-            return displayName.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: displayName
         }
     }

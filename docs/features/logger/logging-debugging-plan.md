@@ -11,7 +11,10 @@ tags:
 # Logging and Debugging Methodology - Plan
 
 **Written** 2026-12-22 against `0cf57b8`. Extends [[logger-plan]] / [[logger-design]] (the existing
-helper), implements G2 of [[daily-driver-roadmap]]; tracked in #206, related to #178. Line numbers are from that commit.
+helper), implements G2 of [[daily-driver-roadmap]]; tracked in #206, replaces #178.
+
+**Corrected** 2027-01-01 against `7811235`, after the sync rewrite (`d9b50aa` to `16793d1`), #179 and the
+artist image changes. Line numbers in Tasks are from that commit. The app was not built or run for the correction.
 
 ## Context
 
@@ -30,8 +33,9 @@ What was checked for this plan, and how:
 | A trace does not say which mapping it needs | `-renamesourcefileattribute SourceFile` (`proguard-rules.pro:21`) overrides R8's default `r8-map-id-<id>` |
 | Playback errors are only seen while the UI is alive | `onPlayerError` is handled in `PlayerRepositoryImpl`, which exists only with the Activity. `PlaybackService` has no error listener, so widget, car and pocket failures reach nothing of ours. Media3 prints its own `Playback error` to logcat |
 | Android Auto failures are silent to us | Seven `serviceScope.future { }` blocks in `PlaybackLibrarySessionCallback` turn an exception into a failed future. Media3 logs `Library operation failed` to logcat and the car shows an empty list |
-| A cancelled sync is reported as a failure | `SyncOrchestrator.kt:150` catches `Exception`, so a stopped worker logs `sync() failed` and the library header shows a sync error |
-| A document that will not deserialise is invisible in release | `SyncRepositoryImpl.kt:221` uses `logW`, which release strips |
+| A cancelled scan is reported as a failure | `SyncWorkRunner.kt:61` catches `Exception`, so a worker stopped during its scan logs `scan failed`. The same fault in `SyncOrchestrator` was fixed in `d9b50aa` |
+| An unreadable document is invisible | The live sync (`Firestore*Cloud` and `Server*Sync`) logs nothing when it drops one. History, playlists and aliases queue a retry. Song states do not: `ServerSongStateSync` skips the document and moves its progress past it. Only the one-time import of old data logs, at `SyncRepositoryImpl.kt:208`, with a `logW` that release strips |
+| Playlist names reach the release log | `ServerPlaylistSync.kt:99` puts them in an exception message, which `logE("sync() failed", e)` prints |
 | The Firebase SDKs print the uid themselves | Bytecode of `FirebaseAuth` (`Log.d`, `about user ( <uid> )`) and Firestore's `SyncEngine` (`Write failed at users/<uid>/...`); both strings are in our minified dex |
 
 ## Scope
@@ -40,8 +44,8 @@ What was checked for this plan, and how:
 debug-build tooling, and `docs/debugging.md`.
 
 **Excluded:** performance tracing (#125), analytics, remote log upload, Firebase Performance, a
-logging library, a screenshot harness, lint as a gate (#177), backup rules (#180), and removing the
-dead call listener (#179).
+logging library, a screenshot harness, lint as a gate (#177), and changing how sync handles an unreadable
+song state (this plan only makes it visible).
 
 ## Approach
 
@@ -57,7 +61,7 @@ The Android tag stays `SyncPlayer`, so `adb logcat -s SyncPlayer` keeps working.
 | `logE` | An operation the user or a schedule asked for failed. Pass the throwable | yes | yes | yes |
 
 **Why promote `logW`.** Its call sites include exactly what a release needs to report: the
-reconciler's guard tripping and documents being skipped. There are only six, so auditing them is cheap.
+reconciler's guard tripping and documents being skipped. There are only four, so auditing them is cheap.
 
 **Subsystem label.** `logI`/`logW`/`logE` take a required `LogTag`: `SYNC`, `AUTH`, `PLAYBACK`,
 `SESSION`, `WIDGET`, `LIBRARY`, `IMAGES`, `M3U`, `APP`. The stack-walking caller prefix stays in debug
@@ -66,7 +70,8 @@ preserve names that `retrace` recovers anyway.
 
 **Never log, in any build:** ID tokens, email, display name, the full uid.
 **Only in `logD`:** song titles, artist and playlist names, file paths, Firestore payloads. In
-`I`/`W`/`E` text use the song id, the fingerprint or a count.
+`I`/`W`/`E` text use the song id, the fingerprint or a count. This covers the messages of exceptions we
+throw ourselves, because `logE` prints them and `redact()` cannot recognise a name.
 
 As a second line of defence, `Logger.kt` gets a pure `redact()` applied to every message and to the
 throwable text written to the file: `users/<segment>` becomes `users/***`, and email addresses are
@@ -80,8 +85,8 @@ by our own logger and is never a dump of logcat**.
 2. Every other catch logs, or carries a comment saying why silence is right (the user dismissing the
    sign-in sheet is one).
 3. Log once, where the failure is handled. Do not log and rethrow.
-4. Repeating failures log on change, not per item. One offline pass over the artist list today
-   writes one `logE` per uncached artist, one a second, which would flush the file.
+4. Repeating failures log on change, not per item. An offline pass over the artist list can write one
+   `logE` per uncached artist, which would flush the file.
 5. `runCatching` is not used around suspending calls, because it swallows cancellation.
 
 ### 2. Release failure visibility
@@ -118,13 +123,15 @@ to the Play Store, and with one user the local log is enough. Adding it later co
 
 | Question | Line that answers it |
 |---|---|
-| Did sync run last night, and what happened? | One `SYNC` line per run: trigger, attempt, outcome, duration, pulled and pushed counts, skipped documents, Firestore error code |
+| Did sync run last night, and what happened? | One `SYNC` line per run: trigger, attempt, outcome, duration, pulled and pushed counts, unreadable documents, Firestore error code. Outcomes keep apart "too soon", "another sync is running" and "account changed", which today read as `SKIPPED_TOO_SOON` or a failure |
 | Did it fail or was it stopped? | A separate `SYNC` line with WorkManager's stop reason. A Firestore write waits for the server and has no timeout here, so a stalled network ends as a stopped worker, not an exception |
 | Why did the music stop? | `PLAYBACK`: each `playWhenReady` change with its reason (focus loss, headphones unplugged, remote), suppression changes, and errors with `errorCodeName` and media id |
 | Did the process die? | `APP`: one line per past exit with reason and importance, written at next start |
 | Why was the car's list empty? | `SESSION`: operation name and exception |
 
-Example: `2026-12-22 08:14:03.112 I SYNC after_playback attempt=0 SUCCESS 4213ms pulled=1330/2/10/12 pushed=3/0/1/5 skipped=0`
+Example: `2026-12-22 08:14:03.112 I SYNC after_playback attempt=0 SUCCESS 4213ms pulled=12/3/0/1 pushed=5/3/0/1 unreadable=0`
+
+Counts are history, song states, aliases, playlists: the order in which `ServerHistorySync` syncs them.
 
 ### 3. Debug tooling
 
@@ -164,7 +171,8 @@ Example: `2026-12-22 08:14:03.112 I SYNC after_playback attempt=0 SUCCESS 4213ms
    retraces by itself with AGP 9; expect that for local builds, not for one installed from GitHub.
 6. **Verify the fix**: a unit test that fails first; the tablet debug build; a local release build if
    the change touches reflection, keep rules, workers or the widget; then the phone, after a release.
-7. **Reporting**: what goes in an issue, and what to remove first.
+7. **Reporting**: the repository and its issues are public, and an export can hold file paths. Never attach
+   a raw export. Paste only the lines that matter, with paths and names removed.
 
 ## Tasks
 
@@ -182,10 +190,15 @@ drops it whatever `logD` does; and `retrace.sh` refuses a mapping whose id diffe
 - `app/proguard-rules.pro`: remove `-renamesourcefileattribute SourceFile` and its comment.
 - `scripts/check-release-apk.sh` *(new)*, taking an APK and a mapping. Fails unless the dex map id
   equals the mapping's `pg_map_id`, `r8-map-id-` is present, the debug-only marker strings are absent,
-  and a positive control (`sync() failed`) is present. It also checks that each marker still exists in
-  source, so a renamed message cannot make the check pass while verifying nothing.
+  and a positive control (`sync() failed`) is present. Markers: `AuthState: SignedIn uid=` and
+  `syncNow(force=false) skipped`. Not `pushSongMetadata: `: only `LegacySyncProtocol` still reaches it,
+  the app never creates that class, and R8 should remove it whether or not logs are stripped. The script
+  also checks that each marker still exists in source, so a renamed message cannot make the check pass
+  while verifying nothing. A marker must come from code the app runs, which the script cannot check.
 - `.github/workflows/release.yml`: after the keep-rule step, run the script, gzip the mapping, attach it.
-- `.github/workflows/ci-shared.yml`: run the script after the R8 gate. No extra build.
+- `.github/workflows/ci-shared.yml`: run the script after the R8 gate. No extra build. Add `util/`, `service/`,
+  `SyncPlayerApplication.kt` and the script itself to the `RISKY` paths; otherwise a PR for phase 4 or 5 can
+  skip the check until it is on `main`.
 - `scripts/retrace.sh` *(new)*: fetch and cache a tag's mapping with `gh release download`, or use the local one.
 - `docs/debugging.md` *(new)*, linked from `CLAUDE.md` and [[Home]]. Correct the stale
   "keep-attributes is commented out" claims in [[daily-driver-roadmap]] (G2 and S1).
@@ -195,58 +208,83 @@ drops it whatever `logD` does; and `retrace.sh` refuses a mapping whose id diffe
 
 ### Phase 2 - Policy and silent catches (M)
 
+**Built 2027-01-02.** Line numbers below are from `7811235`. Differences from the text: a playlist file that cannot be
+read or written now logs too, `LibraryViewModel` writes one line per artist pass, and `SortOrder` moved to its own file
+to keep `LibraryViewModel` under the line cap. The `SettingsScreen` catch has no test. The tablet check is in
+`docs/gates/206-logging-policy.md`.
+
 - `util/Logger.kt`: `logI`, `LogTag`, `redact()`, release `logW`, caller prefix in debug only.
 - Existing call sites:
 
   | Site | Change |
   |---|---|
-  | `SyncRepositoryImpl.kt:221` | One `logW` per collection: count, first document id, exception class. Today it is one per document, with the uid in the path |
-  | `ArtistImageService.kt:34,41,53` | `logD`, plus one `logW` without the name when the failure type changes |
+  | `SyncRepositoryImpl.kt:208` | One `logW` per collection: count, first document id, exception class. Today it is one per document, with the uid in the path |
+  | `ArtistImageService.kt:39` | `logD`: no picture is an answer, not a fault |
+  | `ArtistImageRepositoryImpl.kt:46` | `logD`, plus one `logW` without the name when the failure type changes. Today release prints the artist name |
   | `NowPlayingWidgetHelpers.kt:92` | `logW` without a stack; a track with no cover is not an error |
-  | `PlaybackService.kt:188` | `logD`; it fires on every service start until #179 removes it |
-  | `AuthRepositoryImpl.kt:34` | Drop the email |
-  | `AuthRepositoryImpl.kt:34,55`, `SyncOrchestrator.kt:136` and `:209` | Shorten the uid to its last four characters |
+  | `AuthRepositoryImpl.kt:45` | Drop the email |
+  | `AuthRepositoryImpl.kt:45,70`, `SyncOrchestrator.kt:127`, `ServerHistorySync.kt:60`, `LegacySyncProtocol.kt:22` | Shorten the uid to its last four characters |
   | Remaining `logW`/`logE` | Add a `LogTag`; text already complies |
 
-- Silent catches that gain a log: `LibraryViewModel.kt:279`, `PlaylistViewModel.kt:215,260,277`,
+- Unreadable documents in the live sync: one `logW` per collection and run, with the count and the first
+  document id, in `ServerHistorySync`, `ServerSongStateSync`, `ServerAliasStateSync` and `ServerPlaylistSync`.
+  A write refused because the stored document is unreadable counts too. Alias and playlist ids hold a hash or
+  a generated id, not a name.
+- `ServerPlaylistSync.kt:99`: the exception message carries a count. The names still have to reach the
+  on-screen sync error, so they travel in a field of their own exception type.
+
+- Silent catches that gain a log: `LibraryViewModel.kt:230,294`, `PlaylistViewModel.kt:224,269,286`,
   `MetadataViewModel.kt:81`, `SettingsViewModel.kt:52`, `SettingsScreen.kt:66`, `NowPlayingSkin.kt:238`.
-- Cancellation rethrown first: `SyncOrchestrator.kt:150`, `SyncWorkRunner.kt:61`,
-  `LibraryViewModel.kt:279,342`, `SettingsViewModel.kt:52`, `WidgetActionCallbacks.kt:60`,
-  `NowPlayingSkin.kt:238`. **`SyncOrchestrator` must also restore the previous `syncStatus`**, or the
-  library header stays on "Syncing".
+- Cancellation rethrown first: `SyncWorkRunner.kt:61`, `LibraryViewModel.kt:230`, `SettingsViewModel.kt:52`,
+  `WidgetActionCallbacks.kt:60`, `NowPlayingSkin.kt:238`. `SyncOrchestrator` already does this and restores
+  its status.
 - `SettingsScreen.kt`: also catch `GoogleIdTokenParsingException`. It is not a
   `GetCredentialException`, so today it would crash the app.
 - `docs/style-guide.md`: its repository example catches `Exception` in a `suspend` function. Fix it
   and add the five rules. Update [[logger-design]].
 
 **Tests:** `LoggerTest` (redaction, formatting, which level goes where for a given build flag);
-`SyncOrchestratorTest` (cancellation propagates, status restored); `SyncWorkRunnerTest` (a cancelled
-scan propagates); `SyncRepositoryImplTest` (one summary for many bad documents).
+`SyncOrchestratorTest` (a cancelled sync that had synced before goes back to `Success`; `SyncChangeDuringSyncTest`
+already covers `Idle`);
+`SyncWorkRunnerTest` (a cancelled scan propagates); one summary for many bad documents, in each of the four
+live sync classes; the oversized-playlist error shows the names and does not log them.
 **Verify:** `check-release-apk.sh` on a local release. On the tablet, tap "Sync now" twice quickly:
 no false failure in the header.
 
 ### Phase 3 - Subsystem events (M)
 
-- `SyncOrchestrator`, `HygieneSync`, `SyncWorkRunner`: the per-run summary line.
+- `SyncReport` *(new)*: the counts of one run. `SyncProtocol.sync()` returns nothing today. `SyncOrchestrator`
+  creates the report and passes it in, and `ServerHistorySync`, `ServerSongStateSync`, `ServerAliasStateSync`
+  and `ServerPlaylistSync` each fill in their part. A return value would be lost when a run fails, and a
+  failed run must still report what it had done.
+- `SyncWorkSpec`: a `trigger` field (`periodic`, `now`, `resume`, `after_playback`), set in `SyncSchedulerImpl`
+  and carried through the worker's input data. Work queued by an older version has no trigger: log `unknown`.
+- `SyncOutcome`: separate values for "another sync is running" and "account changed". Keep the first a success
+  for WorkManager and the second retried, as today; only the log line changes.
+- `SyncOrchestrator` and `SyncWorkRunner`: write the per-run summary line.
   `SyncWorker`: log the stop reason, then rethrow.
+- `HygieneSync` and `LegacySyncProtocol` are not touched: they only serve the old protocol.
 - `SyncPlayerApplication`: `setWorkerInitializationExceptionHandler` and
   `setWorkerExecutionExceptionHandler`. Without them WorkManager absorbs a worker that throws or
   cannot be constructed, which is the shape an R8 mistake would take.
 - `service/PlaybackEventLogger.kt` *(new)*: a `Player.Listener` attached in `PlaybackService.onCreate`,
   like `ShuffleReshuffler`, plus Media3's `onForegroundServiceStartNotAllowedException`. A separate
-  class because `PlaybackService.kt` is already over the line cap. `PlayerRepositoryImpl` keeps owning
+  class so that it can be tested, and because `PlaybackService.kt` (266 lines) is close to the line cap. `PlayerRepositoryImpl` keeps owning
   the on-screen error and is not touched.
 - `PlaybackLibrarySessionCallback`: one private helper around the seven `serviceScope.future` blocks
-  that logs and rethrows. This is the exception to rule 3, because Media3 is the handler and only logs to logcat.
+  that logs and rethrows. Cancellation, which is how the service shuts down, is rethrown without a log.
+  This is the exception to rule 3, because Media3 is the handler and only logs to logcat.
 
-**Tests:** `PlaybackEventLoggerTest`, summary formatting, a throwing browse tree is logged and still
+**Tests:** `PlaybackEventLoggerTest`, summary formatting, a partial report after a failed run, the trigger's
+round trip through the input data, a throwing browse tree is logged and still
 fails the future. **Device only:** real focus-loss reasons, stop reasons, and the car path on the
 Desktop Head Unit.
 
 ### Phase 4 - Diagnostic log, crash capture, export (M)
 
 - `util/DiagnosticLog.kt` *(new)*: `I`/`W`/`E` to `noBackupFilesDir/diagnostics/`, two files of 512 KB,
-  one writer thread. That directory is never part of Auto Backup, whatever the backup rules say
+  one writer thread. Every line is flushed as it is written, or the lines before a kill, the ones that matter
+  most, are lost. That directory is never part of Auto Backup, whatever the backup rules say
   (#180 turned backup off altogether). The full stack is written with `stackTraceToString()`: Android's own
   formatter returns nothing when an `UnknownHostException` is in the cause chain, which is what being offline produces.
 - `util/CrashRecorder.kt` *(new)*: writes the crash with version and build type, waits briefly for the
@@ -301,7 +339,8 @@ Nothing open blocks a phase. Decided on 2026-12-23:
 - **Q2, where does "Export diagnostics" live?** One plain row in Settings, which #155 absorbs later.
 - **Q3, how much library content may the on-device log hold?** Ids only in our own text. Exception
   messages are kept as they are, so a file path can appear: it often explains a playback error, and
-  nothing leaves the phone unless exported. If Crashlytics is ever added, strip messages from what is
+  nothing leaves the phone unless exported. Messages of exceptions we throw ourselves follow our own text
+  rule. If Crashlytics is ever added, strip messages from what is
   sent.
 - **Q4, should debug builds get their own `applicationId` (`.debug`)?** Not for now. Release on the
   phone and development on the tablet already covers most of the risk, and it would need a second
@@ -310,12 +349,12 @@ Nothing open blocks a phase. Decided on 2026-12-23:
 
 ## Risks
 
-- **Promoting `logW` exposes a message nobody audited.** Six sites today, all listed; `redact()` is the backstop.
+- **Promoting `logW` exposes a message nobody audited.** Four sites today; `redact()` is the backstop.
 - **The crash handler breaks crash reporting.** It must never throw and must always chain. Tested, and checked on a device.
 - **The file fills with noise.** Log-on-change plus rotation. Expected volume is tens of KB a day, an estimate to check after a week.
-- **Rethrowing cancellation changes sync behaviour.** Intended, but it touches the riskiest layer; it lands with its own tests, before Phase 3.
-- **Collisions with work in progress.** `PlayerRepositoryImpl.kt` has uncommitted edits and is avoided. #179 and #155 overlap at the points named above.
-- **If the repository goes public**, the attached mappings do too. Harmless, since the source would be public as well.
+- **Phases 2 and 3 edit the new sync code**, the riskiest layer. They add logs and counts only; what is sent, fetched or retried does not change. Phase 3 needs its own review for that.
+- **Collisions with work in progress.** #155 overlaps at the Settings row.
+- **The repository is public.** The attached mappings are harmless, since the source is public too. An exported log is not: see Reporting.
 
 ## Verification
 

@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionReader
 import com.jpishimwe.syncplayer.data.SavedPlaybackSessionWriter
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CancellationException
@@ -219,7 +220,7 @@ internal class PlaybackLibrarySessionCallback(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logE("onSetMediaItems: the expanded queue was not saved", e)
+            logE(LogTag.SESSION, "onSetMediaItems: the expanded queue was not saved", e)
         }
     }
 

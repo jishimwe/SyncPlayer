@@ -42,7 +42,7 @@ class AuthRepositoryImpl
                                 logD("AuthState: SignedOut")
                                 AuthState.SignedOut
                             } else {
-                                logD("AuthState: SignedIn uid=${user.uid} email=${user.email}")
+                                logD("AuthState: SignedIn uid=${user.uid.takeLast(4)}")
                                 AuthState.SignedIn(
                                     userId = user.uid,
                                     displayName = user.displayName,
@@ -67,7 +67,7 @@ class AuthRepositoryImpl
             val credential = GoogleAuthProvider.getCredential(idToken, null)
             firebaseAuth.signInWithCredential(credential).await()
             projectAccount()
-            logD("signInWithToken: success, uid=${firebaseAuth.currentUser?.uid}")
+            logD("signInWithToken: success, uid=${firebaseAuth.currentUser?.uid?.takeLast(4)}")
         }
 
         override suspend fun signOut() {

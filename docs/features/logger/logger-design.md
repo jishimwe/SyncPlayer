@@ -17,27 +17,30 @@ A zero-boilerplate logger utility in `util/Logger.kt` that auto-derives caller c
 ## Output Format
 
 ```
-D/SyncPlayer: data.sync:SyncOrchestrator:sync:64 | sync() starting for userId=abc
-D/SyncPlayer: data.sync:SyncOrchestrator:sync:64 | auth | sync() starting for userId=abc
-E/SyncPlayer: data.sync:SyncOrchestrator:sync:76 | sync() failed
+D/SyncPlayer: data.sync:SyncOrchestrator:syncOnce:127 | sync() starting for userId=a1b2, lastSyncTime=0
+W/SyncPlayer: data.sync:UnreadableDocuments:report:21 | SYNC | aliases: 2 unreadable, first 3f9a…_device
+E/SyncPlayer: SYNC | sync() failed                                   (release: no caller)
 ```
 
 **Segments:**
-- `relativePackage:ClassName:methodName:lineNumber` — auto-derived from call stack, no caller involvement
-- `tag` — optional second segment, supplied by caller for grouping related logs
-- `message` — the log message
+- `relativePackage:ClassName:methodName:lineNumber`: from the call stack, in debug builds only. R8 renames the
+  classes, so in a release it would name nothing
+- subsystem: the required `LogTag` of `logI`, `logW` and `logE` (optional free text for `logD`)
+- `message`, passed through `redact()`
 
 **Android TAG:** always `"SyncPlayer"`. Filter all app logs: `adb logcat -s SyncPlayer`.
 
 ## API
 
 ```kotlin
-fun logD(msg: String, tag: String? = null)          // debug — release-stripped
-fun logW(msg: String, tag: String? = null)          // warning — release-stripped
-fun logE(msg: String, throwable: Throwable? = null, tag: String? = null)  // error — always logged
+fun logD(msg: String, tag: String? = null)                          // stripped from release
+fun logI(tag: LogTag, msg: String)                                  // kept
+fun logW(tag: LogTag, msg: String, throwable: Throwable? = null)    // kept
+fun logE(tag: LogTag, msg: String, throwable: Throwable? = null)    // kept
 ```
 
-All three are plain top-level functions in `com.jpishimwe.syncplayer.util`. No receiver, no TAG constant, no companion object — works identically in class methods, companion objects, Kotlin `object`s, lambdas, and top-level composables.
+When to use which, and what may never be logged, is in [[style-guide]]. `redact()` masks `users/<id>` and email
+addresses in every message. It does not reach the throwable's own text, and it cannot recognise a name.
 
 ## Implementation Notes
 
@@ -68,7 +71,8 @@ Lambda frames show class names like `SyncOrchestrator$sync$1`. These are handled
 
 ### Release build behaviour
 
-`logD` and `logW` are gated by `BuildConfig.DEBUG` — they compile to a no-op in release builds. `logE` always fires since errors are production-relevant.
+`logD` is gated by `BuildConfig.DEBUG`, so it compiles to a no-op in release builds and R8 drops its text.
+`logI`, `logW` and `logE` are kept. `scripts/check-release-apk.sh` checks the first half on a release APK.
 
 `BuildConfig` generation must be enabled in `app/build.gradle.kts`:
 ```kotlin
@@ -95,6 +99,5 @@ The logger uses only `android.util.Log` (platform) and `BuildConfig` (generated)
 
 ## Known Constraints
 
-- **Stack inspection has a small runtime cost** per log call (~microseconds). Acceptable for debug-only `logD`/`logW`. `logE` pays the cost in both builds, but error paths are rare.
-- **Inline/inlined functions** may shift line numbers slightly. Not a concern at current usage.
-- **Obfuscated release builds**: `logE` (which always fires) will show obfuscated class/method names if R8 full-mode is enabled. Add a keep rule for error call sites if readable stack traces are needed in production.
+- **Release traces are obfuscated.** `scripts/retrace.sh` restores them; see [[debugging]].
+- **Nothing is saved to a file yet.** Logcat is a ring buffer. That is phase 4 of [[logging-debugging-plan]].

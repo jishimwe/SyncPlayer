@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.jpishimwe.syncplayer.di.ApplicationScope
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CancellationException
@@ -124,7 +125,7 @@ class SyncOrchestrator
                 return SyncOutcome.NOT_SIGNED_IN
             }
             val lastSync = dataStore.data.first()[KEY_LAST_SYNC_TIME] ?: 0L
-            logD("sync() starting for userId=$userId, lastSyncTime=$lastSync")
+            logD("sync() starting for userId=${userId.takeLast(4)}, lastSyncTime=$lastSync")
             _syncStatus.value = SyncStatus.Syncing
 
             return try {
@@ -139,8 +140,9 @@ class SyncOrchestrator
                     if (lastSync == 0L) SyncStatus.Idle else SyncStatus.Success(lastSync)
                 throw e
             } catch (e: Exception) {
-                logE("sync() failed", e)
-                _syncStatus.value = SyncStatus.Error(e.message ?: "Sync failed")
+                logE(LogTag.SYNC, "sync() failed", e)
+                val shown = (e as? PlaylistsTooLargeException)?.shownToUser ?: e.message
+                _syncStatus.value = SyncStatus.Error(shown ?: "Sync failed")
                 SyncOutcome.FAILED
             }
         }

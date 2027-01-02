@@ -9,6 +9,7 @@ import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.model.Song
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -211,6 +212,20 @@ class SyncWorkRunnerTest {
             advanceUntilIdle()
 
             assertEquals(0, songRepository.refreshCallCount)
+        }
+
+    @Test
+    fun `a scan that is cancelled cancels the run`() =
+        runTest {
+            authRepository.emitSignedIn()
+            songRepository.refreshError = CancellationException("stopped")
+            val spec =
+                SyncWorkSpec(includeScan = true, requirePendingChanges = false, minIntervalMs = 0L)
+
+            val failure = runCatching { runner.run(spec) }.exceptionOrNull()
+
+            assertTrue(failure is CancellationException, failure.toString())
+            assertEquals(0, syncRepository.pushSongCallCount)
         }
 
     @Test

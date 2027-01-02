@@ -19,6 +19,8 @@ class ServerSongStateSync
         private val transactions: TransactionRunner,
         private val auth: AuthRepository,
     ) {
+        private val unreadable = UnreadableDocuments("song states")
+
         suspend fun reset(account: String) {
             state.saveProgress(SongStateProgress(account))
         }
@@ -36,6 +38,18 @@ class ServerSongStateSync
         }
 
         suspend fun sync(
+            account: String,
+            deviceId: String,
+            startedAt: Long,
+        ) {
+            try {
+                pullAndPush(account, deviceId, startedAt)
+            } finally {
+                unreadable.report()
+            }
+        }
+
+        private suspend fun pullAndPush(
             account: String,
             deviceId: String,
             startedAt: Long,
@@ -70,7 +84,10 @@ class ServerSongStateSync
                     }
                 transactions.run {
                     requireAccount(account)
-                    for (doc in documents) doc.state?.let { saveState(it) }
+                    for (doc in documents) {
+                        val row = doc.state
+                        if (row == null) unreadable.add(doc.id) else saveState(row)
+                    }
                     state.saveProgress(window)
                     projection.apply(account)
                 }
@@ -84,7 +101,11 @@ class ServerSongStateSync
                 requireAccount(account)
                 val ack = state.acknowledgement(account, deviceId, row.fingerprint)
                 val candidate = row.copy(account = account, deviceId = deviceId)
-                val saved = cloud.save(candidate, ack?.localRevision ?: 0) ?: continue
+                val saved = cloud.save(candidate, ack?.localRevision ?: 0)
+                if (saved == null) {
+                    unreadable.add("${row.fingerprint}_$deviceId")
+                    continue
+                }
                 transactions.run {
                     requireAccount(account)
                     saveState(saved)
@@ -166,6 +187,7 @@ class ServerSongStateSync
                     )
                 val saved = cloud.save(baseline, acknowledged = 0)
                 if (saved == null) {
+                    unreadable.add("${legacyRow.fingerprint}_$deviceId")
                     complete = false
                 } else {
                     transactions.run {

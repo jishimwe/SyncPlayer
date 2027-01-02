@@ -19,6 +19,7 @@ class ServerAliasStateSync
         private val auth: AuthRepository,
     ) {
         private val store get() = db.aliasStateDao()
+        private val unreadable = UnreadableDocuments("aliases")
 
         suspend fun reset(account: String) = store.saveProgress(AliasSyncProgress(account))
 
@@ -36,6 +37,18 @@ class ServerAliasStateSync
         }
 
         suspend fun sync(
+            account: String,
+            device: String,
+            serverTime: Long,
+        ) {
+            try {
+                pullAndPush(account, device, serverTime)
+            } finally {
+                unreadable.report()
+            }
+        }
+
+        private suspend fun pullAndPush(
             account: String,
             device: String,
             serverTime: Long,
@@ -74,6 +87,7 @@ class ServerAliasStateSync
                 transactions.run {
                     requireAccount(account)
                     if (confirmed == null) {
+                        unreadable.add(candidate.documentId())
                         store.remember(AliasSyncRetry(account, candidate.documentId()))
                     } else {
                         store.put(confirmed)
@@ -155,6 +169,7 @@ class ServerAliasStateSync
             if (document.row != null || !document.exists) {
                 store.forget(account, document.id)
             } else {
+                unreadable.add(document.id)
                 store.remember(AliasSyncRetry(account, document.id))
             }
         }

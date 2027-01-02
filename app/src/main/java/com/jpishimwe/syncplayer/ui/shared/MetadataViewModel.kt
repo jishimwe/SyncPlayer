@@ -7,6 +7,8 @@ import com.jpishimwe.syncplayer.di.DefaultDispatcher
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import com.jpishimwe.syncplayer.util.LogTag
+import com.jpishimwe.syncplayer.util.logE
 import com.jpishimwe.syncplayer.util.sortedByLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -79,6 +81,7 @@ class MetadataViewModel
                 // Collator-based sort above must not run on the Main.immediate dispatcher that
                 // stateIn(viewModelScope) collects on (issue #87).
                 .catch { e ->
+                    logE(LogTag.LIBRARY, "Loading favorites and history failed", e)
                     emit(MetadataUiState.Error(e.message ?: "Unknown error"))
                 }.stateIn(
                     viewModelScope,

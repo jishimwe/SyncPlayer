@@ -1,7 +1,6 @@
 package com.jpishimwe.syncplayer.data.remote
 
 import com.jpishimwe.syncplayer.util.logD
-import com.jpishimwe.syncplayer.util.logW
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -36,7 +35,7 @@ open class ArtistImageService
                     val body = connection.inputStream.bufferedReader().readText()
                     parseArtistImageUrl(body).also {
                         if (it == null) {
-                            logW("No picture for '$artistName'")
+                            logD("No picture for '$artistName'")
                         } else {
                             logD("Got image for '$artistName': $it")
                         }

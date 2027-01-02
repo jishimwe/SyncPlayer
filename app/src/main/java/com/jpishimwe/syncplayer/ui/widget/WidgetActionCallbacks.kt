@@ -12,7 +12,9 @@ import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.jpishimwe.syncplayer.service.PlaybackService
 import com.jpishimwe.syncplayer.service.WidgetPlaybackCommands
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logE
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withContext
@@ -57,8 +59,10 @@ private suspend fun withPlaybackController(
     try {
         controller = MediaController.Builder(appContext, token).buildAsync().await()
         block(controller)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        logE("Widget transport failed", e)
+        logE(LogTag.WIDGET, "Widget transport failed", e)
     } finally {
         controller?.release()
     }
@@ -79,7 +83,7 @@ private suspend fun send(
     // A refused command is a wiring bug, not a user-visible failure, and it is otherwise silent:
     // sendCustomCommand resolves with an error result rather than throwing.
     if (result.resultCode != SessionResult.RESULT_SUCCESS) {
-        logE("Widget command $action refused: ${result.resultCode}")
+        logE(LogTag.WIDGET, "Widget command $action refused: ${result.resultCode}")
     }
 }
 

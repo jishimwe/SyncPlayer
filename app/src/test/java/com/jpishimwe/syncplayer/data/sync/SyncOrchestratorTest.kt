@@ -15,6 +15,9 @@ import com.jpishimwe.syncplayer.data.local.PlaylistSongCrossRef
 import com.jpishimwe.syncplayer.model.Album
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.model.Song
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +100,46 @@ class SyncOrchestratorTest {
             ),
         )
     }
+
+    // ── what a failed or cancelled run leaves behind ─────────────────────────
+
+    private fun orchestratorWith(protocol: SyncProtocol) =
+        SyncOrchestrator(
+            FakeDataStore(),
+            CoroutineScope(UnconfinedTestDispatcher()),
+            authRepository,
+            protocol,
+        )
+
+    @Test
+    fun `a cancelled sync goes back to the last success`() =
+        runTest {
+            authRepository.emitSignedIn()
+            val protocol = mockk<SyncProtocol>()
+            coEvery { protocol.sync(any(), any()) } returns Unit
+            val subject = orchestratorWith(protocol)
+            subject.sync()
+            val success = subject.syncStatus.value
+            coEvery { protocol.sync(any(), any()) } throws CancellationException("stopped")
+
+            val failure = runCatching { subject.sync() }.exceptionOrNull()
+
+            assertTrue(failure is CancellationException, failure.toString())
+            assertEquals(success, subject.syncStatus.value)
+        }
+
+    @Test
+    fun `playlists too large to upload are named in the sync error`() =
+        runTest {
+            authRepository.emitSignedIn()
+            val protocol = mockk<SyncProtocol>()
+            coEvery { protocol.sync(any(), any()) } throws
+                PlaylistsTooLargeException("Too large: Road trip", 1)
+            val subject = orchestratorWith(protocol)
+
+            assertEquals(SyncOutcome.FAILED, subject.sync())
+            assertEquals(SyncStatus.Error("Too large: Road trip"), subject.syncStatus.value)
+        }
 
     // ── syncIfDue ────────────────────────────────────────────────────────────
 
