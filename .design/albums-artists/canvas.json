@@ -1,0 +1,7 @@
+{
+  "artboards": [
+    { "file": "Final.dc.html", "x": 0,   "y": 0, "w": 411, "h": 1010, "title": "Albums by cover, artists by name, interactive (chosen)" },
+    { "file": "Today.dc.html", "x": 491, "y": 0, "w": 411, "h": 1010, "title": "Today, for comparison" }
+  ],
+  "annotations": []
+}
