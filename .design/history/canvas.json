@@ -1,0 +1,7 @@
+{
+  "artboards": [
+    { "file": "TimelinePivot.dc.html", "x": 0,   "y": 0, "w": 411, "h": 1083, "title": "Timeline, interactive (chosen: tabs 1, tiles)" },
+    { "file": "PivotForms.dc.html",    "x": 491, "y": 0, "w": 950, "h": 1990, "title": "Tab forms compared (1 chosen, 5 backup)" }
+  ],
+  "annotations": []
+}
