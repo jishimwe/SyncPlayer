@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Songs, chosen: by album</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200..800&family=Roboto+Mono:wght@400;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 411px; height: 860px; overflow: hidden; background: #141313; color: #E5E2E1; font-family: 'Nunito Sans', sans-serif; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; height: 48px; padding: 0 16px; flex: none; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #C7C6CA"></span><span style="font-family: 'Roboto Mono', monospace; font-size: {{ f.s11 }}px; flex: 1">SYNCED 2m</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM19.4 13.5l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 01-2.4 1.4l-.4 2.4h-4l-.4-2.4a7.6 7.6 0 01-2.4-1.4l-2.3.9-2-3.4L5 13.5a7.8 7.8 0 010-3L3.100 9l2-3.400 2.300.9a7.600 7.600 0 012.400-1.400L10.200 2.700h4l.4 2.400a7.600 7.600 0 012.400 1.400l2.300-.9 2 3.400-1.900 1.500a7.800 7.800 0 010 3z"/></svg></div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 16px; height: 64px; flex: none; white-space: nowrap; font-weight: 200; font-size: {{ f.tabOff }}px; color: #989695"><span>{{ tabs.a }}</span><span>{{ tabs.b }}</span><button type="button" onClick="{{ toTop }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; font-weight: 200; font-size: {{ f.tab }}px; color: #FFB2B8">{{ tabs.on }}</button><span>{{ tabs.c }}</span><span>{{ tabs.d }}</span></div>
+<sc-if value="{{ strip }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; min-height: 56px; padding-left: 16px; padding-right: 8px; flex: none">
+<input type="text" aria-label="{{ ph }}" placeholder="{{ ph }}" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; padding: 0; background: transparent; color: #E5E2E1; font-family: inherit; font-size: {{ f.s16 }}px">
+<sc-if value="{{ oldCount }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Roboto Mono', monospace; font-size: {{ f.s12 }}px; color: #C7C6CA; flex: none; white-space: nowrap">{{ countText }}</span></sc-if>
+<sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Clear filter" onClick="{{ clearQ }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; flex: none; "><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2" style="flex: none; display: block"><path d="M5 5l14 14M19 5L5 19"/></svg></button></sc-if>
+<sc-if value="{{ showSort }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{ sortAria }}" onClick="{{ openSort }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; color: #FFB2B8; font-family: 'Roboto Mono', monospace; font-weight: 600; letter-spacing: 0.13em; font-size: {{ f.s12 }}px; white-space: nowrap"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB2B8" stroke-width="2" style="flex: none; display: block"><path d="M3 7h18M3 12h12M3 17h6"/></svg>{{ sortLabel }}</button></sc-if>
+<sc-if value="{{ pair }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex: none; margin-left: 4px; margin-right: -8px"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #2B2A2A; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button><button type="button" aria-label="Play" onClick="{{ playAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #FFB2B8; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#561D25" stroke-width="2" style="flex: none; display: block"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div></sc-if>
+<sc-if value="{{ showShuf }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; flex: none; margin-left: {{ gap }}px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button></sc-if>
+</div></sc-if>
+<sc-if value="{{ newCount }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 16px 8px; flex: none; font-size: {{ f.s12 }}px; color: #C7C6CA">{{ countText }}</div></sc-if>
+<div style="position: relative; flex: 1; min-height: 0">
+<div ref="{{ scRef }}" onScroll="{{ onScroll }}" style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none">
+<sc-if value="{{ hero }}" hint-placeholder-val="{{ false }}"><div style="position: relative; margin-bottom: 8px"><div style="display: grid; grid-template-columns: repeat({{ heroCols }}, minmax(0, 1fr)); height: 176px; grid-auto-rows: minmax(0, 1fr)"><sc-for list="{{ heroTiles }}" as="h" hint-placeholder-count="8"><div style="background: {{ h.cover }}"></div></sc-for></div><div style="position: absolute; left: 0; right: 0; top: 0; height: 176px; background: linear-gradient(rgba(20,19,19,0.35), rgba(20,19,19,0.88))"></div><div style="position: absolute; left: 16px; right: 128px; top: 0; height: 168px; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-weight: 200; font-size: {{ f.s30 }}px; line-height: 1.2">{{ heroTitle }}</span><span style="font-size: {{ f.s12 }}px; line-height: 1.35; color: #E5E2E1">{{ heroSub }}</span></div><div style="height: 3px; background: #FFB2B8"></div><div style="position: absolute; right: 0; top: 128px; display: flex; z-index: 3"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #2B2A2A; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button><button type="button" aria-label="Play" onClick="{{ playAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #FFB2B8; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#561D25" stroke-width="2" style="flex: none; display: block"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div></div></sc-if>
+<sc-if value="{{ one }}" hint-placeholder-val="{{ false }}"><div style="position: relative; margin-bottom: 8px"><div style="height: 232px; background: {{ pick.cover }}"></div><div style="position: absolute; left: 0; right: 0; top: 0; height: 232px; background: linear-gradient(rgba(20,19,19,0) 35%, rgba(20,19,19,0.86) 88%)"></div><div style="position: absolute; left: 16px; right: 128px; top: 0; height: 222px; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-weight: 200; font-size: {{ f.s24 }}px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden">{{ pick.title }}</span><span style="font-size: {{ f.s12 }}px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ pick.artist }}</span><span style="font-size: {{ f.s12 }}px; line-height: 1.4">{{ pick.ago }}</span></div><div style="height: 3px; background: #FFB2B8"></div><div style="position: absolute; right: 0; top: 184px; display: flex; z-index: 3"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #2B2A2A; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button><button type="button" aria-label="Play" onClick="{{ playAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #FFB2B8; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#561D25" stroke-width="2" style="flex: none; display: block"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div></div></sc-if>
+<sc-if value="{{ wall }}" hint-placeholder-val="{{ false }}"><div style="position: relative; margin-bottom: 8px"><div style="display: flex; height: 206px"><div style="flex: {{ wallFlex }}; display: grid; grid-template-columns: repeat({{ wallCols }}, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr)"><sc-for list="{{ small }}" as="h" hint-placeholder-count="4"><button type="button" aria-label="{{ h.aria }}" onClick="{{ h.play }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; background: {{ h.cover }}"></button></sc-for></div><button type="button" aria-label="{{ bigOne.aria }}" onClick="{{ bigOne.play }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; flex: 1; background: {{ bigOne.cover }}"></button></div><div style="height: 3px; background: #FFB2B8"></div><div style="position: absolute; right: 0; top: 158px; display: flex; z-index: 3"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #2B2A2A; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button><button type="button" aria-label="Play" onClick="{{ playAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #FFB2B8; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#561D25" stroke-width="2" style="flex: none; display: block"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div></div></sc-if>
+<sc-if value="{{ type }}" hint-placeholder-val="{{ false }}"><div style="position: relative; margin-bottom: 8px"><div style="position: relative; overflow: hidden">
+<sc-if value="{{ bgBlur }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: -28px; display: grid; grid-template-columns: repeat({{ heroCols }}, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); filter: blur(28px)"><sc-for list="{{ heroTiles }}" as="h" hint-placeholder-count="8"><div style="background: {{ h.cover }}"></div></sc-for></div><div style="position: absolute; inset: 0; background: rgba(20,19,19,0.58)"></div></sc-if>
+<sc-if value="{{ bgCells }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: {{ ground }}; display: grid; grid-template-columns: repeat({{ cellCols }}, minmax(0, 1fr)); gap: {{ cellGap }}px; grid-template-rows: repeat({{ cellRows }}, minmax(0, 1fr))"><sc-for list="{{ patches }}" as="h" hint-placeholder-count="8"><div style="background: {{ h.bg }}; grid-area: {{ h.area }}"></div></sc-for></div></sc-if>
+<sc-if value="{{ bgArt }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ art }}" as="h" hint-placeholder-count="8"><div style="position: absolute; left: {{ h.x }}px; top: {{ h.y }}px; width: {{ h.w }}px; height: {{ h.h }}px; background: {{ h.bg }}"></div></sc-for></sc-if>
+<sc-if value="{{ calm }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(20,19,19,0.66) 46%, rgba(20,19,19,0) 74%)"></div></sc-if>
+<sc-if value="{{ bgPicked }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; right: 0; top: 0; width: 184px; height: 139px; display: grid; grid-template-columns: repeat({{ pickCols }}, minmax(0, 1fr)); grid-template-rows: repeat({{ pickRows }}, minmax(0, 1fr))"><sc-for list="{{ picked }}" as="h" hint-placeholder-count="8"><div style="background: {{ h.bg }}; grid-area: {{ h.area }}"></div></sc-for></div></sc-if>
+<div style="position: relative; min-height: 190px; box-sizing: border-box; padding: 16px 128px 12px 16px; display: flex; flex-direction: column; justify-content: {{ wordAt }}"><sc-if value="{{ hasNumber }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 200; font-size: 88px; line-height: 1; letter-spacing: -0.03em">{{ typeBig }}</span></sc-if><span style="font-size: {{ f.s24 }}px; line-height: 1.25; font-weight: 300">{{ typeWord }} <span style="font-weight: 700">love</span></span><sc-if value="{{ hasNumber }}" hint-placeholder-val="{{ false }}"><span style="font-size: {{ f.s12 }}px; line-height: 1.45">{{ typeSub }}</span></sc-if></div></div><div style="position: relative"><div style="height: 3px; background: #FFB2B8"></div><div style="position: absolute; right: 0; top: -48px; display: flex; z-index: 3"><button type="button" aria-label="Shuffle" onClick="{{ shuffle }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #2B2A2A; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M4 5l15 15M15 20h5v-5M15 4h5v5M20 4l-6.500 6.500M4 19l6-6"/></svg></button><button type="button" aria-label="Play" onClick="{{ playAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #FFB2B8; color: #141313"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#561D25" stroke-width="2" style="flex: none; display: block"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div></div></div></sc-if>
+<sc-for list="{{ secs }}" as="s" hint-placeholder-count="2"><div data-k="{{ s.key }}" style="position: relative">
+<sc-if value="{{ s.plain }}" hint-placeholder-val="{{ false }}"><div style="position: sticky; top: 0; z-index: 2; background: #141313; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 8px 16px; min-height: 48px;"><span style="flex: 1; min-width: 0; display: block"><span style="display: block; font-size: {{ s.size }}px; line-height: 1.33; font-weight: 200; color: #A5A3A2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.name }}</span><sc-if value="{{ s.sub }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: {{ f.s12 }}px; line-height: 1.35; font-weight: 300; color: #C7C6CA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.sub }}</span></sc-if></span></div></sc-if>
+<sc-if value="{{ s.tap }}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0; position: sticky; top: 0; z-index: 2; background: #141313"><button type="button" aria-label="{{ s.aria }}" onClick="{{ openJump }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 8px 16px; min-height: 48px;"><sc-if value="{{ s.art }}" hint-placeholder-val="{{ false }}"><span style="width: 44px; height: 44px; flex: none; background: {{ s.art }}"></span></sc-if><span style="flex: 1; min-width: 0; display: block"><span style="display: block; font-size: {{ s.size }}px; line-height: 1.33; font-weight: 200; color: #A5A3A2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.name }}</span><sc-if value="{{ s.sub }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: {{ f.s12 }}px; line-height: 1.35; font-weight: 300; color: #C7C6CA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.sub }}</span></sc-if></span><sc-if value="{{ s.count }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-weight: 300; font-size: {{ f.s12 }}px; color: #A5A3A2">{{ s.count }}</span></sc-if><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A5A3A2" stroke-width="2" style="flex: none; display: block"><path d="M6 9l6 6 6-6"/></svg></button></h2></sc-if>
+<sc-if value="{{ s.rows }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ s.list }}" as="r" hint-placeholder-count="6"><div style="display: flex; align-items: center; min-height: 60px; padding-left: 16px; box-sizing: border-box">
+<button type="button" onClick="{{ r.play }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 60px">
+<sc-if value="{{ r.num }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Roboto Mono', monospace; width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; font-size: {{ f.s14 }}px; color: #A5A3A2">{{ r.num }}</span></sc-if><sc-if value="{{ r.eq }}" hint-placeholder-val="{{ false }}"><span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB2B8" stroke-width="2" style="flex: none; display: block"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span></sc-if><sc-if value="{{ r.art }}" hint-placeholder-val="{{ false }}"><span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: {{ r.cover }}"><sc-if value="{{ r.on }}" hint-placeholder-val="{{ false }}"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB2B8" stroke-width="2" style="flex: none; display: block"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span></sc-if></span></sc-if>
+<span style="flex: 1; min-width: 0; display: block">
+<span style="font-size: {{ f.s16 }}px; line-height: 1.4; font-weight: {{ r.weight }}; color: {{ r.color }}; {{ r.clamp }}">{{ r.title }}</span>
+<span style="display: flex; font-size: {{ f.s12 }}px; line-height: 1.35; font-weight: 300; color: #C7C6CA; white-space: nowrap"><span style="overflow: hidden; text-overflow: ellipsis">{{ r.sub }}</span><sc-if value="{{ r.nowInline }}" hint-placeholder-val="{{ false }}"><span style="flex: none; white-space: pre"> · now playing</span></sc-if></span>
+<sc-if value="{{ r.nowLine }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: {{ f.s12 }}px; line-height: 1.35; font-weight: 300; color: #C7C6CA">now playing</span></sc-if>
+</span>
+<span style="font-family: 'Roboto Mono', monospace; font-size: {{ f.s12 }}px; color: #C7C6CA; min-width: 44px; text-align: right; flex: none">{{ r.fig }}</span>
+</button>
+<sc-if value="{{ r.menu }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{ r.moreLabel }}" onClick="{{ r.more }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 48px; height: 48px; margin-right: 16px; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2" style="flex: none; display: block"><path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="4" stroke-linecap="round"/></svg></button></sc-if><sc-if value="{{ r.add }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{ r.addLabel }}" onClick="{{ r.add }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 48px; height: 48px; margin-right: 16px; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M12 3.5l2.6 5.6 6.1.7-4.500 4.200 1.200 6L12 17l-5.400 3 1.200-6L3.300 9.800l6.100-.7z"/></svg></button></sc-if>
+</div></sc-for></sc-if>
+</div></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 48px 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start"><div style="font-size: {{ f.s24 }}px; line-height: 1.3; font-weight: 200">{{ noneTitle }}</div><div style="font-size: {{ f.s16 }}px; line-height: 1.45; color: #C7C6CA">{{ noneText }}</div><sc-if value="{{ noneBtn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ noneAct }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; margin-top: 8px; min-height: 48px; padding: 8px 20px; background: #E5E2E1; color: #141313; font-weight: 700; font-size: {{ f.s16 }}px">{{ noneBtn }}</button></sc-if></div></sc-if>
+<sc-if value="{{ oldNone }}" hint-placeholder-val="{{ false }}"><div style="height: 560px; display: flex; align-items: center; justify-content: center"><span style="font-size: {{ f.s22 }}px; line-height: 1.3; font-weight: 700; color: #B9B6B5">{{ noneTitle }}</span></div></sc-if>
+<div style="height: 96px"></div>
+</div>
+<sc-if value="{{ handle }}" hint-placeholder-val="{{ false }}"><div ref="{{ trackRef }}" style="position: absolute; right: 0; top: 0; bottom: 84px; width: 16px; z-index: 4; pointer-events: none"><div ref="{{ thumbRef }}" onPointerDown="{{ dragStart }}" onPointerMove="{{ dragMove }}" onPointerUp="{{ dragEnd }}" onPointerCancel="{{ dragEnd }}" style="position: absolute; right: 0; width: 16px; height: 56px; opacity: 0; pointer-events: none; touch-action: none; cursor: ns-resize"><div style="position: absolute; right: 4px; top: 0; width: 6px; height: 56px; background: {{ thumbColor }}"></div></div></div></sc-if>
+<sc-if value="{{ bubble }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; right: 40px; top: 30%; z-index: 5; max-width: 300px; min-width: 96px; box-sizing: border-box; padding: 12px 20px; background: #353434; text-align: center; font-weight: 200; line-height: 1.2; font-size: {{ bubbleSize }}px">{{ bubbleText }}</div></sc-if>
+<sc-if value="{{ jump }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-label="Jump to" style="position: absolute; inset: 0; z-index: 6; background: #141313; overflow-y: auto; padding-bottom: 100px; box-sizing: border-box"><div style="display: flex; align-items: center; padding-left: 16px; padding-right: 16px"><span style="flex: 1; font-size: {{ f.s18 }}px; font-weight: 300">Jump to</span><button type="button" aria-label="Close" onClick="{{ closeAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; flex: none; "><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2" style="flex: none; display: block"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<sc-if value="{{ letters }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0 16px"><sc-for list="{{ cells }}" as="c" hint-placeholder-count="27"><button type="button" disabled="{{ c.off }}" onClick="{{ c.go }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; height: 64px; text-align: center; position: relative; background: {{ c.bg }}; color: {{ c.color }}; font-weight: {{ c.weight }}; font-size: {{ f.s24 }}px" aria-label="{{ c.aria }}">{{ c.l }}<sc-if value="{{ c.now }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 4px; top: 4px; color: {{ c.nowColor }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display: block"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span></sc-if></button></sc-for></div></sc-if>
+<sc-if value="{{ names }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ cells }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ c.go }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 16px; background: {{ c.bg }}; color: {{ c.color }}; font-size: {{ f.s18 }}px; font-weight: 300"><span style="flex: 1">{{ c.l }}</span><sc-if value="{{ c.now }}" hint-placeholder-val="{{ false }}"><span style="color: {{ c.nowColor }}"><svg aria-label="Now playing" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display: block"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span></sc-if><span style="font-family: 'Roboto Mono', monospace; font-size: {{ f.s12 }}px">{{ c.n }}</span></button></sc-for></sc-if>
+</div></sc-if>
+</div>
+<sc-if value="{{ mini }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; z-index: 7; background: #353434; display: flex; align-items: center; gap: 16px; padding-right: 8px"><span style="width: 80px; height: 80px; flex: none; background: {{ now.cover }}"></span><span style="flex: 1; min-width: 0; font-size: {{ f.s16 }}px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ now.title }}</span><span style="width: 40px; height: 40px; flex: none; background: #E5E2E1; display: flex; align-items: center; justify-content: center; gap: 4px"><span style="width: 4px; height: 14px; background: #141313"></span><span style="width: 4px; height: 14px; background: #141313"></span></span><span style="width: 48px; display: flex; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C7C6CA" stroke-width="2" style="flex: none; display: block"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></span></div></sc-if>
+<sc-if value="{{ pop }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Close menu" onClick="{{ closeAll }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%"></button><div style="position: absolute; right: 16px; top: {{ popTop }}px; z-index: 9; min-width: 210px; max-width: 360px; background: #2B2A2A; padding: 8px 0"><sc-for list="{{ popItems }}" as="p" hint-placeholder-count="6"><button type="button" onClick="{{ p.act }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 16px; font-size: {{ f.s14 }}px; font-weight: {{ p.weight }}"><span style="flex: 1">{{ p.label }}</span><sc-if value="{{ p.hint }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Roboto Mono', monospace; font-size: {{ f.s11 }}px; color: #C7C6CA">{{ p.hint }}</span></sc-if><sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5E2E1" stroke-width="2" style="flex: none; display: block"><path d="M5 12l5 5L20 7"/></svg></sc-if></button></sc-for></div></sc-if>
+<sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 92px; z-index: 9; background: #E5E2E1; color: #141313; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 4px 4px 16px; font-size: {{ f.s14 }}px"><span style="flex: 1">{{ msg }}</span><sc-if value="{{ undo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ undo }}" style="border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; min-height: 48px; padding: 0 12px; font-weight: 700">Undo</button></sc-if></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"text":{"editor":"enum","options":["100","150","200"],"default":"100","section":"Try"},"lib":{"editor":"enum","options":["full","few","empty"],"default":"full","section":"Try"},"$preview":{"width":411,"height":860}}'>
+
+const V = 'SongsAlbums';
+const IS_FAVES = V.startsWith('Fa'), OLD = V.endsWith('Today');
+const MIXES = ['#3D5A80 50%, #98C1D9 50%','#6D597A 50%, #E56B6F 50%','#2A6F5B 50%, #E9C46A 50%','#5B3A29 50%, #D9A066 50%','#22333B 50%, #C6AC8F 50%','#7A3B69 50%, #F2C6DE 50%','#264653 50%, #F4A261 50%','#4A4E69 50%, #C9ADA7 50%'];
+const ARTISTS = ['The Paper Boats','Mira Sol','Velvet Harbour','Orrin Vale','Ilse Marrow','Kestrel & Finch','Nora Éclair','Tin Roof Choir','Jun Adeyo','Lantern Club','Ostrava Nights','Wren Halloway','Glass Orchard','Zephyr Lane','Bruna Teles','Old Meridian','Cassia Dune','Faint Signals','Hollow Pines','Under Juniper'];
+const A1 = ['Night','Low','Paper','Half','Weather','Amber','Slow','Quiet','Northern','Borrowed'];
+const A2 = ['Ferry','Tide','Season','Light','Diaries','Rooms','Country','Maps'];
+const T1 = ['Afterglow','Backlit','Cartography','Driftwood','Ember','Fairground','Glasshouse','Harbour','Inkwell','Juniper','Kite','Lanterns','Marigold','Nightjar','Overpass','Postcards','Quarry','Riverbed','Saltwater','Tangerine','Umbrella','Violet','Waterline','Yesterday','Zero'];
+const T2 = ['','',' Again',' at Dawn',' in Reverse',' for Two',' (Live at the Old Observatory)',' Road',' Hour',' Song'];
+const MONTHS = ['December 2026','November 2026','September 2026','June 2026','March 2026','2025','2024'];
+const STRIP_PAIR = V === 'SongsBlocks' || V === 'FavesBlocks', HERO = V === 'FavesCover', ALBUM_ART = V.startsWith('Songs') && !OLD, FACE = V.startsWith('Face') ? V.slice(4) : '';
+const HEADS = { rating: 'Rating', title: 'Title', artist: 'Artist', album: 'Album', time: 'Duration', date: 'Date', plays: 'Plays' };
+const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const letter = (s) => { const c = fold(s)[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#'; };
+const byText = (k) => (a, b) => a[k].localeCompare(b[k], 'en', { sensitivity: 'base' });
+function library() {
+  const out = []; let seed = 7;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  for (let al = 0; al < 40; al++) {
+    const artist = ARTISTS[al % 20], album = A1[al % 10] + ' ' + A2[(al * 3 + (al > 19 ? 1 : 0)) % 8];
+    for (let t = 1; t <= 9; t++) {
+      const i = out.length, roll = rnd(100);
+      const title = i % 97 === 5 ? '1999 Again' : T1[(i * 7 + al) % 25] + T2[rnd(10)];
+      out.push({ id: i, title, artist, album, track: t, year: 2004 + al % 20, secs: 130 + rnd(260) + (i % 71 === 3 ? 400 : 0), plays: roll < 58 ? 0 : 1 + rnd(24), when: rnd(7), mix: MIXES[al % 8], stars: 0, days: 1 + rnd(400) });
+    }
+  }
+  for (let k = 0; k < 46; k++) { const s = out[(k * 47 + 3) % 360]; s.stars = k < 18 ? 5 : 4; if (!s.plays && k % 9) s.plays = 2 + rnd(30); }
+  return out;
+}
+function shapes(kind, loved, tone) {
+  const out = [], put = (x, y, w, h, bg) => out.push({ x, y, w, h, bg }), cover = (s) => 'linear-gradient(135deg, ' + s.mix + ')';
+  let seed = 11; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  if (kind === 'Shelf') {
+    const wide = []; let x = 0; while (x < 411) { const w = 6 + rnd(8); wide.push([x, w]); x += w + 1; }
+    const spots = [14, 5, 21, 6, 22, 27, 10, 23, 2, 17, 26, 13], mine = new Map(); loved.slice(0, 12).forEach((s, i) => mine.set(spots[i], s));
+    wide.forEach(([left, w], i) => { const s = mine.get(i), h = s ? (s.stars === 5 ? 122 : 110) : 84 + rnd(10); put(left, 190 - h, s ? w + 3 : w, h, s ? tone(s, s.stars === 5 ? 0.3 : 0.14) : ['#242323', '#2A2929', '#1F1E1E'][rnd(3)]); });
+  }
+  if (kind === 'Sleeves') {
+    const spots = [[7, 0, 2], [5, 1, 1], [4, 0, 1], [6, 2, 1], [9, 2, 1], [3, 2, 1], [1, 1, 1], [9, 0, 1]];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) put(c * 41.1, r * 41, 40.1, 40, ['#1E1D1D', '#222121', '#1B1A1A'][rnd(3)]);
+    loved.filter((s, i) => loved.findIndex((o) => o.mix === s.mix) === i).slice(0, 8).forEach((s, i) => { const [c, r, n] = spots[i]; put(c * 41.1, r * 41, n * 41.1 - 1, n * 41 - 1, cover(s)); });
+  }
+  if (kind === 'Heart') {
+    const rings = loved.slice(0, 4); put(0, 0, 411, 190, '#1C1B1B');
+    [[190, 206, 0], [146, 228, 12], [102, 250, 24], [58, 272, 36]].slice(4 - rings.length).forEach(([d, left, top], i) => { const s = rings[rings.length - 1 - i]; put(left, top, d, d, i === rings.length - 1 ? cover(s) : tone(s, [0.03, 0.07, 0.14][i + 4 - rings.length])); });
+  }
+  return out;
+}
+const LIB = library();
+const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+// How Android 14 and later scales text: big text grows less than small text.
+const FROM = [8, 10, 12, 14, 18, 20, 24, 30, 100];
+const TO = { 150: [12, 15, 18, 20, 24, 26, 28, 32, 100], 200: [16, 20, 24, 26, 30, 34, 36, 38, 100] };
+const sp = (n, size) => { const t = TO[size]; if (!t) return n; let i = 0; while (n > FROM[i + 1]) i++; return Math.round((t[i] + (t[i + 1] - t[i]) * (n - FROM[i]) / (FROM[i + 1] - FROM[i])) * 10) / 10; };
+
+class Component extends DCLogic {
+  state = { here: '', q: '', sort: IS_FAVES && !OLD ? 'rating' : V === 'SongsAlbums' ? 'album' : 'title', back: false, now: 10, menu: null, popTop: 0, jump: false, drag: false, bubble: '', msg: '', removed: [], added: [], last: null };
+  sc = null; track = null; thumb = null;
+  scRef = (el) => { this.sc = el; };
+  trackRef = (el) => { this.track = el; };
+  thumbRef = (el) => { this.thumb = el; };
+  componentDidUpdate() { this.place2(); this.fade(); }
+  componentDidMount() { this.fade(); }
+  componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.hide); }
+  toTop = () => { if (this.sc && !OLD) this.sc.scrollTop = 0; };
+  say = (msg, last) => { clearTimeout(this.timer); this.setState({ msg, last: last ?? null, menu: null }); this.timer = setTimeout(() => this.setState({ msg: '', last: null }), 5000); };
+  base() {
+    const lib = this.props.lib ?? 'full';
+    if (lib === 'empty') return [];
+    let all = IS_FAVES ? LIB.filter((s) => s.stars >= 4 && !this.state.removed.includes(s.id)) : LIB;
+    if (lib === 'few') all = all.slice(0, 3).concat(LIB.filter((s) => this.state.added.includes(s.id)));
+    return all;
+  }
+  match(list) {
+    const q = this.state.q;
+    if (!q.trim()) return list;
+    if (OLD) { const l = q.toLowerCase(); return list.filter((s) => [s.title, s.artist, s.album].some((x) => x.toLowerCase().includes(l))); }
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    return list.filter((s) => { const hay = fold(s.title + ' ' + s.artist + ' ' + s.album); return words.every((w) => hay.includes(w)); });
+  }
+  group(list, key, more) {
+    const out = [];
+    list.forEach((s) => { const name = key(s); const end = out[out.length - 1]; if (end && end.name === name) end.songs.push(s); else out.push({ name, songs: [s], ...(more ? more(s) : {}) }); });
+    return out;
+  }
+  sections() {
+    const st = this.state, list = this.match(this.base()).slice().sort(byText('title'));
+    const sort = st.sort;
+    let g;
+    if (sort === 'rating') g = [5, 4].map((n) => ({ name: n + ' ★', say: n + ' stars', songs: list.filter((s) => n === 5 ? s.stars === 5 : s.stars !== 5) }));
+    if (sort === 'title') g = IS_FAVES && OLD ? [{ name: '', songs: list }] : this.group(list, (s) => letter(s.title));
+    if (sort === 'artist') { list.sort(byText('artist')); g = IS_FAVES && OLD ? [{ name: '', songs: list }] : this.group(list, (s) => OLD ? letter(s.artist) : s.artist, OLD ? null : (s) => ({ jump: letter(s.artist), hide: 'artist' })); }
+    if (sort === 'album') {
+      if (OLD) { list.sort(byText('album')); g = this.group(list, (s) => letter(s.album)); }
+      else { list.sort((a, b) => byText('album')(a, b) || byText('artist')(a, b) || a.track - b.track); g = this.group(list, (s) => s.album, (s) => ({ sub: s.artist + ' · ' + s.year, jump: letter(s.album), hide: 'album' })); }
+    }
+    if (sort === 'time') { list.sort((a, b) => a.secs - b.secs); g = OLD ? [{ name: '', songs: list }] : this.group(list, (s) => s.secs < 180 ? 'Under 3 minutes' : s.secs < 300 ? '3 to 5 minutes' : 'Over 5 minutes'); }
+    if (sort === 'date') { list.sort((a, b) => a.when - b.when); g = OLD ? [{ name: '', songs: list }] : this.group(list, (s) => MONTHS[s.when]); }
+    if (sort === 'plays') { list.sort((a, b) => b.plays - a.plays); g = this.group(list, (s) => s.plays ? 'Played' : 'Never played'); g.forEach((x) => { x.fig = 'plays'; }); }
+    if (st.back && !OLD && sort !== 'plays') { g.reverse(); if (sort !== 'album') g.forEach((x) => x.songs.reverse()); }
+    if (st.back && !OLD && sort === 'plays') { g.reverse(); g.forEach((x) => x.songs.reverse()); }
+    if (FACE && this.base().length < 10 && !st.q && this.props.lib === 'few') g.push({ name: 'Faves to be?', sub: 'You play these a lot. Tap the star to add one.', suggest: true, fig: 'plays', songs: LIB.filter((s) => !s.stars && !st.added.includes(s.id)).sort((a, b) => b.plays - a.plays).slice(0, 4) });
+    return g.filter((x) => x.songs.length);
+  }
+  go(key) {
+    this.setState({ jump: false }, () => { const el = this.sc && this.sc.querySelector('[data-k="' + key + '"]'); if (el) this.sc.scrollTop = el.offsetTop; });
+  }
+  // The handle shows while the list moves, then steps away.
+  scrolled = () => { this.place2(); this.showHandle(); };
+  showHandle() { this.seen = true; this.fade(); clearTimeout(this.hide); this.hide = setTimeout(() => { if (this.state.drag) return; this.seen = false; this.fade(); }, 1600); }
+  fade() { if (this.thumb) { this.thumb.style.opacity = this.seen ? '1' : '0'; this.thumb.style.pointerEvents = this.seen ? 'auto' : 'none'; } }
+  place2 = () => {
+    if (!this.thumb || !this.track) return;
+    const max = this.sc.scrollHeight - this.sc.clientHeight, room = this.track.clientHeight - 56;
+    this.thumb.style.top = (max > 0 ? this.sc.scrollTop / max * room : 0) + 'px';
+  };
+  place = () => { const top = this.sc.scrollTop; let name = 'k0'; this.sc.querySelectorAll('[data-k]').forEach((el) => { if (el.offsetTop <= top + 1) name = el.getAttribute('data-k'); }); return name; };
+  dragTo(e) {
+    const r = this.track.getBoundingClientRect(), h = this.thumb.getBoundingClientRect().height, f = Math.min(1, Math.max(0, (e.clientY - r.top - this.grab) / (r.height - h)));
+    this.sc.scrollTop = f * (this.sc.scrollHeight - this.sc.clientHeight);
+    const key = this.place(), sec = this.now.find((g, i) => 'k' + i === key);
+    const text = sec ? (sec.jump ?? sec.name) : '';
+    if (text !== this.state.bubble || !this.state.drag) this.setState({ drag: true, bubble: text });
+  }
+  dragStart = (e) => { e.currentTarget.setPointerCapture(e.pointerId); this.grab = e.clientY - this.thumb.getBoundingClientRect().top; this.dragTo(e); };
+  dragMove = (e) => { if (this.state.drag) this.dragTo(e); };
+  dragEnd = () => this.setState({ drag: false }, () => this.showHandle());
+  openAt(e, menu) {
+    const b = e.currentTarget.getBoundingClientRect(), root = this.sc.parentElement.parentElement.getBoundingClientRect(), z = root.height / 860;
+    const tall = menu === 'sort' ? 330 : 380;
+    this.setState({ menu, popTop: Math.max(8, Math.min((b.top - root.top) / z, 860 - tall - (this.size === '200' ? 60 : 0))) });
+  }
+  add(s) { this.setState({ added: this.state.added.concat(s.id) }); this.say('Added to Faves with 4 stars', -1 - s.id); }
+  remove(s) { this.setState({ removed: this.state.removed.concat(s.id) }); this.say('Removed from Faves', s.id); }
+
+  renderVals() {
+    const st = this.state, size = String(this.props.text ?? '100'), large = size !== '100';
+    this.size = size;
+    const f = { tab: sp(36, size), tabOff: Math.round(sp(36, size) * 26 / 36) };
+    [11, 12, 14, 16, 18, 22, 24, 30].forEach((n) => { f['s' + n] = sp(n, size); });
+    const all = this.base(), secs = this.sections(); this.now = secs;
+    const shown = secs.reduce((n, g) => n + (g.suggest ? 0 : 1) * g.songs.length, 0), typing = st.q.length > 0, empty = all.length === 0;
+    const row = (s, g) => {
+      const on = s.id === st.now, wrap = large && !OLD, track = ALBUM_ART && g.hide === 'album';
+      return { id: s.id, menu: !g.suggest, add: g.suggest ? () => this.add(s) : null, addLabel: 'Add ' + s.title + ' to Faves', title: s.title, artist: s.artist, on, play: () => this.setState({ now: s.id }), more: (e) => this.openAt(e, s), moreLabel: OLD ? 'More options' : 'More options for ' + s.title,
+        cover: 'linear-gradient(135deg, ' + s.mix + ')', weight: on ? 700 : 400, color: on ? '#FFB2B8' : '#E5E2E1',
+        clamp: wrap ? 'display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden' : 'display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap',
+        num: track && !on ? String(s.track) : '', eq: track && on, art: !track,
+        sub: g.hide === 'album' ? (track ? '' : 'Track ' + s.track) : g.hide === 'artist' ? s.album : s.artist + ' · ' + s.album,
+        nowInline: on && !wrap && !track, nowLine: on && (wrap || track), fig: g.fig === 'plays' && s.plays ? s.plays + '×' : mmss(s.secs) };
+    };
+    const jumpable = !OLD;
+    const rand = (list) => { if (list.length) this.setState({ now: list[Math.floor(Math.random() * list.length)].id }); };
+    const sortKeys = IS_FAVES ? (OLD ? ['title', 'artist', 'plays'] : ['rating', 'title', 'artist', 'plays']) : ['title', 'artist', 'album', 'time', 'date', 'plays'];
+    const dirs = { rating: ['best first', '4 first'], title: ['A–Z', 'Z–A'], artist: ['A–Z', 'Z–A'], album: ['A–Z', 'Z–A'], time: ['shortest', 'longest'], date: ['newest', 'oldest'], plays: ['most', 'fewest'] };
+    let popItems = [];
+    if (st.menu === 'sort') popItems = sortKeys.map((k) => ({ label: HEADS[k], on: !OLD && st.sort === k, weight: !OLD && st.sort === k ? 700 : 400, hint: !OLD && st.sort === k ? dirs[k][st.back ? 1 : 0] : '',
+      act: () => { this.setState({ sort: k, back: !OLD && st.sort === k ? !st.back : false, menu: null }, this.toTop); } }));
+    else if (st.menu) {
+      const s = st.menu;
+      popItems = ['Play next', 'Add to queue', 'Add to playlist', 'Go to album', 'Go to artist', 'Details'].map((label) => ({ label, weight: 400, on: false, hint: '', act: () => this.say(label + ' (not part of this prototype)') }));
+      if (IS_FAVES && !OLD) popItems.push({ label: 'Remove from Faves', weight: 400, on: false, hint: '', act: () => this.remove(s) });
+    }
+    const useLetters = secs.length > 0 && (secs[0].jump !== undefined || secs[0].name.length === 1);
+    let cells = [];
+    const held = (i) => i >= 0 && secs[i].songs.some((s) => s.id === st.now);
+    const look = (off, here, playing) => ({ off, now: playing, weight: here ? 400 : 200, color: off ? '#5E5C5C' : here ? '#141313' : '#E5E2E1', nowColor: here ? '#141313' : '#FFB2B8' });
+    if (st.jump && useLetters) cells = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => {
+      const mine = secs.map((g, i) => i).filter((i) => (secs[i].jump ?? secs[i].name) === l), here = mine.some((i) => 'k' + i === st.here), playing = mine.some(held);
+      return { l, ...look(!mine.length, here, playing), aria: l + (here ? ', you are here' : '') + (playing ? ', now playing' : ''), bg: !mine.length ? 'transparent' : here ? '#E5E2E1' : '#201F1F', go: () => this.go('k' + mine[0]) };
+    });
+    else if (st.jump) cells = secs.filter((g) => !g.suggest).map((g, i) => { const here = 'k' + i === st.here; return { l: g.say ?? g.name, n: many(g.songs.length, 'song', 'songs'), ...look(false, here, held(i)), bg: here ? '#E5E2E1' : 'transparent', go: () => this.go('k' + i) }; });
+    const now = LIB[st.now];
+    const noMatch = !empty && shown === 0;
+    const best = all.filter((s) => s.stars === 5), heroSongs = (best.length ? best : all).slice(0, best.length >= 8 ? 8 : 4);
+    const rested = (best.length ? best : all).filter((s) => s.id !== st.now).sort((a, b) => b.days - a.days), pick = rested[0] ?? all[0];
+    const ago = (d) => d > 60 ? 'Not played for ' + Math.round(d / 30) + ' months' : d > 13 ? 'Not played for ' + Math.round(d / 7) + ' weeks' : 'Played ' + many(d, 'day', 'days') + ' ago';
+    const loved = (best.length ? best : all).slice().sort((a, b) => b.plays - a.plays), tile = (s) => s ? { cover: 'linear-gradient(135deg, ' + s.mix + ')', aria: 'Play ' + s.title, play: () => this.setState({ now: s.id }) } : {};
+    const little = loved.slice(1, loved.length >= 5 ? 5 : 3), show = FACE && !empty && !typing, mins = Math.round(all.reduce((n, s) => n + s.secs, 0) / 60);
+    // Same idea as the player's ground: the cover's own colour, scaled straight down.
+    // The stronger of its two colours, and every cover lands on the same lightness, so text always reads.
+    const dim = (s, to = 0.065) => {
+      const two = s.mix.match(/#[0-9A-F]{6}/g).map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), vivid = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+      const c = vivid(two[0]) > vivid(two[1]) ? two[0] : two[1], lin = (v) => Math.pow(v / 255, 2.2), light = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]), k = Math.pow(to / light, 1 / 2.2);
+      return 'rgb(' + c.map((v) => Math.min(255, Math.round(v * k))).join(',') + ')';
+    };
+    const SPOTS = ['1 / 1 / 3 / 4', '1 / 4 / 3 / 6', '1 / 6 / 2 / 7', '2 / 6 / 3 / 7', '3 / 1 / 4 / 3', '3 / 3 / 4 / 4', '3 / 4 / 4 / 5', '3 / 5 / 4 / 7'];
+    let field = { cellCols: 1, cellRows: 1, patches: [], cellGap: 0 };
+    if (FACE === 'Flat') { const many8 = loved.length >= 8, used = loved.slice(0, many8 ? 8 : 4); field = { cellCols: many8 ? 6 : Math.max(1, used.length), cellRows: many8 ? 3 : 1, patches: used.map((s, i) => ({ bg: dim(s), area: many8 ? SPOTS[i] : 'auto' })) }; }
+    if (FACE === 'Lit' || FACE === 'Picked') {
+      const whole = LIB.slice().sort(byText('title')), mine = new Set(all.map((s) => s.id)), rows = Math.round(Math.sqrt(whole.length * 190 / 411));
+      field = { cellGap: 1, cellRows: rows, cellCols: Math.ceil(whole.length / rows), patches: whole.map((s) => ({ bg: FACE === 'Lit' && mine.has(s.id) ? dim(s, s.stars === 5 ? 0.3 : 0.1) : '#1E1D1D', area: 'auto' })) };
+      const first = loved.filter((s) => s.stars === 5).concat(all.filter((s) => s.stars !== 5)).slice(0, 60), pr = Math.max(1, Math.round(Math.sqrt(first.length * 139 / 184))), pc = Math.max(1, Math.ceil(first.length / pr));
+      field.pickRows = pr; field.pickCols = pc; field.picked = first.map((s, i) => ({ bg: dim(s, s.stars === 5 ? 0.12 : 0.05), area: (i % pr + 1) + ' / ' + (pc - Math.floor(i / pr)) }));
+    }
+    if (FACE === 'Love') {
+      const top = loved.filter((s) => s.stars === 5), rest = all.filter((s) => s.stars !== 5), cap = 60, n = Math.min(all.length, cap), lit = all.length > cap ? Math.max(1, Math.round(top.length / all.length * cap)) : top.length;
+      const rows = Math.max(1, Math.round(Math.sqrt(n * 190 / 411))), cols = Math.max(1, Math.ceil(n / rows));
+      field = { cellGap: 0, cellRows: rows, cellCols: cols, patches: top.slice(0, lit).map((s, i) => ({ bg: dim(s), area: (i % rows + 1) + ' / ' + (cols - Math.floor(i / rows)) })) };
+    }
+    return {
+      one: show && FACE === 'One', wall: show && FACE === 'Wall', type: show, bgBlur: FACE === 'Blur', ground: FACE === 'Love' ? '#242323' : 'transparent', bgCells: FACE === 'Lit' || FACE === 'Picked' || FACE === 'Love', bgPicked: FACE === 'Picked', calm: FACE === 'Lit' || FACE === 'Sleeves', bgArt: ['Shelf', 'Sleeves', 'Heart'].includes(FACE), art: show ? shapes(FACE, loved.concat(best.length ? all.filter((s) => s.stars !== 5) : []), dim) : [], hasNumber: FACE === 'Lit', wordAt: FACE === 'Shelf' ? 'flex-start' : 'flex-end', ...field, typeWord: FACE !== 'Lit' ? 'Songs you' : all.length === 1 ? 'song you' : 'songs you',
+      pick: pick ? { ...tile(pick), title: pick.title, artist: pick.artist, ago: ago(pick.days) } : {}, bigOne: tile(loved[0]), small: little.map(tile), wallCols: little.length >= 4 ? 2 : 1, wallFlex: little.length ? 1 : 0,
+      typeBig: String(all.length), typeSub: FACE !== 'Love' ? 'picked from ' + LIB.length + ' songs' : best.length + ' with 5 stars · ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + mins % 60 + ' min' : mins + ' min'),
+      f, q: st.q, typing, onQ: (e) => this.setState({ q: e.target.value }, this.toTop), clearQ: () => this.setState({ q: '' }, this.toTop),
+      ph: OLD ? 'Filter' : IS_FAVES ? 'Filter faves' : 'Filter songs', strip: OLD || !empty, toTop: this.toTop,
+      tabs: IS_FAVES ? { a: '', b: 'history', on: 'faves', c: 'songs', d: 'albums' } : { a: 'history', b: 'faves', on: 'songs', c: 'albums', d: 'artists' },
+      oldCount: OLD && typing, newCount: !OLD && typing && shown > 0, countText: OLD ? shown + ' of ' + (IS_FAVES || empty ? all.length : 360) : shown + ' of ' + many(all.length, 'song', 'songs') + ' match',
+      showSort: OLD || !typing, showShuf: OLD || (!typing && !STRIP_PAIR && !HERO && !FACE), pair: STRIP_PAIR && !typing,
+      sortLabel: HEADS[st.sort].toUpperCase(), sortAria: 'Sort: ' + HEADS[st.sort], openSort: (e) => this.openAt(e, 'sort'),
+      shuffle: () => rand(secs.filter((g) => !g.suggest).flatMap((g) => g.songs)), playAll: () => { const first = FACE === 'One' ? pick : secs.length && secs[0].songs[0]; if (first) this.setState({ now: first.id }); },
+      gap: OLD ? 0 : 8,
+      hero: false && !empty && !typing, heroCols: heroSongs.length >= 8 ? 4 : Math.max(1, heroSongs.length), heroTiles: heroSongs.map((s) => ({ cover: 'linear-gradient(135deg, ' + s.mix + ')' })),
+      heroTitle: many(all.length, 'fave', 'faves'), heroSub: best.length ? many(best.length, 'song', 'songs') + ' with 5 stars' : '',
+      secs: secs.map((g, i) => { const one = g.name.length === 1 || !!g.say; return { key: 'k' + i, name: g.name, sub: g.sub ?? '', size: one || OLD ? f.s24 : f.s22,
+        art: ALBUM_ART && g.hide === 'album' ? 'linear-gradient(135deg, ' + g.songs[0].mix + ')' : '', count: OLD || g.sub ? '' : many(g.songs.length, 'song', 'songs'),
+        plain: !!g.name && (!jumpable || !!g.suggest), tap: !!g.name && jumpable && !g.suggest, aria: (g.say ?? g.name) + ', jump to another section', rows: true, list: g.songs.map((s) => row(s, g)) }; }),
+      openJump: () => this.setState({ jump: true, here: this.place() }), jump: st.jump, letters: st.jump && useLetters, names: st.jump && !useLetters, cells,
+      closeAll: () => this.setState({ jump: false, menu: null }),
+      none: !OLD && (empty || noMatch), oldNone: OLD && (empty || noMatch),
+      noneTitle: OLD ? (noMatch ? (IS_FAVES ? 'No favourites match that filter' : 'No songs match that filter') : IS_FAVES ? 'No favourites yet — rate a song 4 stars or higher' : 'No songs found') : noMatch ? 'Nothing matches' : IS_FAVES ? 'No faves yet' : 'No music found',
+      noneText: noMatch ? 'Try fewer words. Title, artist and album are all searched.' : IS_FAVES ? 'Songs you rate 4 or 5 stars show up here.' : 'Copy music to this device, then scan for it.',
+      noneBtn: noMatch ? 'Clear filter' : IS_FAVES ? 'Pick songs to rate' : 'Scan for music', noneAct: noMatch ? () => this.setState({ q: '' }) : () => this.say('Opens in the real app'),
+      scRef: this.scRef, trackRef: this.trackRef, thumbRef: this.thumbRef, onScroll: this.scrolled, dragStart: this.dragStart, dragMove: this.dragMove, dragEnd: this.dragEnd,
+      handle: !OLD && shown > 20, thumbColor: st.drag ? '#E5E2E1' : '#919095', bubble: !OLD && st.drag, bubbleText: st.bubble, bubbleSize: st.bubble.length === 1 || st.bubble.endsWith('★') ? 64 : f.s22,
+      mini: !empty || IS_FAVES, now: { title: now.title, cover: 'linear-gradient(135deg, ' + now.mix + ')' },
+      pop: !!st.menu, popTop: st.popTop, popItems, msg: st.msg, undo: st.last === null ? null : () => this.setState({ added: st.added.filter((x) => x !== -1 - st.last), removed: st.removed.filter((x) => x !== st.last), msg: '', last: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>
