@@ -101,7 +101,7 @@ bash scripts/check-release-apk.sh app/build/outputs/apk/release/app-release.apk 
 ```
 
 It fails if the APK and the mapping are from different builds, if stack traces do not carry the map id,
-or if the text of three chosen `logD` calls reached the APK. CI runs it after the R8 keep-rule gates. If it
+or if the text of three chosen `logD` calls reached the APK, or if the text of a chosen `logW` call did not. CI runs it after the R8 keep-rule gates. If it
 says a marker is no longer in the sources, a log message was reworded: pick another in the script, from code
 that release really runs.
 

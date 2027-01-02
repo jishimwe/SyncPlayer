@@ -5,6 +5,7 @@
 #   2. its stack traces name that id (`r8-map-id-<id>` is the source file of an obfuscated frame)
 #   3. logD really is stripped: the text of chosen logD calls is absent
 #   4. the text of a logE call is present, so 3 cannot pass because the search itself is broken
+#   5. the text of a logW call is present: warnings are meant to reach release (#206)
 #
 #   bash scripts/check-release-apk.sh <apk> <mapping.txt>
 #
@@ -17,6 +18,7 @@ export LC_ALL=C
 # That is why `pushSongMetadata: ` is not here.
 debug_only=('AuthState: SignedIn uid=' 'sync() starting for userId=' "Got image for '")
 control='sync() failed'
+warning='No colour from the cover'
 
 if [ $# -ne 2 ]; then
     echo "usage: bash scripts/check-release-apk.sh <apk> <mapping.txt>" >&2
@@ -82,6 +84,14 @@ if in_source 'logE(LogTag.SYNC, ' "$control"; then
         ok "error text is present: '$control'"
     else
         fail "error text is missing: '$control', so the absent texts above prove nothing"
+    fi
+fi
+
+if in_source 'logW(LogTag.IMAGES, ' "$warning"; then
+    if grep -qaF -- "$warning" "$dex"; then
+        ok "warning text is present: '$warning'"
+    else
+        fail "warning text is missing: '$warning', so logW is being stripped from release"
     fi
 fi
 
