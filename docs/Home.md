@@ -107,6 +107,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | History tab | Synthesis | [[history-tab-plan]] · [[history-tab-refactor-design]] | ✅ implemented |
 | Now Playing | 2A — cover as ground | [[now-playing-plan]] | ✅ implemented |
 | Mini player | DF1 — now/next | [[mini-player-plan]] | ✅ implemented |
+| Mini player | H — a slice of Now Playing | [[mini-player-hue-plan]] | 🔲 planned *(replaces DF1)* |
 | Queue sheet | B — opaque sectioned sheet | [[queue-redesign-plan]] | ✅ implemented |
 | Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | ✅ implemented |
 | Library grids | G — name as ground | [[library-grids-plan]] | ⛔ superseded *(dropped at device COMPARE)* |
