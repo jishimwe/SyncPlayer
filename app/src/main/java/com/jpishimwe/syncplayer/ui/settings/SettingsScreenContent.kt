@@ -217,17 +217,19 @@ private fun SyncStatusCard(
 
 @Composable
 private fun MergedArtistsRow(
-    nameCount: Int,
+    nameCount: Int?,
     onClick: () -> Unit,
 ) {
     ListItem(
         headlineContent = { Text(stringResource(R.string.merged_artists_title)) },
         supportingContent = {
             Text(
-                if (nameCount == 0) {
-                    stringResource(R.string.merged_artists_none)
-                } else {
-                    pluralStringResource(R.plurals.merged_artists_count, nameCount, nameCount)
+                when (nameCount) {
+                    // Not counted yet: an empty line, so the row does not grow a moment later.
+                    null -> ""
+                    0 -> stringResource(R.string.merged_artists_none)
+                    else ->
+                        pluralStringResource(R.plurals.merged_artists_count, nameCount, nameCount)
                 },
             )
         },

@@ -14,12 +14,14 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -66,10 +68,34 @@ class SettingsViewModelTest {
             viewModel.uiState.test {
                 assertEquals(0, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
 
-                val names = listOf("B", "C").map { MergedName(it, listOf(it), 1, 1) }
+                val names = listOf("B", "C").map { MergedName(it, 1, 1) }
                 mergedArtists.value = listOf(MergedArtist("A", artUri = null, names = names))
 
                 assertEquals(2, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+            }
+        }
+
+    /** The count comes from three queries over the library. The account rows must not wait for it. */
+    @Test
+    fun `the account shows before the merges are known`() =
+        runTest {
+            val slow = MutableSharedFlow<List<MergedArtist>>()
+            every { mergedArtistRepository.getMergedArtists() } returns slow
+            val viewModel =
+                SettingsViewModel(
+                    fakeAuthRepository,
+                    syncOrchestrator,
+                    syncScheduler,
+                    mergedArtistRepository,
+                )
+            fakeAuthRepository.emitSignedIn()
+
+            viewModel.uiState.test {
+                assertTrue(
+                    (awaitItem() as SettingsUiState.Loaded).authState is AuthState.SignedIn,
+                )
+                slow.emit(emptyList())
+                assertEquals(0, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
             }
         }
 

@@ -18,7 +18,7 @@ class MergedArtistsRowTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private fun showMergedNames(
-        count: Int,
+        count: Int?,
         onOpen: () -> Unit = {},
     ) {
         composeTestRule.setContent {
@@ -45,7 +45,7 @@ class MergedArtistsRowTest {
             .onNode(hasScrollToNodeAction())
             .performScrollToNode(hasText("Merged artists"))
         composeTestRule.onNodeWithText("2 names").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Merged artists").performClick()
+        composeTestRule.onNodeWithText("Merged artists").assertIsDisplayed().performClick()
         assertTrue(opened)
     }
 
@@ -57,5 +57,15 @@ class MergedArtistsRowTest {
             .onNode(hasScrollToNodeAction())
             .performScrollToNode(hasText("Merged artists"))
         composeTestRule.onNodeWithText("None").assertIsDisplayed()
+    }
+
+    @Test
+    fun notCountedYet_mergedArtistsRowDoesNotClaimNone() {
+        showMergedNames(count = null)
+
+        composeTestRule
+            .onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasText("Merged artists"))
+        composeTestRule.onNodeWithText("None").assertDoesNotExist()
     }
 }
