@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: screen-refinement
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/screen-refinement
 ---
 

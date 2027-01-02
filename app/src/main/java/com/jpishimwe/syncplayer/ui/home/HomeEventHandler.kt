@@ -154,7 +154,7 @@ private fun playPlaylist(
     scope.launch {
         val songs = playlistViewModel.getSongsForPlaylist(playlistId).first()
         if (songs.isNotEmpty()) {
-            playerViewModel.onEvent(PlayerEvent.PlayPlaylist(songs, playlistId))
+            playerViewModel.onEvent(PlayerEvent.PlaySongs(songs, playlistId = playlistId))
         }
     }
 }

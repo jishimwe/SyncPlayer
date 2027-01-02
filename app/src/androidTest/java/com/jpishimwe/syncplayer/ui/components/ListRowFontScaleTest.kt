@@ -96,6 +96,12 @@ class ListRowFontScaleTest {
         assertRowFits("Mix", "49:00", subtitleIsSubstring = true)
     }
 
+    @Test
+    fun playingPlaylistItem_atLargestScale_keepsItsStateInWords() {
+        setContent(fontScale = 2f) { PlaylistRow(PlaylistPlaybackState.Playing) }
+        assertRowFits("Mix", "now\u00A0playing", subtitleIsSubstring = true)
+    }
+
     // One line of text still fits 46dp at 2.0, so only a larger scale shows this row can grow.
     @Test
     fun historyRow_growsWhenItsTextNeedsMore() {
@@ -206,7 +212,7 @@ class ListRowFontScaleTest {
     }
 
     @Composable
-    private fun PlaylistRow() {
+    private fun PlaylistRow(playbackState: PlaylistPlaybackState = PlaylistPlaybackState.Default) {
         PlaylistItem(
             playlist =
                 Playlist(
@@ -216,7 +222,7 @@ class ListRowFontScaleTest {
                     songCount = 2,
                     totalDuration = 2_940_000L,
                 ),
-            playbackState = PlaylistPlaybackState.Default,
+            playbackState = playbackState,
             onClick = {},
             onPlayClick = {},
             onRename = {},

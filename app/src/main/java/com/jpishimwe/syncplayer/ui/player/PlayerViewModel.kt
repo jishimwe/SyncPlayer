@@ -41,7 +41,10 @@ class PlayerViewModel
 
         val uiState: StateFlow<PlayerUiState> =
             combine(playerRepository.playbackState, currentPlaylistId) { state, playlistId ->
-                state.copy(currentPlaylistId = playlistId)
+                // A playlist that played to its end is not paused: its row starts it again, where
+                // resuming would only replay its last song.
+                val ended = state.playbackState == PlaybackState.ENDED
+                state.copy(currentPlaylistId = playlistId.takeUnless { ended })
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
@@ -108,7 +111,7 @@ class PlayerViewModel
 
                 is PlayerEvent.PlaySongs -> {
                     if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = null
+                        currentPlaylistId.value = event.playlistId
                         viewModelScope.launch {
                             playerRepository.playSongs(event.songs, event.startIndex)
                         }
@@ -117,7 +120,7 @@ class PlayerViewModel
 
                 is PlayerEvent.ShuffleSongs -> {
                     if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = null
+                        currentPlaylistId.value = event.playlistId
                         // Start on a random track — Media3 shuffle only reorders auto-advance, not
                         // the current item, so a fixed index 0 would make "shuffle" always open on
                         // the same song. The whole list is still handed to the player; shuffle mode
@@ -126,15 +129,6 @@ class PlayerViewModel
                         viewModelScope.launch {
                             playerRepository.playSongs(event.songs, startIndex)
                             playerRepository.setShuffle(true)
-                        }
-                    }
-                }
-
-                is PlayerEvent.PlayPlaylist -> {
-                    if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = event.playlistId
-                        viewModelScope.launch {
-                            playerRepository.playSongs(event.songs, event.startIndex)
                         }
                     }
                 }
@@ -171,6 +165,12 @@ class PlayerViewModel
                     _queueRemovalSignal.value = null
                     viewModelScope.launch {
                         playerRepository.removeFromQueue(event.queueItemIds)
+                        // Select all, Remove leaves nothing for a playlist row to resume.
+                        if (playerRepository.playbackState.value.queue
+                                .isEmpty()
+                        ) {
+                            currentPlaylistId.value = null
+                        }
                     }
                 }
 
@@ -228,6 +228,9 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.ClearQueue -> {
+                    // The current song plays on, but it is no longer the playlist playing: its row
+                    // must start it again rather than pause what is left.
+                    currentPlaylistId.value = null
                     viewModelScope.launch {
                         playerRepository.clearQueue()
                     }

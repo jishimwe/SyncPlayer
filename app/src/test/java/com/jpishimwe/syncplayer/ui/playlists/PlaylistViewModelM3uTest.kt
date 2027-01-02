@@ -49,9 +49,12 @@ class PlaylistViewModelM3uTest {
             PlaylistViewModel(
                 playlistRepository,
                 songRepository,
-                contentResolver,
-                m3uSongResolver,
-                UnconfinedTestDispatcher(),
+                PlaylistM3uTransfer(
+                    playlistRepository,
+                    contentResolver,
+                    m3uSongResolver,
+                    UnconfinedTestDispatcher(),
+                ),
             )
     }
 
@@ -115,8 +118,7 @@ class PlaylistViewModelM3uTest {
         }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
-    fun `ImportM3u with zero resolved entries posts Imported with unresolved count and skips repo`() =
+    fun `ImportM3u that matches no songs says so and makes no playlist`() =
         runTest {
             val content = "#EXTM3U\n/music/missing.mp3\n"
             every { contentResolver.openInputStream(any()) } answers {
@@ -132,11 +134,55 @@ class PlaylistViewModelM3uTest {
             advanceUntilIdle()
 
             assertEquals(0, playlistRepository.importCallCount)
-            val result = viewModel.m3uResult.value
-            assertTrue(result is M3uResult.Imported)
-            assertEquals(0, (result as M3uResult.Imported).resolvedCount)
-            assertEquals(1, result.unresolvedCount)
+            assertEquals(
+                M3uResult.NothingMatched(fileName = "Imported Playlist", songCount = 1),
+                viewModel.m3uResult.value,
+            )
         }
+
+    @Test
+    fun `ImportM3u that matches some songs counts both`() =
+        runTest {
+            stubFile("#EXTM3U\n/music/a.mp3\n/music/missing.mp3\n")
+            coEvery { m3uSongResolver.resolve(any(), any()) } returns
+                M3uSongResolver.Result(
+                    resolved = listOf(M3uEntry("/music/a.mp3") to 10L),
+                    unresolved = listOf(M3uEntry("/music/missing.mp3")),
+                )
+
+            viewModel.onEvent(PlaylistEvent.ImportM3u(uri))
+            advanceUntilIdle()
+
+            assertEquals(
+                M3uResult.Imported("Imported Playlist", resolvedCount = 1, unresolvedCount = 1),
+                viewModel.m3uResult.value,
+            )
+        }
+
+    @Test
+    fun `ImportM3u under a name already taken reports the name it was saved as`() =
+        runTest {
+            playlistRepository.existingNames += "Imported Playlist"
+            stubFile("#EXTM3U\n/music/a.mp3\n")
+            coEvery { m3uSongResolver.resolve(any(), any()) } returns
+                M3uSongResolver.Result(
+                    resolved = listOf(M3uEntry("/music/a.mp3") to 10L),
+                    unresolved = emptyList(),
+                )
+
+            viewModel.onEvent(PlaylistEvent.ImportM3u(uri))
+            advanceUntilIdle()
+
+            assertEquals("Imported Playlist", playlistRepository.lastImportName)
+            val result = viewModel.m3uResult.value as M3uResult.Imported
+            assertEquals("Imported Playlist (2)", result.playlistName)
+        }
+
+    private fun stubFile(content: String) {
+        every { contentResolver.openInputStream(any()) } answers {
+            ByteArrayInputStream(content.toByteArray())
+        }
+    }
 
     @Test
     fun `ExportM3u writes file and posts Exported result`() =

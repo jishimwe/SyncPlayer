@@ -80,18 +80,18 @@ fun PlaylistDetailScreen(
             // Play in place and let the mini player report it — tapping a track while browsing
             // a playlist should not throw Now Playing over the screen (issue #67 part 1). The
             // explicit shuffle / play-all controls below still expand.
-            playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, index))
+            playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, index, playlistId))
         },
         onShuffleClick = {
             if (playlistSongs.isNotEmpty()) {
                 // Ordered list — the player shuffles and the toggle reflects it (issue #67 part 2).
-                playerViewModel.onEvent(PlayerEvent.ShuffleSongs(playlistSongs))
+                playerViewModel.onEvent(PlayerEvent.ShuffleSongs(playlistSongs, playlistId))
                 onNavigateToNowPlaying()
             }
         },
         onPlayAllClick = {
             if (playlistSongs.isNotEmpty()) {
-                playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, 0))
+                playerViewModel.onEvent(PlayerEvent.PlaySongs(playlistSongs, 0, playlistId))
                 onNavigateToNowPlaying()
             }
         },
@@ -100,6 +100,7 @@ fun PlaylistDetailScreen(
         },
         batchActions =
             SongBatchActions(
+                // A hand-picked selection is not the playlist, so it passes no id.
                 onPlay = { playerViewModel.onEvent(PlayerEvent.PlaySongs(it, 0)) },
                 onPlayNext = { playerViewModel.onEvent(PlayerEvent.PlayNextSongs(it)) },
                 onAddToQueue = { playerViewModel.onEvent(PlayerEvent.AddSongsToQueue(it)) },
@@ -138,7 +139,7 @@ fun PlaylistDetailScreen(
             AlertDialog(
                 onDismissRequest = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
                 title = { Text(stringResource(R.string.m3u_result_failed_title)) },
-                text = { Text(result.message) },
+                text = { Text(stringResource(result.messageRes)) },
                 confirmButton = {
                     TextButton(
                         onClick = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },

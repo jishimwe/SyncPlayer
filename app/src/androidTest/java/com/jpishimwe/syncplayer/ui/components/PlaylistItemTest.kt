@@ -22,14 +22,16 @@ class PlaylistItemTest {
 
     private fun setRow(
         playbackState: PlaylistPlaybackState = PlaylistPlaybackState.Default,
+        songCount: Int = 12,
+        onClick: () -> Unit = {},
         onPlayClick: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
                 PlaylistItem(
-                    playlist = playlist,
+                    playlist = playlist.copy(songCount = songCount),
                     playbackState = playbackState,
-                    onClick = {},
+                    onClick = onClick,
                     onPlayClick = onPlayClick,
                     onRename = {},
                     onDelete = {},
@@ -53,6 +55,37 @@ class PlaylistItemTest {
         setRow(playbackState = PlaylistPlaybackState.Playing)
 
         composeTestRule.onNodeWithContentDescription("Pause Road Trip").assertIsDisplayed()
+    }
+
+    @Test
+    fun playingRow_saysSoInWords() {
+        setRow(playbackState = PlaylistPlaybackState.Playing)
+        composeTestRule.onNodeWithText("12 songs · 0:00 · now\u00A0playing").assertIsDisplayed()
+    }
+
+    @Test
+    fun pausedRow_saysSoInWords() {
+        setRow(playbackState = PlaylistPlaybackState.Paused)
+        composeTestRule.onNodeWithText("12 songs · 0:00 · paused").assertIsDisplayed()
+    }
+
+    @Test
+    fun otherRow_hasNoStateWords() {
+        setRow()
+        composeTestRule.onNodeWithText("12 songs · 0:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyPlaylist_offersToAddSongs_andOpensItsPage() {
+        var opened = 0
+        var plays = 0
+        setRow(songCount = 0, onClick = { opened++ }, onPlayClick = { plays++ })
+
+        composeTestRule.onNodeWithContentDescription("Play Road Trip").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Add songs to Road Trip").performClick()
+
+        assertEquals(1, opened)
+        assertEquals(0, plays)
     }
 
     @Test

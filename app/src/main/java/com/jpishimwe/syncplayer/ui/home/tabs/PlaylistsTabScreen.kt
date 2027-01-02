@@ -39,7 +39,6 @@ import com.jpishimwe.syncplayer.ui.components.PlaylistItem
 import com.jpishimwe.syncplayer.ui.components.PlaylistPlaybackState
 import com.jpishimwe.syncplayer.ui.components.PlaylistsActionBar
 import com.jpishimwe.syncplayer.ui.components.rememberMiniPlayerInset
-import com.jpishimwe.syncplayer.ui.playlists.M3uResult
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistEvent
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistUiState
 import com.jpishimwe.syncplayer.ui.playlists.PlaylistViewModel
@@ -122,21 +121,10 @@ fun PlaylistsTabScreen(
     }
 
     // Show import result dialogs (export results are surfaced on the detail screen).
-    when (val result = m3uResult) {
-        is M3uResult.Imported -> {
-            M3uImportResultDialog(
-                result = result,
-                onDismiss = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
-            )
-        }
-        is M3uResult.Failed -> {
-            M3uFailureDialog(
-                message = result.message,
-                onDismiss = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
-            )
-        }
-        else -> Unit
-    }
+    M3uImportDialogs(
+        result = m3uResult,
+        onDismiss = { viewModel.onEvent(PlaylistEvent.DismissM3uResult) },
+    )
 }
 
 @Composable
@@ -156,6 +144,7 @@ fun PlaylistsTabScreenContent(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var deleteTargetId by remember { mutableStateOf<Long?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
     // The bar was a stickyHeader, like Faves' was (task 21g) -- moved to a Column above the
@@ -201,7 +190,7 @@ fun PlaylistsTabScreenContent(
                         onClick = { onPlaylistClick(playlist.id, playlist.name) },
                         onPlayClick = { onPlayPlaylist(playlist.id, playlist.name) },
                         onRename = { renameTarget = playlist.id to playlist.name },
-                        onDelete = { onDeletePlaylist(playlist.id) },
+                        onDelete = { deleteTargetId = playlist.id },
                         artUris = playlistArtUris[playlist.id] ?: emptyList(),
                         sharedElementKey = "playlist_collage_${playlist.id}",
                         sharedTransitionScope = sharedTransitionScope,
@@ -230,6 +219,18 @@ fun PlaylistsTabScreenContent(
                 renameTarget = null
             },
             onDismiss = { renameTarget = null },
+        )
+    }
+
+    // Looked up each time, so the question goes away if a sync removes the playlist first.
+    playlists.find { it.id == deleteTargetId }?.let { playlist ->
+        DeletePlaylistDialog(
+            playlist = playlist,
+            onConfirm = {
+                onDeletePlaylist(playlist.id)
+                deleteTargetId = null
+            },
+            onDismiss = { deleteTargetId = null },
         )
     }
 }
@@ -268,8 +269,7 @@ private fun ColumnScope.EmptyPlaylistsState() {
     }
 }
 
-// M3uImportResultDialog, M3uFailureDialog, CreatePlaylistDialog, and RenamePlaylistDialog all
-// live in PlaylistsTabDialogs.kt (issue #37).
+// The dialogs live in PlaylistsTabDialogs.kt (issue #37).
 
 @Preview(showBackground = true, backgroundColor = 0xFF111113)
 @Composable
