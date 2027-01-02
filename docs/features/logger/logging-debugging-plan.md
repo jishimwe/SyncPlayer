@@ -210,7 +210,7 @@ drops it whatever `logD` does; and `retrace.sh` refuses a mapping whose id diffe
 
 **Built 2027-01-02.** Line numbers below are from `7811235`. Differences from the text: a playlist file that cannot be
 read or written now logs too, `LibraryViewModel` writes one line per artist pass, and `SortOrder` moved to its own file
-to keep `LibraryViewModel` under the line cap. The `SettingsScreen` catch has no test. The tablet check is in
+to keep `LibraryViewModel` under the line cap. The sign-in catches moved to `ui/settings/SignIn.kt`, where they have tests. The tablet check is in
 `docs/gates/206-logging-policy.md`.
 
 - `util/Logger.kt`: `logI`, `LogTag`, `redact()`, release `logW`, caller prefix in debug only.
