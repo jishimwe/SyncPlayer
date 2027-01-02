@@ -84,19 +84,28 @@ rules completely, so a change made in the console is lost. Merging publishes not
    ```
 
 3. Merge the PR.
-4. Publish from the PC, in PowerShell, in the repository folder. The command sends the file that is in the
-   folder, so first get the merged one:
+4. Get the merged file. Use PowerShell in the main repository folder, not in a worktree, where
+   `git switch main` fails:
 
    ```powershell
    git switch main
    git pull
+   git diff origin/main -- firestore.rules firebase.json
+   ```
+
+   **Stop if a line reports an error, or if the last one prints anything**: the folder does not hold the merged
+   rules, and publishing would send the wrong ones. PowerShell goes on after an error, so read all the output.
+5. Only then publish. The command sends the file that is in the folder:
+
+   ```powershell
    firebase deploy --only firestore:rules --project <project-id>
    ```
 
    Check the project id before you press Enter: the command changes whichever project you name.
-5. Compare the console with `firestore.rules`: **Databases & Storage > Firestore > Rules**. New requests can
-   take up to a minute to follow the new rules, and listeners that are already open up to 10 minutes.
-6. Delete the file in `docs/gates/`.
+6. Compare the console, **Databases & Storage > Firestore > Rules**, with `firestore.rules` on `main` **on
+   GitHub**, not with the file in your folder. New requests can take up to a minute to follow the new rules, and
+   listeners that are already open up to 10 minutes.
+7. Delete the file in `docs/gates/`.
 
 **Once per PC**: install the tool with `npm install -g firebase-tools` (it needs Node.js 22 or later), then
 sign in with `firebase login`, using the Google account that owns the project.
