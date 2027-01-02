@@ -100,6 +100,19 @@ class PlayerViewModelTest {
             }
         }
 
+    @Test
+    fun `a playlist that played to its end is no longer the current one`() =
+        runTest {
+            viewModel.uiState.test {
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                repository.emitState(PlayerUiState(playbackState = PlaybackState.PAUSED))
+                assertEquals(7L, expectMostRecentItem().currentPlaylistId)
+
+                repository.emitState(PlayerUiState(playbackState = PlaybackState.ENDED))
+                assertNull(expectMostRecentItem().currentPlaylistId)
+            }
+        }
+
     // ── PlayPause ─────────────────────────────────────────────────────────────
 
     @Test

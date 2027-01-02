@@ -41,7 +41,10 @@ class PlayerViewModel
 
         val uiState: StateFlow<PlayerUiState> =
             combine(playerRepository.playbackState, currentPlaylistId) { state, playlistId ->
-                state.copy(currentPlaylistId = playlistId)
+                // A playlist that played to its end is not paused: its row starts it again, where
+                // resuming would only replay its last song.
+                val ended = state.playbackState == PlaybackState.ENDED
+                state.copy(currentPlaylistId = playlistId.takeUnless { ended })
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),

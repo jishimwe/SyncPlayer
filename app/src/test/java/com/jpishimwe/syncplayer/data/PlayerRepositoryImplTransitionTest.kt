@@ -10,6 +10,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -101,6 +102,25 @@ class PlayerRepositoryImplTransitionTest {
 
     private fun queueSize(repository: PlayerRepositoryImpl): Int =
         repository.playbackState.value.queue.size
+
+    @Test
+    fun `a queue that played to its end stays ended when playing stops, a pause is a pause`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val repository = buildRepository(mockk(relaxed = true)) {}
+            val controller = mockController(itemCount = 1)
+            installController(repository, controller)
+            val listener = playerListener(repository)
+
+            every { controller.playbackState } returns Player.STATE_READY
+            listener.onIsPlayingChanged(false)
+            assertEquals(PlaybackState.PAUSED, repository.playbackState.value.playbackState)
+
+            every { controller.playbackState } returns Player.STATE_ENDED
+            listener.onPlaybackStateChanged(Player.STATE_ENDED)
+            listener.onIsPlayingChanged(false)
+            assertEquals(PlaybackState.ENDED, repository.playbackState.value.playbackState)
+        }
 
     @Test
     fun `an ordinary track change does not rewrite the persisted queue ids`() =

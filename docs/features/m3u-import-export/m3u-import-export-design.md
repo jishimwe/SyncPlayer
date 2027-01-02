@@ -19,9 +19,9 @@ UI (Compose)
   ├── PlaylistsTabScreen     → OpenDocument launcher → ImportM3u event
   └── PlaylistDetailScreen   → CreateDocument launcher → ExportM3u event
         ↓
-PlaylistViewModel
-  ├── handleImport(uri)  → parser → resolver → repository.importM3uPlaylist
-  └── handleExport(id, uri) → repository.getSongIdsForPlaylist → resolver → parser.write
+PlaylistViewModel → PlaylistM3uTransfer
+  ├── import(uri)  → parser → resolver → repository.importM3uPlaylist
+  └── export(id, uri) → repository.getSongIdsForPlaylist → resolver → parser.write
         ↓
 data/m3u/
   ├── M3uEntry          # data class (path, title?, durationSecs?)
@@ -56,7 +56,7 @@ Best-effort mapping from SAF URI to filesystem path. Supports `ExternalStoragePr
 
 ### IO dispatcher injection
 
-`PlaylistViewModel` takes `@IoDispatcher CoroutineDispatcher` (new qualifier in `di/AppModule.kt`, bound to `Dispatchers.IO` in prod). Stream IO in `handleImport`/`handleExport` runs on this dispatcher so tests can substitute `UnconfinedTestDispatcher()` and make the work advance synchronously under `advanceUntilIdle()`.
+`PlaylistM3uTransfer` takes `@IoDispatcher CoroutineDispatcher` (new qualifier in `di/AppModule.kt`, bound to `Dispatchers.IO` in prod). Stream IO in `import`/`export` runs on this dispatcher so tests can substitute `UnconfinedTestDispatcher()` and make the work advance synchronously under `advanceUntilIdle()`.
 
 ## UI flow
 
@@ -64,7 +64,7 @@ Best-effort mapping from SAF URI to filesystem path. Supports `ExternalStoragePr
 1. Icon button in `PlaylistsActionBar` opens `ActivityResultContracts.OpenDocument()` with MIME filter: `audio/x-mpegurl`, `audio/mpegurl`, `application/x-mpegurl`, `application/vnd.apple.mpegurl`, `text/plain`, `*/*` (falls back broadly since Android MIME detection for `.m3u` is inconsistent).
 2. On URI return, fires `PlaylistEvent.ImportM3u(uri)`.
 3. ViewModel parses the stream, resolves entries, creates a new playlist named from the file's display name (minus extension), and updates `m3uResult: StateFlow<M3uResult?>`.
-4. UI observes `m3uResult` and shows an AlertDialog (`M3uResult.Imported` with counts, or `M3uResult.Failed` with message).
+4. UI observes `m3uResult` and shows an AlertDialog (`M3uResult.Imported` with counts and the name it was saved under, `M3uResult.NothingMatched` when no song was found and no playlist made, or `M3uResult.Failed` with message).
 
 **Export (playlist detail):**
 1. Overflow icon in the header opens a DropdownMenu → "Export as M3U".
@@ -78,7 +78,7 @@ Best-effort mapping from SAF URI to filesystem path. Supports `ExternalStoragePr
 
 | Decision (from plan) | Implementation |
 |---|---|
-| Playlist name from file | `PlaylistViewModel.deriveNameFromUri` queries `OpenableColumns.DISPLAY_NAME`, strips extension |
+| Playlist name from file | `M3uSafUtils.displayName` queries `OpenableColumns.DISPLAY_NAME`, strips extension |
 | Duplicate-name auto-suffix | `PlaylistRepositoryImpl.uniquePlaylistName` appends ` (2)`, ` (3)`, … until unique among existing playlists |
 | Relative export paths | `M3uSongResolver.getEntriesForSongIds` calls `relativizePath` with `baseDir` from SAF; falls back to absolute when outside baseDir |
 | `.m3u8` UTF-8 on export | `M3uParser.write` writes UTF-8; `CreateDocument` uses MIME `audio/x-mpegurl` + suggested `.m3u8` suffix |

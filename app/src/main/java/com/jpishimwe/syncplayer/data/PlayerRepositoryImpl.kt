@@ -77,10 +77,16 @@ class PlayerRepositoryImpl
         private val playerListener =
             object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    // Arrives after the ENDED state itself, which a plain PAUSED would overwrite.
+                    val ended = mediaController?.playbackState == Player.STATE_ENDED
                     _playbackState.update {
                         it.copy(
                             playbackState =
-                                if (isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED,
+                                when {
+                                    isPlaying -> PlaybackState.PLAYING
+                                    ended -> PlaybackState.ENDED
+                                    else -> PlaybackState.PAUSED
+                                },
                             // A successful start clears a stale error; a pause leaves it in place.
                             playbackError = if (isPlaying) null else it.playbackError,
                         )
