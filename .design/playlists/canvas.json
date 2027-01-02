@@ -1,0 +1,10 @@
+{
+  "artboards": [
+    { "file": "DirectionE.dc.html",      "x": 0,    "y": 0, "w": 411, "h": 860, "title": "One list, recent first, interactive (chosen)" },
+    { "file": "DirectionEFresh.dc.html", "x": 491,  "y": 0, "w": 411, "h": 860, "title": "First day: nothing played yet" },
+    { "file": "DirectionEMany.dc.html",  "x": 982,  "y": 0, "w": 411, "h": 860, "title": "60 playlists" },
+    { "file": "DirectionE200.dc.html",   "x": 1473, "y": 0, "w": 411, "h": 860, "title": "200% text" },
+    { "file": "DirectionEEmpty.dc.html", "x": 1964, "y": 0, "w": 411, "h": 860, "title": "No playlists" }
+  ],
+  "annotations": []
+}
