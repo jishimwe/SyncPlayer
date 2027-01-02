@@ -362,6 +362,29 @@
     <string name="sync_playlists_too_large">Too large to sync: %1$s</string>
     <string name="settings_retry">Retry</string>
 
+    <!-- Merging two names of one artist (ui/mergeartist) -->
+    <string name="menu_merge_artist">Merge with another artist</string>
+    <string name="merge_artist_pick_title">Merge %1$s with</string>
+    <string name="merge_artist_pick_help">You choose which name stays in the next step.</string>
+    <string name="merge_artist_search">Search artists</string>
+    <string name="merge_artist_no_match">No artists match that search</string>
+    <string name="merge_artist_keep_title">Which name should stay?</string>
+    <string name="merge_artist_keep_help">Your files are not changed.</string>
+    <!-- %1$s is "11 albums · 32 songs". Shown uppercased. -->
+    <string name="merge_artist_together">Together: %1$s</string>
+    <string name="merge_artist_confirm">Merge as %1$s</string>
+    <string name="merged_snackbar">Merged into %1$s</string>
+    <string name="merged_artists_title">Merged artists</string>
+    <string name="merged_artists_none">None</string>
+    <plurals name="merged_artists_count">
+        <item quantity="one">%d name</item>
+        <item quantity="other">%d names</item>
+    </plurals>
+    <string name="merged_artists_help">Undo a merge to show that name as its own artist again.</string>
+    <string name="merged_artists_empty">No merged artists</string>
+    <string name="merged_artists_empty_help">To merge two names, open an artist and choose Merge with another artist.</string>
+    <string name="cd_undo_merge">Undo the merge of %1$s</string>
+
     <!-- Permission screen (ui/permission/PermissionScreenContent.kt) -->
     <string name="permission_access_required">Music Library Access Required</string>
     <string name="permission_denied_body">SyncPlayer scans your device for music files to build your library. Without this permission, the app cannot function.</string>

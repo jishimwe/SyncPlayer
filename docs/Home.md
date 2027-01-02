@@ -111,6 +111,7 @@ Local Android music player that syncs metadata (play counts, playlists, favorite
 | Library grids | GRID-3 — one `LibraryTile` | [[library-grids-design]] | ✅ implemented |
 | Library grids | G — name as ground | [[library-grids-plan]] | ⛔ superseded *(dropped at device COMPARE)* |
 | Now Playing widget | E — the stack, then F2 — up next | [[screen-refinement/widget-plan\|widget-plan]] | 🔨 built and merged (`de14885`), COMPARE open — unreleased pending it |
+| Merge artists | B — from the artist page, then the name | [[merge-artists-plan]] · [[merge-artists-design]] | 🔨 built, COMPARE open |
 | Settings | — | — | 🔲 next |
 
 - [[session-2-handoff]] *(working notes)*

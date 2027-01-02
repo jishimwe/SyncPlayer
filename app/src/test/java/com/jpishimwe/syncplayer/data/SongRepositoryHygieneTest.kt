@@ -100,4 +100,20 @@ class SongRepositoryHygieneTest {
 
             assertEquals(mapOf("B" to "A"), liveAliases())
         }
+
+    /** The path without `AliasStateEdits` means the same: this name, in every spelling. */
+    @Test
+    fun `unmerging takes back every live spelling of the name and nothing else`() =
+        runTest {
+            aliasDao.upsert(ArtistAliasEntity("OrelSan", "X", lastModified = 1))
+            aliasDao.upsert(ArtistAliasEntity("Orelsan", "X", lastModified = 2))
+            aliasDao.upsert(ArtistAliasEntity("ORELSAN", "X", lastModified = 3, deletedAt = 3))
+            aliasDao.upsert(ArtistAliasEntity("Other", "X", lastModified = 4))
+
+            repository.unmergeArtist("orelsan")
+
+            val rows = aliasDao.getAllRows()
+            assertEquals(listOf("Other"), rows.filter { it.deletedAt == 0L }.map { it.variant })
+            assertEquals(3L, rows.single { it.variant == "ORELSAN" }.deletedAt)
+        }
 }

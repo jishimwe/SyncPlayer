@@ -26,6 +26,8 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
  * -- half height would leave the end of its content below the screen edge (#171) -- and scrolls,
  * so everything in it stays reachable in landscape and at a large font scale.
  *
+ * Content that scrolls itself, such as a lazy list, passes [scrollable] = false.
+ *
  * It is its own window. Opened over the queue sheet it sits above it, and back, a scrim tap or a
  * swipe down closes this one only.
  */
@@ -34,6 +36,7 @@ import com.jpishimwe.syncplayer.ui.theme.Spacing
 fun SquareModalSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -44,7 +47,11 @@ fun SquareModalSheet(
         dragHandle = { SheetGrabber(MaterialTheme.colorScheme.onSurfaceVariant) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()), content = content)
+        Column(
+            modifier =
+                if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+            content = content,
+        )
     }
 }
 

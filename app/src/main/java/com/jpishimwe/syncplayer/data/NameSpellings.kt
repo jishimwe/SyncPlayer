@@ -28,15 +28,17 @@ object NameSpellings {
         names: List<LibraryNames>,
         aliases: List<ArtistAliasEntity>,
     ): SpellingMap {
-        val live = aliases.filter { it.deletedAt == 0L }
-        val shownArtist = artistNames(names, live)
+        val shownArtist = shownArtists(names, aliases)
         // What songs_resolved shows without a spelling row; a row is needed only to change that.
         // The trimmed form gets one too: it may be on screen without being any file's exact tag, and
         // an open page or an undo must still find its songs once another spelling wins.
-        val byHand = live.associate { it.variant to it.canonical }
+        // So do the names of merges, undone ones included, which may be no file's tag at all (#154).
+        val byHand =
+            aliases.filter { it.deletedAt == 0L }.associate { it.variant to it.canonical }
+        val tagged = names.flatMap { listOf(it.artist, it.albumArtist) }
+        val merged = aliases.flatMap { listOf(it.variant, it.canonical) }
         val artists =
-            names
-                .flatMap { listOf(it.artist, it.albumArtist) }
+            (tagged + merged)
                 .flatMap { listOf(it, it.trim()) }
                 .distinct()
                 .map { ArtistSpelling(raw = it, shown = shownArtist(it)) }
@@ -49,7 +51,7 @@ object NameSpellings {
                 .flatMap { row ->
                     val group = albumGroup(row, shownArtist)
                     listOf(row.album, row.album.trim())
-                        .map { AlbumSpelling(it, group.albumArtist, votes.winner(group)) }
+                        .map { AlbumSpelling(it, group.albumArtist, votes.winner(group) ?: it) }
                 }.filter { it.shown != it.raw }
         return SpellingMap(artists.toSet(), albums.toSet())
     }
@@ -60,10 +62,12 @@ object NameSpellings {
         shownArtist: (String) -> String,
     ) = AlbumKey(album = fold(row.album), albumArtist = shownArtist(row.albumArtist))
 
-    private fun artistNames(
+    /** The name to show for any artist name. One that no song and no live merge knows is kept. */
+    fun shownArtists(
         names: List<LibraryNames>,
         aliases: List<ArtistAliasEntity>,
     ): (String) -> String {
+        val live = aliases.filter { it.deletedAt == 0L }
         val votes = Votes<String>()
         for (row in names) {
             // A set: a song whose two columns agree has one vote for that spelling, not two.
@@ -71,14 +75,14 @@ object NameSpellings {
                 votes.add(fold(name), name, row)
             }
         }
-        val merges = foldedMerges(aliases)
+        val merges = foldedMerges(live)
         val namedByHand =
-            aliases
+            live
                 .sortedWith(compareBy({ it.lastModified }, { it.canonical }))
                 .associate { fold(it.canonical) to it.canonical }
         return { raw ->
             val group = fold(raw).let { merges[it] ?: it }
-            namedByHand[group] ?: votes.winner(group)
+            namedByHand[group] ?: votes.winner(group) ?: raw
         }
     }
 
@@ -111,11 +115,11 @@ object NameSpellings {
             counts.getOrPut(group) { mutableMapOf() }.merge(spelling.trim(), votes, Int::plus)
         }
 
-        fun winner(group: K): String =
-            counts
-                .getValue(group)
-                .entries
-                .minWith(compareBy({ -it.value }, { it.key }))
-                .key
+        /** Null for a group no song is in. */
+        fun winner(group: K): String? =
+            counts[group]
+                ?.entries
+                ?.minWith(compareBy({ -it.value }, { it.key }))
+                ?.key
     }
 }

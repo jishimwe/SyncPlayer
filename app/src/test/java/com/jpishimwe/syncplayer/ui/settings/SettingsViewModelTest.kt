@@ -2,21 +2,26 @@ package com.jpishimwe.syncplayer.ui.settings
 
 import app.cash.turbine.test
 import com.jpishimwe.syncplayer.MainDispatcherRule
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.FakeAuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import com.jpishimwe.syncplayer.model.MergedArtist
+import com.jpishimwe.syncplayer.model.MergedName
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -34,6 +39,10 @@ class SettingsViewModelTest {
     private lateinit var syncScheduler: SyncScheduler
     private val syncStatusFlow = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
 
+    private val mergedArtists = MutableStateFlow<List<MergedArtist>>(emptyList())
+    private val mergedArtistRepository =
+        mockk<MergedArtistRepository> { every { getMergedArtists() } returns mergedArtists }
+
     private lateinit var viewModel: SettingsViewModel
 
     @BeforeEach
@@ -44,8 +53,51 @@ class SettingsViewModelTest {
                 every { syncStatus } returns syncStatusFlow.asStateFlow()
             }
         syncScheduler = mockk(relaxed = true)
-        viewModel = SettingsViewModel(fakeAuthRepository, syncOrchestrator, syncScheduler)
+        viewModel =
+            SettingsViewModel(
+                fakeAuthRepository,
+                syncOrchestrator,
+                syncScheduler,
+                mergedArtistRepository,
+            )
     }
+
+    @Test
+    fun `the merged names are counted, not the artists they went into`() =
+        runTest {
+            viewModel.uiState.test {
+                assertEquals(0, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+
+                val names = listOf("B", "C").map { MergedName(it, 1, 1) }
+                mergedArtists.value = listOf(MergedArtist("A", artUri = null, names = names))
+
+                assertEquals(2, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+            }
+        }
+
+    /** The count comes from three queries over the library. The account rows must not wait for it. */
+    @Test
+    fun `the account shows before the merges are known`() =
+        runTest {
+            val slow = MutableSharedFlow<List<MergedArtist>>()
+            every { mergedArtistRepository.getMergedArtists() } returns slow
+            val viewModel =
+                SettingsViewModel(
+                    fakeAuthRepository,
+                    syncOrchestrator,
+                    syncScheduler,
+                    mergedArtistRepository,
+                )
+            fakeAuthRepository.emitSignedIn()
+
+            viewModel.uiState.test {
+                assertTrue(
+                    (awaitItem() as SettingsUiState.Loaded).authState is AuthState.SignedIn,
+                )
+                slow.emit(emptyList())
+                assertEquals(0, (awaitItem() as SettingsUiState.Loaded).mergedNameCount)
+            }
+        }
 
     @Test
     fun `initial state is signed out with idle sync status`() =

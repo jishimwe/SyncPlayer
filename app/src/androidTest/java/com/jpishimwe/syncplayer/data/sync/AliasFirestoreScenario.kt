@@ -63,7 +63,7 @@ internal suspend fun verifyAliasSync(
         assertEquals("C", db.artistAliasDao().getByVariant("A")?.canonical)
         assertEquals("Original", db.artistAliasDao().getByVariant("Tablet artist")?.canonical)
 
-        edits.edit("B", null)
+        edits.undo("B")
         sync.sync(account, writer, history.heartbeat(account, writer))
         val rows =
             cloud

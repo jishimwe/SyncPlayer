@@ -14,15 +14,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.jpishimwe.syncplayer.R
+import com.jpishimwe.syncplayer.ui.player.PlayerViewModel
+import com.jpishimwe.syncplayer.ui.shared.activityViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    onOpenMergedArtists: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    playerViewModel: PlayerViewModel = activityViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -57,6 +62,8 @@ fun SettingsScreen(
             }
         },
         onSignOut = { viewModel.onEvent(SettingsEvent.SignOut) },
+        onOpenMergedArtists = onOpenMergedArtists,
+        isPlayerVisible = playerState.currentSong != null,
         onSyncNow = { viewModel.onEvent(SettingsEvent.SyncNow) },
         snackbarMessage = snackbarMessage,
         onSnackbarDismiss = { viewModel.onEvent(SettingsEvent.ClearSnackbar) },

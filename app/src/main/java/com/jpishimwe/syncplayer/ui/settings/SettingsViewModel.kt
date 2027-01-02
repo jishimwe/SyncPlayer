@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jpishimwe.syncplayer.data.MergedArtistRepository
 import com.jpishimwe.syncplayer.data.sync.AuthRepository
 import com.jpishimwe.syncplayer.data.sync.SyncOrchestrator
 import com.jpishimwe.syncplayer.data.sync.SyncScheduler
@@ -10,11 +11,15 @@ import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logE
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,19 +31,33 @@ class SettingsViewModel
         private val authRepository: AuthRepository,
         private val syncOrchestrator: SyncOrchestrator,
         private val syncScheduler: SyncScheduler,
+        mergedArtistRepository: MergedArtistRepository,
     ) : ViewModel() {
         private val _snackbarMessage = MutableStateFlow<String?>(null)
         val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+
+        // Null first: counting reads the whole library, and the account rows must not wait for it.
+        private val mergedNameCount: Flow<Int?> =
+            flow {
+                emit(null)
+                emitAll(
+                    mergedArtistRepository.getMergedArtists().map { artists ->
+                        artists.sumOf { it.names.size }
+                    },
+                )
+            }
 
         val uiState: StateFlow<SettingsUiState> =
             combine(
                 authRepository.authState,
                 syncOrchestrator.syncStatus,
-            ) { authState, syncStatus ->
+                mergedNameCount,
+            ) { authState, syncStatus, mergedNameCount ->
                 SettingsUiState.Loaded(
                     authState = authState,
                     syncStatus = syncStatus,
                     lastSyncTime = (syncStatus as? SyncStatus.Success)?.syncedAt,
+                    mergedNameCount = mergedNameCount,
                 )
             }.stateIn(
                 viewModelScope,

@@ -49,7 +49,7 @@ class NameSpellingUpdater
                     val dao = spellingDao.get()
                     combine(
                         dao.getLibraryNames().distinctUntilChanged(),
-                        aliasDao.get().getAll().distinctUntilChanged(),
+                        aliasDao.get().observeAllRows().distinctUntilChanged(),
                         NameSpellings::of,
                     ).collect { map -> emit(map to dao.replaceAll(map)) }
                 }.retry(RETRIES) {

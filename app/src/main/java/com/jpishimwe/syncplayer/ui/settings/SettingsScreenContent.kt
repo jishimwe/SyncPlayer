@@ -1,9 +1,11 @@
 package com.jpishimwe.syncplayer.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,11 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.sync.AuthState
 import com.jpishimwe.syncplayer.data.sync.SyncStatus
+import com.jpishimwe.syncplayer.ui.components.clearOfMiniPlayer
 
 private val SyncSpinnerSize = 24.dp
 
@@ -46,6 +50,8 @@ fun SettingsScreenContent(
     snackbarMessage: String?,
     onSnackbarDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMergedArtists: () -> Unit = {},
+    isPlayerVisible: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
@@ -77,7 +83,7 @@ fun SettingsScreenContent(
             }
 
             is SettingsUiState.Loaded -> {
-                LazyColumn(contentPadding = padding) {
+                LazyColumn(contentPadding = padding.clearOfMiniPlayer(isPlayerVisible)) {
                     item {
                         AccountRow(
                             authState = uiState.authState,
@@ -94,8 +100,10 @@ fun SettingsScreenContent(
                                 lastSyncTime = uiState.lastSyncTime,
                                 onSyncNow = onSyncNow,
                             )
+                            HorizontalDivider()
                         }
                     }
+                    item { MergedArtistsRow(uiState.mergedNameCount, onOpenMergedArtists) }
                 }
             }
         }
@@ -206,6 +214,34 @@ private fun SyncStatusCard(
                 }
             }
         },
+    )
+}
+
+@Composable
+private fun MergedArtistsRow(
+    nameCount: Int?,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.merged_artists_title)) },
+        supportingContent = {
+            Text(
+                when (nameCount) {
+                    // Not counted yet: an empty line, so the row does not grow a moment later.
+                    null -> ""
+                    0 -> stringResource(R.string.merged_artists_none)
+                    else ->
+                        pluralStringResource(R.plurals.merged_artists_count, nameCount, nameCount)
+                },
+            )
+        },
+        trailingContent = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        },
+        modifier = Modifier.clickable(onClick = onClick),
     )
 }
 

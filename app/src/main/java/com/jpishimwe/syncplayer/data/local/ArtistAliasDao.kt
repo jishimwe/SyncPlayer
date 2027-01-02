@@ -20,6 +20,10 @@ interface ArtistAliasDao {
     @Query("SELECT * FROM artist_alias")
     suspend fun getAllRows(): List<ArtistAliasEntity>
 
+    /** As [getAllRows], observed: the name of an undone merge may still be on an open page (#154). */
+    @Query("SELECT * FROM artist_alias")
+    fun observeAllRows(): Flow<List<ArtistAliasEntity>>
+
     /**
      * Rewrites the table into [AliasGraph]'s normal form -- no chain, no cycle, no self-alias
      * (#151) -- atomically, so no reader sees a half-flattened graph. Returns the rows changed.

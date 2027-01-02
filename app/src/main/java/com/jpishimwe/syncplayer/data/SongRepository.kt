@@ -125,7 +125,11 @@ interface SongRepository {
         canonical: String,
     )
 
-    suspend fun unmergeArtist(variant: String)
+    /**
+     * Makes [name] its own artist again: undoes its merges in every spelling, also one that a newer
+     * opposite merge hides. Writes nothing for a name that is not merged.
+     */
+    suspend fun unmergeArtist(name: String)
 
     fun getArtistAliases(): Flow<List<ArtistAliasEntity>>
 

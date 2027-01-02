@@ -1,0 +1,101 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 411,
+      "h": 882,
+      "title": "A1. Artist menu"
+    },
+    {
+      "file": "APick.dc.html",
+      "x": 491,
+      "y": 0,
+      "w": 411,
+      "h": 882,
+      "title": "A2. Tap the artist it goes into"
+    },
+    {
+      "file": "ADone.dc.html",
+      "x": 982,
+      "y": 0,
+      "w": 411,
+      "h": 882,
+      "title": "A3. Merged, with undo"
+    },
+    {
+      "file": "BPick.dc.html",
+      "x": 0,
+      "y": 1260,
+      "w": 411,
+      "h": 882,
+      "title": "B1. Pick the other artist"
+    },
+    {
+      "file": "BKeep.dc.html",
+      "x": 491,
+      "y": 1260,
+      "w": 411,
+      "h": 882,
+      "title": "B2. Choose which name stays"
+    },
+    {
+      "file": "BDone.dc.html",
+      "x": 982,
+      "y": 1260,
+      "w": 411,
+      "h": 882,
+      "title": "B3. Merged, with undo"
+    },
+    {
+      "file": "CGrid.dc.html",
+      "x": 0,
+      "y": 2520,
+      "w": 411,
+      "h": 882,
+      "title": "C1. Select two in the Artists tab"
+    },
+    {
+      "file": "CKeep.dc.html",
+      "x": 491,
+      "y": 2520,
+      "w": 411,
+      "h": 882,
+      "title": "C2. Choose which name stays"
+    },
+    {
+      "file": "CDone.dc.html",
+      "x": 982,
+      "y": 2520,
+      "w": 411,
+      "h": 882,
+      "title": "C3. Merged, with undo"
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 0,
+      "y": 3780,
+      "w": 411,
+      "h": 882,
+      "title": "S1. New row in Settings"
+    },
+    {
+      "file": "SettingsList.dc.html",
+      "x": 491,
+      "y": 3780,
+      "w": 411,
+      "h": 882,
+      "title": "S2. Merged artists"
+    },
+    {
+      "file": "SettingsEmpty.dc.html",
+      "x": 982,
+      "y": 3780,
+      "w": 411,
+      "h": 882,
+      "title": "S3. Nothing merged yet"
+    }
+  ],
+  "annotations": []
+}

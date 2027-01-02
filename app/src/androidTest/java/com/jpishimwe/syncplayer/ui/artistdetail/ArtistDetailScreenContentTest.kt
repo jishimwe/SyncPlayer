@@ -208,4 +208,31 @@ class ArtistDetailScreenContentTest {
         songCount = 1,
         albumArtUri = null,
     )
+
+    @Test
+    fun menu_offersMergingWithAnotherArtist() {
+        var merges = 0
+        composeTestRule.setContent {
+            ArtistDetailScreenContent(
+                artist = null,
+                artistName = "Queen",
+                songs = emptyList(),
+                albums = emptyList(),
+                currentSongId = null,
+                currentAlbumKey = null,
+                onSongClick = { _, _ -> },
+                onAlbumClick = {},
+                onPlayNext = {},
+                onAddToQueue = {},
+                onNavigateBack = {},
+                onMergeArtist = { merges++ },
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Options for Queen").performClick()
+        composeTestRule.onNodeWithText("Merge with another artist").performClick()
+
+        composeTestRule.runOnIdle { assertEquals(1, merges) }
+        composeTestRule.onNodeWithText("Merge with another artist").assertDoesNotExist()
+    }
 }
