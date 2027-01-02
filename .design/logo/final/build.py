@@ -1,30 +1,23 @@
 """Builds every SyncPlayer logo file from one set of measurements.
 
 Run: python build.py
-Units: the logo sits in a 72 x 72 box, centre at 36, 36. y points down.
+Units: the logo sits in a 64 x 64 box, centre at 32, 32. y points down.
 """
 import math
 from pathlib import Path
 
-BAND = 7        # thickness of the S and of the play button
-GAP = 2         # main gap
-THIN = 1        # gap where the S passes over the left bar (standard version)
-OUTER = 34      # outer radius of the S; the inner one is OUTER - BAND
-SLOPE = 30      # slope of the diagonal, in degrees; only 30 works, see the check below
-TIP = 30        # blade tips sit this many degrees from horizontal
-CENTRE = 36
+OUTER = 30      # outer radius of the S
+INNER = 20.5    # its inner radius
+HALF = 5.5      # half the thickness of the spine, the diagonal of the S
+GAP = 2         # space between the play button and the S
+SLOPE = 30      # slope of the spine; only 30 runs parallel to a side of the play button
+CENTRE = 32
 
-INK, CRIMSON, DARK, LIGHT, INK_ON_LIGHT = "#e6e1e1", "#ff1d58", "#141313", "#f3f0f0", "#201f1f"
+INK, CRIMSON, DARK, LIGHT = "#ffffff", "#ff1d58", "#201f1f", "#f3f0f0"
+SHADOW = "#121111"                  # launcher icon only
 
-# The diagonal runs parallel to one side of the play button. At any other slope the gaps are uneven.
-if SLOPE != 30:
-    raise ValueError("SLOPE must stay 30: the play button's angles are drawn to match it")
-
-HALF = BAND / 2
-INNER = OUTER - BAND
-IN_FACE = HALF + GAP          # centre of the play button to its inner faces
-OUT_FACE = IN_FACE + BAND     # centre of the play button to its outer faces
-CUT = math.degrees(math.acos(INNER / OUTER))   # makes the blade cut tangent to the inner circle
+FACE = INNER / 2                    # centre to the S, across the gap: a triangle this far out touches INNER
+TIP = 2 * (FACE - GAP)              # centre to the corners of the play button
 
 
 def polar(r, deg):
@@ -32,91 +25,85 @@ def polar(r, deg):
 
 
 def along(u, v):
-    """u runs down the diagonal, v is the distance above it."""
+    """u runs down the spine, v is the distance above it."""
     (a, b), (c, d) = polar(1, SLOPE), polar(1, SLOPE - 90)
     return u * a + v * c, u * b + v * d
 
 
-def at_face(n, v):
-    """Point of the diagonal line v that lies n from the centre, square to the lower right bar."""
-    k = polar(1, 60)
-    a, c = polar(1, SLOPE), polar(1, SLOPE - 90)
-    return along((n - v * (c[0] * k[0] + c[1] * k[1])) / (a[0] * k[0] + a[1] * k[1]), v)
-
-
-def on_diagonal_at_x(x, v):
-    a, c = polar(1, SLOPE), polar(1, SLOPE - 90)
-    return along((x - v * c[0]) / a[0], v)
+def at_face(angle, v):
+    """Point of the spine line v that lies on the side of the gap facing angle."""
+    k, a, c = polar(1, angle), polar(1, SLOPE), polar(1, SLOPE - 90)
+    return along((FACE - v * (c[0] * k[0] + c[1] * k[1])) / (a[0] * k[0] + a[1] * k[1]), v)
 
 
 def turn(p):
     return -p[0], -p[1]
 
 
-def upper_s():
-    """Upper half of the S. Returns named points."""
-    return {
-        "tip": polar(OUTER, -TIP),
-        "elbow": along(-math.sqrt(OUTER**2 - HALF**2), -HALF),
-        "end_low": at_face(IN_FACE - GAP, -HALF),
-        "end_high": at_face(IN_FACE - GAP, HALF),
-        "armpit": along(-math.sqrt(INNER**2 - HALF**2), HALF),
-        "cut": polar(INNER, -TIP - CUT),
-    }
+def s_points():
+    """Upper and lower half of the S: armpit, cut, blade tip, elbow, and the two corners beside the gap."""
+    half = [
+        along(-math.sqrt(INNER**2 - HALF**2), HALF),
+        along(0, INNER),
+        along(math.sqrt(OUTER**2 - INNER**2), INNER),
+        along(-math.sqrt(OUTER**2 - HALF**2), -HALF),
+    ]
+    upper = half + [at_face(180, -HALF), at_face(180, HALF)]
+    lower = [turn(p) for p in half] + [at_face(60, HALF), at_face(60, -HALF)]
+    return upper, lower
 
 
-def lower_s():
-    p = {k: turn(v) for k, v in upper_s().items()}
-    p["end_low"] = at_face(OUT_FACE + GAP, HALF)
-    p["end_high"] = at_face(OUT_FACE + GAP, -HALF)
-    return p
+PLAY = [polar(TIP, 0), polar(TIP, 120), polar(TIP, -120)]
 
 
-def play(thin):
-    """The play button, cut in two by the S. Outline runs clockwise from the top left corner."""
-    left, inner_left, edge = -OUT_FACE, -IN_FACE, HALF + thin
-    lower_cut = [on_diagonal_at_x(left, -edge), on_diagonal_at_x(inner_left, -edge)]
-    # Above the S the thin gap opens to the main gap in one straight line, so no notch is left.
-    upper_cut = [polar(2 * IN_FACE, -120), on_diagonal_at_x(left, edge)]
-    outside = [polar(2 * OUT_FACE, -120), (2 * OUT_FACE, 0), polar(2 * OUT_FACE, 120)]
-    inside = [polar(2 * IN_FACE, 120), (2 * IN_FACE, 0)]
-    return outside + lower_cut + inside + upper_cut
+def pt(p, k=1.0, c=CENTRE):
+    return " ".join(f"{x * k + c:.3f}".rstrip("0").rstrip(".") for x in p)
 
 
-def n(x):
-    return f"{x + CENTRE:.3f}".rstrip("0").rstrip(".")
+def s_path(k=1.0, c=CENTRE):
+    out = ""
+    for armpit, cut, tip, elbow, low, high in s_points():
+        out += (f"M{pt(armpit, k, c)}A{INNER * k:.5g} {INNER * k:.5g} 0 0 1 {pt(cut, k, c)}L{pt(tip, k, c)}"
+                f"A{OUTER * k:.5g} {OUTER * k:.5g} 0 0 0 {pt(elbow, k, c)}L{pt(low, k, c)}L{pt(high, k, c)}Z")
+    return out
 
 
-def pt(p):
-    return f"{n(p[0])} {n(p[1])}"
+def play_path(k=1.0, c=CENTRE):
+    return "M" + "L".join(pt(p, k, c) for p in PLAY) + "Z"
 
 
-def s_path(p):
-    return (f"M{pt(p['tip'])}A{OUTER} {OUTER} 0 0 0 {pt(p['elbow'])}L{pt(p['end_low'])}L{pt(p['end_high'])}"
-            f"L{pt(p['armpit'])}A{INNER} {INNER} 0 0 1 {pt(p['cut'])}Z")
+def shapes(ink, accent):
+    return f'<path fill="{ink}" d="{s_path()}"/><path fill="{accent}" d="{play_path()}"/>'
 
 
-def poly(points):
-    return "M" + "L".join(pt(p) for p in points) + "Z"
-
-
-def shapes(ink, accent, thin=THIN):
-    return (f'<path fill="{ink}" d="{s_path(upper_s())}{s_path(lower_s())}"/>'
-            f'<path fill="{accent}" d="{poly(play(thin))}"/>')
-
-
-def svg(body, label="SyncPlayer"):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-label="{label}">'
-            f"{body}</svg>\n")
+def svg(body, box=f"0 0 {2 * CENTRE} {2 * CENTRE}"):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" role="img" aria-label="SyncPlayer">{body}</svg>\n'
 
 
 LAUNCHER = 56     # logo diameter on the 108 dp launcher icon; Android may crop beyond 66
+K, MID = LAUNCHER / (2 * OUTER), 54
 
 
-def android_vector(ink, accent, thin):
-    """Launcher icon layer: the logo centred on Android's 108 dp canvas."""
-    scale = LAUNCHER / (2 * OUTER)
-    shift = 54 - CENTRE * scale
+def shadow_path():
+    """The logo swept down to the left at 45 degrees, to the edge of the 108 dp canvas."""
+    upper, lower = s_points()
+    tip, elbow = upper[2], lower[3]
+    (ax, ay), (nx, ny) = along(0, HALF), polar(1, SLOPE - 90)
+    t = ((ax - tip[0]) * nx + (ay - tip[1]) * ny) / (ny - nx)
+    notch = tip[0] - t, tip[1] + t          # where the shadow of the blade tip reaches the spine
+    low, high, edge = polar(OUTER, 45), polar(OUTER, -135), MID / K
+    r = f"{OUTER * K:.5g}"
+    p = [pt(q, K, MID) for q in (low, elbow, notch, tip, high, (-edge, high[1] + high[0] + edge), (-edge, edge),
+                                 (low[0] + low[1] - edge, edge))]
+    return f"M{p[0]}A{r} {r} 0 0 0 {p[1]}L{p[2]}L{p[3]}A{r} {r} 0 0 0 {p[4]}L{p[5]}L{p[6]}L{p[7]}Z"
+
+
+def android_vector(layers):
+    """Launcher icon layer on Android's 108 dp canvas."""
+    paths = "".join(f"""    <path
+        android:fillColor="{colour.upper()}"
+        android:pathData="{data}" />
+""" for colour, data in layers)
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by .design/logo/final/build.py. Change the logo there, not here. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -124,46 +111,34 @@ def android_vector(ink, accent, thin):
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="{scale:.5f}"
-        android:scaleY="{scale:.5f}"
-        android:translateX="{shift:.5f}"
-        android:translateY="{shift:.5f}">
-        <path
-            android:fillColor="{ink.upper()}"
-            android:pathData="{s_path(upper_s())}{s_path(lower_s())}" />
-        <path
-            android:fillColor="{accent.upper()}"
-            android:pathData="{poly(play(thin))}" />
-    </group>
-</vector>
+{paths}</vector>
 """
 
 
 def android_background():
-    """Launcher icon background: the same dark grey the S takes on light backgrounds."""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by .design/logo/final/build.py. Change the colour there, not here. -->
 <resources>
-    <color name="launcher_v1_background">{INK_ON_LIGHT.upper()}</color>
+    <color name="launcher_v1_background">{DARK.upper()}</color>
 </resources>
 """
 
 
+LOGO = [(INK, s_path(K, MID)), (CRIMSON, play_path(K, MID))]
+
 if __name__ == "__main__":
     out = Path(__file__).parent
     res = out.parents[2] / "app/src/main/res"
-    for name, layer in {
-        "launcher_v1_foreground": android_vector(INK, CRIMSON, THIN),
-        "launcher_v1_monochrome": android_vector("#ffffff", "#ffffff", GAP),
-    }.items():
-        (res / f"drawable/{name}.xml").write_text(layer, encoding="utf-8", newline="\n")
-    (res / "values/launcher_v1_background.xml").write_text(android_background(), encoding="utf-8", newline="\n")
-    for name, body in {
-        "syncplayer": shapes(INK, CRIMSON),
-        "syncplayer-on-light": shapes(INK_ON_LIGHT, CRIMSON),
-        "syncplayer-small": shapes(INK, CRIMSON, GAP),
-        "syncplayer-small-on-light": shapes(INK_ON_LIGHT, CRIMSON, GAP),
-        "syncplayer-mono": shapes("currentColor", "currentColor", GAP),
-    }.items():
-        (out / f"{name}.svg").write_text(svg(body), encoding="utf-8", newline="\n")
+    icon = [(SHADOW, shadow_path())] + LOGO
+    store = [(DARK, "M0 0h108v108H0z")] + icon
+    files = {
+        res / "drawable/launcher_v1_foreground.xml": android_vector(icon),
+        res / "drawable/launcher_v1_monochrome.xml": android_vector([(INK, s_path(K, MID) + play_path(K, MID))]),
+        res / "values/launcher_v1_background.xml": android_background(),
+        out / "syncplayer.svg": svg(shapes(INK, CRIMSON)),
+        out / "syncplayer-on-light.svg": svg(shapes(DARK, CRIMSON)),
+        out / "syncplayer-mono.svg": svg(shapes("currentColor", "currentColor")),
+        out / "store-icon.svg": svg("".join(f'<path fill="{c}" d="{d}"/>' for c, d in store), "18 18 72 72"),
+    }
+    for path, text in files.items():
+        path.write_text(text, encoding="utf-8", newline="\n")
