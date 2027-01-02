@@ -68,3 +68,42 @@ pull applies them once locally, but the old duplicates are still stored.
 
 `pullAllSongMetadata` and `pullAllPlaylists` read the whole collection (audit SY-4). History is
 filtered by `playedAt`.
+
+## Changing and publishing the rules
+
+Edit `firestore.rules` in the repository only, never in the Firebase console. Publishing replaces the live
+rules completely, so a change made in the console is lost. Merging publishes nothing: you do, with one command.
+
+1. Change `firestore.rules` on a branch, and add a file to `docs/gates/` that says the change is not published yet.
+2. Push the branch and check that the rules tests pass. They are in `FirestoreRulesEmulatorTest`, part of
+   `instrumented.yml`. That workflow starts with a PR only if the PR also touches a file the workflow covers,
+   such as the test itself. `firestore.rules` is not one of them. If it did not start, start it by hand:
+
+   ```powershell
+   gh workflow run instrumented.yml --ref <branch>
+   ```
+
+3. Merge the PR.
+4. Publish from the PC, in PowerShell, in the repository folder. The command sends the file that is in the
+   folder, so first get the merged one:
+
+   ```powershell
+   git switch main
+   git pull
+   firebase deploy --only firestore:rules --project <project-id>
+   ```
+
+   Check the project id before you press Enter: the command changes whichever project you name.
+5. Compare the console with `firestore.rules`: **Databases & Storage > Firestore > Rules**. New requests can
+   take up to a minute to follow the new rules, and listeners that are already open up to 10 minutes.
+6. Delete the file in `docs/gates/`.
+
+**Once per PC**: install the tool with `npm install -g firebase-tools` (it needs Node.js 22 or later), then
+sign in with `firebase login`, using the Google account that owns the project.
+
+**The project id** is in the Firebase console under **Settings > General**, and `firebase projects:list` shows it
+too. Give it on the command line. Do not commit it, and do not add a `.firebaserc`.
+
+Official guides: [publishing rules](https://firebase.google.com/docs/rules/manage-deploy),
+[Firestore rules](https://firebase.google.com/docs/firestore/security/get-started) and
+[the Firebase tool](https://firebase.google.com/docs/cli).
