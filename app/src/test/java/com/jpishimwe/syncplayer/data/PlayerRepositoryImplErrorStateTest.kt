@@ -4,15 +4,21 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.jpishimwe.syncplayer.data.local.QueueDao
+import com.jpishimwe.syncplayer.data.local.QueueEntity
+import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.ui.player.PlaybackState
 import com.jpishimwe.syncplayer.ui.player.allowsSkip
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,6 +42,7 @@ class PlayerRepositoryImplErrorStateTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkAll()
     }
 
     private val error =
@@ -45,13 +52,16 @@ class PlayerRepositoryImplErrorStateTest {
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
         )
 
-    private fun buildRepository(controller: MediaController): PlayerRepositoryImpl {
+    private fun buildRepository(
+        controller: MediaController,
+        queueDao: QueueDao = mockk(relaxed = true),
+    ): PlayerRepositoryImpl {
         val dataStore = mockk<DataStore<Preferences>>()
         coEvery { dataStore.updateData(any()) } returns emptyPreferences()
         val repository =
             PlayerRepositoryImpl(
                 mockk<Context>(relaxed = true),
-                mockk<QueueDao>(relaxed = true),
+                queueDao,
                 mockk<SongRepository>(relaxed = true),
                 dataStore,
             )
@@ -103,6 +113,48 @@ class PlayerRepositoryImplErrorStateTest {
 
             assertEquals(PlaybackState.ERROR, repository.playbackState.value.playbackState)
         }
+
+    @Test
+    fun `removing the failed track prepares the player again`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val controller = failedController()
+
+            removeSlot(controller, "q1")
+
+            verify { controller.prepare() }
+        }
+
+    @Test
+    fun `removing another track leaves the failed one as it is`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val controller = failedController()
+
+            removeSlot(controller, "q2")
+
+            verify(exactly = 0) { controller.prepare() }
+        }
+
+    /** Removes one slot of a two-song queue whose first song is current. */
+    private suspend fun removeSlot(
+        controller: MediaController,
+        queueItemId: String,
+    ) {
+        // The real one reads a Bundle, which is an empty stub on the JVM.
+        mockkStatic("com.jpishimwe.syncplayer.model.SongKt")
+        every { any<MediaItem>().queueItemId() } answers { "q" + firstArg<MediaItem>().mediaId }
+        every { controller.mediaItemCount } returns 2
+        every { controller.currentMediaItemIndex } returns 0
+        every { controller.getMediaItemAt(any()) } answers {
+            MediaItem.Builder().setMediaId("${firstArg<Int>() + 1}").build()
+        }
+        val queueDao = mockk<QueueDao>(relaxed = true)
+        coEvery { queueDao.getQueue() } returns
+            listOf(QueueEntity("q1", 1L, 0), QueueEntity("q2", 2L, 1))
+
+        buildRepository(controller, queueDao).removeFromQueue(queueItemId)
+    }
 
     @Test
     fun `idle without an error is still idle`() =

@@ -593,7 +593,12 @@ class PlayerRepositoryImpl
                     }.toSet()
             if (removed.isEmpty()) return
 
+            // Taking out a failed track leaves the player idle in ERROR, with Play off and the
+            // message gone, so it is prepared again as for a skip.
+            val removesFailed =
+                controller.playerError != null && controller.currentMediaItemIndex in removed
             controller.removeSlots(removed)
+            if (removesFailed) controller.prepare()
 
             saveQueueRows()
             persistCurrentState()

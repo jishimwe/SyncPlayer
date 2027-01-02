@@ -2,5 +2,5 @@
 
 A failure reaches the app as several callbacks, the error first. The "idle" and "not playing" ones that follow
 overwrote it, so Now Playing greyed out Skip, the way off the failed track, or turned Play back on. The error state now
-holds while the player reports an error. Three unit tests cover it, and two of them fail without the change. The check
+holds while the player reports an error, and removing the failed track from the queue prepares the player again. Unit tests cover both parts. The check
 on a device is still owed.
