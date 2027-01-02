@@ -38,6 +38,51 @@ class PlayerViewModelTest {
         viewModel = PlayerViewModel(repository, songRepository)
     }
 
+    // ── The playing playlist ──────────────────────────────────────────────────
+
+    @Test
+    fun `PlaySongs and ShuffleSongs mark the playlist they are played as`() =
+        runTest {
+            viewModel.uiState.test {
+                assertNull(awaitItem().currentPlaylistId)
+
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                assertEquals(7L, expectMostRecentItem().currentPlaylistId)
+
+                viewModel.onEvent(PlayerEvent.ShuffleSongs(listOf(testSong(1)), playlistId = 8L))
+                assertEquals(8L, expectMostRecentItem().currentPlaylistId)
+            }
+        }
+
+    @Test
+    fun `playing songs that are not a playlist clears the mark`() =
+        runTest {
+            viewModel.uiState.test {
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(2))))
+                assertNull(expectMostRecentItem().currentPlaylistId)
+
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                viewModel.onEvent(PlayerEvent.ShuffleSongs(listOf(testSong(2))))
+                assertNull(expectMostRecentItem().currentPlaylistId)
+            }
+        }
+
+    @Test
+    fun `pausing and queueing keep the mark, clearing the queue drops it`() =
+        runTest {
+            viewModel.uiState.test {
+                viewModel.onEvent(PlayerEvent.PlaySongs(listOf(testSong(1)), playlistId = 7L))
+                viewModel.onEvent(PlayerEvent.PlayPause)
+                viewModel.onEvent(PlayerEvent.PlayNext(testSong(2)))
+                viewModel.onEvent(PlayerEvent.AddToQueue(testSong(3)))
+                assertEquals(7L, expectMostRecentItem().currentPlaylistId)
+
+                viewModel.onEvent(PlayerEvent.ClearQueue)
+                assertNull(expectMostRecentItem().currentPlaylistId)
+            }
+        }
+
     // ── PlayPause ─────────────────────────────────────────────────────────────
 
     @Test
@@ -182,7 +227,7 @@ class PlayerViewModelTest {
     fun `playing an empty list does nothing`() =
         runTest {
             viewModel.onEvent(PlayerEvent.PlaySongs(emptyList()))
-            viewModel.onEvent(PlayerEvent.PlayPlaylist(emptyList(), 7L))
+            viewModel.onEvent(PlayerEvent.PlaySongs(emptyList(), playlistId = 7L))
             advanceUntilIdle()
             assertNull(repository.lastPlayedSongs)
         }

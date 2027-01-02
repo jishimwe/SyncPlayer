@@ -108,7 +108,7 @@ class PlayerViewModel
 
                 is PlayerEvent.PlaySongs -> {
                     if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = null
+                        currentPlaylistId.value = event.playlistId
                         viewModelScope.launch {
                             playerRepository.playSongs(event.songs, event.startIndex)
                         }
@@ -117,7 +117,7 @@ class PlayerViewModel
 
                 is PlayerEvent.ShuffleSongs -> {
                     if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = null
+                        currentPlaylistId.value = event.playlistId
                         // Start on a random track — Media3 shuffle only reorders auto-advance, not
                         // the current item, so a fixed index 0 would make "shuffle" always open on
                         // the same song. The whole list is still handed to the player; shuffle mode
@@ -126,15 +126,6 @@ class PlayerViewModel
                         viewModelScope.launch {
                             playerRepository.playSongs(event.songs, startIndex)
                             playerRepository.setShuffle(true)
-                        }
-                    }
-                }
-
-                is PlayerEvent.PlayPlaylist -> {
-                    if (event.songs.isNotEmpty()) {
-                        currentPlaylistId.value = event.playlistId
-                        viewModelScope.launch {
-                            playerRepository.playSongs(event.songs, event.startIndex)
                         }
                     }
                 }
@@ -228,6 +219,9 @@ class PlayerViewModel
                 }
 
                 is PlayerEvent.ClearQueue -> {
+                    // The current song plays on, but it is no longer the playlist playing: its row
+                    // must start it again rather than pause what is left.
+                    currentPlaylistId.value = null
                     viewModelScope.launch {
                         playerRepository.clearQueue()
                     }

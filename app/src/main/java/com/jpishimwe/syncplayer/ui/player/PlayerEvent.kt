@@ -24,9 +24,11 @@ sealed interface PlayerEvent {
 
     data object ClearQueue : PlayerEvent
 
+    /** [playlistId] is the playlist [songs] is played as, which marks it as the one playing. */
     data class PlaySongs(
         val songs: List<Song>,
         val startIndex: Int = 0,
+        val playlistId: Long? = null,
     ) : PlayerEvent
 
     /**
@@ -36,12 +38,7 @@ sealed interface PlayerEvent {
      */
     data class ShuffleSongs(
         val songs: List<Song>,
-    ) : PlayerEvent
-
-    data class PlayPlaylist(
-        val songs: List<Song>,
-        val playlistId: Long,
-        val startIndex: Int = 0,
+        val playlistId: Long? = null,
     ) : PlayerEvent
 
     data class AddToQueue(

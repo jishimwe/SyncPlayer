@@ -1,5 +1,6 @@
 package com.jpishimwe.syncplayer.ui.playlists
 
+import androidx.annotation.StringRes
 import com.jpishimwe.syncplayer.model.Playlist
 
 sealed interface PlaylistUiState {
@@ -21,10 +22,17 @@ data class PlaylistSongRemovalSignal(
 )
 
 sealed interface M3uResult {
+    /** [playlistName] is the name it was saved under, which differs from the file's when taken. */
     data class Imported(
         val playlistName: String,
         val resolvedCount: Int,
         val unresolvedCount: Int,
+    ) : M3uResult
+
+    /** No song in the file is on this device, so no playlist was made. */
+    data class NothingMatched(
+        val fileName: String,
+        val songCount: Int,
     ) : M3uResult
 
     data class Exported(
@@ -32,6 +40,6 @@ sealed interface M3uResult {
     ) : M3uResult
 
     data class Failed(
-        val message: String,
+        @param:StringRes val messageRes: Int,
     ) : M3uResult
 }

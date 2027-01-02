@@ -2,6 +2,7 @@ package com.jpishimwe.syncplayer.ui.playlists
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.data.PlaylistRepository
 import com.jpishimwe.syncplayer.data.m3u.M3uParser
 import com.jpishimwe.syncplayer.data.m3u.M3uSafUtils
@@ -10,6 +11,7 @@ import com.jpishimwe.syncplayer.di.IoDispatcher
 import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -32,15 +34,25 @@ class PlaylistM3uTransfer
                     }.onFailure { logE(LogTag.M3U, "Reading the playlist file failed", it) }
                         .getOrNull()
                 }
-            if (entries == null) return M3uResult.Failed("Couldn't read the M3U file")
-            if (entries.isEmpty()) return M3uResult.Failed("The M3U file is empty")
+            if (entries == null) return M3uResult.Failed(R.string.m3u_import_unreadable)
+            if (entries.isEmpty()) return M3uResult.Failed(R.string.m3u_import_empty_file)
 
             val resolverResult = m3uSongResolver.resolve(entries, baseDir)
-            if (resolverResult.resolved.isNotEmpty()) {
-                playlistRepository.importM3uPlaylist(name, resolverResult.resolved.map { it.second })
+            if (resolverResult.resolved.isEmpty()) {
+                return M3uResult.NothingMatched(
+                    fileName = name,
+                    songCount = resolverResult.unresolved.size,
+                )
             }
+            val playlistId =
+                playlistRepository.importM3uPlaylist(
+                    name,
+                    resolverResult.resolved.map { it.second },
+                )
+            // A name already in use is saved as "Name (2)", so read back what it became.
+            val savedName = playlistRepository.getPlaylistById(playlistId).first()?.name ?: name
             return M3uResult.Imported(
-                playlistName = name,
+                playlistName = savedName,
                 resolvedCount = resolverResult.resolved.size,
                 unresolvedCount = resolverResult.unresolved.size,
             )
@@ -51,7 +63,7 @@ class PlaylistM3uTransfer
             uri: Uri,
         ): M3uResult {
             val songIds = playlistRepository.getSongIdsForPlaylist(playlistId)
-            if (songIds.isEmpty()) return M3uResult.Failed("Playlist is empty")
+            if (songIds.isEmpty()) return M3uResult.Failed(R.string.m3u_export_empty_playlist)
 
             val baseDir = M3uSafUtils.deriveBaseDirectory(uri)
             val entries = m3uSongResolver.getEntriesForSongIds(songIds, baseDir)
@@ -68,7 +80,7 @@ class PlaylistM3uTransfer
             return if (success) {
                 M3uResult.Exported(songCount = entries.size)
             } else {
-                M3uResult.Failed("Couldn't write the M3U file")
+                M3uResult.Failed(R.string.m3u_export_unwritable)
             }
         }
     }

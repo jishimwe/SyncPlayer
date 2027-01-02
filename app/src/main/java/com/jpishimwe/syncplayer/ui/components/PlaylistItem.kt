@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -50,12 +51,14 @@ enum class PlaylistPlaybackState { Default, Playing, Paused }
  * Playlists tabs read as one list style: 64dp row, 40dp collage, [Spacing.md] gap, [Spacing.lg]
  * spine.
  *
- * Layout: [40x40 collage] [name / #songs . duration] [play/pause] [overflow]
+ * Layout: [collage] [name / #songs . duration . state] [play/pause] [overflow]
+ *
+ * An empty playlist has nothing to play, so a + that opens its page takes the play button's place.
  *
  * The gradient border that "no borders" removed was the only signal a playlist was the one
  * playing. Re-coded (task 21d) the way SongItem marks its playing row: the name in the semantic
  * accent, plus a static [NowPlayingGlyph] overlaid on the collage -- only while
- * [PlaylistPlaybackState.Playing], not [PlaylistPlaybackState.Paused].
+ * [PlaylistPlaybackState.Playing], not [PlaylistPlaybackState.Paused] -- and the state in words.
  *
  * @param artUris Up to 4 album art URIs forwarded to [PlaylistCollage]. Pass an
  *   empty list to show the music-note fallback until per-playlist art URIs are
@@ -76,6 +79,7 @@ fun PlaylistItem(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
+    val isEmpty = playlist.songCount == 0
     val isActive = playbackState != PlaylistPlaybackState.Default
 
     // The name is the only element that takes the accent, matching SongItem. Task 13's review
@@ -138,38 +142,26 @@ fun PlaylistItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // No line limit: cutting this line would lose the state at its end, so it wraps.
             Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.playlist_item_subtitle,
-                        playlist.songCount,
-                        playlist.songCount,
-                        formatDuration(playlist.totalDuration),
-                    ),
+                text = playlistSubtitle(playlist, playbackState),
                 style = bodySmallLight,
                 color = secondaryTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        // Play / Pause control
-        // Shows Pause when actively playing; Play in every other state (Default
-        // and Paused both show the play arrow -- tint difference conveys state).
-        IconButton(onClick = onPlayClick) {
+        // Pause when actively playing, + when there is nothing to play, Play in every other state.
+        val (controlIcon, controlLabel) =
+            when {
+                isEmpty -> Icons.Filled.Add to R.string.cd_add_songs_to_playlist
+                playbackState == PlaylistPlaybackState.Playing ->
+                    Icons.Filled.Pause to R.string.cd_pause_playlist
+                else -> Icons.Filled.PlayArrow to R.string.cd_play_playlist
+            }
+        IconButton(onClick = if (isEmpty) onClick else onPlayClick) {
             Icon(
-                imageVector =
-                    if (playbackState == PlaylistPlaybackState.Playing) {
-                        Icons.Filled.Pause
-                    } else {
-                        Icons.Filled.PlayArrow
-                    },
-                contentDescription =
-                    if (playbackState == PlaylistPlaybackState.Playing) {
-                        stringResource(R.string.cd_pause_playlist, playlist.name)
-                    } else {
-                        stringResource(R.string.cd_play_playlist, playlist.name)
-                    },
+                imageVector = controlIcon,
+                contentDescription = stringResource(controlLabel, playlist.name),
                 tint = iconTint,
             )
         }
@@ -205,6 +197,26 @@ fun PlaylistItem(
                 )
             }
         }
+    }
+}
+
+/** "12 songs · 49:00", and the playback state in words when this playlist is the current one. */
+@Composable
+private fun playlistSubtitle(
+    playlist: Playlist,
+    playbackState: PlaylistPlaybackState,
+): String {
+    val summary =
+        pluralStringResource(
+            R.plurals.playlist_item_subtitle,
+            playlist.songCount,
+            playlist.songCount,
+            formatDuration(playlist.totalDuration),
+        )
+    return when (playbackState) {
+        PlaylistPlaybackState.Default -> summary
+        PlaylistPlaybackState.Playing -> stringResource(R.string.playlist_item_now_playing, summary)
+        PlaylistPlaybackState.Paused -> stringResource(R.string.playlist_item_paused, summary)
     }
 }
 
@@ -261,6 +273,22 @@ private fun PlaylistItemPausedPreview() {
         PlaylistItem(
             playlist = samplePlaylist,
             playbackState = PlaylistPlaybackState.Paused,
+            onClick = {},
+            onPlayClick = {},
+            onRename = {},
+            onDelete = {},
+        )
+    }
+}
+
+/** Empty playlist: + instead of play. */
+@Preview(showBackground = true, backgroundColor = 0xFF111113, name = "Empty")
+@Composable
+private fun PlaylistItemEmptyPreview() {
+    SyncPlayerTheme(darkTheme = true) {
+        PlaylistItem(
+            playlist = Playlist(id = 2L, name = "Empty one", createdAt = 0L),
+            playbackState = PlaylistPlaybackState.Default,
             onClick = {},
             onPlayClick = {},
             onRename = {},
