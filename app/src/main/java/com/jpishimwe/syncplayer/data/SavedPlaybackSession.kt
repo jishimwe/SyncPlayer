@@ -15,6 +15,7 @@ import com.jpishimwe.syncplayer.data.local.QueueEntity
 import com.jpishimwe.syncplayer.model.queueItemId
 import com.jpishimwe.syncplayer.model.toMediaItem
 import com.jpishimwe.syncplayer.ui.player.RepeatMode
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.flow.first
 import java.io.IOException
@@ -241,7 +242,7 @@ class SavedPlaybackSessionWriter
             try {
                 dataStore.edit { transform(it) }
             } catch (e: IOException) {
-                logE("The playback state was not saved", e)
+                logE(LogTag.PLAYBACK, "The playback state was not saved", e)
             }
         }
     }

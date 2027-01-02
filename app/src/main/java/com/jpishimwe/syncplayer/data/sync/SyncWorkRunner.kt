@@ -6,9 +6,11 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.jpishimwe.syncplayer.data.LibraryScanGate
 import com.jpishimwe.syncplayer.data.SongRepository
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logE
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,8 +60,10 @@ class SyncWorkRunner
                         // Success path only — stamping before a scan that then throws would block
                         // rescans for 24h across restarts (A11).
                         scanGate.markScanned(now)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
-                        logE("SyncWorkRunner: scan failed", e)
+                        logE(LogTag.SYNC, "SyncWorkRunner: scan failed", e)
                     }
                 }
             }

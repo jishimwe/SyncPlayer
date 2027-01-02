@@ -19,7 +19,7 @@ class LegacySyncProtocol(
         account: String,
         legacyLastSync: Long,
     ) {
-        logD("pull(): starting for userId=$account")
+        logD("pull(): starting for userId=${account.takeLast(4)}")
         val snapshot =
             RemoteSnapshot(
                 songs = repository.pullAllSongMetadata(account),

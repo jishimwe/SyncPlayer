@@ -24,6 +24,7 @@ class ServerPlaylistSync
         @ApplicationContext private val context: Context,
     ) {
         private val store get() = db.playlistStateDao()
+        private val unreadable = UnreadableDocuments("playlists")
 
         suspend fun reset(account: String) = store.putProgress(PlaylistSyncProgress(account))
 
@@ -41,6 +42,18 @@ class ServerPlaylistSync
         }
 
         suspend fun sync(
+            account: String,
+            device: String,
+            serverTime: Long,
+        ) {
+            try {
+                pullAndPush(account, device, serverTime)
+            } finally {
+                unreadable.report()
+            }
+        }
+
+        private suspend fun pullAndPush(
             account: String,
             device: String,
             serverTime: Long,
@@ -89,8 +102,10 @@ class ServerPlaylistSync
                             }
                             projection.refreshPlaylist(account, row.playlistId)
                         }
-                    PlaylistStateWrite.Unreadable ->
+                    PlaylistStateWrite.Unreadable -> {
+                        unreadable.add("${row.playlistId}_$device")
                         store.remember(PlaylistStateRetry(account, "${row.playlistId}_$device"))
+                    }
                     PlaylistStateWrite.TooLarge -> {
                         val playlist =
                             mergePlaylist(store.forPlaylist(account, row.playlistId).decoded())
@@ -98,8 +113,12 @@ class ServerPlaylistSync
                     }
                 }
             }
-            check(oversized.isEmpty()) {
-                context.getString(R.string.sync_playlists_too_large, oversized.joinToString(", "))
+            if (oversized.isNotEmpty()) {
+                val names = oversized.joinToString(", ")
+                throw PlaylistsTooLargeException(
+                    context.getString(R.string.sync_playlists_too_large, names),
+                    oversized.size,
+                )
             }
         }
 
@@ -158,6 +177,7 @@ class ServerPlaylistSync
                 store.put(document.row)
                 store.forget(account, document.id)
             } else if (document.exists) {
+                unreadable.add(document.id)
                 store.remember(PlaylistStateRetry(account, document.id))
             } else {
                 store.forget(account, document.id)

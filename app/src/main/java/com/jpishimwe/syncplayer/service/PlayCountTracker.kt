@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.jpishimwe.syncplayer.data.SongPlayRecorder
 import com.jpishimwe.syncplayer.di.ApplicationScope
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logW
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -176,7 +177,10 @@ class PlayCountTracker
         private fun countPlay(player: Player) {
             val songId = player.currentMediaItem?.mediaId?.toLongOrNull()
             if (songId == null) {
-                logW("play-count threshold crossed with a non-numeric mediaId -- skipping")
+                logW(
+                    LogTag.PLAYBACK,
+                    "play-count threshold crossed with a non-numeric mediaId -- skipping",
+                )
                 return
             }
             val account = plays.recordingAccount()

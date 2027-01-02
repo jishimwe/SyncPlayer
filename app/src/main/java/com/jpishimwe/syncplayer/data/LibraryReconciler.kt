@@ -13,6 +13,7 @@ import com.jpishimwe.syncplayer.data.sync.SongStateProjection
 import com.jpishimwe.syncplayer.model.Song
 import com.jpishimwe.syncplayer.model.audioMetadataEquals
 import com.jpishimwe.syncplayer.model.relinkKey
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logD
 import com.jpishimwe.syncplayer.util.logW
 import javax.inject.Inject
@@ -158,7 +159,7 @@ class LibraryReconciler
                 tookMs = (System.nanoTime() - startNs) / 1_000_000,
             ).also { summary ->
                 if (guardTripped) {
-                    logW("$summary — guard tripped, missing branch skipped")
+                    logW(LogTag.LIBRARY, "$summary — guard tripped, missing branch skipped")
                 } else {
                     logD(summary.toString())
                 }

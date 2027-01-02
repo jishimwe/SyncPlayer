@@ -25,6 +25,8 @@ class ServerHistorySync
         private val playlistStates: ServerPlaylistSync? = null,
         private val aliasStates: ServerAliasStateSync? = null,
     ) : SyncProtocol {
+        private val unreadable = UnreadableDocuments("history")
+
         override suspend fun hasPending(
             account: String?,
             legacyLastSync: Long,
@@ -48,6 +50,17 @@ class ServerHistorySync
             account: String,
             legacyLastSync: Long,
         ) {
+            try {
+                pullAndPush(account, legacyLastSync)
+            } finally {
+                unreadable.report()
+            }
+        }
+
+        private suspend fun pullAndPush(
+            account: String,
+            legacyLastSync: Long,
+        ) {
             requireAccount(account)
             val device = openAccount(account, legacyLastSync)
             val startedAt = cloud.heartbeat(account, device.deviceId)
@@ -57,7 +70,7 @@ class ServerHistorySync
             val window = position.copy(upper = upper)
             stored.putProgress(window)
             val retries = stored.retries(account)
-            logD("pull(): starting for userId=$account")
+            logD("pull(): starting for userId=${account.takeLast(4)}")
             val finished = pullWindow(account, window, upper)
             if (!finished.joined) joinLegacy(account, finished)
             retryDocuments(account, retries)
@@ -153,7 +166,7 @@ class ServerHistorySync
                         progress.copy(pageTime = cursorTime, pageId = last.id)
                     }
                 transactions.run {
-                    saveDocuments(account, documents, legacy = false)
+                    stored.saveDocuments(account, documents, false, unreadable)
                     stored.putProgress(next)
                 }
                 if (finished) return next
@@ -177,7 +190,7 @@ class ServerHistorySync
                         joined = finished,
                     )
                 transactions.run {
-                    saveDocuments(account, documents, legacy = true)
+                    stored.saveDocuments(account, documents, true, unreadable)
                     stored.putProgress(next)
                 }
                 if (finished) return
@@ -193,33 +206,8 @@ class ServerHistorySync
                 requireAccount(account)
                 val document = cloud.reread(account, id, legacy)
                 requireAccount(account)
-                transactions.run { saveDocuments(account, listOf(document), legacy) }
-            }
-        }
-
-        private suspend fun saveDocuments(
-            account: String,
-            documents: List<HistoryCloudDocument>,
-            legacy: Boolean,
-        ) {
-            val readable =
-                documents.mapNotNull { document ->
-                    val play =
-                        document.play?.takeUnless { document.pending } ?: return@mapNotNull null
-                    HistorySyncPlay(
-                        account,
-                        play.fingerprint,
-                        play.playedAt,
-                        sent = !legacy,
-                        counted = play.counted,
-                    )
-                }
-            if (legacy) stored.importLegacy(readable) else stored.confirm(readable)
-            val unreadable = documents.filter { it.exists && (it.play == null || it.pending) }
-            stored.remember(unreadable.map { HistorySyncRetry(account, it.id, legacy) })
-            for (document in documents) {
-                if ((!document.pending && document.play != null) || !document.exists) {
-                    stored.forget(account, document.id, legacy)
+                transactions.run {
+                    stored.saveDocuments(account, listOf(document), legacy, unreadable)
                 }
             }
         }
@@ -267,6 +255,9 @@ class ServerHistorySync
                         },
                     )
                     val confirmedIds = confirmed.mapTo(mutableSetOf()) { it.documentId }
+                    batch
+                        .filterNot { it.documentId in confirmedIds }
+                        .forEach { unreadable.add(it.documentId) }
                     val ids =
                         confirmedIds.flatMap {
                             localByPlay[it].orEmpty().map { row ->

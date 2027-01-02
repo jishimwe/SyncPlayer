@@ -8,6 +8,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.jpishimwe.syncplayer.util.LogTag
 import com.jpishimwe.syncplayer.util.logE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,12 +77,12 @@ object NowPlayingWidgetUpdater {
         } catch (e: IOException) {
             // The DataStore read/write behind updateAppWidgetState and updateAll. Recoverable:
             // the host keeps its last frame until the next update.
-            logE("Failed to update widget state", e)
+            logE(LogTag.WIDGET, "Failed to update widget state", e)
         } catch (e: RuntimeException) {
             // The AppWidget binder path -- notably a widget removed between getGlanceIds and
             // updateAll. Deliberately non-fatal, because a widget update must never take down
             // playback, but logged apart from the IO case so a real bug reads as one.
-            logE("Unexpected failure updating widget", e)
+            logE(LogTag.WIDGET, "Unexpected failure updating widget", e)
         }
     }
 
