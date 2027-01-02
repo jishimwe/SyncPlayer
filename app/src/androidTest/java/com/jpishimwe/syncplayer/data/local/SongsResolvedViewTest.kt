@@ -193,7 +193,8 @@ class SongsResolvedViewTest {
             val tile = database.librarySummaryDao().getArtistByName("Canonical").first()
             assertEquals("Canonical", tile?.name)
             assertEquals(1, tile?.songCount)
-            assertNull(database.librarySummaryDao().getArtistByName("Variant").first())
+            // A page opened before the merge asks for the old name, and must find the tile (#154).
+            assertEquals(tile, database.librarySummaryDao().getArtistByName("Variant").first())
         }
 
     @Test

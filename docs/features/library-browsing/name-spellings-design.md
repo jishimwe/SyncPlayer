@@ -49,6 +49,8 @@ it. It builds on the views of [[library-hygiene-design]] and the album key of [[
   it feeds, so there is no loop.
 - **An old spelling still opens its album or artist.** The lookups resolve their argument inside the query,
   so a saved route or an Android Auto node works after another spelling wins. So does un-hiding.
+  Since #154 the lookups follow a merge too, and the names of merges have rows, undone merges included
+  ([[merge-artists-design]]).
 - **One pass per view.** The extra joins made `album_summaries` 2.6 times slower, because it searched the
   library once per tile for the cover. Both summary views now pick the cover with a window function, the
   album searches use `IN` instead of a correlated `EXISTS`, and the recent tiles apply their limit first.
@@ -73,7 +75,8 @@ that brings a new spelling. The gap has not been measured on a device.
 
 - There is no switch yet (#155). `NameSpellingUpdater` is the one place to add it: store an empty map.
 - Two artists whose names differ only in capitals cannot be told apart.
-- A detail screen opened by an old spelling shows the right songs, but its title is the name it was opened with.
+- The album page, opened by an old spelling, shows the right songs under the name it was opened with. The
+  artist page shows the current name since #154.
 - A queued song keeps the spelling it was queued with. The app's own screens correct it when the song
   plays; the notification and Android Auto keep it until the song is queued again.
 - The timings on a device are still to be taken.

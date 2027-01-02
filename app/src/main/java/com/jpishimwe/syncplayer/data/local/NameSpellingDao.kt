@@ -10,17 +10,26 @@ import com.jpishimwe.syncplayer.model.LibraryNames
 import com.jpishimwe.syncplayer.model.SpellingMap
 import kotlinx.coroutines.flow.Flow
 
+private const val SPELLED_ARTIST_SQL =
+    "COALESCE((SELECT shown FROM artist_spelling WHERE raw = :artist), :artist)"
+
+private const val SPELLED_ALBUM_ARTIST_SQL =
+    "COALESCE((SELECT shown FROM artist_spelling WHERE raw = :albumArtist), :albumArtist)"
+
 /**
- * The spelling now shown for the bound `:artist` (#168), so that a name saved earlier -- in a
- * navigation route or an Android Auto node -- still finds its songs after another spelling won.
- * Inside the query rather than looked up before it, so the two can never disagree.
+ * The name now shown for the bound `:artist`, so that a name saved earlier -- in a navigation
+ * route or an Android Auto node -- still finds its songs after another spelling won (#168) or after
+ * it was merged into another artist (#154). Spelling first, then the merge, as `songs_resolved`
+ * does it. Inside the query rather than looked up before it, so the two can never disagree.
  */
 const val SHOWN_ARTIST_SQL =
-    "COALESCE((SELECT shown FROM artist_spelling WHERE raw = :artist), :artist)"
+    "COALESCE((SELECT canonical FROM artist_alias WHERE deletedAt = 0 " +
+        "AND variant = $SPELLED_ARTIST_SQL), $SPELLED_ARTIST_SQL)"
 
 /** As [SHOWN_ARTIST_SQL], for the bound `:albumArtist` of an album key. */
 const val SHOWN_ALBUM_ARTIST_SQL =
-    "COALESCE((SELECT shown FROM artist_spelling WHERE raw = :albumArtist), :albumArtist)"
+    "COALESCE((SELECT canonical FROM artist_alias WHERE deletedAt = 0 " +
+        "AND variant = $SPELLED_ALBUM_ARTIST_SQL), $SPELLED_ALBUM_ARTIST_SQL)"
 
 /** As [SHOWN_ARTIST_SQL], for the bound `:album` by `:albumArtist`. */
 const val SHOWN_ALBUM_SQL =

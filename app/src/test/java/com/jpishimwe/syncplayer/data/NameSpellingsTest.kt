@@ -222,6 +222,40 @@ class NameSpellingsTest {
         assertEquals(setOf(ArtistSpelling("Orelsan", "OrelSan")), map.artists)
     }
 
+    /** #154: a page opened on the first name given by hand must still find its songs. */
+    @Test
+    fun `a name given by a merge is still found once a newer merge respells it`() {
+        val map =
+            NameSpellings.of(
+                listOf(names("A", songs = 1), names("B", songs = 1)),
+                listOf(alias("A", "Jay-Z", at = 1), alias("B", "JAY-Z", at = 2)),
+            )
+
+        assertEquals("JAY-Z", map.artists.associate { it.raw to it.shown }["Jay-Z"])
+    }
+
+    @Test
+    fun `a name only an undone merge gave is still found under the spelling shown now`() {
+        val map =
+            NameSpellings.of(
+                listOf(names("A", songs = 1), names("Jay-Z", songs = 1)),
+                listOf(alias("A", "JAY-Z").copy(deletedAt = 5)),
+            )
+
+        assertEquals(setOf(ArtistSpelling("JAY-Z", "Jay-Z")), map.artists)
+    }
+
+    @Test
+    fun `a merged name no song carries needs no row`() {
+        val map =
+            NameSpellings.of(
+                listOf(names("A", songs = 1)),
+                listOf(alias("A", "Gone").copy(deletedAt = 5), alias("Absent", "A")),
+            )
+
+        assertEquals(emptySet<ArtistSpelling>(), map.artists)
+    }
+
     private fun spellings(vararg rows: LibraryNames) = NameSpellings.of(rows.toList(), emptyList())
 
     /** Raw artist to shown artist, resolved in the order `songs_resolved` does: spelling, alias. */

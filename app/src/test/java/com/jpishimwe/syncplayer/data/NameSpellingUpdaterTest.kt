@@ -25,7 +25,7 @@ class NameSpellingUpdaterTest {
 
     // Shared, not state, flows: Room emits again on every write to `songs`, equal list or not.
     private val aliases = MutableSharedFlow<List<ArtistAliasEntity>>(replay = 1)
-    private val aliasDao = mockk<ArtistAliasDao> { every { getAll() } returns aliases }
+    private val aliasDao = mockk<ArtistAliasDao> { every { observeAllRows() } returns aliases }
 
     @Test
     fun `a new spelling is joined when it arrives`() =
@@ -80,6 +80,18 @@ class NameSpellingUpdaterTest {
 
             // The alias itself now turns OrelSan into Orelsan, which is already spelled right.
             assertEquals(emptyList<ArtistSpelling>(), dao.artists)
+        }
+
+    /** The name only that merge gave may still be on an open page (#154). */
+    @Test
+    fun `an undone merge keeps its name findable`() =
+        runTest {
+            start()
+            dao.names.emit(listOf(names("A", 1), names("Jay-Z", 1)))
+            aliases.emit(listOf(ArtistAliasEntity("A", "JAY-Z", lastModified = 1, deletedAt = 2)))
+            runCurrent()
+
+            assertEquals(listOf(ArtistSpelling("JAY-Z", "Jay-Z")), dao.artists)
         }
 
     @Test
