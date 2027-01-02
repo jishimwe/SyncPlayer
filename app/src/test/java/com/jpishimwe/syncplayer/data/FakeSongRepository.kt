@@ -40,6 +40,9 @@ class FakeSongRepository : SongRepository {
     var searchAlbumsCallCount = 0
     var searchArtistsCallCount = 0
 
+    /** What a song search finds. Null finds every song. */
+    var songMatches: List<Song>? = null
+
     /** What the three searches were asked for, in call order. */
     val searchedQueries = mutableListOf<String>()
 
@@ -163,7 +166,7 @@ class FakeSongRepository : SongRepository {
     override fun searchSongs(query: String): Flow<List<Song>> {
         searchSongsCallCount++
         searchedQueries += query
-        return songsFlow
+        return songsFlow.map { songs -> songMatches ?: songs }
     }
 
     override fun searchAlbums(query: String): Flow<List<Album>> {

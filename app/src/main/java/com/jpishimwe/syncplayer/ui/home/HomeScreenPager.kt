@@ -147,7 +147,7 @@ internal fun HomeScreenPager(
                 LibraryTab.ALBUMS -> {
                     AlbumsTabScreenContent(
                         albums = libraryUiState.albums,
-                        allSongs = libraryUiState.songs,
+                        allSongs = libraryUiState.allSongs,
                         currentAlbumKey = currentAlbumKey,
                         isCurrentlyPlaying = isCurrentlyPlaying,
                         sortOrder = sortOrders.albums,
@@ -168,7 +168,7 @@ internal fun HomeScreenPager(
                 LibraryTab.ARTISTS -> {
                     ArtistsTabScreenContent(
                         artists = libraryUiState.artists,
-                        allSongs = libraryUiState.songs,
+                        allSongs = libraryUiState.allSongs,
                         songsByArtist = libraryUiState.songsByArtist,
                         currentArtists = currentArtists,
                         isCurrentlyPlaying = isCurrentlyPlaying,
