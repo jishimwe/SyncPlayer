@@ -9,7 +9,7 @@ kotlin = "2.4.10"
 composeBom = "2026.12.00"
 room = "2.8.5"
 # What room-testing needs; see the constraint in app/build.gradle.kts.
-kotlinxSerializationCore = "1.8.1"
+kotlinxSerializationCore = "1.13.0"
 ksp = "2.3.16"
 hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
