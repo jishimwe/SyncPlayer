@@ -89,6 +89,10 @@ class PlaybackService : MediaLibraryService() {
                 ).setSessionActivity(nowPlayingActivityIntent())
                 .build()
 
+        // #206: why playback started, stopped or failed.
+        val eventLogger = PlaybackEventLogger(player)
+        player.addListener(eventLogger)
+        setListener(eventLogger)
         player.addListener(widgetListener)
         player.addListener(PlaybackStateSaver(player, savedSessionWriter, serviceScope))
         player.addListener(syncAfterPlaybackListener)
