@@ -1,12 +1,29 @@
 name: Instrumented Tests
 
-# On demand only, on any ref: ~12 min on the emulator (more when it hangs), and the suite is
-# device-run locally as a matter of course. Dispatch it on main before every release -- bump.yml
-# refuses to tag a commit without a green run -- and whenever a change needs CI's AVD.
-# It used to run on every push to main.
+# 6 to 11 min on the emulator. Starts by itself with a PR that touches what these tests cover, next
+# to CI (#250). It was on demand only while the repository was private and paid for its minutes.
+# Dispatch it on main before every release: bump.yml refuses to tag a commit without a green run, and
+# a PR's run is not on main's commit.
 # See D2 in docs/features/ci-cd/ci-minutes-plan.md.
 #   gh workflow run instrumented.yml --ref main
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # The same files as ON_DEVICE in scripts/orchestrator/land.mjs, which refuses to merge them
+    # without a green run. After a change, run scripts/orchestrator/test.mjs, which compares the two;
+    # neither the gates nor CI runs it.
+    paths:
+      - 'app/src/androidTest/**'
+      - 'app/src/*/res/**'
+      - 'app/src/main/java/com/jpishimwe/syncplayer/ui/**'
+      - 'app/src/main/java/com/jpishimwe/syncplayer/model/**'
+      - 'app/src/main/java/com/jpishimwe/syncplayer/di/**'
+      - 'app/src/main/java/com/jpishimwe/syncplayer/data/local/**'
+      - 'app/src/main/java/com/jpishimwe/syncplayer/data/LibraryReconciler.kt'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '**/*.gradle.kts'
+      - '**/AndroidManifest.xml'
   workflow_dispatch:
 
 env:
@@ -21,18 +38,20 @@ permissions:
 
 jobs:
   instrumented-tests:
+    # Like ci.yml: a draft shows as skipped, and starts once the PR is marked ready.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # 20, not 30: a green run takes ~12, so a hang no longer burns half an hour.
+    # 20, not 30: a green run takes 6 to 11, so a hang no longer burns half an hour.
     timeout-minutes: 20
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+      - name: Write google-services.json
+        uses: ./.github/actions/google-services
+        with:
+          json_base64: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Set up Java for the Firebase emulators
         uses: actions/setup-java@v6
@@ -75,9 +94,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: AVD cache
+      # Restored and saved apart, so that only main writes it. A PR's copy is 2.3 GB that no other PR
+      # can read, and it would push the Gradle caches out of the repository's 10 GB.
+      - name: Restore the AVD cache
         id: avd-cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.android/avd/*
@@ -95,6 +116,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Generated AVD snapshot for caching."
+
+      - name: Save the AVD cache
+        if: steps.avd-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.avd-cache.outputs.cache-primary-key }}
 
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2

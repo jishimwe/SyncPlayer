@@ -16,8 +16,8 @@ comments, not from memory.
 - **The first finding from the last fix** is an early warning. Do not patch it yet. Read the comments so
   far and decide whether the approach is wrong, not only that line. You may change the approach or make the
   change smaller, within the issue and any decision. Say in the comment what you chose.
-- **After the third failed review, stop fixing.** Push the branch and keep its worktree. Open no PR; one
-  that is already open stays, with a `fail` comment. Then ask as in step 5, whatever the tier. An answer
+- **After the third failed review, stop fixing.** Push the branch and keep its worktree. Its PR
+  stays open, with a `fail` comment. Then ask as in step 5, whatever the tier. An answer
   to an earlier question is not an answer to this one. If the issue already has a decision, use that
   document: raise `rev` and set `status` to `open`.
   - One question, four options: **change the plan**, **make it smaller**, **put it on hold** or **keep

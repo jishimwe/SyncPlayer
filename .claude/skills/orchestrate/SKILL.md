@@ -165,12 +165,15 @@ question that is still open. For each answer, step 5 **Read**.
 5. **If the maintainer will owe a check after the merge, add a file for it in `docs/gates/`**: what to do,
    and on which device (format in `CLAUDE.md`, Documentation). Run `node scripts/pages.mjs` in the worktree again, and commit it
    before the review, so the review covers it.
-6. Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote
+6. **Start the review, CI and the device tests together, on the same commit.** Push and open the PR first
+   (step 7, parts 1 and 2), then start the review at once, without waiting for a result of the others.
+   Have the branch reviewed by a **fresh `code-reviewer` agent**, never by you or the worker: you wrote
    the brief. Set the Agent tool's `effort`: `medium` for tier 1, `high` for tiers 2 and 3. Give it only the folder, the
    issue, and any decision word for word, not your opinion or the worker's report. Ask it directly
    whether the change deletes user data, widens the scope or redesigns a screen (then it is tier 3), and
-   whether it goes beyond the decision or against it. Fix the real problems, then have the new commit
-   reviewed by another fresh agent. If you dismiss a finding, say why in the review comment. After a failed
+   whether it goes beyond the decision or against it. Fix the real problems and what CI
+   or the device tests found in one go, run the gates, push, and have the new commit reviewed by another
+   fresh agent. If you dismiss a finding, say why in the review comment. After a failed
    review, also give the next reviewer the commit it looked at, so it can mark what the fix caused.
 
 Two failed attempts: label it `agent-blocked`, say what was tried and what would unblock it, move on. An
@@ -184,33 +187,39 @@ to its question: change the plan, make it smaller, put it on hold or keep going.
 
 ## 7. Open the PR and land it
 
-1. Push with `git push -u origin HEAD`. If the change touches `ui/`, `model/`, `data/local/`, `di/`,
-   `LibraryReconciler.kt`, `res/`, `androidTest/`, `gradle/`, `gradle.properties`, a `*.gradle.kts` or an
-   `AndroidManifest.xml`, start the emulator tests at once, beside CI:
-   `gh workflow run instrumented.yml --ref <branch>`, with your normal login, because the bot may not
-   start workflows. CI only compiles these tests, and the tablet's wide screen hides failures. Repeat it
-   after new commits; `land.mjs` says when a run is missing.
+Parts 1 and 2 come before the review (step 6, part 6).
+
+1. Push with `git push -u origin HEAD`. CI starts with the PR and after each push to it, and so do the
+   emulator tests (`instrumented.yml`) if the PR touches a file they cover: `ON_DEVICE` in `land.mjs`. CI only
+   compiles these tests, and the tablet's wide screen hides failures. If the PR's own
+   run was cancelled, timed out or failed for a reason outside the change, run it again with
+   `gh run rerun <id>`: a run started by hand would leave the old result in the PR's checks. Only if
+   `land.mjs` says a run is missing and there is none, start one: `gh workflow run instrumented.yml --ref <branch>`.
+   Both need your normal login, because the bot may not start workflows.
 2. Create the PR as the bot from `.github/pull_request_template.md`: the Tier line (`land.mjs` refuses the
    template's `?`), a Decision block the maintainer can judge without reading code, what the decision did
    not cover, and what was not tested. **[W]**
 3. Comment on the PR as the bot: `<!-- code-review: pass <full commit> -->` with one line on what the
    review checked and at which effort. Write `fail` if problems remain. Repeat it after every new commit.
-4. Wait for CI in the background. A new PR has no checks for a while, and `--watch` then ends at once, so
-   wait for the build to be listed first. A docs-only PR has no build: skip the loop.
+4. Wait for CI and the emulator tests in the background; both are checks on the PR. The check
+   `build-and-test / build-and-test` is listed only once the jobs it waits for have ended, so `--watch` alone
+   can end too early. A docs-only PR has no checks: skip the loop.
 
    ```bash
-   for _ in $(seq 40); do gh pr checks <pr> 2>/dev/null | grep -q build-and-test && break; sleep 15; done
-   gh pr checks <pr> --watch
+   for i in $(seq 160); do
+     checks=$(gh pr checks <pr> --json name,bucket --jq '.[] | .bucket + " " + .name' 2>/dev/null)
+     grep -q 'build-and-test / build-and-test$' <<< "$checks" && ! grep -q '^pending' <<< "$checks" && break
+     [ "$i" -ge 40 ] && ! grep -q 'build-and-test' <<< "$checks" && break # ten minutes, and CI never started
+     sleep 15
+   done
+   echo "$checks"
    ```
 
-   If you started the emulator tests, wait for that run too, in the background. This finds it; `headSha` must be
-   the commit you pushed:
-   `gh run list --workflow instrumented.yml --branch <branch> --limit 1 --json databaseId,headSha,status,conclusion`.
-   Ask for approval only once it is green: the maintainer can merge without `land.mjs`. If two runs end
-   without a result (cancelled or timed out), label the issue `agent-blocked` and move on.
+   Ask for approval only once the review has passed and every check is green: the maintainer can merge
+   without `land.mjs`. If two emulator runs end without a result (cancelled or timed out), label the issue
+   `agent-blocked` and move on.
 
-   If the build is still not listed after those ten minutes, look for a conflict with `main` or a fault in
-   Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
+   If CI is still not listed after ten minutes, look for a conflict with `main` or a fault in Actions. Then run `node scripts/orchestrator/land.mjs <pr>`. **[W]**
    - Exit 0: merged.
    - Exit 2: it is waiting. Fix what is yours, such as merging `origin/main` into the branch. If it
      waits for the maintainer, label the issue `needs-approval`, **Tell them early** (step 10) and move on.

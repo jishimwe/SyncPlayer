@@ -1,16 +1,20 @@
 name: CI Shared
 
+# Three jobs side by side, and a fourth that is green only if all three are. They were one job until
+# #250, and R8 and lint waited for each other. Each job pays ~1 min of setup again, which costs nothing
+# while the repository is public. See "Since the repository is public" in
+# docs/features/ci-cd/ci-minutes-plan.md.
 on:
   workflow_call:
     inputs:
-      # The R8 keep-rule gate is a full assembleRelease, ~10 of a run's ~20 minutes. `always` for
+      # The R8 keep-rule gate is a full assembleRelease, the longest part of a run. `always` for
       # main; `if-risky` for PRs, which run it only when the PR touches a path that can change R8's
       # output. See D1 in docs/features/ci-cd/ci-minutes-plan.md.
       r8_gate:
         type: string
         default: always
       # lintDebug cannot fail the build (abortOnError = false), so it is a report, not a gate:
-      # main only.
+      # main only. ktlint is a gate and always runs.
       lint:
         type: boolean
         default: false
@@ -20,8 +24,9 @@ on:
         type: boolean
         default: false
     secrets:
+      # Empty for a pull request from a fork: see .github/actions/google-services.
       GOOGLE_SERVICES_JSON:
-        required: true
+        required: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -29,70 +34,24 @@ env:
 permissions:
   contents: read
 
+# The per-step limits below catch a hang; each job's own limit is the backstop, with room for a cold
+# Gradle cache.
 jobs:
-  build-and-test:
+  build:
     runs-on: ubuntu-latest
-    # Per-step limits below catch a hang; this is the backstop. 30, not 20: a warm run with lint
-    # and the R8 gate is already ~20, and the Gradle cache is cold whenever main has not run for
-    # a week. See ci-minutes-plan.md.
-    timeout-minutes: 30
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Write google-services.json
+        uses: ./.github/actions/google-services
         with:
-          # The risky-path check diffs the PR against its base, which needs history. Written this
-          # way round because 0 is falsy: `cond && 0 || 1` would always give 1.
-          fetch-depth: ${{ inputs.r8_gate != 'if-risky' && 1 || 0 }}
-
-      - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
-
-      # Decides whether the R8 gate runs. Per PR, not per push: the diff is the whole PR against
-      # its base, so once a PR touches a risky path every later push to it runs R8 too.
-      # Known gap: checkWidgetCallbackKeepRules scans all sources for ActionCallback subclasses,
-      # so one created outside ui/widget/ is not caught here. main still runs the gate on merge.
-      - name: Decide whether the R8 gate runs
-        id: risky
-        env:
-          MODE: ${{ inputs.r8_gate }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          set -euo pipefail
-          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|app/src/main/java/com/jpishimwe/syncplayer/(util/Logger|data/remote/ArtistImageService)\.kt$|gradle/|gradle\.properties$|scripts/check-release-apk\.sh$|\.github/)|\.gradle\.kts$'
-          if [[ "$MODE" == "always" ]]; then
-            run=true; why="r8_gate is 'always'"
-          elif [[ -z "$BASE_REF" ]]; then
-            run=true; why="no PR base to diff against (manual dispatch), so running it"
-          else
-            hits=$(git diff --name-only "origin/$BASE_REF...HEAD" | grep -E "$RISKY" || true)
-            if [[ -n "$hits" ]]; then
-              run=true; why="the PR touches: $(echo "$hits" | head -5 | paste -sd ' ')"
-            else
-              run=false; why="skipped: the PR touches no risky path"
-            fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "### R8 keep-rule gate: $([[ $run == true ]] && echo runs || echo skipped)" >> "$GITHUB_STEP_SUMMARY"
-          echo "$why" >> "$GITHUB_STEP_SUMMARY"
-          echo "R8 gate run=$run ($why)"
+          json_base64: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Set up Android
         uses: ./.github/actions/setup-android
-
-      - name: Run ktlint
-        timeout-minutes: 5
-        run: ./gradlew ktlintCheck
-
-      - name: Upload ktlint reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ktlint-reports
-          path: app/build/reports/ktlint/
-          retention-days: 7
 
       - name: Build debug APK
         timeout-minutes: 10
@@ -123,9 +82,41 @@ jobs:
           path: app/build/test-results/testDebugUnitTest/
           retention-days: 7
 
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Write google-services.json
+        uses: ./.github/actions/google-services
+        with:
+          json_base64: ${{ secrets.GOOGLE_SERVICES_JSON }}
+
+      - name: Set up Android
+        uses: ./.github/actions/setup-android
+        with:
+          # It reads what the other jobs saved. The repository's 10 GB of cache is already full.
+          cache_read_only: true
+
+      - name: Run ktlint
+        timeout-minutes: 5
+        run: ./gradlew ktlintCheck
+
+      - name: Upload ktlint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ktlint-reports
+          path: app/build/reports/ktlint/
+          retention-days: 7
+
+      # 10, not 6: in a job of its own it also compiles the debug sources.
       - name: Run lint
         if: inputs.lint
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: ./gradlew lintDebug
 
       - name: Upload lint report
@@ -135,6 +126,58 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
           retention-days: 7
+
+  # Always starts, and ends green within seconds when the PR touches no risky path.
+  r8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # The risky-path check diffs the PR against its base, which needs history. Written this
+          # way round because 0 is falsy: `cond && 0 || 1` would always give 1.
+          fetch-depth: ${{ inputs.r8_gate != 'if-risky' && 1 || 0 }}
+
+      # Decides whether the R8 gate runs. Per PR, not per push: the diff is the whole PR against
+      # its base, so once a PR touches a risky path every later push to it runs R8 too.
+      # Known gap: checkWidgetCallbackKeepRules scans all sources for ActionCallback subclasses,
+      # so one created outside ui/widget/ is not caught here. main still runs the gate on merge.
+      - name: Decide whether the R8 gate runs
+        id: risky
+        env:
+          MODE: ${{ inputs.r8_gate }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          RISKY='^(app/proguard-rules\.pro$|app/src/main/java/com/jpishimwe/syncplayer/data/sync/|app/src/main/java/com/jpishimwe/syncplayer/ui/widget/|app/src/main/java/com/jpishimwe/syncplayer/(util/Logger|data/remote/ArtistImageService)\.kt$|gradle/|gradle\.properties$|scripts/check-release-apk\.sh$|\.github/)|\.gradle\.kts$'
+          if [[ "$MODE" == "always" ]]; then
+            run=true; why="r8_gate is 'always'"
+          elif [[ -z "$BASE_REF" ]]; then
+            run=true; why="no PR base to diff against (manual dispatch), so running it"
+          else
+            hits=$(git diff --name-only "origin/$BASE_REF...HEAD" | grep -E "$RISKY" || true)
+            if [[ -n "$hits" ]]; then
+              run=true; why="the PR touches: $(echo "$hits" | head -5 | paste -sd ' ')"
+            else
+              run=false; why="skipped: the PR touches no risky path"
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "### R8 keep-rule gate: $([[ $run == true ]] && echo runs || echo skipped)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$why" >> "$GITHUB_STEP_SUMMARY"
+          echo "R8 gate run=$run ($why)"
+
+      - name: Write google-services.json
+        if: steps.risky.outputs.run == 'true'
+        uses: ./.github/actions/google-services
+        with:
+          json_base64: ${{ secrets.GOOGLE_SERVICES_JSON }}
+
+      - name: Set up Android
+        if: steps.risky.outputs.run == 'true'
+        uses: ./.github/actions/setup-android
 
       - name: Verify Firestore R8 keep rules
         if: steps.risky.outputs.run == 'true'
@@ -162,3 +205,22 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           retention-days: 7
           if-no-files-found: error
+
+  # The one name to look for: `build-and-test / build-and-test`, which scripts/orchestrator/land.mjs
+  # requires. Every job above must be in `needs`; scripts/orchestrator/test.mjs checks it, by hand only.
+  # `always()`, because without it a failed job would leave this one skipped, and a skipped check
+  # reads as a pass on GitHub.
+  build-and-test:
+    needs: [build, lint, r8]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Require every job to have passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$RESULTS" > /dev/null

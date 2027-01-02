@@ -107,7 +107,7 @@ file for it in `docs/gates/`.
   directed the change does not review it. Effort: medium for tier 1, high for tiers 2 and 3.
 - If the change touches `ui/`, `model/`, `data/local/`, `di/`, `LibraryReconciler.kt`, `res/`, `androidTest/`,
   `gradle/`, `gradle.properties`, a `*.gradle.kts` or an `AndroidManifest.xml`, `instrumented.yml` must be green
-  on the branch first.
+  on the branch first. It starts by itself with the PR, next to CI.
   CI only compiles the device tests, and the tablet's wide screen hides failures.
 - Choices that a decision left open are listed in the PR. Anything that goes against the decision is not
   built; it goes back to the maintainer.

@@ -1,0 +1,31 @@
+name: Write google-services.json
+description: Decodes the secret, or writes a placeholder for a pull request from a fork.
+
+inputs:
+  json_base64:
+    description: The GOOGLE_SERVICES_JSON secret, as it is. Empty for a pull request from a fork.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # GitHub gives a fork's pull request no secrets. The build only needs a file with the right
+    # package name, and no test here talks to the real project, so a fork builds with made-up values.
+    # Anywhere else an empty secret is a fault, and a placeholder would hide it: Dependabot's runs
+    # once had none (D6 in docs/features/ci-cd/ci-minutes-plan.md). release.yml does not use this action.
+    - name: Write app/google-services.json
+      shell: bash
+      env:
+        JSON_BASE64: ${{ inputs.json_base64 }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$JSON_BASE64" ]]; then
+          printf '%s' "$JSON_BASE64" | base64 -d > app/google-services.json
+        elif [[ -n "$HEAD_REPO" && "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
+          echo "::notice::This pull request comes from a fork, so it builds with a placeholder google-services.json."
+          cp "$GITHUB_ACTION_PATH/placeholder.json" app/google-services.json
+        else
+          echo "::error::GOOGLE_SERVICES_JSON is empty. Dependabot's runs read it from the Dependabot secrets, all others from the Actions secrets."
+          exit 1
+        fi
