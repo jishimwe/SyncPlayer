@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline with pivot tabs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@200;300;400;600;700&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;border-radius:0}
+button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.press:active{background:#ffffff24}
+@media(prefers-reduced-motion:no-preference){.piv{transition:font-size .2s,color .2s}}
+.sc{scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 411px; height: 1083px; box-sizing: border-box; background: #2a2a2d; color: #e9e5e5; font-family: 'Nunito Sans', system-ui, sans-serif; {{ vars }}">
+<div style="position: relative; width: 411px; height: 847px; overflow: hidden; background: #111113; user-select: none">
+  <div style="position: relative; z-index: 9; background: #111113; height: 98px; margin-bottom: -1px; box-sizing: border-box; padding: 10px 0 0 16px; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 8px; height: 20px; font-size: 12px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #c9c5c6"></span>SYNCED now</div>
+    <div style="display: flex; align-items: center; gap: 16px; margin: 12px 0 0 64px; height: 48px; white-space: nowrap; font-weight: 200; font-size: 21px"><span style="font-size: 29px; color: #ffb3b8">history</span><span style="opacity: .6">faves</span><span style="opacity: .6">songs</span><span style="opacity: .6">albums</span><span style="opacity: .6">artists</span></div>
+  </div>
+  <div style="position: absolute; top: 97px; left: 0; right: 0; bottom: 0">
+  <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+    <div style="height: 600px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 40px">
+      <div style="font-size: calc(21px * var(--g)); opacity: .85">No listening history yet</div>
+      <div style="font-size: calc(14px * var(--f)); color: #c9c5c6">Songs appear here once you have played most of them.</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
+  <div class="sc" ref="{{ sref }}" onScroll="{{ onScroll }}" onPointerDown="{{ onDown }}" tabindex="0" aria-label="History" style="position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; outline: none; isolation: isolate">
+    <sc-for list="{{ layers }}" as="l" hint-placeholder-count="2">
+      <div style="position: sticky; top: 0; height: {{ l.flow }}px; z-index: {{ l.z }}">
+        <div style="position: relative; height: {{ l.clip }}px; overflow: hidden">
+          <div style="position: absolute; top: 0; left: 0; right: 0; height: 200px">
+            <sc-for list="{{ l.cells }}" as="c" hint-placeholder-count="3">
+              <button onClick="{{ c.play }}" aria-label="{{ c.label }}" style="position: absolute; left: {{ c.x }}; top: {{ c.y }}; width: {{ c.w }}; height: {{ c.h }}; background: {{ c.art }}"></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+    <div style="background: #111113; min-height: 790px; padding-bottom: 116px">
+      <sc-if value="{{ f1 }}" hint-placeholder-val="{{ true }}"><div role="tablist" aria-label="Group history by" style="position: sticky; top: 72px; z-index: 4; background: #111113; border-top: 2px solid #ffb3b8; height: 54px; display: flex; align-items: center; padding: 0 8px"><span aria-hidden="true" style="padding: 0 4px 0 8px; font-weight: 200; color: #c9c5c6; font-size: calc((20px - 3px * var(--c, 0)) * var(--g))">by</span><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="press piv" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.go }}" style="height: 50px; padding: 0 8px; color: {{ t.color }}; font-weight: {{ t.thin }}; font-size: calc(({{ t.pivot }} - 5px * var(--c, 0)) * var(--g))">{{ t.word }}</button></sc-for></div></sc-if>
+      <sc-if value="{{ f2 }}" hint-placeholder-val="{{ false }}"><div style="position: sticky; top: 72px; z-index: 4; background: #111113; border-top: 2px solid #ffb3b8; height: 54px; display: flex; align-items: center; padding: 0 8px 0 16px">
+        <button class="press" onClick="{{ openJump }}" style="flex: 1 1 0; min-width: 0; height: 50px; font-weight: 300; font-size: calc((28px - 4px * var(--c, 0)) * var(--g)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ here }}</button>
+        <div role="tablist" aria-label="Group history by" style="display: flex; flex: none"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="press" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.go }}" style="height: 50px; padding: 0 8px; color: {{ t.color }}; font-weight: {{ t.weight }}; font-size: calc(15px * var(--g))">{{ t.word }}</button></sc-for></div>
+      </div></sc-if>
+      <sc-if value="{{ f3 }}" hint-placeholder-val="{{ false }}"><div style="position: sticky; top: 74px; z-index: 4; height: 0"><div role="tablist" aria-label="Group history by" style="position: relative; top: -50px; height: 50px; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; background: rgba(17,17,19,.86); border-bottom: 2px solid #ffb3b8"><span aria-hidden="true" style="padding: 0 4px 0 8px; font-weight: 200; color: #c9c5c6; font-size: calc((20px - 3px * var(--c, 0)) * var(--g))">by</span><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="press piv" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.go }}" style="height: 50px; padding: 0 8px; color: {{ t.color }}; font-weight: {{ t.thin }}; font-size: calc(({{ t.pivot }} - 5px * var(--c, 0)) * var(--g))">{{ t.word }}</button></sc-for></div></div></sc-if>
+      <sc-if value="{{ f4 }}" hint-placeholder-val="{{ false }}"><div role="tablist" aria-label="History shows" style="position: sticky; top: 72px; z-index: 4; background: #111113; border-top: 2px solid #ffb3b8; height: 54px; display: flex; align-items: center; padding: 0 8px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="press piv" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.go }}" style="height: 50px; padding: 0 8px; color: {{ t.color }}; font-weight: {{ t.thin }}; font-size: calc({{ t.pivotOld }} * var(--g))">{{ t.name }}</button></sc-for></div></sc-if>
+      <sc-if value="{{ f5 }}" hint-placeholder-val="{{ false }}"><div role="tablist" aria-label="History shows" style="position: sticky; top: 72px; z-index: 4; background: #111113; border-top: 2px solid #ffb3b8; height: 54px; display: flex; align-items: center; padding: 0 6px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="press" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.go }}" style="height: 52px; padding: 0 10px; display: flex; align-items: center; color: {{ t.color }}; font-weight: {{ t.weight }}; font-size: calc((24px - 5px * var(--c, 0)) * var(--g))"><span style="padding: 2px 0 4px; border-bottom: 2px solid {{ t.line }}">{{ t.name }}</span></button></sc-for>
+      </div></sc-if>
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+        <div data-g="{{ g.id }}" style="padding-bottom: 8px">
+          <sc-if value="{{ g.head }}" hint-placeholder-val="{{ true }}"><button class="press" onClick="{{ openJump }}" aria-label="{{ g.aria }}" style="position: {{ headPos }}; top: {{ dayTop }}px; z-index: 2; width: 100%; box-sizing: border-box; min-height: 48px; background: #111113; padding: 8px 16px; display: flex; gap: 8px; align-items: baseline; font-size: calc(13px * var(--f))"><span style="font-weight: 700; font-size: calc(17px * var(--g)); white-space: nowrap">{{ g.name }}</span><span style="flex: 1; min-width: 0; color: #c9c5c6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ g.range }}</span><span style="color: #c9c5c6; white-space: nowrap">{{ g.total }}</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#c9c5c6" stroke-width="1.8" style="align-self: center"><path d="M2 4l4 4 4-4"></path></svg></button></sc-if>
+          <sc-if value="{{ g.isRows }}" hint-placeholder-val="{{ true }}"><sc-for list="{{ g.items }}" as="s" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; min-height: 60px; padding-right: 4px">
+              <button class="press" onClick="{{ s.go }}" style="flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 4px 0 4px 16px">
+                <span style="width: 44px; height: 44px; flex: none; background: {{ s.art }}"></span>
+                <span style="flex: 1; min-width: 0"><span style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--f)); font-weight: {{ s.weight }}; color: {{ s.color }}">{{ s.name }}</span><span style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12.5px * var(--f)); font-weight: 300; color: #d2cecf">{{ s.sub }}</span></span>
+                <span style="font-size: calc(12.5px * var(--f)); font-variant-numeric: tabular-nums; white-space: nowrap">{{ s.end }}</span>
+              </button>
+              <button class="press" onClick="{{ menu }}" aria-label="More options" style="width: 44px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" fill="#d2cecf"><circle cx="10" cy="4" r="2"></circle><circle cx="10" cy="10" r="2"></circle><circle cx="10" cy="16" r="2"></circle></svg></button>
+            </div>
+          </sc-for></sc-if>
+          <sc-if value="{{ g.isTiles }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 16px">
+            <sc-for list="{{ g.items }}" as="a" hint-placeholder-count="4"><button class="press" onClick="{{ a.go }}" style="display: block"><span style="display: block; aspect-ratio: 1; background: {{ a.art }}"></span><span style="display: block; padding-top: 6px; font-size: calc(15px * var(--f)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ a.name }}</span><span style="display: block; font-size: calc(12.5px * var(--f)); font-weight: 300; color: #d2cecf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ a.end }}{{ a.tileSub }}</span></button></sc-for>
+          </div></sc-if>
+          <sc-if value="{{ g.more }}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{ g.expand }}" style="width: 100%; min-height: 48px; padding: 0 16px; font-size: calc(14px * var(--f)); font-weight: 600; color: #e9e5e5">{{ g.more }}</button></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <sc-if value="{{ jump }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-label="Jump to a time" style="position: absolute; inset: 0; z-index: 6; background: #111113; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; border-top: 2px solid #ffb3b8; min-height: 54px; padding-left: 16px; flex: none"><span style="flex: 1; font-size: calc(20px * var(--g)); font-weight: 300">Jump to</span><button class="press" onClick="{{ closeJump }}" aria-label="Close" style="width: 54px; height: 54px; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" stroke="#e9e5e5" stroke-width="2"><path d="M2 2l12 12M14 2L2 14"></path></svg></button></div>
+    <div class="sc" style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 116px">
+      <sc-for list="{{ periods }}" as="p" hint-placeholder-count="10"><button class="press" onClick="{{ p.go }}" style="width: 100%; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 4px 16px; font-size: calc(15px * var(--f)); font-weight: {{ p.weight }}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ p.name }}</span><span style="color: #c9c5c6; font-weight: 400; font-size: calc(13px * var(--f)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ p.range }}</span><span style="font-size: calc(12.5px * var(--f)); text-align: right; font-variant-numeric: tabular-nums">{{ p.n }}</span></button></sc-for>
+    </div>
+  </div></sc-if>
+  </sc-if>
+  </div>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 112px; z-index: 8; background: #e9e5e5; color: #17171a; padding: 12px 14px; font-size: 14px">{{ toast }}</div></sc-if>
+  <div style="position: absolute; left: 0; right: 0; bottom: -1px; height: 101px; background: #37373a; z-index: 7">
+    <div style="display: flex; height: 80px"><div style="width: 80px; flex: none; background: {{ now.art }}"></div><div style="flex: 1; min-width: 0">
+      <div style="height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px; font-size: 15px; font-weight: 600"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ now.t }}</span><span style="width: 40px; height: 40px; background: #e9e5e5; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" fill="#17171a"><rect x="2" y="1" width="4" height="14"></rect><rect x="10" y="1" width="4" height="14"></rect></svg></span></div>
+      <div style="height: 3px; background: linear-gradient(90deg, #e98a86 78%, #555 78%)"></div>
+      <div style="padding: 5px 16px; font-size: 13px; color: #d2cecf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Next: Porch Light</div>
+    </div></div>
+  </div>
+</div>
+<div style="position: relative; z-index: 9; margin-top: -2px; background: #2a2a2d; height: 238px; box-sizing: border-box; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+  <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3"><div style="display: flex; gap: 4px; align-items: center"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.label }}</span><sc-for list="{{ r.opts }}" as="z" hint-placeholder-count="3"><button class="press" onClick="{{ z.go }}" aria-pressed="{{ z.sel }}" style="width: {{ r.w }}; min-height: 46px; text-align: center; background: {{ z.bg }}; color: {{ z.ink }}">{{ z.name }}</button></sc-for></div></sc-for>
+  <div style="display: flex; gap: 8px"><button class="press" onClick="{{ land }}" style="flex: 1; min-height: 46px; background: #e9e5e5; color: #17171a; text-align: center; font-weight: 600">Finish a song</button><button class="press" onClick="{{ toggleEmpty }}" aria-pressed="{{ empty }}" style="flex: 1; min-height: 46px; background: #48484c; text-align: center">{{ emptyLabel }}</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":411,"height":1083}}'>
+const ART = ['linear-gradient(135deg, #d8432f 0 46%, #2f2a7a 46% 60%, #f0e9df 60%)','radial-gradient(circle at 50% 50%, #f4efe4 0 30%, #16181d 31% 44%, #c9c2b2 45%)','linear-gradient(180deg, #7fb2cf 0 48%, #3f6b46 48% 70%, #d9d3c5 70%)','conic-gradient(from 45deg, #e3a72f 0 25%, #5a2436 0 50%, #e3a72f 0 75%, #5a2436 0)','radial-gradient(circle at 50% 50%, #bff0dc 0 20%, #1f7d6c 21% 60%, #0d3932 61%)','repeating-linear-gradient(90deg, #26242c 0 12.5%, #b9a6d6 12.5% 25%)','radial-gradient(circle at 72% 28%, #ffd9a0 0 16%, #c2552d 17% 100%)','linear-gradient(45deg, #ece6da 0 50%, #1c4e80 50%)'];
+const ALB = [['Long Division','Mara Quill'],['Salt Museum','Oslo Hours'],['Crossing Season','The Paper Boats'],['House Lights','Dev Okafor'],['Glass Orchard','Yuna Park'],['Night Typist','Verity Lane'],['Low Sun','Cold Harbour'],['Blue Ledger','Tomas Reyes']];
+const SONG = [['Winter Signal',1],['Come Around',2],['Interlude for Two',3],['Greenhouse',4],['Hands on the Rail',5],['Everything in Its Own Time',6],['Ledger Lines',7],['Harbour Road',6],['Second Crossing',2],['Porch Light',3],['Museum Hours',1],['Carry the One',0],['Typewriter',5],['Orchard, Late',4],['Blue Hour',7],['Remainder',0]];
+const e = (i, time, plays) => ({ t: SONG[i][0], a: SONG[i][1], time, plays: plays || 1 });
+const DAYS = [['d0','Today','2 Jan',[e(0,'14:32'),e(1,'14:28',3),e(2,'14:09'),e(3,'08:51',2),e(4,'08:46')]],['d1','Yesterday','1 Jan',[e(5,'22:17'),e(6,'22:12',4),e(7,'19:40'),e(9,'07:58',2)]],['d2','Thursday','31 Dec',[e(10,'21:03'),e(11,'20:59'),e(12,'20:55',5),e(13,'18:22')]],['d3','Wednesday','30 Dec',[e(14,'17:48'),e(15,'17:44',2)]],['d5','Monday','28 Dec',[e(8,'23:10'),e(0,'23:06',2),e(6,'09:15')]],['d6','Sunday','27 Dec',[e(3,'11:30',2),e(5,'11:24')]]];
+const OLD = [['w','Last week','20–26 Dec',3],['m12','December','1–19 Dec',6],['m11','November','2026',9],['m10','October','2026',5],['m9','September','2026',11],['m8','August','2026',7],['m7','July','2026',13],['m6','June','2026',8],['m5','May','2026',6],['m4','April','2026',10],['m3','March','2026',4],['m2','February','2026',7],['m1','January','2026',9],['y25','2025','all year',74],['y24','2024','from June',38]];
+const old = OLD.map(([id, name, range, k], g) => { const items = SONG.map((x, i) => ({ t: x[0], a: x[1], plays: Math.max(1, Math.round(k * 2.4 / (1 + ((i * 7 + g * 5) % 16) * 0.45))) })); return { id, name, range, items: items.sort((p, q) => q.plays - p.plays) }; });
+const COMING = [['Dots and Lines',0,'14:39'],['Cold Frame',4,'14:43'],['Ink Ribbon',5,'14:47'],['Low Tide Bell',6,'14:51']].map((x) => ({ t: x[0], a: x[1], time: x[2], plays: 1 }));
+const PIN = 72, TRAVEL = 128, FACETS = ['songs', 'albums', 'artists'], FORMS = ['By song', 'Date leads', 'By song, on art', 'Round 2 pivot', 'Underline (backup)'];
+const sum = (xs) => xs.reduce((n, x) => n + x.plays, 0), plays = (n) => n + (n === 1 ? ' play' : ' plays');
+class Component extends DCLogic {
+  state = { landed: [], facet: 0, form: 1, tiles: true, open: {}, here: '', jump: false, empty: false, size: 0, now: COMING[0], toast: '' };
+  sref = (el) => { this.el = el; };
+  top() { return PIN + 2 + (this.state.form === 3 ? 0 : 54); }
+  k() { return (this.el.getBoundingClientRect().height / this.el.offsetHeight) || 1; }
+  at(node) { return (node.getBoundingClientRect().top - this.el.getBoundingClientRect().top) / this.k(); }
+  current() { let id = ''; if (this.el) this.el.querySelectorAll('[data-g]').forEach((n) => { if (!id || this.at(n) <= this.top() + 24) id = n.getAttribute('data-g'); }); return id; }
+  paint = () => { if (!this.el) return; this.el.style.setProperty('--c', Math.max(0, Math.min(1, this.el.scrollTop / TRAVEL))); if (this.state.form === 2) { const id = this.current(); if (id !== this.state.here) this.setState({ here: id }); } };
+  componentWillUnmount() { clearTimeout(this.timer); this.drop && this.drop(); }
+  say = (toast) => { this.setState({ toast }); clearTimeout(this.timer); this.timer = setTimeout(() => this.setState({ toast: '' }), 1800); };
+  tap = (fn) => () => { if (!this.dragged) fn(); };
+  down = (ev) => {
+    this.dragged = false; if (ev.pointerType !== 'mouse' || !this.el) return;
+    const y = ev.clientY, top = this.el.scrollTop, k = this.k();
+    const move = (m) => { const d = (m.clientY - y) / k; if (Math.abs(d) > 5) this.dragged = true; if (this.dragged && this.el) this.el.scrollTop = top - d; };
+    this.drop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', this.drop); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', this.drop);
+  };
+  goTo = (id) => setTimeout(() => {
+    if (!this.el) return; const find = (x) => this.el.querySelector('[data-g="' + x + '"]');
+    const n = find(id) || (id[0] === 'd' ? find('d7') : id === 'd7' ? find('d0') : null);
+    if (n) { this.el.scrollTop += this.at(n) - this.top(); this.paint(); }
+  }, 30);
+  pick = (i) => { const deep = this.el && this.el.scrollTop >= TRAVEL, id = this.current(); this.setState({ facet: i }); if (deep) this.goTo(id); };
+  land = () => {
+    const n = this.state.landed.length; if (n >= COMING.length) { this.setState({ landed: [], now: COMING[0] }); this.say('Sample songs used up, starting again'); return; }
+    const id = this.current(), deep = this.el && this.el.scrollTop > TRAVEL;
+    this.setState({ empty: false, landed: [COMING[n]].concat(this.state.landed), now: COMING[(n + 1) % 4] }); if (deep && id !== 'd0' && id !== 'd7') this.goTo(id); this.say(COMING[n].t + ' was added to your history');
+  };
+  renderVals() {
+    const s = this.state, f = [1, 1.5, 2][s.size], g = [1, 1.2, 1.35][s.size], art = s.facet === 2, songs = s.facet === 0;
+    const days = DAYS.map(([id, name, range, items], i) => ({ id, name, range, day: true, items: i ? items : s.landed.concat(items) }));
+    const song = (x, day) => { const on = x.t === s.now.t, al = ALB[x.a]; return { name: x.t, art: ART[x.a], sub: al[1] + ' · ' + (day && x.plays > 1 ? plays(x.plays) : al[0]), end: day ? x.time : plays(x.plays), weight: on ? 700 : 400, color: on ? '#ffb3b8' : '#e9e5e5', go: this.tap(() => { this.setState({ now: x }); }) }; };
+    const fold = (items) => { const out = []; items.forEach((x) => { const o = out.find((q) => q.a === x.a); if (o) o.plays += x.plays; else out.push({ a: x.a, plays: x.plays }); }); return out; };
+    const disc = (x) => { const al = ALB[x.a], name = al[art ? 1 : 0]; return { name, art: ART[art ? (x.a + 3) % 8 : x.a], sub: al[art ? 0 : 1], tileSub: art ? '' : ' · ' + al[1], end: plays(x.plays), weight: 400, color: '#e9e5e5', go: this.tap(() => this.say('Opens ' + name)) }; };
+    const week = { id: 'd7', name: 'Last 7 days', range: '27 Dec – 2 Jan', day: true, items: days.reduce((a, d) => a.concat(d.items), []) };
+    const tiles = !songs && s.tiles, src = (tiles ? [week] : days).concat(old);
+    const groups = src.map((p, i) => {
+      let items = songs ? p.items : fold(p.items); if (!songs && !p.day) items.sort((a, b) => b.plays - a.plays);
+      const cap = p.day || s.open[p.id] ? 99 : tiles ? 4 : 5, left = items.length - cap, word = songs ? 'song' : art ? 'artist' : 'album';
+      return { id: p.id, name: p.name, range: p.range, total: plays(sum(p.items)), aria: p.name + ', ' + plays(sum(p.items)) + '. Jump to another time', head: s.form !== 2 || i > 0, isRows: !tiles, isTiles: tiles, items: items.slice(0, cap).map((x) => songs ? song(x, p.day) : disc(x)), more: left > 0 ? 'Show ' + left + ' more ' + word + (left > 1 ? 's' : '') : '', expand: this.tap(() => this.setState({ open: Object.assign({}, s.open, { [p.id]: true }) })) };
+    });
+    const all = days[0].items.concat(days[1].items), uniq = []; all.forEach((x) => { if (!uniq.some((u) => u.a === x.a)) uniq.push(x); });
+    const box = [['0', '0', '60%', '100%'], ['60%', '0', '40%', '60.5%'], ['60%', '60.5%', '40%', '39.5%']];
+    const cells = uniq.slice(0, 3).map((x, i) => ({ x: box[i][0], y: box[i][1], w: box[i][2], h: box[i][3], art: ART[x.a], label: 'Play ' + x.t, play: this.tap(() => { this.setState({ now: x }); this.say('Playing ' + x.t); }) }));
+    const cur = jumpId(s.here, src);
+    const opt = (names, sel, set) => names.map((name, i) => ({ name, sel: i === sel, go: () => set(i), bg: i === sel ? '#e9e5e5' : '#48484c', ink: i === sel ? '#17171a' : '#ffffff' }));
+    return { vars: '--f: ' + f + '; --g: ' + g, sref: this.sref, empty: s.empty, full: !s.empty, onScroll: this.paint, onDown: this.down,
+      layers: [{ flow: 0, clip: PIN + 1, z: 3, cells }, { flow: 200, clip: 200, z: -1, cells }],
+      f1: s.form === 1, f2: s.form === 2, f3: s.form === 3, f4: s.form === 4, f5: s.form === 5, dayTop: s.form === 2 ? 0 : this.top() - 1, headPos: s.form === 2 ? 'relative' : 'sticky', here: cur.name.toLowerCase(),
+      tabs: FACETS.map((name, i) => { const on = i === s.facet; return { name, sel: on, go: this.tap(() => this.pick(i)), color: on ? '#ffffff' : '#c9c5c6', weight: on ? 700 : 400, line: on ? '#ffffff' : 'transparent', block: on ? '#e9e5e5' : '#2c2c30', blockInk: on ? '#17171a' : '#e9e5e5', seam: on ? '#111113' : 'rgba(17,17,19,.86)', seamTop: on ? '#ffb3b8' : 'transparent', seamBottom: on ? '#111113' : '#ffb3b8', word: ['song', 'album', 'artist'][i], thin: on ? 400 : 200, pivot: on ? '28px' : '21px', pivotOld: on ? '30px' : '20px', icoBg: on ? '#e9e5e5' : 'transparent', icoInk: on ? '#17171a' : '#c9c5c6', i0: i === 0, i1: i === 1, i2: i === 2 }; }),
+      groups, menu: this.tap(() => this.say('Menu, same as now')), toast: s.toast, now: { t: s.now.t, art: ART[s.now.a] },
+      jump: s.jump, openJump: this.tap(() => this.setState({ jump: true, here: this.current() })), closeJump: () => this.setState({ jump: false }),
+      periods: src.map((p) => ({ name: p.name + (/^m([1-9]|1[01])$/.test(p.id) ? ' 2026' : ''), n: sum(p.items), range: /^m([1-9]|1[01])$/.test(p.id) ? '' : p.range, weight: p.id === cur.id ? 700 : 400, go: () => { this.setState({ jump: false }); this.goTo(p.id); } })),
+      rows: [{ label: 'Tabs: ' + FORMS[s.form - 1], w: '42px', opts: opt(['1', '2', '3', '4', '5'], s.form - 1, (i) => { const id = this.current(), deep = this.el && this.el.scrollTop >= TRAVEL; this.setState({ form: i + 1, here: id }); if (deep) this.goTo(id); }) },
+        { label: 'Albums and artists as', w: '72px', opts: opt(['Tiles', 'Rows'], s.tiles ? 0 : 1, (i) => this.setState({ tiles: i === 0 })) },
+        { label: 'System text size', w: '72px', opts: opt(['100%', '150%', '200%'], s.size, (i) => { this.setState({ size: i }); setTimeout(this.paint, 60); }) }],
+      land: this.land, toggleEmpty: () => this.setState({ empty: !s.empty, jump: false }), emptyLabel: s.empty ? 'Show songs' : 'Show empty' };
+  }
+}
+function jumpId(id, src) { return src.find((p) => p.id === id) || src[0]; }
+</script>
+</body>
+</html>
