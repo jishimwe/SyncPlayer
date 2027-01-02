@@ -115,13 +115,14 @@ internal fun handleHomeEvent(
 /**
  * One album tile's songs in disc-then-track order, or empty when the library is not loaded.
  * Matched on the [AlbumKey], so an album MediaStore split across several `albumId`s plays whole
- * (#129) -- filtering on the tile's representative id played only that id's share.
+ * (#129) -- filtering on the tile's representative id played only that id's share. Taken from the
+ * whole library, so a filter typed on Songs does not shorten it (#325).
  */
 internal fun albumSongs(
     loaded: LibraryUiState.Loaded?,
     key: AlbumKey,
 ) = loaded
-    ?.songs
+    ?.allSongs
     ?.filter { it.albumKey == key }
     ?.inAlbumOrder()
     .orEmpty()

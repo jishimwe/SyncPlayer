@@ -32,49 +32,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/**
- * Unfiltered library totals — the `N` in the library strip's `n of N`. [LibraryUiState.Loaded]
- * only ever holds the filtered list, so these come from dedicated `COUNT(*)` queries (task 14c)
- * rather than being derivable from it.
- */
-data class LibraryCounts(
-    val songCount: Int,
-    val albumCount: Int,
-    val artistCount: Int,
-)
-
-sealed interface LibraryUiState {
-    data object Loading : LibraryUiState
-
-    data class Loaded(
-        val songs: List<Song>,
-        val albums: List<Album>,
-        val artists: List<Artist>,
-    ) : LibraryUiState {
-        /**
-         * [songs] by artist name, each under its track artist and its album artist, as the artist
-         * page lists them. The Artists tab's tile menu needs one artist's songs
-         * per tile; scanning [songs] with `filter` inside each tile was O(artists × songs) and
-         * re-ran on every recomposition. Grouped once per [Loaded] instance (lazily, on first
-         * tile), then a map lookup. Built from the already-filtered [songs] so an active search
-         * query narrows an artist's "Play all" exactly as it did before (GRID-6, issue #42).
-         */
-        val songsByArtist: Map<String, List<Song>> by lazy {
-            songs
-                .flatMap { song -> setOf(song.artist, song.albumArtist).map { it to song } }
-                .groupBy({ it.first }, { it.second })
-        }
-    }
-
-    data class Error(
-        val message: String,
-    ) : LibraryUiState
-}
 
 @HiltViewModel
 class LibraryViewModel
@@ -132,8 +94,17 @@ class LibraryViewModel
         private fun queryFor(tab: LibraryTab) =
             _searchQueries.map { it[tab].orEmpty() }.distinctUntilChanged()
 
-        private val songsFlow =
-            librarySongsFlow(
+        // Shared by the song list and the artists' play counts, so the library is read once.
+        private val wholeLibraryFlow =
+            wholeLibraryFlow(songRepository, _sortOrder, defaultDispatcher)
+                .shareIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                    replay = 1,
+                )
+
+        private val songMatchesFlow =
+            librarySongMatchesFlow(
                 songRepository = songRepository,
                 queryFlow = queryFor(LibraryTab.SONGS),
                 sortOrderFlow = _sortOrder,
@@ -153,23 +124,28 @@ class LibraryViewModel
                 songRepository = songRepository,
                 queryFlow = queryFor(LibraryTab.ARTISTS),
                 sortOrderFlow = _artistSortOrder,
+                wholeLibraryFlow = wholeLibraryFlow,
                 defaultDispatcher = defaultDispatcher,
             )
 
         val uiState: StateFlow<LibraryUiState> =
             combine(
-                songsFlow,
+                wholeLibraryFlow,
+                songMatchesFlow,
                 albumsFlow,
                 artistsFlow,
                 refreshError,
-            ) { songs, albums, artists, error ->
-                if (error != null && songs.isEmpty()) {
+            ) { library, songMatches, albums, artists, error ->
+                // The library, not the matches: a filter that matches nothing is not a failed load.
+                if (error != null && library.songs.isEmpty()) {
                     return@combine LibraryUiState.Error(error)
                 } else {
                     LibraryUiState.Loaded(
-                        songs,
-                        albums,
-                        artists,
+                        songs = songMatches ?: library.songs,
+                        albums = albums,
+                        artists = artists,
+                        allSongs = library.songs,
+                        songsByArtist = library.songsByArtist,
                     )
                 }
             }.stateIn(

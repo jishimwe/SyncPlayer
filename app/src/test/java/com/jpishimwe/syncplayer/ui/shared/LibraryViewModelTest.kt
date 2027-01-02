@@ -309,10 +309,13 @@ class LibraryViewModelTest {
             runCurrent()
             assertEquals(listOf("beat", "beat"), repository.searchedQueries)
 
+            repository.songsFlow.value =
+                listOf(testSong(1).copy(title = "Zebra"), testSong(2).copy(title = "Apple"))
             viewModel.onSearchQueryChanged(LibraryTab.SONGS, "")
             viewModel.onSortOrder(SortOrder.BY_TITLE)
             runCurrent()
-            assertEquals(2, repository.getAllSongsCallCount)
+            val loaded = viewModel.uiState.value as LibraryUiState.Loaded
+            assertEquals(listOf("Apple", "Zebra"), loaded.songs.map { it.title })
         }
 
     // ── Sort ──────────────────────────────────────────────────────────────────
@@ -522,22 +525,6 @@ class LibraryViewModelTest {
             viewModel.uiState.test {
                 val state = awaitLoaded()
                 assertEquals(listOf("ABBA", "Migos", "ZZ Top"), state.artists.map { it.name })
-            }
-        }
-
-    @Test
-    fun `artist sort by play count orders artists by songCount descending`() =
-        runTest {
-            repository.artistsFlow.value =
-                listOf(
-                    testArtist("Low").copy(songCount = 3),
-                    testArtist("High").copy(songCount = 10),
-                    testArtist("Mid").copy(songCount = 5),
-                )
-            viewModel.onArtistSortOrder(SortOrder.BY_PLAY_COUNT)
-            viewModel.uiState.test {
-                val state = awaitLoaded()
-                assertEquals(listOf("High", "Mid", "Low"), state.artists.map { it.name })
             }
         }
 
