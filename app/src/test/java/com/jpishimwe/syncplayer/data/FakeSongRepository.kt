@@ -19,6 +19,9 @@ class FakeSongRepository : SongRepository {
     val albumsFlow = MutableStateFlow<List<Album>>(emptyList())
     val artistsFlow = MutableStateFlow<List<Artist>>(emptyList())
 
+    /** The live merges. [mergeArtist] and [unmergeArtist] write here and change no song. */
+    val aliasesFlow = MutableStateFlow<List<ArtistAliasEntity>>(emptyList())
+
     // Unfiltered totals (14c) — deliberately independent of songsFlow/albumsFlow/artistsFlow so
     // tests can make `n` (the filtered list size) diverge from `N` (these counts) the same way
     // the real DAO queries diverge from the already-filtered Loaded.songs list.
@@ -207,11 +210,17 @@ class FakeSongRepository : SongRepository {
     override suspend fun mergeArtist(
         variant: String,
         canonical: String,
-    ) {}
+    ) {
+        aliasesFlow.value =
+            aliasesFlow.value.filter { it.variant != variant } +
+            ArtistAliasEntity(variant, canonical, lastModified = 1)
+    }
 
-    override suspend fun unmergeArtist(variant: String) {}
+    override suspend fun unmergeArtist(variant: String) {
+        aliasesFlow.value = aliasesFlow.value.filter { it.variant != variant }
+    }
 
-    override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = MutableStateFlow(emptyList())
+    override fun getArtistAliases(): Flow<List<ArtistAliasEntity>> = aliasesFlow
 
     override fun getHiddenSongs(): Flow<List<Song>> = MutableStateFlow(emptyList())
 
