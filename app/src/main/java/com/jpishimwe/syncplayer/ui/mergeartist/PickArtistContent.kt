@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.jpishimwe.syncplayer.R
@@ -98,7 +96,6 @@ private fun SearchField(
     onQueryChange: (String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val label = stringResource(R.string.merge_artist_search)
     val textStyle =
         MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     BasicTextField(
@@ -115,8 +112,7 @@ private fun SearchField(
                 // The sheet's own ground: rows scroll underneath.
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)
-                .padding(bottom = Spacing.md)
-                .semantics { contentDescription = label },
+                .padding(bottom = Spacing.md),
         decorationBox = { innerTextField ->
             Row(
                 modifier =
@@ -135,7 +131,7 @@ private fun SearchField(
                 Box(Modifier.weight(1f).padding(start = Spacing.md)) {
                     if (query.isEmpty()) {
                         Text(
-                            text = label,
+                            text = stringResource(R.string.merge_artist_search),
                             style = textStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

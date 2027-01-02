@@ -4,12 +4,17 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.syncplayer.R
 import com.jpishimwe.syncplayer.model.Artist
 import com.jpishimwe.syncplayer.ui.theme.SyncPlayerTheme
 import org.junit.Assert.assertEquals
@@ -41,11 +47,21 @@ class MergeArtistSheetTest {
             songCount = 32,
         )
 
-    private fun show(state: MergeArtistUiState) {
+    /** No-break spaces around the dot, so never typed into a test. */
+    private val separator get() = composeTestRule.activity.getString(R.string.song_separator)
+
+    private fun show(
+        state: MergeArtistUiState,
+        query: String = "",
+    ) {
         uiState = state
         composeTestRule.setContent {
             SyncPlayerTheme(darkTheme = true) {
-                MergeArtistSheetContent(uiState = uiState, query = "", onEvent = { events += it })
+                MergeArtistSheetContent(
+                    uiState = uiState,
+                    query = query,
+                    onEvent = { events += it },
+                )
             }
         }
     }
@@ -64,8 +80,11 @@ class MergeArtistSheetTest {
 
         val list = composeTestRule.onNode(hasScrollToNodeAction())
         list.performScrollToNode(hasText("Artist 30"))
-        composeTestRule.onNodeWithText("1 album · 30 songs").assertExists()
-        composeTestRule.onNodeWithText("Artist 30").performClick()
+        composeTestRule
+            .onNodeWithText("Artist 30")
+            .assertIsDisplayed()
+            .assert(hasText("1 album${separator}30 songs"))
+            .performClick()
 
         composeTestRule.runOnIdle {
             assertEquals(listOf(MergeArtistEvent.Pick("Artist 30")), events)
@@ -76,11 +95,25 @@ class MergeArtistSheetTest {
     fun picker_sendsWhatIsTyped() {
         show(MergeArtistUiState.Picking("Korean", artists, isSearching = false))
 
-        composeTestRule.onNodeWithContentDescription("Search artists").performTextInput("lat")
+        composeTestRule
+            .onNode(hasSetTextAction())
+            .assert(hasText("Search artists"))
+            .performTextInput("lat")
 
         composeTestRule.runOnIdle {
             assertEquals(listOf(MergeArtistEvent.Search("lat")), events)
         }
+    }
+
+    /** A content description would be read instead of the text. */
+    @Test
+    fun searchField_readsOutWhatWasTyped() {
+        show(MergeArtistUiState.Picking("Korean", artists, isSearching = true), query = "lat")
+
+        composeTestRule
+            .onNode(hasSetTextAction())
+            .assertTextEquals("lat")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
     }
 
     @Test
@@ -110,10 +143,14 @@ class MergeArtistSheetTest {
         show(choosing)
 
         composeTestRule.onNodeWithText("Latin").performScrollTo().assertIsSelected()
-        composeTestRule.onNodeWithText("TOGETHER: 11 ALBUMS · 32 SONGS").assertExists()
+        composeTestRule
+            .onNodeWithText("TOGETHER: 11 ALBUMS${separator}32 SONGS")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Korean")
             .performScrollTo()
+            .assertIsDisplayed()
             .assertIsNotSelected()
             .performClick()
 
@@ -128,7 +165,11 @@ class MergeArtistSheetTest {
         composeTestRule.runOnIdle { uiState = choosing.copy(kept = "Korean") }
 
         composeTestRule.onNodeWithText("Merge Korean with").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Merge as Korean").performScrollTo().performClick()
+        composeTestRule
+            .onNodeWithText("Merge as Korean")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
 
         composeTestRule.runOnIdle { assertEquals(listOf(MergeArtistEvent.Merge), events) }
     }
