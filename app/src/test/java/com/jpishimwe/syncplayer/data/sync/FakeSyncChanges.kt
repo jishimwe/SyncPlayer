@@ -29,6 +29,18 @@ class FakeSyncChanges : SyncChangeDao {
         ids: List<Long>,
     ) = ids.forEach { record(kind, it.toString()) }
 
+    override suspend fun recordAtLeast(
+        kind: String,
+        key: String,
+        revision: Long,
+    ) {
+        val item = kind to key
+        val existing = rows[item]
+        rows[item] =
+            existing?.copy(changed = maxOf(existing.changed, revision))
+                ?: SyncChange(kind, key, revision, 0)
+    }
+
     override suspend fun seed(
         kind: String,
         itemKey: String,
@@ -76,6 +88,13 @@ class FakePlaylistEdits : PlaylistEditDao {
 
     override suspend fun forPlaylist(playlistId: Long): List<PlaylistEditNote> =
         rows.filter { it.playlistId == playlistId }
+
+    override suspend fun removeRecovered(
+        playlistId: Long,
+        ids: List<Long>,
+    ) {
+        rows.removeAll { it.playlistId == playlistId && it.id in ids }
+    }
 
     override suspend fun acknowledge(
         playlistId: Long,

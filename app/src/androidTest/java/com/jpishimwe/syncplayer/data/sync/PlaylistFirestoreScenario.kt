@@ -17,7 +17,6 @@ import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 
 internal suspend fun verifyPlaylistJoin(
     firestore: FirebaseFirestore,
@@ -104,14 +103,15 @@ internal suspend fun verifyPlaylistJoin(
         val synced = adapter.page(account, 0, 0, after = null, joining = true).single()
         val decoded = listOf(checkNotNull(synced.row)).decoded()
         assertEquals(2, mergePlaylist(decoded).entries.size)
-        assertEquals(legacy.name, mergePlaylist(decoded).name)
+        assertEquals("Edited on tablet", mergePlaylist(decoded).name)
         assertEquals("Edited on tablet", state.display(oldLocalId)?.name)
         assertEquals(
-            listOf("Tablet only", "Edited on tablet"),
+            emptyList<String>(),
             db.playlistEditDao().forPlaylist(oldLocalId).map { it.value },
         )
-        assertTrue(state.identityForDisplay(oldLocalId)?.localOnly == true)
-        assertNull(
+        assertEquals(account, state.identityForDisplay(oldLocalId)?.account)
+        assertEquals(
+            "legacy-playlist",
             PlaylistRollbackMembers(db).cloudId(checkNotNull(state.display(oldLocalId)), account),
         )
         assertFalse(sync.hasPending(account, "test-writer"))

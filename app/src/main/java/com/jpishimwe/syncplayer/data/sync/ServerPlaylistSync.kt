@@ -51,6 +51,7 @@ class ServerPlaylistSync
                 transactions.run {
                     requireAccount(account)
                     joiner.join(account, old)
+                    db.recoverLegacyPlaylistEdits(account, device, projection, old)
                     store.putProgress(progress.copy(legacyJoined = true))
                     projection.refresh(account)
                 }

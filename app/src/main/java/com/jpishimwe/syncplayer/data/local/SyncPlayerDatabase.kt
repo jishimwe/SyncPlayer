@@ -37,7 +37,7 @@ import com.jpishimwe.syncplayer.model.SongResolved
         AliasStateRow::class, AliasSyncAck::class, AliasSyncProgress::class, AliasSyncRetry::class,
     ],
     views = [SongResolved::class, Album::class, Artist::class],
-    version = 21,
+    version = 22,
     exportSchema = true,
 )
 @TypeConverters(RatingConverter::class)

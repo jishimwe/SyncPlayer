@@ -70,9 +70,17 @@ internal class PlaylistOperationEdits(
         removeKnownEntries(matched)
     }
 
-    fun removeKnownEntries(entries: Set<String>) {
-        if (entries.isNotEmpty()) append(PlaylistOperation.Remove(id(), now, entries))
+    fun removeKnownEntries(
+        entries: Set<String>,
+        sourceId: String? = null,
+    ) {
+        if (entries.isNotEmpty()) {
+            val operationId = sourceId?.let { replayOperationId(it, 0) } ?: id()
+            append(PlaylistOperation.Remove(operationId, now, entries))
+        }
     }
+
+    fun currentEntries(): List<PlaylistEntry> = mergePlaylist(known).entries
 
     private fun reorder(fingerprints: List<String>) {
         val playlist = mergePlaylist(known)
@@ -149,10 +157,15 @@ internal class PlaylistOperationEdits(
 
     private fun id(): String =
         replayId?.let {
-            UUID.nameUUIDFromBytes("$it:${replayOrdinal++}".toByteArray(Charsets.UTF_8)).toString()
+            replayOperationId(it, replayOrdinal++)
         }
             ?: UUID.randomUUID().toString()
 }
+
+private fun replayOperationId(
+    sourceId: String,
+    ordinal: Int,
+): String = UUID.nameUUIDFromBytes("$sourceId:$ordinal".toByteArray(Charsets.UTF_8)).toString()
 
 /** Leave a longest already-ordered set alone, so a drag that moves one entry emits one move. */
 private fun longestOrderedSubsequence(positions: List<Int>): Set<Int> {

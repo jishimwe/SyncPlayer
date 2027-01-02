@@ -16,6 +16,7 @@ import com.jpishimwe.syncplayer.data.local.MIGRATION_17_18
 import com.jpishimwe.syncplayer.data.local.MIGRATION_18_19
 import com.jpishimwe.syncplayer.data.local.MIGRATION_19_20
 import com.jpishimwe.syncplayer.data.local.MIGRATION_20_21
+import com.jpishimwe.syncplayer.data.local.MIGRATION_21_22
 import com.jpishimwe.syncplayer.data.local.NameSpellingDao
 import com.jpishimwe.syncplayer.data.local.PlaylistDao
 import com.jpishimwe.syncplayer.data.local.PlaylistEditDao
@@ -91,6 +92,7 @@ object DatabaseModule {
             .addMigrations(MIGRATION_18_19)
             .addMigrations(MIGRATION_19_20)
             .addMigrations(MIGRATION_20_21)
+            .addMigrations(MIGRATION_21_22)
             .build()
 
     @Provides
