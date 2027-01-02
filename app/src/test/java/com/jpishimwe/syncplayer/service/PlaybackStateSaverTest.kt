@@ -83,6 +83,16 @@ class PlaybackStateSaverTest {
             assertEquals(false, saved()[PlaybackStateKeys.ENDED])
         }
 
+    @Test
+    fun `an empty player that ends does not overwrite the saved place`() =
+        runTest {
+            state = Player.STATE_ENDED
+
+            saver().onPlaybackStateChanged(state)
+
+            assertEquals(0, dataStore.writeCount)
+        }
+
     private suspend fun saved(): Preferences = dataStore.data.first()
 
     private fun TestScope.saver() =

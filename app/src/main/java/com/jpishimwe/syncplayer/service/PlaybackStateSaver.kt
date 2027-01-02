@@ -33,16 +33,16 @@ internal class PlaybackStateSaver(
 
     // A queue resumed at its very end can end without ever having played.
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_ENDED) save()
+        if (playbackState == Player.STATE_ENDED) saveIfLoaded()
     }
 
-    override fun onRepeatModeChanged(repeatMode: Int) = saveModes()
+    override fun onRepeatModeChanged(repeatMode: Int) = saveIfLoaded()
 
-    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveModes()
+    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveIfLoaded()
 
     // A restore without the app sets the modes before the queue. An empty player has no place, and
     // saving its index 0 would overwrite the one being restored.
-    private fun saveModes() {
+    private fun saveIfLoaded() {
         if (player.mediaItemCount > 0) save()
     }
 

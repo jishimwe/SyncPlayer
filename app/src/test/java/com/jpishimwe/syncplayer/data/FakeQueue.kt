@@ -57,6 +57,7 @@ internal class FakeQueue(
         mockk<DataStore<Preferences>>().also { store ->
             every { store.data } returns savedPreferences
             coEvery { store.updateData(any()) } coAnswers {
+                preferencesGate?.await()
                 preferences = firstArg<suspend (Preferences) -> Preferences>()(preferences)
                 preferences
             }
@@ -68,6 +69,9 @@ internal class FakeQueue(
 
     /** Holds back every read of the saved rows until it completes, as a slow disk would. */
     var readGate: CompletableDeferred<Unit>? = null
+
+    /** The same for every write of the preferences. */
+    var preferencesGate: CompletableDeferred<Unit>? = null
 
     /** The app's listener. Told of each change of the playing slot, as a real controller does. */
     private var listener: Player.Listener? = null
@@ -88,6 +92,8 @@ internal class FakeQueue(
                 replacements.add(rows)
             }
             coEvery { dao.addToQueue(any()) } answers { rows = rows + firstArg<QueueEntity>() }
+            coEvery { dao.insertList(any()) } answers
+                { rows = rows + firstArg<List<QueueEntity>>() }
         }
 
     /** The one object that the app and the service share. */

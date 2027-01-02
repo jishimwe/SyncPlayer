@@ -23,8 +23,9 @@ import javax.inject.Singleton
  *
  * The rows are in Room and the mark is in DataStore, so no single write covers both. The old mark
  * goes before the rows change and the new one comes after them. A process death in between loses the
- * mark, and never leaves it on another queue. The lock keeps two replacements from mixing, and it is
- * fair: a caller that saves right after changing the player saves in the order the player changed.
+ * mark, and never leaves it on another queue. The lock keeps two saves from mixing, and it is fair: a
+ * caller that changes the player and then saves, without suspending in between, saves in the order
+ * the player changed. So every write of the queue table goes through here.
  */
 @Singleton
 class SavedQueueStore
@@ -60,6 +61,16 @@ class SavedQueueStore
             if (!keepPlaylist || rows.isEmpty()) forgetPlaylistUnless(null)
             queueDao.replaceQueue(rows)
         }
+
+        /**
+         * Adds [rows] to the end of the saved queue, whatever position they carry. Only the new rows
+         * are written, and the ones of missing songs stay.
+         */
+        suspend fun append(rows: List<QueueEntity>) =
+            saving {
+                val end = queueDao.getQueue().size
+                queueDao.insertList(rows.mapIndexed { i, row -> row.copy(position = end + i) })
+            }
 
         suspend fun forgetPlaylist() = saving { forgetPlaylistUnless(null) }
 

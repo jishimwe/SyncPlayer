@@ -518,12 +518,7 @@ class PlayerRepositoryImpl
         }
 
         override suspend fun addToQueue(song: Song) {
-            awaitSession()
-            val queueId = UUID.randomUUID().toString()
-            mediaController?.addMediaItem(song.toMediaItem(queueId))
-            queueDao.addToQueue(QueueEntity(queueId, song.id, queueDao.getQueue().size))
-            persistCurrentState()
-            syncQueueState()
+            addSongsToQueue(listOf(song))
         }
 
         // One batched controller call + one Room insert + one syncQueueState(), instead of the
@@ -531,13 +526,12 @@ class PlayerRepositoryImpl
         override suspend fun addSongsToQueue(songs: List<Song>) {
             if (songs.isEmpty()) return
             awaitSession()
-            val basePosition = queueDao.getQueue().size
             val queueIds = songs.map { UUID.randomUUID().toString() }
             mediaController?.addMediaItems(
                 songs.mapIndexed { i, song -> song.toMediaItem(queueIds[i]) },
             )
-            queueDao.insertList(
-                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, basePosition + i) },
+            savedQueue.append(
+                songs.mapIndexed { i, song -> QueueEntity(queueIds[i], song.id, i) },
             )
             persistCurrentState()
             syncQueueState()
@@ -726,7 +720,7 @@ class PlayerRepositoryImpl
             // Rows that an older version left clashing are numbered again. Not while a song is
             // missing: its file can come back, on an SD card for one, and so must its slot.
             if (saved.rows.size == rows.size && saved.rows != rows) {
-                queueDao.replaceQueue(saved.rows)
+                savedQueue.update(saved.rows, keepPlaylist = true)
             }
         }
 

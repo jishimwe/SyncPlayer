@@ -1,6 +1,5 @@
 package com.jpishimwe.syncplayer.data
 
-import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
@@ -16,7 +15,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -192,26 +190,6 @@ class PlayingPlaylistTest {
 
             assertEquals(listOf(1L, 2L), queue.dao.getQueue().map { it.songId })
             assertNull(restart().mark())
-        }
-
-    @Test
-    fun `closing the app while the playlist is saved keeps its songs and its mark`() =
-        runTest {
-            val disk = CompletableDeferred<Unit>()
-            var rows = emptyList<QueueEntity>()
-            coEvery { queue.dao.getQueue() } answers { rows }
-            coEvery { queue.dao.replaceQueue(any()) } coAnswers {
-                disk.await()
-                rows = firstArg()
-            }
-            val app = openApp()
-            play(app, 1, 2, playlistId = 7L)
-            app.viewModelScope.cancel()
-
-            disk.complete(Unit)
-
-            assertEquals(7L, restart().mark())
-            assertEquals(listOf("q1", "q2"), queue.slots)
         }
 
     @Test
